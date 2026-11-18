@@ -52,7 +52,16 @@ export interface CreatePurchaseOrderInput {
     quantity: number;
     unitCost: number;
     taxRate?: number;
+    discountRate?: number;
     description?: string;
+    unitOfMeasure?: string;
+    note?: string;
+    taxes?: Array<{
+      taxType: string;
+      percentage: number;
+      isWithholding?: boolean;
+      base?: 'LINE' | 'IVA';
+    }>;
   }>;
 }
 

@@ -34,12 +34,27 @@ interface OrderLine {
   quantity: number;
   unitCost: number;
   taxRate: number;
+  discountRate?: number;
   baseUnit?: string;
   supplierId?: string | null;
+  unitOfMeasure?: string;
+  note?: string;
+  taxes?: Array<{
+    taxType: string;
+    percentage: number;
+    isWithholding?: boolean;
+    base?: 'LINE' | 'IVA';
+  }>;
 }
 
 function roundMoney(value: number) {
   return Math.round((value + Number.EPSILON) * 100) / 100;
+}
+
+function unitOfMeasureOptions(baseUnit?: string) {
+  return Array.from(
+    new Set([baseUnit, 'UND', 'KG', 'LT', 'M', 'M2', 'M3'].filter((unit): unit is string => Boolean(unit))),
+  );
 }
 
 const lineControlClass =
@@ -50,9 +65,16 @@ const lineGridClass =
   'grid grid-cols-1 gap-3 px-4 py-3 xl:grid-cols-[minmax(160px,2fr)_minmax(104px,1fr)_88px_96px_104px_80px_40px] xl:items-center xl:gap-2 xl:py-2';
 
 function calculateOrderTotals(lines: OrderLine[]) {
-  const subtotal = roundMoney(lines.reduce((sum, line) => sum + line.quantity * line.unitCost, 0));
+  const subtotal = roundMoney(lines.reduce((sum, line) => {
+    const gross = line.quantity * line.unitCost;
+    return sum + gross - gross * ((line.discountRate ?? 0) / 100);
+  }, 0));
   const taxAmount = roundMoney(
-    lines.reduce((sum, line) => sum + line.quantity * line.unitCost * (line.taxRate / 100), 0),
+    lines.reduce((sum, line) => {
+      const gross = line.quantity * line.unitCost;
+      const taxableBase = gross - gross * ((line.discountRate ?? 0) / 100);
+      return sum + taxableBase * (line.taxRate / 100);
+    }, 0),
   );
   return { subtotal, taxAmount, total: roundMoney(subtotal + taxAmount) };
 }
@@ -68,7 +90,7 @@ export function PurchaseOrderFormView() {
   const { data: warehouses = [] } = useWarehouses();
   const { data: defaultWarehouse } = useDefaultWarehouse();
 
-  const [lines, setLines] = useState<OrderLine[]>([]);
+  const [duplicateSkuNotice, setDuplicateSkuNotice] = useState('');
   const [vendorSearch, setVendorSearch] = useState('');
   const [selectedVendor, setSelectedVendor] = useState<Vendor | null>(null);
   const [showVendorDropdown, setShowVendorDropdown] = useState(false);
@@ -107,8 +129,6 @@ export function PurchaseOrderFormView() {
   }, [officialRatesQuery.data, currencyCode]);
   const money = (value: number) => `${currencyCode} ${Number(value || 0).toFixed(2)}`;
 
-  const totals = useMemo(() => calculateOrderTotals(lines), [lines]);
-
   const form = useForm({
     defaultValues: {
       vendorId: '',
@@ -116,6 +136,7 @@ export function PurchaseOrderFormView() {
       currency: undefined,
       manualRate: undefined,
       rateReason: '',
+      lines: [] as OrderLine[],
       subtotal: 0,
       taxAmount: 0,
       notes: '',
@@ -126,12 +147,13 @@ export function PurchaseOrderFormView() {
     },
     onSubmit: async ({ value }) => {
       setServerError('');
-      if (lines.some((line) => !allowsFractionalQuantity(line.baseUnit) && !Number.isInteger(line.quantity))) {
+      const submittedLines = (value.lines ?? []) as OrderLine[];
+      if (submittedLines.some((line) => !allowsFractionalQuantity(line.baseUnit) && !Number.isInteger(line.quantity))) {
         setServerError(t('purchasing.invalidDiscreteQuantity'));
         return;
       }
-      const computed = lines.length
-        ? calculateOrderTotals(lines)
+      const computed = submittedLines.length
+        ? calculateOrderTotals(submittedLines)
         : {
             subtotal: value.subtotal ?? 0,
             taxAmount: value.taxAmount ?? 0,
@@ -148,15 +170,19 @@ export function PurchaseOrderFormView() {
           total: computed.total,
           expectedDate: value.expectedDate,
           notes: value.notes.trim() || undefined,
-          ...(lines.length
+          ...(submittedLines.length
             ? {
-                lines: lines.map((line) => ({
+                lines: submittedLines.map((line) => ({
                   productId: line.productId,
                   warehouseId: line.warehouseId,
                   quantity: line.quantity,
                   unitCost: line.unitCost,
                   taxRate: line.taxRate,
+                  ...(line.discountRate != null ? { discountRate: line.discountRate } : {}),
                   description: line.productName,
+                  unitOfMeasure: line.unitOfMeasure ?? line.baseUnit,
+                  ...(line.note?.trim() ? { note: line.note.trim() } : {}),
+                  ...(line.taxes?.length ? { taxes: line.taxes } : {}),
                 })),
               }
             : {}),
@@ -168,6 +194,14 @@ export function PurchaseOrderFormView() {
       }
     },
   });
+
+  const lines = useStore(form.store, (state) => (state.values.lines ?? []) as OrderLine[]);
+  const totals = useMemo(() => calculateOrderTotals(lines), [lines]);
+
+  const setLines = (updater: OrderLine[] | ((current: OrderLine[]) => OrderLine[])) => {
+    const current = (form.getFieldValue('lines') ?? []) as OrderLine[];
+    form.setFieldValue('lines', typeof updater === 'function' ? updater(current) : updater);
+  };
 
   const vendorId = useStore(form.store, (state) => state.values.vendorId);
   const expectedDate = useStore(form.store, (state) => state.values.expectedDate);
@@ -220,8 +254,11 @@ export function PurchaseOrderFormView() {
     quantity: normalizeOrderQuantity(overrides?.quantity ?? 1, product.baseUnit),
     unitCost: Number(product.supplierUnitCost ?? product.averageCost ?? 0),
     taxRate: Number(product.taxRate ?? 0),
+    discountRate: 0,
     baseUnit: product.baseUnit,
     supplierId: product.supplierId ?? selectedVendor?.id ?? null,
+    unitOfMeasure: product.baseUnit,
+    note: '',
   });
 
   const addLine = (
@@ -229,6 +266,13 @@ export function PurchaseOrderFormView() {
     overrides?: { warehouseId?: string; quantity?: number },
   ) => {
     const line = buildLine(product, overrides);
+    const currentLines = (form.getFieldValue('lines') ?? []) as OrderLine[];
+    const isDuplicate = currentLines.some(
+      (item) => item.productId === line.productId && item.warehouseId === line.warehouseId,
+    );
+    setDuplicateSkuNotice(
+      isDuplicate ? t('purchasing.duplicateSkuMerged').replace('{sku}', line.productSku ?? '') : '',
+    );
     setLines((current) => {
       const index = current.findIndex(
         (item) => item.productId === line.productId && item.warehouseId === line.warehouseId,
@@ -241,8 +285,10 @@ export function PurchaseOrderFormView() {
               quantity: normalizeOrderQuantity(item.quantity + line.quantity, line.baseUnit),
               unitCost: line.unitCost,
               taxRate: line.taxRate,
+              discountRate: item.discountRate ?? 0,
               baseUnit: line.baseUnit,
               supplierId: line.supplierId,
+              unitOfMeasure: item.unitOfMeasure ?? line.unitOfMeasure,
             }
           : item,
       );
@@ -254,6 +300,7 @@ export function PurchaseOrderFormView() {
   };
 
   const removeLine = (index: number) => {
+    setDuplicateSkuNotice('');
     setLines((current) => current.filter((_, i) => i !== index));
   };
 
@@ -802,6 +849,14 @@ export function PurchaseOrderFormView() {
           {lines.length}
         </span>
       </div>
+      {duplicateSkuNotice && (
+        <p
+          role="status"
+          className="border-b border-accent/30 bg-accent/10 px-4 py-2 text-xs text-accent"
+        >
+          {duplicateSkuNotice}
+        </p>
+      )}
       <div className="hidden grid-cols-[minmax(160px,2fr)_minmax(104px,1fr)_88px_96px_104px_80px_40px] gap-2 border-b border-border bg-surface px-4 py-2 text-xs text-text-secondary xl:grid">
         <span>{t('purchasing.items')}</span>
         <span>{t('purchasing.warehouse')}</span>
@@ -819,6 +874,14 @@ export function PurchaseOrderFormView() {
                 <span className="shrink-0 font-mono text-xs text-text-secondary">{line.productSku}</span>
                 <span className="truncate text-sm text-text-primary">{line.productName}</span>
               </div>
+              <input
+                aria-label={`${t('purchasing.lineNote')} ${index + 1}`}
+                type="text"
+                value={line.note ?? ''}
+                onChange={(e) => updateLine(index, { note: e.target.value })}
+                placeholder={t('purchasing.lineNote')}
+                className={`mt-2 w-full ${lineControlClass}`}
+              />
             </div>
             <div className="min-w-0">
               <span className="mb-1 block text-xs text-text-secondary xl:sr-only">
@@ -856,7 +919,16 @@ export function PurchaseOrderFormView() {
                   })}
                   className={`w-16 min-w-0 shrink-0 ${lineControlClass}`}
                 />
-                {line.baseUnit && <span className="truncate text-xs text-text-secondary">{line.baseUnit}</span>}
+                <select
+                  aria-label={`${t('purchasing.unitOfMeasure')} ${index + 1}`}
+                  value={line.unitOfMeasure ?? line.baseUnit ?? ''}
+                  onChange={(e) => updateLine(index, { unitOfMeasure: e.target.value })}
+                  className={`w-16 min-w-0 shrink-0 ${lineControlClass}`}
+                >
+                  {unitOfMeasureOptions(line.baseUnit).map((unit) => (
+                    <option key={unit} value={unit}>{unit}</option>
+                  ))}
+                </select>
               </div>
             </div>
             <div className="min-w-0">
@@ -866,17 +938,31 @@ export function PurchaseOrderFormView() {
               <input
                 aria-label={`${t('purchasing.unitCost')} ${index + 1}`}
                 type="number" min={0} step={0.01} inputMode="decimal"
-                value={line.unitCost}
-                onChange={(e) => updateLine(index, { unitCost: Number(e.target.value) })}
-                className={`w-full ${lineControlClass}`}
-              />
+                  value={line.unitCost}
+                  onChange={(e) => updateLine(index, { unitCost: Number(e.target.value) })}
+                  className={`w-full ${lineControlClass}`}
+                />
+                <input
+                  aria-label={`${t('purchasing.discountPercent')} ${index + 1}`}
+                  type="number"
+                  min={0}
+                  max={100}
+                  step={0.01}
+                  inputMode="decimal"
+                  value={line.discountRate ?? 0}
+                  onChange={(e) => updateLine(index, { discountRate: Number(e.target.value) })}
+                  className={`mt-2 w-full ${lineControlClass}`}
+                />
             </div>
             <div className="min-w-0">
               <span className="mb-1 block text-xs text-text-secondary xl:sr-only">
                 {t('sales.pos.subtotal')}
               </span>
               <span className="block text-left text-sm tabular-nums text-text-primary xl:text-right">
-                {money(roundMoney(line.quantity * line.unitCost))}
+                {money(roundMoney(
+                  line.quantity * line.unitCost -
+                    line.quantity * line.unitCost * ((line.discountRate ?? 0) / 100),
+                ))}
               </span>
             </div>
             <div className="min-w-0">

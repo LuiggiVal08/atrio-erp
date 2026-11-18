@@ -30,6 +30,13 @@ export function normalizeOrderQuantity(value: number, unit?: string | null): num
   return allowsFractionalQuantity(unit) ? rounded : Math.floor(rounded);
 }
 
+const purchaseOrderLineTaxSchema = z.object({
+  taxType: z.string().min(1),
+  percentage: z.number().finite().min(0).max(100),
+  isWithholding: z.boolean().optional(),
+  base: z.enum(['LINE', 'IVA']).optional(),
+});
+
 const purchaseOrderLineSchema = z.object({
   productId: z.string().min(1),
   warehouseId: z.string().min(1),
@@ -38,6 +45,13 @@ const purchaseOrderLineSchema = z.object({
   taxRate: z.number().finite().min(0).max(100).optional(),
   discountRate: z.number().finite().min(0).max(100).optional(),
   description: z.string().optional(),
+  productSku: z.string().optional(),
+  productName: z.string().optional(),
+  baseUnit: z.string().optional(),
+  supplierId: z.string().nullable().optional(),
+  unitOfMeasure: z.string().optional(),
+  note: z.string().optional(),
+  taxes: z.array(purchaseOrderLineTaxSchema).optional(),
 });
 
 export const purchaseOrderFormSchema = z.object({

@@ -146,7 +146,9 @@ describe('PurchaseOrderFormView deep link consumer', () => {
         quantity: 3,
         unitCost: 7.5,
         taxRate: 16,
+        discountRate: 0,
         description: 'Tubo PVC',
+        unitOfMeasure: 'unidad',
       }],
     }));
   });
@@ -233,6 +235,31 @@ describe('PurchaseOrderFormView deep link consumer', () => {
     expect(result().disabled).toBe(true);
     expect(screen.getByLabelText('Cantidad 1')).toBeTruthy();
     expect(screen.queryByLabelText('Cantidad 2')).toBeNull();
+  });
+
+  it('merges duplicate SKUs from a bulk draft with visible feedback', async () => {
+    const items = [
+      { productId: 'p1', quantity: 2, warehouseId: 'wh-1' },
+      { productId: 'p1', quantity: 3, warehouseId: 'wh-1' },
+    ];
+    renderForm(`/purchasing/new?supplierId=v1&warehouseId=wh-1&items=${encodeURIComponent(JSON.stringify(items))}`);
+
+    await waitFor(() => expect(screen.getByLabelText('Cantidad 1')).toBeTruthy());
+    expect(screen.getByRole('status')).toHaveTextContent('El SKU PVC-001 ya estaba en la orden; se sumó la cantidad.');
+    expect((screen.getByLabelText('Cantidad 1') as HTMLInputElement).value).toBe('5');
+    expect(screen.queryByLabelText('Cantidad 2')).toBeNull();
+  });
+
+  it('derives discounted subtotals and taxes from editable lines', async () => {
+    renderForm(deepLinkRoute);
+
+    await waitFor(() => expect(screen.getByLabelText('Descuento % 1')).toBeTruthy());
+    fireEvent.change(screen.getByLabelText('Descuento % 1'), { target: { value: '10' } });
+
+    expect(screen.getByText('USD 20.25')).toBeTruthy();
+    expect(screen.getByText('20.25')).toBeTruthy();
+    expect(screen.getByText('3.24')).toBeTruthy();
+    expect(screen.getByText('23.49')).toBeTruthy();
   });
 
   it('restores the full catalog when the selected vendor is cleared', async () => {
