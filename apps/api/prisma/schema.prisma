@@ -234,9 +234,12 @@ model DocumentLine {
   productId        String?  @map("product_id") @db.Uuid
   warehouseId      String?  @map("warehouse_id") @db.Uuid
   receivedQuantity Decimal? @map("received_quantity") @db.Decimal(15, 4)
+  unitOfMeasure    String?  @map("unit_of_measure")
+  note             String?
   createdAt        DateTime @default(now()) @map("created_at")
 
-  document Document @relation(fields: [documentId], references: [id], onDelete: Cascade)
+  document Document                @relation(fields: [documentId], references: [id], onDelete: Cascade)
+  taxes    PurchaseOrderLineTax[]
 
   @@index([documentId, lineNumber])
   @@map("document_lines")
@@ -261,6 +264,24 @@ model DocumentEvent {
   @@index([tenantId, eventType, createdAt(sort: Desc)])
   @@index([tenantId, createdAt(sort: Desc)])
   @@map("document_events")
+}
+
+model PurchaseOrderLineTax {
+  id            String   @id @default(uuid()) @db.Uuid
+  tenantId      String   @map("tenant_id") @db.Uuid
+  lineId        String   @map("line_id") @db.Uuid
+  taxType       String   @map("tax_type")
+  baseImponible Decimal  @map("base_imponible") @db.Decimal(18, 2)
+  percentage    Decimal  @db.Decimal(7, 4)
+  amount        Decimal  @db.Decimal(18, 2)
+  isWithholding Boolean  @default(false) @map("is_withholding")
+  createdAt     DateTime @default(now()) @map("created_at")
+
+  tenant Tenant       @relation(fields: [tenantId], references: [id])
+  line   DocumentLine @relation(fields: [lineId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId, lineId])
+  @@map("purchase_order_line_taxes")
 }
 
 model Tenant {
@@ -306,6 +327,7 @@ model Tenant {
   dashboardWidgets        DashboardWidget[]
   salesCommissions        SalesCommission[]
   invoiceTaxDetails       InvoiceTaxDetail[]
+  purchaseOrderLineTaxes  PurchaseOrderLineTax[]
   stockTransfers          StockTransfer[]
   reorderPoints           ReorderPoint[]
   bankAccounts            BankAccount[]
