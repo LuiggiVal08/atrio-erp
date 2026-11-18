@@ -22,6 +22,7 @@ describe('PurchaseOrderService', () => {
     receiveOrder: jest.fn(),
     transitionReturnStatus: jest.fn(),
     validateReturnLines: jest.fn(),
+    validateOrderLines: jest.fn(),
   };
   const mockEventEmitter = { emit: jest.fn(), emitAsync: jest.fn().mockResolvedValue([]) };
   const mockCreateDocument = { execute: jest.fn() };
@@ -55,6 +56,70 @@ describe('PurchaseOrderService', () => {
       { tenantId: 't1', userId: 'u1' },
     );
     expect(mockRepo.createOrder).toHaveBeenCalledWith(expect.objectContaining({ documentId: 'doc-new' }));
+  });
+
+  describe('create with product lines', () => {
+    const productId = 'a7619b42-c607-4bfd-8de7-c2045aa5f61a';
+    const warehouseId = 'b7619b42-c607-4bfd-8de7-c2045aa5f61a';
+    const lines = [
+      { productId, warehouseId, quantity: 2, unitCost: 10.5, taxRate: 16 },
+      { productId, warehouseId, quantity: 1, unitCost: 5, description: 'Extra' },
+    ];
+    const baseInput = { tenantId: 't1', createdById: 'u1', vendorId: 'v1', subtotal: 1, taxAmount: 1, total: 2, currency: 'VED' };
+
+    it('validates lines and derives totals, ignoring the client totals', async () => {
+      (mockRepo.createOrder as jest.Mock).mockResolvedValue({ id: 'po-1' });
+
+      await service.create({ ...baseInput, lines });
+
+      expect(mockRepo.validateOrderLines).toHaveBeenCalledWith('t1', 'v1', lines);
+      expect(mockCreateDocument.execute).toHaveBeenCalledWith({
+        documentType: 'purchase_order',
+        currency: 'VED',
+        notes: undefined,
+        lines: [
+          { description: 'Purchase order line', quantity: 2, unitPrice: 10.5, taxRate: 16, productId, warehouseId },
+          { description: 'Extra', quantity: 1, unitPrice: 5, taxRate: 0, productId, warehouseId },
+        ],
+      }, { tenantId: 't1', userId: 'u1' });
+      expect(mockRepo.createOrder).toHaveBeenCalledWith(expect.objectContaining({ subtotal: 26, taxAmount: 3.36, total: 29.36 }));
+    });
+
+    it('rounds derived totals to two decimals like the order form', async () => {
+      (mockRepo.createOrder as jest.Mock).mockResolvedValue({ id: 'po-1' });
+      const roundedLines = [
+        { productId, warehouseId, quantity: 40, unitCost: 0.32, taxRate: 3 },
+        { productId, warehouseId, quantity: 1, unitCost: 16.5 },
+      ];
+
+      await service.create({ ...baseInput, lines: roundedLines });
+
+      expect(mockRepo.createOrder).toHaveBeenCalledWith(expect.objectContaining({
+        subtotal: 29.3,
+        taxAmount: 0.38,
+        total: 29.68,
+      }));
+    });
+
+    it('does not write when the repository rejects the lines', async () => {
+      (mockRepo.validateOrderLines as jest.Mock).mockRejectedValueOnce(new Error('Product and active warehouse must belong to the effective tenant'));
+
+      await expect(service.create({ ...baseInput, lines })).rejects.toThrow('effective tenant');
+      expect(mockCreateDocument.execute).not.toHaveBeenCalled();
+      expect(mockRepo.createOrder).not.toHaveBeenCalled();
+    });
+  });
+
+  it('keeps the legacy synthetic line and client totals when lines are omitted', async () => {
+    (mockRepo.createOrder as jest.Mock).mockResolvedValue({ id: 'po-1' });
+
+    await service.create({ tenantId: 't1', createdById: 'u1', vendorId: 'v1', subtotal: 800, taxAmount: 200, total: 1000, currency: 'VED' });
+
+    expect(mockRepo.validateOrderLines).not.toHaveBeenCalled();
+    expect(mockCreateDocument.execute).toHaveBeenCalledWith(expect.objectContaining({
+      lines: [{ description: 'Purchase order', quantity: 1, unitPrice: 800, taxRate: 25 }],
+    }), { tenantId: 't1', userId: 'u1' });
+    expect(mockRepo.createOrder).toHaveBeenCalledWith(expect.objectContaining({ subtotal: 800, taxAmount: 200, total: 1000 }));
   });
 
   describe('expected date', () => {

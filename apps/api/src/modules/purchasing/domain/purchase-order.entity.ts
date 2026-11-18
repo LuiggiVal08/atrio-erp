@@ -14,5 +14,6 @@ export class PurchaseOrder {
     public readonly updatedAt: Date,
     public readonly expectedDate: Date | null = null,
     public readonly receivedAt: Date | null = null,
+    public readonly vendorName: string | null = null,
   ) {}
 }

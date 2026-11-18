@@ -5,12 +5,55 @@ import { PurchasingRepository, OrderLineInfo, ReceiptRequest, ReceiptContext, Re
 import { PurchaseOrder } from '../domain/purchase-order.entity';
 import { PurchaseReturn } from '../domain/purchase-return.entity';
 
+const FRACTIONAL_PRODUCT_UNITS = new Set([
+  'm', 'cm', 'mm', 'metro', 'metros', 'centimetro', 'centimetros', 'milimetro', 'milimetros',
+  'g', 'kg', 'gramo', 'gramos', 'kilo', 'kilos', 'kilogramo', 'kilogramos', 'lb', 'libra', 'libras',
+  'l', 'ml', 'litro', 'litros', 'mililitro', 'mililitros', 'galon', 'galones',
+  'tonelada', 'toneladas', 'pulgada', 'pulgadas', 'pie', 'pies',
+  'm2', 'm3', 'tubo', 'tubos', 'rollo', 'rollos',
+]);
+
+function normalizeUnit(unit?: string | null): string {
+  return (unit ?? '')
+    .trim()
+    .toLowerCase()
+    .replace(/[áä]/g, 'a')
+    .replace(/[éë]/g, 'e')
+    .replace(/[íï]/g, 'i')
+    .replace(/[óö]/g, 'o')
+    .replace(/[úü]/g, 'u');
+}
+
+function allowsFractionalQuantity(unit?: string | null): boolean {
+  return FRACTIONAL_PRODUCT_UNITS.has(normalizeUnit(unit));
+}
+
 @Injectable()
 export class PrismaPurchasingRepository implements PurchasingRepository {
   constructor(private readonly prisma: PrismaService) {}
 
-  private map(r: any): PurchaseOrder {
-    return new PurchaseOrder(r.id, r.tenantId, r.documentId, r.vendorId, r.status, r.subtotal, r.taxAmount, r.total, r.currency, r.notes, r.createdAt, r.updatedAt, r.expectedDate ?? null, r.receivedAt ?? null);
+  private map(r: any, vendorName?: string | null): PurchaseOrder {
+    return new PurchaseOrder(r.id, r.tenantId, r.documentId, r.vendorId, r.status, r.subtotal, r.taxAmount, r.total, r.currency, r.notes, r.createdAt, r.updatedAt, r.expectedDate ?? null, r.receivedAt ?? null, vendorName ?? r.vendorName ?? r.vendorId);
+  }
+
+  private async findVendorNames(vendorIds: string[]): Promise<Map<string, string>> {
+    const ids = Array.from(new Set(vendorIds.filter(Boolean)));
+    if (!ids.length) return new Map();
+
+    const [partners, vendors] = await Promise.all([
+      this.prisma.partner.findMany({ where: { id: { in: ids } }, select: { id: true, legalName: true } }),
+      this.prisma.vendor.findMany({ where: { id: { in: ids } }, select: { id: true, legalName: true } }),
+    ]);
+
+    return new Map([
+      ...vendors.map((vendor) => [vendor.id, vendor.legalName] as const),
+      ...partners.map((partner) => [partner.id, partner.legalName] as const),
+    ]);
+  }
+
+  private async mapWithVendorName(r: any): Promise<PurchaseOrder> {
+    const names = await this.findVendorNames([r.vendorId]);
+    return this.map(r, names.get(r.vendorId));
   }
 
   private mapReturn(r: any): PurchaseReturn {
@@ -23,18 +66,19 @@ export class PrismaPurchasingRepository implements PurchasingRepository {
 
   async createOrder(data: { tenantId: string; documentId: string; vendorId: string; subtotal: number; taxAmount: number; total: number; currency: string; notes?: string; expectedDate?: string }): Promise<PurchaseOrder> {
     const r = await this.prisma.purchaseOrder.create({ data: { ...data, notes: data.notes ?? null, expectedDate: (data as any).expectedDate ? new Date((data as any).expectedDate) : undefined } });
-    return this.map(r);
+    return this.mapWithVendorName(r);
   }
 
   async findOrdersByTenant(tenantId: string): Promise<PurchaseOrder[]> {
     const records = await this.prisma.purchaseOrder.findMany({ where: { tenantId }, orderBy: { createdAt: 'desc' } });
-    return records.map(r => this.map(r));
+    const names = await this.findVendorNames(records.map((r) => r.vendorId));
+    return records.map((r) => this.map(r, names.get(r.vendorId)));
   }
 
   async findOrderById(id: string): Promise<PurchaseOrder | null> {
     const r = await this.prisma.purchaseOrder.findUnique({ where: { id } });
     if (!r) return null;
-    return this.map(r);
+    return this.mapWithVendorName(r);
   }
 
   async findVendorDeliveryDays(tenantId: string, vendorId: string): Promise<number | null> {
@@ -47,12 +91,12 @@ export class PrismaPurchasingRepository implements PurchasingRepository {
 
   async updateOrderStatus(id: string, status: string): Promise<PurchaseOrder> {
     const r = await this.prisma.purchaseOrder.update({ where: { id }, data: { status } });
-    return this.map(r);
+    return this.mapWithVendorName(r);
   }
 
   async updateOrder(id: string, data: Partial<{ vendorId: string; subtotal: number; taxAmount: number; total: number; currency: string; notes: string | null; status: string; receivedAt: Date | null; expectedDate: Date | null }>): Promise<PurchaseOrder> {
     const r = await this.prisma.purchaseOrder.update({ where: { id }, data });
-    return this.map(r);
+    return this.mapWithVendorName(r);
   }
 
   async deleteOrder(id: string): Promise<void> {
@@ -124,7 +168,7 @@ export class PrismaPurchasingRepository implements PurchasingRepository {
           previous.eventType !== 'document.received' || payload?.request !== canonical) {
           throw new ConflictException('operationId was already used for a different receipt');
         }
-        return { order: this.map(order), event: payload.event };
+        return { order: await this.mapWithVendorName(order), event: payload.event };
       }
       if (request.complete ? order.status !== 'partial' : !['approved', 'partial'].includes(order.status)) {
         throw new BadRequestException(request.complete ? 'Only partially received orders can be completed' : 'Only approved or partially received orders can be received');
@@ -168,7 +212,7 @@ export class PrismaPurchasingRepository implements PurchasingRepository {
         metadata: { operationId: request.operationId, lines: eventLines } };
       await tx.documentEvent.create({ data: { id: request.operationId, tenantId: context.tenantId, documentId: order.documentId,
         eventType: 'document.received', createdById: context.userId, payload: { request: canonical, event } as unknown as Prisma.InputJsonValue } });
-      return { order: this.map(updated), event };
+      return { order: await this.mapWithVendorName(updated), event };
     });
   }
 
@@ -183,6 +227,40 @@ export class PrismaPurchasingRepository implements PurchasingRepository {
     for (const line of lines) {
       if (!Number.isFinite(line.quantity) || line.quantity <= 0) throw new BadRequestException('Return quantities must be positive');
       await this.validateResources(this.prisma, tenantId, line.productId, line.warehouseId);
+    }
+  }
+
+  async validateOrderLines(tenantId: string, vendorId: string, lines: Array<{ productId: string; warehouseId: string; quantity: number }>): Promise<void> {
+    if (!lines.length) throw new BadRequestException('Order lines are required');
+    const seen = new Set<string>();
+    for (const line of lines) {
+      if (!Number.isFinite(line.quantity) || line.quantity <= 0 || new Prisma.Decimal(line.quantity).decimalPlaces() > 4) {
+        throw new BadRequestException('Order quantities must be positive with at most four decimals');
+      }
+      const lineKey = `${line.productId}:${line.warehouseId}`;
+      if (seen.has(lineKey)) throw new BadRequestException('Duplicate product and warehouse lines are not allowed');
+      seen.add(lineKey);
+
+      const product = await this.prisma.product.findFirst({
+        where: { id: line.productId, tenantId, isActive: true, deletedAt: null },
+        select: { id: true, primarySupplierId: true, baseUnit: true },
+      });
+      if (!allowsFractionalQuantity(product?.baseUnit) && !Number.isInteger(line.quantity)) {
+        throw new BadRequestException('Order quantities for this product must be whole units');
+      }
+      const warehouse = await this.prisma.warehouse.findFirst({
+        where: { id: line.warehouseId, tenantId, isActive: true },
+        select: { id: true },
+      });
+      if (!product || !warehouse) throw new BadRequestException('Product and active warehouse must belong to the effective tenant');
+
+      const supplierLink = await this.prisma.productSupplier.findFirst({
+        where: { productId: line.productId, partnerId: vendorId, isActive: true },
+        select: { id: true },
+      });
+      if (!supplierLink && product.primarySupplierId !== vendorId) {
+        throw new BadRequestException('Product is not supplied by the selected vendor');
+      }
     }
   }
 

@@ -1,5 +1,14 @@
-import { IsString, IsNumber, IsOptional, IsDateString, Min, IsArray, ValidateNested, ArrayMinSize, IsUUID, IsPositive } from 'class-validator';
+import { IsString, IsNumber, IsOptional, IsDateString, Min, Max, IsArray, ValidateNested, ArrayMinSize, IsUUID, IsPositive } from 'class-validator';
 import { Type } from 'class-transformer';
+
+export class CreatePurchaseOrderLineDto {
+  @IsUUID() productId!: string;
+  @IsUUID() warehouseId!: string;
+  @IsNumber({ maxDecimalPlaces: 4 }) @IsPositive() quantity!: number;
+  @IsNumber() @Min(0) unitCost!: number;
+  @IsOptional() @IsNumber() @Min(0) @Max(100) taxRate?: number;
+  @IsOptional() @IsString() description?: string;
+}
 
 export class CreatePurchaseOrderDto {
   @IsOptional() @IsString() documentId?: string;
@@ -10,6 +19,8 @@ export class CreatePurchaseOrderDto {
   @IsString() currency!: string;
   @IsOptional() @IsString() notes?: string;
   @IsOptional() @IsDateString() expectedDate?: string;
+  @IsOptional() @IsArray() @ValidateNested({ each: true }) @ArrayMinSize(1) @Type(() => CreatePurchaseOrderLineDto)
+  lines?: CreatePurchaseOrderLineDto[];
 }
 
 export class ReturnLineDto {

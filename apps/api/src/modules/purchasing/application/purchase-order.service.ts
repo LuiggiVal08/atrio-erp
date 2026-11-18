@@ -5,6 +5,21 @@ import { PurchasingRepository, ReceiptContext, ReceiptLine } from '../domain/pur
 import { CreateDocumentUseCase } from '@/modules/document-engine/application/create-document.use-case';
 import { DocumentType } from '@/modules/document-engine/domain/document.entity';
 
+export interface CreatePurchaseOrderLineInput {
+  productId: string;
+  warehouseId: string;
+  quantity: number;
+  unitCost: number;
+  taxRate?: number;
+  description?: string;
+}
+
+export interface CreatePurchaseOrderInput {
+  tenantId: string; createdById: string; documentId?: string; vendorId: string;
+  subtotal: number; taxAmount: number; total: number; currency: string; notes?: string; expectedDate?: string;
+  lines?: CreatePurchaseOrderLineInput[];
+}
+
 @Injectable()
 export class PurchaseOrderService {
   constructor(
@@ -13,42 +28,65 @@ export class PurchaseOrderService {
     private readonly createDocument: CreateDocumentUseCase,
   ) {}
 
-  async create(data: {
-    tenantId: string; createdById: string; documentId?: string; vendorId: string;
-    subtotal: number; taxAmount: number; total: number; currency: string; notes?: string; expectedDate?: string;
-  }) {
-    const documentId = data.documentId ?? await this.createPurchaseDocument(data);
+  async create(data: CreatePurchaseOrderInput) {
+    const lines = data.lines?.length ? data.lines : undefined;
+    const totals = lines
+      ? await this.totalsFromLines(data.tenantId, data.vendorId, lines)
+      : { subtotal: data.subtotal, taxAmount: data.taxAmount, total: data.total };
+
+    const documentId = data.documentId ?? await this.createPurchaseDocument({
+      tenantId: data.tenantId,
+      createdById: data.createdById,
+      currency: data.currency,
+      notes: data.notes,
+      lines,
+      ...totals,
+    });
     const expectedDate = data.expectedDate ?? await this.defaultExpectedDate(data.tenantId, data.vendorId);
     return this.repo.createOrder({
       tenantId: data.tenantId,
       documentId,
       vendorId: data.vendorId,
-      subtotal: data.subtotal,
-      taxAmount: data.taxAmount,
-      total: data.total,
+      subtotal: totals.subtotal,
+      taxAmount: totals.taxAmount,
+      total: totals.total,
       currency: data.currency,
       notes: data.notes,
       expectedDate,
     });
   }
 
+  private async totalsFromLines(tenantId: string, vendorId: string, lines: CreatePurchaseOrderLineInput[]) {
+    await this.repo.validateOrderLines(tenantId, vendorId, lines);
+    const roundMoney = (value: number) => Math.round((value + Number.EPSILON) * 100) / 100;
+    const subtotal = roundMoney(lines.reduce((sum, line) => sum + line.quantity * line.unitCost, 0));
+    const taxAmount = roundMoney(
+      lines.reduce((sum, line) => sum + line.quantity * line.unitCost * (line.taxRate ?? 0) / 100, 0),
+    );
+    return { subtotal, taxAmount, total: roundMoney(subtotal + taxAmount) };
+  }
+
   private async createPurchaseDocument(data: {
     tenantId: string; createdById: string; subtotal: number; taxAmount: number; currency: string; notes?: string;
+    lines?: CreatePurchaseOrderLineInput[];
   }): Promise<string> {
     const taxRate = data.subtotal > 0 ? (data.taxAmount / data.subtotal) * 100 : 0;
+    const lines = data.lines?.length
+      ? data.lines.map(line => ({
+          description: line.description ?? 'Purchase order line',
+          quantity: line.quantity,
+          unitPrice: line.unitCost,
+          taxRate: line.taxRate ?? 0,
+          productId: line.productId,
+          warehouseId: line.warehouseId,
+        }))
+      : [{ description: 'Purchase order', quantity: 1, unitPrice: data.subtotal, taxRate }];
     const document = await this.createDocument.execute(
       {
         documentType: DocumentType.PURCHASE_ORDER,
         currency: data.currency,
         notes: data.notes,
-        lines: [
-          {
-            description: 'Purchase order',
-            quantity: 1,
-            unitPrice: data.subtotal,
-            taxRate,
-          },
-        ],
+        lines,
       },
       { tenantId: data.tenantId, userId: data.createdById },
     );

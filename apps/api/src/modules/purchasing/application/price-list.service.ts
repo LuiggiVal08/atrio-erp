@@ -7,8 +7,8 @@ export class PriceListService {
     @Inject('PriceListRepository') private readonly repo: PriceListRepository,
   ) {}
 
-  async create(tenantId: string, data: { name: string; vendorId?: string; validFrom?: string; validTo?: string }) {
-    const createData: any = { tenantId, name: data.name };
+  async create(tenantId: string, data: { name: string; type: string; currency: string; vendorId?: string; validFrom?: string; validTo?: string }) {
+    const createData: any = { tenantId, name: data.name, type: data.type, currency: data.currency };
     if (data.vendorId) createData.vendorId = data.vendorId;
     if (data.validFrom) createData.validFrom = new Date(data.validFrom);
     if (data.validTo) createData.validTo = new Date(data.validTo);
@@ -25,7 +25,7 @@ export class PriceListService {
     return list;
   }
 
-  async update(id: string, data: { name?: string; vendorId?: string; validFrom?: string; validTo?: string; isActive?: boolean }) {
+  async update(id: string, data: { name?: string; type?: string; currency?: string; vendorId?: string; validFrom?: string; validTo?: string; isActive?: boolean }) {
     const existing = await this.repo.findById(id);
     if (!existing) throw new NotFoundException('Price list not found');
     const updateData: any = { ...data };

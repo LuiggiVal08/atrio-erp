@@ -13,6 +13,8 @@ export class PriceList {
     public readonly id: string,
     public readonly tenantId: string,
     public readonly name: string,
+    public readonly type: string,
+    public readonly currency: string,
     public readonly vendorId: string | null,
     public readonly validFrom: Date | null,
     public readonly validTo: Date | null,

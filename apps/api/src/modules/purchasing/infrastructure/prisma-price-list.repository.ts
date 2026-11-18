@@ -8,14 +8,14 @@ export class PrismaPriceListRepository implements PriceListRepository {
   constructor(private readonly prisma: PrismaService) {}
 
   private map(r: any): PriceList {
-    return new PriceList(r.id, r.tenantId, r.name, r.vendorId, r.validFrom, r.validTo, r.isActive, r.createdAt, r.updatedAt);
+    return new PriceList(r.id, r.tenantId, r.name, r.type, r.currency, r.vendorId, r.validFrom, r.validTo, r.isActive, r.createdAt, r.updatedAt);
   }
 
   private mapItem(r: any): PriceListItem {
     return new PriceListItem(r.id, r.priceListId, r.productId, r.unitPrice, r.createdAt);
   }
 
-  async create(data: { tenantId: string; name: string; vendorId?: string; validFrom?: Date; validTo?: Date }): Promise<PriceList> {
+  async create(data: { tenantId: string; name: string; type: string; currency: string; vendorId?: string; validFrom?: Date; validTo?: Date }): Promise<PriceList> {
     const r = await this.prisma.priceList.create({ data });
     return this.map(r);
   }
@@ -28,10 +28,10 @@ export class PrismaPriceListRepository implements PriceListRepository {
   async findById(id: string): Promise<PriceList | null> {
     const r = await this.prisma.priceList.findUnique({ where: { id }, include: { items: true } });
     if (!r) return null;
-    return new PriceList(r.id, r.tenantId, r.name, r.vendorId, r.validFrom, r.validTo, r.isActive, r.createdAt, r.updatedAt, r.items.map(i => this.mapItem(i)));
+    return new PriceList(r.id, r.tenantId, r.name, r.type, r.currency, r.vendorId, r.validFrom, r.validTo, r.isActive, r.createdAt, r.updatedAt, r.items.map(i => this.mapItem(i)));
   }
 
-  async update(id: string, data: Partial<{ name: string; vendorId: string | null; validFrom: Date | null; validTo: Date | null; isActive: boolean }>): Promise<PriceList> {
+  async update(id: string, data: Partial<{ name: string; type: string; currency: string; vendorId: string | null; validFrom: Date | null; validTo: Date | null; isActive: boolean }>): Promise<PriceList> {
     const r = await this.prisma.priceList.update({ where: { id }, data });
     return this.map(r);
   }
