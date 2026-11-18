@@ -28,11 +28,11 @@ Leyenda: `[ ]` Pendiente · `[~]` En Progreso · `[x]` Completado
 - [x] UI de cabecera con moneda/tasa y badge de desvío fiscal
 
 ## Fase 2 — Líneas fiscales
-- [ ] `purchase_order_line_taxes` 1:N, UoM, descuento, nota
-- [ ] Motores fiscales VE/CO/ES/MX/AR/CL y retenciones
-- [ ] Líneas dentro de `useForm`/`useStore` (TanStack Form + Zod)
-- [ ] Feedback de SKU duplicado y totales derivados
-- [ ] Tests decimales/impuestos
+- [x] `purchase_order_line_taxes` 1:N, UoM, descuento, nota
+- [x] Motores fiscales VE/CO/ES/MX/AR/CL y retenciones
+- [x] Líneas dentro de `useForm`/`useStore` (TanStack Form + Zod)
+- [x] Feedback de SKU duplicado y totales derivados
+- [x] Tests decimales/impuestos
 
 ## Fase 3 — Recepción y tránsito
 - [ ] CPP ponderado en la misma transacción
