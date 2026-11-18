@@ -14,12 +14,12 @@ Leyenda: `[ ]` Pendiente · `[~]` En Progreso · `[x]` Completado
 - [x] Endurecer Zod en `apps/web/src/shared/validation/purchase-order.ts`
 
 ## Fase 0.5 — Refactorización de modelos duplicados (gate bloqueante)
-- [ ] Definir `IPurchasingRepository` única y un solo token DI
-- [ ] Eliminar ruta V2 (`PurchasingOrder` / `GoodsReceipt` / controller / DTO / repo)
-- [ ] Migrar `Vendor` a `Partner` (`is_supplier` / `is_customer`) con adaptadores
-- [ ] Agregar `created_by_id` / `updated_by_id` a tablas de compras
-- [ ] Conservar `FOR UPDATE` + compare-and-increment + `operationId`
-- [ ] Tests de contrato legacy vs. canonizado
+- [x] Definir `IPurchasingRepository` única y un solo token DI (`PURCHASING_REPOSITORY`)
+- [x] Eliminar ruta V2 (`PurchasingOrder` / `GoodsReceipt` / controller / DTO / repo) y sus tablas
+- [x] Migrar `Vendor` a `Partner` (validado: `PartnerRole.SUPPLIER` + adaptadores de compatibilidad)
+- [x] Agregar `created_by_id` / `updated_by_id` a `purchase_orders` y `purchase_returns`
+- [x] Conservar `FOR UPDATE` + compare-and-increment + `operationId` en recepciones legacy
+- [x] Tests de contrato del repositorio canónico (`tests/contract/purchasing/repository-contract.spec.ts`)
 
 ## Fase 1 — Cabecera y moneda
 - [ ] Columnas de tasa congelada y auditoría de excepción
