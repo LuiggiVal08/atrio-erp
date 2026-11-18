@@ -24,4 +24,6 @@ for pkg in core-accounting l10n_ve l10n_co; do
   ln -s "$src" "/app/node_modules/@atrio/$pkg"
 done
 
+npx prisma generate
+
 exec npm run start:dev
