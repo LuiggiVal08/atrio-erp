@@ -3,9 +3,9 @@
 Leyenda: `[ ]` Pendiente · `[~]` En Progreso · `[x]` Completado
 
 ## Fase -1 — Baseline
-- [ ] Crear este tracker y commitear cambios preexistentes por dominio
-- [ ] Verificar baseline (typecheck/tests)
-- [ ] Crear rama `feat/purchasing-migration`
+- [x] Crear este tracker y commitear cambios preexistentes por dominio
+- [x] Verificar baseline (typecheck/tests): API 131 suites/922 tests, Web 75 archivos/361 tests
+- [x] Crear rama `feat/purchasing-migration`
 
 ## Fase 0 — Saneamiento
 - [ ] `VED` → `VES` como moneda base por defecto
