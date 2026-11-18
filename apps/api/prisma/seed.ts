@@ -541,6 +541,8 @@ async function main() {
     {
       legalName: 'Distribuidora Ferretera Nacional C.A.',
       commercialName: 'Ferretera Nacional',
+      defaultCurrency: 'USD',
+      brands: ['Truper', 'Stanley', 'Bosch', 'DeWalt'],
       taxId: 'J-30456789-0',
       identificationType: IdentificationType.RIF_VE,
       type: PartnerType.COMPANY,
@@ -568,6 +570,8 @@ async function main() {
     {
       legalName: 'Corporación Pinturas Montana S.A.',
       commercialName: 'Pinturas Montana',
+      defaultCurrency: 'VES',
+      brands: ['Montana', 'Sika'],
       taxId: 'J-00024681-3',
       identificationType: IdentificationType.RIF_VE,
       type: PartnerType.COMPANY,
@@ -595,6 +599,8 @@ async function main() {
     {
       legalName: 'Tubos y Conexiones Tubrica C.A.',
       commercialName: 'Tubrica',
+      defaultCurrency: 'VES',
+      brands: ['Tubrica'],
       taxId: 'J-07512345-6',
       identificationType: IdentificationType.RIF_VE,
       type: PartnerType.COMPANY,
@@ -622,6 +628,8 @@ async function main() {
     {
       legalName: 'Electricidad & Automatización Bticino C.A.',
       commercialName: 'Bticino Venezuela',
+      defaultCurrency: 'USD',
+      brands: ['Bticino'],
       taxId: 'J-31298765-4',
       identificationType: IdentificationType.RIF_VE,
       type: PartnerType.COMPANY,
@@ -649,6 +657,8 @@ async function main() {
     {
       legalName: 'Suministros Industriales 3M Andina S.A.',
       commercialName: '3M Andina',
+      defaultCurrency: 'USD',
+      brands: ['3M'],
       taxId: 'J-00123987-1',
       identificationType: IdentificationType.RIF_VE,
       type: PartnerType.COMPANY,
@@ -699,11 +709,23 @@ async function main() {
           website: s.website,
           paymentTerms: s.paymentTerms,
           deliveryDays: s.deliveryDays,
+          defaultCurrency: s.defaultCurrency,
           status: PartnerStatus.ACTIVE,
           metadataSource: 'seed',
           externalId: s.taxId,
           createdById: adminUser.id,
           updatedById: adminUser.id,
+        },
+      });
+    } else {
+      partner = await prisma.partner.update({
+        where: { id: partner.id },
+        data: {
+          commercialName: s.commercialName,
+          website: s.website,
+          paymentTerms: s.paymentTerms,
+          deliveryDays: s.deliveryDays,
+          defaultCurrency: s.defaultCurrency,
         },
       });
     }
@@ -729,6 +751,17 @@ async function main() {
           where: { partnerId_categoryId: { partnerId: partner.id, categoryId: c.id } },
           update: {},
           create: { partnerId: partner.id, categoryId: c.id },
+        });
+      }
+    }
+
+    for (const brandName of s.brands) {
+      const b = brands[brandName];
+      if (b) {
+        await prisma.partnerBrand.upsert({
+          where: { partnerId_brandId: { partnerId: partner.id, brandId: b.id } },
+          update: {},
+          create: { partnerId: partner.id, brandId: b.id },
         });
       }
     }
@@ -1104,6 +1137,15 @@ async function main() {
       reorderPoint: 8,
       supplierName: 'Distribuidora Ferretera Nacional C.A.',
       supplierSku: 'BOSCH-GSB-550-VE',
+      alternativeSuppliers: [
+        {
+          supplierName: 'Suministros Industriales 3M Andina S.A.',
+          supplierSku: 'BOS-GSB-550-ALT',
+          unitCost: 44.0,
+          lastCost: 45.0,
+          leadTimeDays: 7,
+        },
+      ],
       stocks: [
         { warehouseCode: 'ALM-PRI', quantity: 18 },
         { warehouseCode: 'ALM-DESP', quantity: 4 },
@@ -1236,6 +1278,15 @@ async function main() {
       reorderPoint: 30,
       supplierName: 'Tubos y Conexiones Tubrica C.A.',
       supplierSku: 'TUB-050-3M',
+      alternativeSuppliers: [
+        {
+          supplierName: 'Distribuidora Ferretera Nacional C.A.',
+          supplierSku: 'TUB-PVC-ALT',
+          unitCost: 2.75,
+          lastCost: 2.8,
+          leadTimeDays: 5,
+        },
+      ],
       stocks: [
         { warehouseCode: 'ALM-PRI', quantity: 80 },
         { warehouseCode: 'ALM-DESP', quantity: 25 },
@@ -1396,12 +1447,52 @@ async function main() {
     if (supplierPartner) {
       await prisma.productSupplier.upsert({
         where: { productId_partnerId: { productId: product.id, partnerId: supplierPartner.id } },
-        update: { supplierSku: p.supplierSku, isActive: true },
+        update: {
+          supplierSku: p.supplierSku,
+          unitCost: p.costPrice,
+          lastCost: p.costPrice,
+          leadTimeDays: supplierPartner.deliveryDays ?? null,
+          isPrimary: true,
+          isActive: true,
+          priority: 1,
+        },
         create: {
           productId: product.id,
           partnerId: supplierPartner.id,
           supplierSku: p.supplierSku,
+          unitCost: p.costPrice,
+          lastCost: p.costPrice,
+          leadTimeDays: supplierPartner.deliveryDays ?? null,
+          isPrimary: true,
           priority: 1,
+          isActive: true,
+        },
+      });
+    }
+
+    for (const alt of p.alternativeSuppliers ?? []) {
+      const altPartner = suppliers[alt.supplierName];
+      if (!altPartner) continue;
+      await prisma.productSupplier.upsert({
+        where: { productId_partnerId: { productId: product.id, partnerId: altPartner.id } },
+        update: {
+          supplierSku: alt.supplierSku,
+          unitCost: alt.unitCost,
+          lastCost: alt.lastCost,
+          leadTimeDays: alt.leadTimeDays,
+          isPrimary: false,
+          isActive: true,
+          priority: 2,
+        },
+        create: {
+          productId: product.id,
+          partnerId: altPartner.id,
+          supplierSku: alt.supplierSku,
+          unitCost: alt.unitCost,
+          lastCost: alt.lastCost,
+          leadTimeDays: alt.leadTimeDays,
+          isPrimary: false,
+          priority: 2,
           isActive: true,
         },
       });

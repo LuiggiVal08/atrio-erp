@@ -506,29 +506,48 @@ model ProductBrand {
   isActive   Boolean  @default(true) @map("is_active")
   createdAt  DateTime @default(now()) @map("created_at")
 
-  tenant   Tenant    @relation(fields: [tenantId], references: [id])
-  logoFile File?     @relation(fields: [tenantId, logoFileId], references: [tenantId, id], onDelete: Restrict)
-  products Product[]
+  tenant         Tenant          @relation(fields: [tenantId], references: [id])
+  logoFile       File?           @relation(fields: [tenantId, logoFileId], references: [tenantId, id], onDelete: Restrict)
+  products       Product[]
+  supplierBrands PartnerBrand[]
 
   @@unique([tenantId, name])
   @@unique([tenantId, logoFileId])
   @@map("product_brands")
 }
 
+model PartnerBrand {
+  partnerId String   @map("partner_id") @db.Uuid
+  brandId   String   @map("brand_id") @db.Uuid
+  createdAt DateTime @default(now()) @map("created_at")
+
+  partner Partner      @relation(fields: [partnerId], references: [id], onDelete: Cascade)
+  brand   ProductBrand @relation(fields: [brandId], references: [id], onDelete: Cascade)
+
+  @@id([partnerId, brandId])
+  @@index([brandId])
+  @@map("supplier_brands")
+}
+
 model ProductSupplier {
-  id          String   @id @default(uuid()) @db.Uuid
-  productId   String   @map("product_id") @db.Uuid
-  partnerId   String   @map("partner_id") @db.Uuid
-  supplierSku String?  @map("supplier_sku")
-  priority    Int      @default(1)
-  isActive    Boolean  @default(true) @map("is_active")
-  createdAt   DateTime @default(now()) @map("created_at")
+  id           String    @id @default(uuid()) @db.Uuid
+  productId    String    @map("product_id") @db.Uuid
+  partnerId    String    @map("partner_id") @db.Uuid
+  supplierSku  String?   @map("supplier_sku")
+  unitCost     Decimal?  @map("unit_cost") @db.Decimal(14, 2)
+  lastCost     Decimal?  @map("last_cost") @db.Decimal(14, 2)
+  leadTimeDays Int?      @map("lead_time_days")
+  priority     Int       @default(1)
+  isPrimary    Boolean   @default(false) @map("is_primary")
+  isActive     Boolean   @default(true) @map("is_active")
+  createdAt    DateTime  @default(now()) @map("created_at")
 
   product Product @relation(fields: [productId], references: [id], onDelete: Cascade)
   partner Partner @relation(fields: [partnerId], references: [id], onDelete: Restrict)
 
   @@unique([productId, partnerId])
   @@index([partnerId])
+  @@index([productId, isPrimary])
   @@map("product_suppliers")
 }
 
@@ -1150,6 +1169,8 @@ model PriceList {
   id        String    @id @default(uuid()) @db.Uuid
   tenantId  String    @map("tenant_id") @db.Uuid
   name      String
+  type      String    @default("purchase")
+  currency  String    @default("VED")
   vendorId  String?   @map("vendor_id") @db.Uuid
   validFrom DateTime? @map("valid_from")
   validTo   DateTime? @map("valid_to")
@@ -1912,6 +1933,7 @@ model Partner {
   website        String?
   paymentTerms   String?       @map("payment_terms")
   deliveryDays   Int?          @map("delivery_days")
+  defaultCurrency String?      @map("default_currency") @db.Char(3)
   status         PartnerStatus @default(ACTIVE)
   metadataSource String?       @map("metadata_source")
   metadataNotes  String?       @map("metadata_notes")
@@ -1926,6 +1948,7 @@ model Partner {
   roles            PartnerRole[]
   tags             PartnerTag[]
   categories       PartnerCategory[]
+  brands           PartnerBrand[]
   contacts         Contact[]
   addresses        PartnerAddress[]
   events           PartnerEvent[]
