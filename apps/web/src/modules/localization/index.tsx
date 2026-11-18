@@ -1,7 +1,7 @@
 import { Navigate, NavLink, Outlet, Route, Routes } from 'react-router-dom';
 import { useTranslation } from '@/shared/hooks/useTranslation';
-import { CurrencyRateListView } from '@/modules/inventory/views/CurrencyRateListView';
-import { FiscalConfigView } from '@/modules/inventory/views/FiscalConfigView';
+import { CurrencyRateListView } from '@/modules/localization/views/CurrencyRateListView';
+import { FiscalConfigView } from '@/modules/localization/views/FiscalConfigView';
 
 export function LocalizationModule() {
   return (
