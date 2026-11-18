@@ -19,7 +19,7 @@ vi.mock('@/shared/hooks/useTranslation', () => ({
   }),
 }));
 
-import { EmployeeWorkspaceLayout } from '@/modules/inventory/views/EmployeeWorkspaceLayout';
+import { EmployeeWorkspaceLayout } from '@/modules/hr/views/EmployeeWorkspaceLayout';
 
 describe('EmployeeWorkspaceLayout', () => {
   it('keeps HR sections inside the employee workspace', () => {

@@ -15,11 +15,11 @@ vi.mock('@/shared/hooks/useTranslation', () => ({
   }),
 }));
 
-vi.mock('@/modules/inventory/views/FiscalConfigView', () => ({
+vi.mock('@/modules/localization/views/FiscalConfigView', () => ({
   FiscalConfigView: () => <div>Tax configuration view</div>,
 }));
 
-vi.mock('@/modules/inventory/views/CurrencyRateListView', () => ({
+vi.mock('@/modules/localization/views/CurrencyRateListView', () => ({
   CurrencyRateListView: () => <div>Currency rates view</div>,
 }));
 

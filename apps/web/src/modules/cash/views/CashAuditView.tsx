@@ -10,7 +10,7 @@ import { Modal } from '@/core/components/Modal';
 import { useAuthStore } from '@/core/auth/store';
 import { useCloseSession, usePosSessions } from '@/modules/sales/hooks/usePosSessions';
 import { useCreateCashMovement } from '@/modules/cash/hooks/useCashMovements';
-import { useCurrencyRates } from '@/modules/inventory/hooks/useCurrencyRates';
+import { useCurrencyRates } from '@/modules/localization/hooks/useCurrencyRates';
 import { useTenantStore } from '@/core/tenant/store';
 import { useTenant } from '@/modules/settings/hooks/useTenant';
 import { FormInput, FormSelect, applyServerErrors, resolveServerErrorMessage } from '@/shared/form';
