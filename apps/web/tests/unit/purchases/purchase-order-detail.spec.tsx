@@ -2,13 +2,16 @@ import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/re
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { PurchaseOrderDetailView } from '@/modules/purchases/views/PurchaseOrderDetailView';
+import { PurchaseOrderListView } from '@/modules/purchases/views/PurchaseOrderListView';
 
-const { updateMutateAsync, order } = vi.hoisted(() => ({
+const { updateMutateAsync, receiveMutateAsync, order } = vi.hoisted(() => ({
   updateMutateAsync: vi.fn(),
+  receiveMutateAsync: vi.fn(),
   order: {
     id: 'po-1',
     documentId: 'PO-0001',
     vendorId: 'v1',
+    vendorName: 'Distribuidora Central',
     subtotal: 100,
     taxAmount: 0,
     total: 100,
@@ -20,14 +23,39 @@ const { updateMutateAsync, order } = vi.hoisted(() => ({
 }));
 
 vi.mock('@/modules/purchases/hooks/usePurchaseOrders', () => ({
+  usePurchaseOrders: () => ({ data: [order], isLoading: false, refetch: vi.fn(), isFetching: false }),
   usePurchaseOrder: () => ({ data: order, isLoading: false }),
   useApprovePurchaseOrder: () => ({ mutate: vi.fn(), isPending: false }),
-  useReceivePurchaseOrder: () => ({ mutate: vi.fn(), isPending: false }),
+  useReceivePurchaseOrder: () => ({ mutate: vi.fn(), mutateAsync: receiveMutateAsync, isPending: false }),
   useCompleteReceivePurchaseOrder: () => ({ mutate: vi.fn(), isPending: false }),
   useDeletePurchaseOrder: () => ({ mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false }),
   useUpdatePurchaseOrder: () => ({ mutateAsync: updateMutateAsync, isPending: false }),
 }));
 
+vi.mock('@/core/components/VirtualGrid', () => ({
+  VirtualGrid: ({ data, columns }: { data: any[]; columns: any[] }) => (
+    <table>
+      <thead>
+        <tr>
+          {columns.map((column) => (
+            <th key={column.key}>{column.label}</th>
+          ))}
+        </tr>
+      </thead>
+      <tbody>
+        {data.map((row, index) => (
+          <tr key={index}>
+            {columns.map((column) => (
+              <td key={column.key}>
+                {column.render ? column.render(row[column.key], row) : String(row[column.key] ?? '')}
+              </td>
+            ))}
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  ),
+}));
 vi.mock('@/core/components/DocumentStateBadge', () => ({ DocumentStateBadge: () => null }));
 vi.mock('@/core/components/DocumentTimeline', () => ({ DocumentTimeline: () => null }));
 
@@ -43,6 +71,9 @@ function renderDetail() {
 
 beforeEach(() => {
   updateMutateAsync.mockResolvedValue({});
+  receiveMutateAsync.mockResolvedValue({});
+  order.status = 'pending';
+  (order as { lines?: unknown }).lines = undefined;
 });
 
 afterEach(() => {
@@ -51,6 +82,13 @@ afterEach(() => {
 });
 
 describe('PurchaseOrderDetailView expected date editing', () => {
+  it('shows the vendor name instead of the vendor id', () => {
+    renderDetail();
+
+    expect(screen.getByText('Distribuidora Central')).toBeTruthy();
+    expect(screen.queryByText('v1')).toBeNull();
+  });
+
   it('edits and saves the expected date', async () => {
     renderDetail();
 
@@ -77,5 +115,62 @@ describe('PurchaseOrderDetailView expected date editing', () => {
 
     expect(updateMutateAsync).not.toHaveBeenCalled();
     expect(document.querySelector('input[type="date"]')).toBeNull();
+  });
+});
+
+describe('PurchaseOrderDetailView receiving', () => {
+  it('renders line columns in the expected order', () => {
+    (order as { lines?: unknown }).lines = [
+      {
+        lineId: 'line-1',
+        description: 'Esmeril Angular DeWalt',
+        quantity: 10,
+        unitPrice: 52,
+      },
+    ];
+
+    renderDetail();
+
+    expect(screen.getAllByRole('columnheader').map((header) => header.textContent)).toEqual([
+      'Productos',
+      'Ordenado',
+      'Recibido',
+      'Pendiente',
+      'Costo unitario',
+    ]);
+  });
+
+  it('hides receiving when lines have no product and warehouse', () => {
+    order.status = 'approved';
+    (order as { lines?: unknown }).lines = [
+      {
+        lineId: 'line-1',
+        description: 'Purchase order',
+        quantity: 1,
+        unitPrice: 100,
+        receivedQuantity: null,
+        productId: null,
+        warehouseId: null,
+      },
+    ];
+
+    renderDetail();
+
+    expect(screen.getByRole('status').textContent).toContain('no se puede recibir');
+    expect(screen.queryByRole('button', { name: 'Recibir' })).toBeNull();
+    expect(receiveMutateAsync).not.toHaveBeenCalled();
+  });
+});
+
+describe('PurchaseOrderListView vendor', () => {
+  it('shows the vendor name instead of the vendor id', () => {
+    render(
+      <MemoryRouter>
+        <PurchaseOrderListView />
+      </MemoryRouter>,
+    );
+
+    expect(screen.getByRole('cell', { name: 'Distribuidora Central' })).toBeTruthy();
+    expect(screen.queryByRole('cell', { name: 'v1' })).toBeNull();
   });
 });

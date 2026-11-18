@@ -5,6 +5,7 @@ import { PurchaseOrderFormView } from './views/PurchaseOrderFormView';
 import { PurchaseOrderDetailView } from './views/PurchaseOrderDetailView';
 import { PurchaseReturnListView } from './views/PurchaseReturnListView';
 import { PriceListListView } from './views/PriceListListView';
+import { PriceListDetailView } from './views/PriceListDetailView';
 import { PurchasingMetricsView } from './views/PurchasingMetricsView';
 
 export function PurchasingModule() {
@@ -15,6 +16,7 @@ export function PurchasingModule() {
         <Route path="new" element={<PurchaseOrderFormView />} />
         <Route path="returns" element={<PurchaseReturnListView />} />
         <Route path="price-lists" element={<PriceListListView />} />
+        <Route path="price-lists/:id" element={<PriceListDetailView />} />
         <Route path="metrics" element={<PurchasingMetricsView />} />
         <Route path="orders/:id" element={<PurchaseOrderDetailView />} />
         <Route path=":id" element={<PurchaseOrderDetailView />} />

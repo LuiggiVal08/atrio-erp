@@ -23,7 +23,12 @@ export function PurchaseOrderListView() {
 
   const columns: GridColumn<PurchaseOrder>[] = [
     { key: 'documentId', label: t('purchasing.orderNumber'), width: 140, sortable: true },
-    { key: 'vendorId', label: t('purchasing.vendor'), sortable: true },
+    {
+      key: 'vendorName',
+      label: t('purchasing.vendor'),
+      sortable: true,
+      render: (_, row) => row.vendorName || row.vendorId,
+    },
     {
       key: 'expectedDate',
       label: t('purchasing.expectedDate'),

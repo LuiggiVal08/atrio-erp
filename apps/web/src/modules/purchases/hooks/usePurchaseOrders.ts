@@ -1,5 +1,7 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import api from '@/shared/lib/api/client';
+import { useTenantStore } from '@/core/tenant/store';
+import { useTenant } from '@/modules/settings/hooks/useTenant';
 
 export interface PurchaseOrderLine {
   lineId: string;
@@ -15,6 +17,7 @@ export interface PurchaseOrder {
   id: string;
   documentId: string;
   vendorId: string;
+  vendorName?: string | null;
   subtotal: number;
   taxAmount: number;
   total: number;
@@ -41,6 +44,14 @@ export interface CreatePurchaseOrderInput {
   currency?: string;
   notes?: string;
   expectedDate?: string;
+  lines?: Array<{
+    productId: string;
+    warehouseId: string;
+    quantity: number;
+    unitCost: number;
+    taxRate?: number;
+    description?: string;
+  }>;
 }
 
 export interface UpdatePurchaseOrderInput {
@@ -77,12 +88,15 @@ export function usePurchaseOrder(id: string | undefined) {
 
 export function useCreatePurchaseOrder() {
   const queryClient = useQueryClient();
+  const tenantId = useTenantStore((state) => state.activeTenantId);
+  const { data: tenant } = useTenant(tenantId);
+  const currency = tenant?.baseCurrency === 'VED' ? 'VES' : tenant?.baseCurrency || 'VES';
 
   return useMutation({
     mutationFn: async (input: CreatePurchaseOrderInput) => {
       const res = await api.post('/purchasing/orders', {
         ...input,
-        currency: input.currency ?? 'VED',
+        currency: input.currency ?? currency,
       });
       return res.data;
     },

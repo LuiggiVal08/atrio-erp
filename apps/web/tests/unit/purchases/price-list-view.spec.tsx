@@ -49,7 +49,7 @@ describe('PriceListListView form', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Crear' }));
 
     await waitFor(() => expect(screen.queryByRole('button', { name: 'Crear' })).toBeNull());
-    expect(mutateAsync).toHaveBeenCalledWith({ name: 'Compra anual', type: 'purchase' });
+    expect(mutateAsync).toHaveBeenCalledWith({ name: 'Compra anual', type: 'purchase', currency: 'VED' });
   });
 
   it('maps a server field error and keeps the form open', async () => {

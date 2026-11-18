@@ -7,6 +7,7 @@ export interface PriceList {
   name: string;
   type: string;
   currency: string;
+  vendorId?: string | null;
   validFrom?: string;
   validTo?: string;
   isActive: boolean;
@@ -19,8 +20,7 @@ export interface PriceListItem {
   priceListId: string;
   productId: string;
   unitPrice: number;
-  currency: string;
-  minQuantity?: number;
+  createdAt: string;
 }
 
 export interface CreatePriceListInput {
@@ -121,11 +121,8 @@ export function useAddPriceListItem() {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: async ({ priceListId, ...data }: { priceListId: string; productId: string; unitPrice: number; currency?: string; minQuantity?: number }) => {
-      const res = await api.post(`/purchasing/price-lists/${priceListId}/items`, {
-        ...data,
-        currency: data.currency ?? 'VED',
-      });
+    mutationFn: async ({ priceListId, ...data }: { priceListId: string; productId: string; unitPrice: number }) => {
+      const res = await api.post(`/purchasing/price-lists/${priceListId}/items`, data);
       return res.data;
     },
     onSuccess: (_data, variables) => {

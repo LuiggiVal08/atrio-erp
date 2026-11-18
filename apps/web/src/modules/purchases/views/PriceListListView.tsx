@@ -17,7 +17,13 @@ import {
 } from '@/shared/validation/price-list';
 import { RotateCw } from 'lucide-react';
 
-const defaultValues: PriceListFormValues = { name: '', type: 'purchase' };
+const defaultValues: PriceListFormValues = { name: '', type: 'purchase', currency: 'VED' };
+
+const currencyOptions = [
+  { value: 'VED', label: 'VED' },
+  { value: 'USD', label: 'USD' },
+  { value: 'EUR', label: 'EUR' },
+];
 
 export function PriceListListView() {
   const { t } = useTranslation();
@@ -33,7 +39,7 @@ export function PriceListListView() {
     onSubmit: async ({ value }) => {
       setServerError('');
       try {
-        await createMutation.mutateAsync({ name: value.name.trim(), type: value.type });
+        await createMutation.mutateAsync({ name: value.name.trim(), type: value.type, currency: value.currency });
         form.reset();
         setShowForm(false);
       } catch (error) {
@@ -53,8 +59,13 @@ export function PriceListListView() {
 
   const columns: GridColumn<PriceList>[] = [
     { key: 'name', label: t('purchasing.priceListName'), sortable: true },
-    { key: 'type', label: t('purchasing.priceListType'), width: 100 },
-    { key: 'currency', label: t('purchasing.priceListCurrency'), width: 80 },
+    {
+      key: 'type',
+      label: t('purchasing.priceListType'),
+      width: 100,
+      render: (v) => String(t(`purchasing.priceListTypes.${v || 'purchase'}`)),
+    },
+    { key: 'currency', label: t('purchasing.priceListCurrency'), width: 80, render: (v) => String(v || 'VED') },
     {
       key: 'isActive',
       label: t('purchasing.priceListActive'),
@@ -119,6 +130,14 @@ export function PriceListListView() {
                     { value: 'purchase', label: t('purchasing.priceListTypes.purchase') },
                     { value: 'sale', label: t('purchasing.priceListTypes.sale') },
                   ]}
+                />
+              </div>
+              <div className="w-28">
+                <FormSelect
+                  form={form}
+                  name="currency"
+                  label={t('purchasing.priceListCurrency')}
+                  options={currencyOptions}
                 />
               </div>
               <button

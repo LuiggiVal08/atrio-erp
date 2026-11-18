@@ -1,7 +1,8 @@
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter } from 'react-router-dom';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import api from '@/shared/lib/api/client';
 import { PurchaseOrderFormView } from '@/modules/purchases/views/PurchaseOrderFormView';
 
 const vendors = vi.hoisted(() => [
@@ -14,10 +15,14 @@ vi.mock('@/shared/lib/api/client', () => ({
   default: {
     get: vi.fn().mockImplementation((url: string) =>
       Promise.resolve({ data: url === '/client-vendor/vendors' ? vendors : [] })),
-    post: vi.fn(),
+    post: vi.fn().mockResolvedValue({ data: { id: 'order-1' } }),
   },
 }));
 vi.mock('@/modules/inventory/hooks/useInventoryList', () => ({ useInventoryProducts: () => ({ data: [] }) }));
+vi.mock('@/modules/inventory/hooks/useWarehouses', () => ({
+  useWarehouses: () => ({ data: [{ id: 'wh-1', name: 'Central' }] }),
+  useDefaultWarehouse: () => ({ data: { id: 'wh-1', name: 'Central' } }),
+}));
 
 function dateIn(days: number) {
   const d = new Date();
@@ -40,12 +45,34 @@ async function selectVendor(name: string) {
   fireEvent.click(await screen.findByRole('button', { name: new RegExp(name) }, { timeout: 5000 }));
 }
 
+async function openCreateModal() {
+  fireEvent.click(screen.getByRole('button', { name: 'Crear' }));
+  return screen.findByRole('dialog', { name: 'Crear orden de compra' });
+}
+
+async function confirmCreateOrder() {
+  await openCreateModal();
+  fireEvent.click(screen.getByRole('button', { name: 'Crear orden' }));
+}
+
 afterEach(() => {
   cleanup();
   vi.clearAllMocks();
 });
 
 describe('PurchaseOrderFormView expected date prefill from vendor delivery days', () => {
+  it('renders the order form copy from the catalog', () => {
+    renderForm();
+
+    expect(screen.getByRole('heading', { name: 'Nueva orden' })).toBeTruthy();
+    expect(screen.getByRole('heading', { name: 'Proveedor y fecha esperada' })).toBeTruthy();
+    expect(screen.getByPlaceholderText('Buscar proveedor...')).toBeTruthy();
+    expect(screen.getByText('Buscar producto')).toBeTruthy();
+    expect(screen.getByPlaceholderText('Buscar producto (SKU o nombre)...')).toBeTruthy();
+    expect(screen.getAllByText(/Agrega productos para calcular/).length).toBeGreaterThan(0);
+    expect(document.body.textContent).not.toContain('purchasing.');
+  });
+
   it('prefills expected date as today + vendor delivery days and shows the suggestion hint', async () => {
     const dateInput = renderForm();
     await selectVendor('Distribuidor Andino');
@@ -75,5 +102,84 @@ describe('PurchaseOrderFormView expected date prefill from vendor delivery days'
     await selectVendor('Importadora Caribe');
     expect(dateInput.value).toBe('');
     expect(screen.queryByText(/Sugerido según/)).toBeNull();
+  });
+
+  it('keeps the manual totals flow when there are no lines', async () => {
+    renderForm();
+    await selectVendor('Distribuidor Andino');
+    fireEvent.change(screen.getByLabelText('Subtotal'), { target: { value: '100' } });
+    fireEvent.change(screen.getByLabelText('Impuestos'), { target: { value: '16' } });
+
+    const dialog = await openCreateModal();
+    expect(within(dialog).getByText('Distribuidor Andino')).toBeTruthy();
+    expect(within(dialog).getByText(dateIn(5))).toBeTruthy();
+    expect(within(dialog).getByText('Totales manuales')).toBeTruthy();
+    expect(within(dialog).getByText('USD 116.00')).toBeTruthy();
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Crear orden' }));
+
+    await waitFor(() => expect(api.post).toHaveBeenCalled());
+    const payload = vi.mocked(api.post).mock.calls[0][1] as Record<string, unknown>;
+    expect(payload).toMatchObject({ subtotal: 100, taxAmount: 16, total: 116 });
+    expect(payload.lines).toBeUndefined();
+  });
+
+  it('moves notes to an optional field in the create confirmation modal', async () => {
+    renderForm();
+    await selectVendor('Distribuidor Andino');
+    fireEvent.change(screen.getByLabelText('Subtotal'), { target: { value: '100' } });
+
+    expect(screen.queryByLabelText('Notas (opcional)')).toBeNull();
+    const dialog = await openCreateModal();
+    expect(within(dialog).getByText('Revisa los datos de la orden antes de confirmar. Puedes agregar una nota opcional.')).toBeTruthy();
+
+    fireEvent.change(within(dialog).getByLabelText('Notas (opcional)'), {
+      target: { value: 'Entregar en mostrador' },
+    });
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Crear orden' }));
+
+    await waitFor(() => expect(api.post).toHaveBeenCalled());
+    const payload = vi.mocked(api.post).mock.calls[0][1] as Record<string, unknown>;
+    expect(payload).toMatchObject({ notes: 'Entregar en mostrador' });
+  });
+
+  it('cancels the confirmation modal without submitting the order', async () => {
+    renderForm();
+    await selectVendor('Distribuidor Andino');
+    fireEvent.change(screen.getByLabelText('Subtotal'), { target: { value: '100' } });
+
+    const dialog = await openCreateModal();
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Cancelar' }));
+
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(api.post).not.toHaveBeenCalled();
+  });
+
+  it('selects a vendor with the keyboard through the combobox', async () => {
+    const dateInput = renderForm();
+    const combo = screen.getByRole('combobox', { name: 'Proveedor' });
+    fireEvent.change(combo, { target: { value: 'Insumos' } });
+    expect(combo.getAttribute('aria-expanded')).toBe('true');
+    await waitFor(() => expect(screen.getByRole('option', { name: /Insumos Rios/ })).toBeTruthy());
+    fireEvent.keyDown(combo, { key: 'ArrowDown' });
+    expect(combo.getAttribute('aria-activedescendant')).toBeTruthy();
+    fireEvent.keyDown(combo, { key: 'Enter' });
+    expect(dateInput.value).toBe(dateIn(3));
+  });
+
+  it('focuses an error summary linked to invalid fields after a blocked submit', async () => {
+    renderForm();
+    fireEvent.click(screen.getByRole('button', { name: 'Crear' }));
+    expect(screen.queryByRole('dialog')).toBeNull();
+    const summary = await waitFor(() => {
+      const alert = screen.getAllByRole('alert').find((element) =>
+        element.textContent?.includes('Revisa los campos marcados antes de continuar.'),
+      );
+      if (!alert) throw new Error('error summary not rendered');
+      return alert;
+    });
+    expect(document.activeElement).toBe(summary);
+    const combo = screen.getByRole('combobox', { name: 'Proveedor' });
+    expect(combo.getAttribute('aria-invalid')).toBe('true');
+    expect(screen.getByRole('link', { name: /Proveedor/ }).getAttribute('href')).toBe(`#${combo.id}`);
   });
 });

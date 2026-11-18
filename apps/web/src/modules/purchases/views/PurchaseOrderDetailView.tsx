@@ -51,6 +51,10 @@ export function PurchaseOrderDetailView() {
   const [receiptError, setReceiptError] = useState<string | null>(null);
   const [pendingReceipt, setPendingReceipt] = useState<PendingReceipt | null>(null);
 
+  const receivableLines = (order?.lines ?? []).filter(
+    (line) => !!line.productId && !!line.warehouseId,
+  );
+
   const expectedDateForm = useForm({
     defaultValues: { expectedDate: '' } as PurchaseOrderExpectedDateValues,
     validators: { onSubmit: purchaseOrderExpectedDateSchema },
@@ -105,7 +109,7 @@ export function PurchaseOrderDetailView() {
   const buildReceiptLines = () => {
     const lines: ReceivePurchaseOrderInput['lines'] = [];
     const values: Record<string, string> = {};
-    for (const line of order.lines ?? []) {
+    for (const line of receivableLines) {
       if (remainingFor(line) <= 0) continue;
       const raw = (quantities[line.lineId] ?? '').trim().replace(',', '.');
       if (!raw) continue;
@@ -200,7 +204,7 @@ export function PurchaseOrderDetailView() {
         <div className="mb-6 grid grid-cols-2 gap-4 rounded-xl border border-border bg-surface p-4">
         <div>
           <span className="text-xs text-text-secondary">{t('purchasing.vendor')}</span>
-          <p className="text-sm font-medium text-text-primary">{order.vendorId}</p>
+          <p className="text-sm font-medium text-text-primary">{order.vendorName || order.vendorId}</p>
         </div>
         <div>
           <div className="flex items-center justify-between">
@@ -270,25 +274,38 @@ export function PurchaseOrderDetailView() {
       </div>
 
       {!!order.lines?.length && (
-        <div className="mb-6 overflow-hidden rounded-xl border border-border">
-          <div className="grid grid-cols-[1fr_repeat(4,auto)] gap-4 border-b border-border bg-surface px-4 py-2 text-xs font-medium text-text-secondary">
-            <span>{t('purchasing.items')}</span>
-            <span className="text-right">{t('purchasing.ordered')}</span>
-            <span className="text-right">{t('purchasing.received')}</span>
-            <span className="text-right">{t('purchasing.pending')}</span>
-            <span className="text-right">{t('purchasing.costPerUnit')}</span>
-          </div>
-          {order.lines.map((line) => (
-            <div key={line.lineId} className="grid grid-cols-[1fr_repeat(4,auto)] items-center gap-4 border-b border-border px-4 py-2 text-sm text-text-primary last:border-b-0">
-              <span>{line.description}</span>
-              <span className="text-right tabular-nums">{line.quantity}</span>
-              <span className="text-right tabular-nums">{line.receivedQuantity ?? 0}</span>
-              <span className="text-right tabular-nums">{remainingFor(line)}</span>
-              <span className="text-right tabular-nums">
-                {line.unitPrice.toLocaleString('es-VE', { minimumFractionDigits: 2 })} {order.currency}
-              </span>
-            </div>
-          ))}
+        <div className="mb-6 overflow-x-auto rounded-xl border border-border">
+          <table className="w-full min-w-[720px] table-fixed text-sm">
+            <colgroup>
+              <col className="w-[46%]" />
+              <col className="w-[13%]" />
+              <col className="w-[13%]" />
+              <col className="w-[13%]" />
+              <col className="w-[15%]" />
+            </colgroup>
+            <thead className="bg-surface text-xs font-medium text-text-secondary">
+              <tr>
+                <th scope="col" className="px-4 py-2 text-left">{t('purchasing.items')}</th>
+                <th scope="col" className="px-4 py-2 text-right">{t('purchasing.ordered')}</th>
+                <th scope="col" className="px-4 py-2 text-right">{t('purchasing.received')}</th>
+                <th scope="col" className="px-4 py-2 text-right">{t('purchasing.pending')}</th>
+                <th scope="col" className="px-4 py-2 text-right">{t('purchasing.costPerUnit')}</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-border text-text-primary">
+              {order.lines.map((line) => (
+                <tr key={line.lineId}>
+                  <td className="px-4 py-2 align-middle">{line.description}</td>
+                  <td className="px-4 py-2 text-right tabular-nums">{line.quantity}</td>
+                  <td className="px-4 py-2 text-right tabular-nums">{line.receivedQuantity ?? 0}</td>
+                  <td className="px-4 py-2 text-right tabular-nums">{remainingFor(line)}</td>
+                  <td className="px-4 py-2 text-right tabular-nums">
+                    {line.unitPrice.toLocaleString('es-VE', { minimumFractionDigits: 2 })} {order.currency}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
         </div>
       )}
 
@@ -301,7 +318,7 @@ export function PurchaseOrderDetailView() {
             </span>
           </div>
           <div className="grid gap-3">
-            {(order.lines ?? []).filter((line) => remainingFor(line) > 0).map((line) => (
+            {receivableLines.filter((line) => remainingFor(line) > 0).map((line) => (
               <div key={line.lineId} className="grid grid-cols-[1fr_8rem_7rem] items-center gap-3">
                 <label htmlFor={`receipt-${line.lineId}`} className="text-sm text-text-primary">
                   {t('purchasing.receivedQuantity')} · {line.description}
@@ -360,19 +377,23 @@ export function PurchaseOrderDetailView() {
         </div>
       )}
 
+      {!receivableLines.length && (
+        <p role="status" className="mb-6 rounded-lg border border-warning/30 bg-warning/10 px-3 py-2 text-xs text-text-secondary">
+          {t('purchasing.receiptUnavailable')}
+        </p>
+      )}
+
       <div className="mb-6 flex gap-2">
         {(order.status === 'draft' || order.status === 'pending') && (
-          <>
-            <button
-              onClick={handleApprove}
-              disabled={approveMutation.isPending}
-              className="rounded-lg bg-emerald-500/10 px-4 py-2 text-sm font-medium text-emerald-400 hover:bg-emerald-500/20 disabled:opacity-50"
-            >
-              {t('document.actions.approve')}
-            </button>
-          </>
+          <button
+            onClick={handleApprove}
+            disabled={approveMutation.isPending}
+            className="rounded-lg bg-emerald-500/10 px-4 py-2 text-sm font-medium text-emerald-400 hover:bg-emerald-500/20 disabled:opacity-50"
+          >
+            {t('document.actions.approve')}
+          </button>
         )}
-        {(order.status === 'approved' || order.status === 'partial') && !receiptOpen && !pendingReceipt && (
+        {receivableLines.length > 0 && (order.status === 'approved' || order.status === 'partial') && !receiptOpen && !pendingReceipt && (
           <button
             onClick={handleOpenReceipt}
             disabled={receiveMutation.isPending}
@@ -381,7 +402,7 @@ export function PurchaseOrderDetailView() {
             {t('document.actions.receive')}
           </button>
         )}
-        {order.status === 'partial' && !receiptOpen && (
+        {receivableLines.length > 0 && order.status === 'partial' && !receiptOpen && (
           <button
             onClick={handleCompleteReceive}
             disabled={completeReceiveMutation.isPending}

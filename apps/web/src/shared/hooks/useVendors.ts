@@ -15,6 +15,9 @@ export interface Vendor {
   deliveryDays?: number | null;
   categoryIds?: string[];
   categories?: { id: string; name: string }[];
+  brandIds?: string[];
+  brands?: { id: string; name: string }[];
+  defaultCurrency?: string | null;
   contacts?: { id: string; fullName: string; position: string | null; email: string | null; phone: string | null; isPrimary: boolean }[];
 }
 
