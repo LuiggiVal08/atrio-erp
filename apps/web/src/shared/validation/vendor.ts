@@ -3,6 +3,8 @@ import { z } from 'zod';
 export const VENDOR_EMAIL_ERROR_MESSAGE =
   'Ingresa un correo válido (ej. ventas@proveedor.com).';
 
+export const VENDOR_CURRENCIES = ['USD', 'VES', 'EUR'] as const;
+
 const optionalEmail = z.union([
   z.literal(''),
   z.string().trim().pipe(z.email(VENDOR_EMAIL_ERROR_MESSAGE)),
@@ -32,6 +34,8 @@ export const vendorFormSchema = z.object({
   notes: z.string(),
   paymentTerms: z.string(),
   categoryIds: z.array(z.string()),
+  brandIds: z.array(z.string()),
+  defaultCurrency: z.union([z.literal(''), z.enum(VENDOR_CURRENCIES)]),
   deliveryDays: z.number().min(0, 'Los días de entrega no pueden ser negativos').optional(),
 });
 

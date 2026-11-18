@@ -19,6 +19,8 @@ export const fichaTerceroFormSchema = z
     deliveryDays: z.number().min(0, 'Los días de entrega no pueden ser negativos').optional(),
     notes: z.string(),
     categoryIds: z.array(z.string()),
+    brandIds: z.array(z.string()),
+    defaultCurrency: z.union([z.literal(''), z.enum(['USD', 'VES', 'EUR'])]),
     address: z.object({
       country: z.string(),
       state: z.string(),

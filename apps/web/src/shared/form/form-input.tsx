@@ -1,4 +1,5 @@
 import { useId, type InputHTMLAttributes, type KeyboardEventHandler } from 'react';
+import { fieldErrorMessages } from './errors';
 import { FormField } from './form-field';
 import { controlClass } from './styles';
 import type { FormControlBaseProps } from './types';
@@ -60,6 +61,8 @@ export function FormInput({
               id={inputId}
               aria-label={ariaLabel ?? label}
               aria-required={required}
+              aria-invalid={fieldErrorMessages(field.state.meta.errors).length > 0 || undefined}
+              aria-describedby={fieldErrorMessages(field.state.meta.errors).length > 0 ? `${inputId}-error` : undefined}
               value={field.state.value ?? ''}
               onChange={(event) => field.handleChange(event.target.value)}
               onBlur={field.handleBlur}
@@ -75,6 +78,8 @@ export function FormInput({
               id={inputId}
               aria-label={ariaLabel ?? label}
               aria-required={required}
+              aria-invalid={fieldErrorMessages(field.state.meta.errors).length > 0 || undefined}
+              aria-describedby={fieldErrorMessages(field.state.meta.errors).length > 0 ? `${inputId}-error` : undefined}
               type={type}
               value={field.state.value ?? ''}
               onChange={(event) => {

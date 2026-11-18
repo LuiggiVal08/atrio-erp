@@ -12,6 +12,7 @@ export function useCreateVendor() {
       ownerIsPrimary?: boolean;
       commercialName?: string; website?: string; metadataNotes?: string;
       paymentTerms?: string; deliveryDays?: number; categoryTags?: string[]; categoryIds?: string[];
+      brandIds?: string[]; defaultCurrency?: string;
       contacts?: { fullName: string; position?: string; email?: string; phone?: string; mobile?: string; isPrimary?: boolean }[];
       contactFirstName?: string; contactMiddleName?: string; contactLastName?: string; contactSecondLastName?: string;
       contactIdentificationType?: string; contactIdentificationNumber?: string;

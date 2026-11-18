@@ -1,6 +1,7 @@
 export {
   applyServerErrors,
   clearServerErrors,
+  extractServerMessage,
   resolveServerErrorMessage,
 } from './apply-server-errors';
 export type { ApplyServerErrorsResult } from './apply-server-errors';
