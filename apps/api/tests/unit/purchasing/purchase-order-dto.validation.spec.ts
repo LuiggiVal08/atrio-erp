@@ -24,6 +24,24 @@ describe('CreatePurchaseOrderDto lines', () => {
     expect(errors.map(error => error.property)).toContain('lines');
   });
 
+  it('accepts UoM, note and line taxes', async () => {
+    const errors = await validateOrder([{
+      ...line,
+      unitOfMeasure: 'm',
+      note: 'Cut to size',
+      taxes: [{ taxType: 'IVA_DEBIT', percentage: 16, isWithholding: false, base: 'LINE' }],
+    }]);
+    expect(errors).toHaveLength(0);
+  });
+
+  it.each([
+    ['percentage', { taxes: [{ taxType: 'IVA_DEBIT', percentage: 101 }] }],
+    ['taxType', { taxes: [{ taxType: 'UNKNOWN', percentage: 16 }] }],
+  ])('rejects an invalid line tax %s', async (_property, override) => {
+    const errors = await validateOrder([{ ...line, ...override }]);
+    expect(JSON.stringify(errors)).toContain('taxes');
+  });
+
   it.each([
     ['productId', { productId: 'not-a-uuid' }],
     ['quantity', { quantity: 1.00001 }],

@@ -11,6 +11,14 @@ export interface ReceiptEvent {
   metadata: { operationId: string; lines: Array<Required<ReceiptLine>> };
 }
 
+export interface OrderLineTaxInfo {
+  taxType: string;
+  baseImponible: number;
+  percentage: number;
+  amount: number;
+  isWithholding: boolean;
+}
+
 export interface OrderLineInfo {
   lineId: string;
   description?: string;
@@ -19,6 +27,9 @@ export interface OrderLineInfo {
   warehouseId: string | null;
   quantity: number;
   receivedQuantity: number | null;
+  unitOfMeasure?: string | null;
+  note?: string | null;
+  taxes?: OrderLineTaxInfo[];
 }
 
 export const PURCHASING_REPOSITORY = 'PurchasingRepository';
@@ -50,7 +61,7 @@ export interface IPurchasingRepository {
   findReturnById(id: string): Promise<PurchaseReturn | null>;
   updateReturnStatus(id: string, status: string): Promise<PurchaseReturn>;
   deleteReturn(id: string): Promise<void>;
-  findOrderLines(orderId: string): Promise<OrderLineInfo[]>;
+  findOrderLines(orderId: string, tenantId?: string): Promise<OrderLineInfo[]>;
   updateLineReceivedQuantity(lineId: string, quantity: number): Promise<void>;
   receiveOrder(id: string, request: ReceiptRequest, context: ReceiptContext): Promise<{ order: PurchaseOrder; event: ReceiptEvent }>;
   transitionReturnStatus(id: string, tenantId: string, expectedStatus: string, status: string): Promise<PurchaseReturn | null>;

@@ -7,6 +7,7 @@ import { DocumentType } from '@/modules/document-engine/domain/document.entity';
 import { PrismaService } from '@/infrastructure/database/prisma.service';
 import { AuditService } from '@/common/audit/audit.service';
 import { PurchasingFxService } from './purchasing-fx.service';
+import { PurchasingFiscalService, type PurchasingFiscalResult, type PurchasingTaxInput } from './purchasing-fiscal.service';
 
 export interface CreatePurchaseOrderLineInput {
   productId: string;
@@ -14,7 +15,11 @@ export interface CreatePurchaseOrderLineInput {
   quantity: number;
   unitCost: number;
   taxRate?: number;
+  discountRate?: number;
   description?: string;
+  unitOfMeasure?: string;
+  note?: string;
+  taxes?: PurchasingTaxInput[];
 }
 
 export interface CreatePurchaseOrderInput {
@@ -23,6 +28,8 @@ export interface CreatePurchaseOrderInput {
   lines?: CreatePurchaseOrderLineInput[];
   manualRate?: number;
   rateReason?: string;
+  withholdingsEnabled?: boolean;
+  supplierContributorType?: string;
 }
 
 @Injectable()
@@ -33,6 +40,7 @@ export class PurchaseOrderService {
     private readonly createDocument: CreateDocumentUseCase,
     private readonly prisma: PrismaService,
     private readonly fx: PurchasingFxService,
+    private readonly fiscal: PurchasingFiscalService,
     private readonly audit: AuditService,
   ) {}
 
@@ -42,25 +50,40 @@ export class PurchaseOrderService {
 
   async create(data: CreatePurchaseOrderInput) {
     const lines = data.lines?.length ? data.lines : undefined;
-    const totals = lines
-      ? await this.totalsFromLines(data.tenantId, data.vendorId, lines)
-      : { subtotal: data.subtotal, taxAmount: data.taxAmount, total: data.total };
+    if (lines) await this.repo.validateOrderLines(data.tenantId, data.vendorId, lines);
 
     const currency = this.normalizeCurrency(data.currency);
+    const fiscal = lines
+      ? await this.fiscal.calculate({
+          tenantId: data.tenantId,
+          currency,
+          lines,
+          withholdingsEnabled: data.withholdingsEnabled,
+          supplierContributorType: data.supplierContributorType,
+        })
+      : null;
+    const totals = fiscal
+      ? { subtotal: fiscal.subtotal, taxAmount: fiscal.taxAmount, total: fiscal.total }
+      : { subtotal: data.subtotal, taxAmount: data.taxAmount, total: data.total };
+
     const fx = await this.fx.resolve({
       tenantId: data.tenantId,
       currency,
       manualRate: data.manualRate,
       rateReason: data.rateReason,
     });
-    const documentId = data.documentId ?? await this.createPurchaseDocument({
-      tenantId: data.tenantId,
-      createdById: data.createdById,
-      currency,
-      notes: data.notes,
-      lines,
-      ...totals,
-    });
+    const document = data.documentId
+      ? undefined
+      : await this.createPurchaseDocument({
+          tenantId: data.tenantId,
+          createdById: data.createdById,
+          currency,
+          notes: data.notes,
+          lines,
+          fiscal,
+          ...totals,
+        });
+    const documentId = data.documentId ?? document!.id;
     const expectedDate = data.expectedDate ?? await this.defaultExpectedDate(data.tenantId, data.vendorId);
 
     return this.prisma.$transaction(async (tx) => {
@@ -84,6 +107,21 @@ export class PurchaseOrderService {
         rateReason: fx.rateReason,
         tx,
       });
+
+      if (document?.lines?.length && fiscal) {
+        const taxData = document.lines.flatMap((line, index) =>
+          (fiscal.lines[index]?.taxes ?? []).map(tax => ({
+            tenantId: data.tenantId,
+            lineId: line.id,
+            taxType: tax.taxType,
+            baseImponible: tax.baseImponible,
+            percentage: tax.percentage,
+            amount: tax.amount,
+            isWithholding: tax.isWithholding,
+          })),
+        );
+        if (taxData.length) await tx.purchaseOrderLineTax.createMany({ data: taxData });
+      }
 
       if (fx.requiresAudit) {
         await this.audit.log({
@@ -115,32 +153,29 @@ export class PurchaseOrderService {
     });
   }
 
-  private async totalsFromLines(tenantId: string, vendorId: string, lines: CreatePurchaseOrderLineInput[]) {
-    await this.repo.validateOrderLines(tenantId, vendorId, lines);
-    const roundMoney = (value: number) => Math.round((value + Number.EPSILON) * 100) / 100;
-    const subtotal = roundMoney(lines.reduce((sum, line) => sum + line.quantity * line.unitCost, 0));
-    const taxAmount = roundMoney(
-      lines.reduce((sum, line) => sum + line.quantity * line.unitCost * (line.taxRate ?? 0) / 100, 0),
-    );
-    return { subtotal, taxAmount, total: roundMoney(subtotal + taxAmount) };
-  }
-
   private async createPurchaseDocument(data: {
     tenantId: string; createdById: string; subtotal: number; taxAmount: number; currency: string; notes?: string;
-    lines?: CreatePurchaseOrderLineInput[];
-  }): Promise<string> {
+    lines?: CreatePurchaseOrderLineInput[]; fiscal?: PurchasingFiscalResult | null;
+  }) {
     const taxRate = data.subtotal > 0 ? (data.taxAmount / data.subtotal) * 100 : 0;
     const lines = data.lines?.length
-      ? data.lines.map(line => ({
-          description: line.description ?? 'Purchase order line',
-          quantity: line.quantity,
-          unitPrice: line.unitCost,
-          taxRate: line.taxRate ?? 0,
-          productId: line.productId,
-          warehouseId: line.warehouseId,
-        }))
+      ? data.lines.map((line, index) => {
+          const vatTax = line.taxes?.find(tax => tax.taxType === 'IVA_DEBIT' && !tax.isWithholding)
+            ?? data.fiscal?.lines[index]?.taxes.find(tax => tax.taxType === 'IVA_DEBIT' && !tax.isWithholding);
+          return {
+            description: line.description ?? 'Purchase order line',
+            quantity: line.quantity,
+            unitPrice: line.unitCost,
+            taxRate: vatTax ? Number(vatTax.percentage) : line.taxRate ?? 0,
+            discountRate: line.discountRate,
+            productId: line.productId,
+            warehouseId: line.warehouseId,
+            unitOfMeasure: line.unitOfMeasure,
+            note: line.note,
+          };
+        })
       : [{ description: 'Purchase order', quantity: 1, unitPrice: data.subtotal, taxRate }];
-    const document = await this.createDocument.execute(
+    return this.createDocument.execute(
       {
         documentType: DocumentType.PURCHASE_ORDER,
         currency: data.currency,
@@ -149,7 +184,6 @@ export class PurchaseOrderService {
       },
       { tenantId: data.tenantId, userId: data.createdById },
     );
-    return document.id;
   }
 
   private async defaultExpectedDate(tenantId: string, vendorId: string): Promise<string | undefined> {
@@ -171,7 +205,7 @@ export class PurchaseOrderService {
   async findById(id: string, tenantId?: string) {
     const order = await this.repo.findOrderById(id);
     if (!order || (tenantId && order.tenantId !== tenantId)) throw new NotFoundException('Purchase order not found');
-    return { ...order, lines: await this.repo.findOrderLines(id) };
+    return { ...order, lines: await this.repo.findOrderLines(id, order.tenantId) };
   }
 
   async update(id: string, data: Partial<{ vendorId: string; subtotal: number; taxAmount: number; total: number; currency: string; notes: string; expectedDate: string; status: string }>, tenantId?: string, updatedById?: string) {

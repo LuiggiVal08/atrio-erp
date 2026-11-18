@@ -13,6 +13,8 @@ export interface CreateDocumentInput {
     discountRate?: number;
     productId?: string;
     warehouseId?: string;
+    unitOfMeasure?: string;
+    note?: string;
   }>;
 }
 
@@ -65,6 +67,8 @@ export class CreateDocumentUseCase {
         subtotal: totals.subtotal,
         productId: line.productId ?? null,
         warehouseId: line.warehouseId ?? null,
+        unitOfMeasure: line.unitOfMeasure ?? null,
+        note: line.note ?? null,
       };
     });
 

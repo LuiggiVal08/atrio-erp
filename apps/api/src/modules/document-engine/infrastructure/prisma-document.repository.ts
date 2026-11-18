@@ -34,6 +34,8 @@ export class PrismaDocumentRepository implements DocumentRepository {
       lineTotal: number;
       productId?: string | null;
       warehouseId?: string | null;
+      unitOfMeasure?: string | null;
+      note?: string | null;
     }>;
   }): Promise<Document> {
     const doc = await this.prisma.document.create({

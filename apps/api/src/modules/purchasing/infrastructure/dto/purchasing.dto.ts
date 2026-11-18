@@ -1,5 +1,13 @@
-import { IsString, IsNumber, IsOptional, IsDateString, Min, Max, IsArray, ValidateNested, ArrayMinSize, IsUUID, IsPositive, IsIn, Matches, Length } from 'class-validator';
+import { IsString, IsNumber, IsOptional, IsDateString, Min, Max, IsArray, ValidateNested, ArrayMinSize, IsUUID, IsPositive, IsIn, Matches, Length, IsBoolean } from 'class-validator';
 import { Type } from 'class-transformer';
+
+export class CreatePurchaseOrderLineTaxDto {
+  @IsIn(['IVA_DEBIT', 'IGTF', 'RETE_IVA', 'RETE_FUENTE', 'RETE_ICA', 'IRPF', 'ISR', 'GANANCIAS', 'RETENCION'])
+  taxType!: string;
+  @IsNumber({ maxDecimalPlaces: 4 }) @Min(0) @Max(100) percentage!: number;
+  @IsOptional() @IsBoolean() isWithholding?: boolean;
+  @IsOptional() @IsIn(['LINE', 'IVA']) base?: 'LINE' | 'IVA';
+}
 
 export class CreatePurchaseOrderLineDto {
   @IsUUID() productId!: string;
@@ -9,6 +17,10 @@ export class CreatePurchaseOrderLineDto {
   @IsOptional() @IsNumber() @Min(0) @Max(100) taxRate?: number;
   @IsOptional() @IsNumber() @Min(0) @Max(100) discountRate?: number;
   @IsOptional() @IsString() description?: string;
+  @IsOptional() @IsString() unitOfMeasure?: string;
+  @IsOptional() @IsString() note?: string;
+  @IsOptional() @IsArray() @ValidateNested({ each: true }) @Type(() => CreatePurchaseOrderLineTaxDto)
+  taxes?: CreatePurchaseOrderLineTaxDto[];
 }
 
 export class CreatePurchaseOrderDto {
@@ -22,6 +34,8 @@ export class CreatePurchaseOrderDto {
   @IsOptional() @IsDateString() expectedDate?: string;
   @IsOptional() @IsNumber({ maxDecimalPlaces: 6 }) @Min(0.000001) manualRate?: number;
   @IsOptional() @IsString() rateReason?: string;
+  @IsOptional() @IsBoolean() withholdingsEnabled?: boolean;
+  @IsOptional() @IsString() supplierContributorType?: string;
   @IsOptional() @IsArray() @ValidateNested({ each: true }) @ArrayMinSize(1) @Type(() => CreatePurchaseOrderLineDto)
   lines?: CreatePurchaseOrderLineDto[];
 }

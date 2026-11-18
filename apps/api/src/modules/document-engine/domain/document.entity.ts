@@ -30,6 +30,8 @@ export interface DocumentLineData {
   discountRate?: number;
   productId?: string;
   warehouseId?: string;
+  unitOfMeasure?: string;
+  note?: string;
 }
 
 export interface CreateDocumentData {
@@ -78,6 +80,8 @@ export interface DocumentLine {
   lineTotal: number;
   productId?: string | null;
   warehouseId?: string | null;
+  unitOfMeasure?: string | null;
+  note?: string | null;
   createdAt: Date;
 }
 

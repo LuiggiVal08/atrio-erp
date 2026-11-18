@@ -167,12 +167,16 @@ export class PrismaPurchasingRepository implements IPurchasingRepository {
     await this.prisma.purchaseReturn.deleteMany({ where: { id } });
   }
 
-  async findOrderLines(orderId: string): Promise<OrderLineInfo[]> {
-    const order = await this.prisma.purchaseOrder.findUnique({ where: { id: orderId }, select: { documentId: true } });
+  async findOrderLines(orderId: string, tenantId?: string): Promise<OrderLineInfo[]> {
+    const order = await this.prisma.purchaseOrder.findUnique({ where: { id: orderId }, select: { documentId: true, tenantId: true } });
     if (!order) return [];
     const lines = await this.prisma.documentLine.findMany({
       where: { documentId: order.documentId },
       orderBy: { lineNumber: 'asc' },
+    });
+    const taxes = await this.prisma.purchaseOrderLineTax.findMany({
+      where: { tenantId: tenantId ?? order.tenantId, lineId: { in: lines.map(line => line.id) } },
+      orderBy: { createdAt: 'asc' },
     });
     return lines.map(l => ({
       lineId: l.id,
@@ -182,6 +186,15 @@ export class PrismaPurchasingRepository implements IPurchasingRepository {
       warehouseId: l.warehouseId,
       quantity: Number(l.quantity),
       receivedQuantity: l.receivedQuantity ? Number(l.receivedQuantity) : null,
+      unitOfMeasure: l.unitOfMeasure,
+      note: l.note,
+      taxes: taxes.filter(tax => tax.lineId === l.id).map(tax => ({
+        taxType: tax.taxType,
+        baseImponible: Number(tax.baseImponible),
+        percentage: Number(tax.percentage),
+        amount: Number(tax.amount),
+        isWithholding: tax.isWithholding,
+      })),
     }));
   }
 

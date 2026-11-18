@@ -39,6 +39,9 @@ export interface DocumentRepository {
       discountAmount: number;
       lineTotal: number;
       productId?: string | null;
+      warehouseId?: string | null;
+      unitOfMeasure?: string | null;
+      note?: string | null;
     }>;
   }): Promise<Document>;
 

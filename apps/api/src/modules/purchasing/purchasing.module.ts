@@ -9,6 +9,7 @@ import { PrismaPriceListRepository } from './infrastructure/prisma-price-list.re
 import { PURCHASING_REPOSITORY } from './domain/purchasing.repository.interface';
 import { PurchaseOrderService } from './application/purchase-order.service';
 import { PurchasingFxService } from './application/purchasing-fx.service';
+import { PurchasingFiscalService } from './application/purchasing-fiscal.service';
 import { PurchaseReturnService } from './application/purchase-return.service';
 import { PurchaseReceiveEventHandler } from './application/purchase-receive-event-handler';
 import { PriceListService } from './application/price-list.service';
@@ -20,6 +21,7 @@ import { PurchasingMetricsService } from './application/purchasing-metrics.servi
   providers: [
     PurchaseOrderService,
     PurchasingFxService,
+    PurchasingFiscalService,
     PurchaseReturnService,
     PurchaseReceiveEventHandler,
     PriceListService,

@@ -26,7 +26,10 @@ describe('PurchaseOrderService', () => {
   };
   const mockEventEmitter = { emit: jest.fn(), emitAsync: jest.fn().mockResolvedValue([]) };
   const mockCreateDocument = { execute: jest.fn() };
-  const mockPrisma = { $transaction: jest.fn(async (callback: any) => callback({})) };
+  const mockTaxCreateMany = jest.fn();
+  const mockPrisma = {
+    $transaction: jest.fn(async (callback: any) => callback({ purchaseOrderLineTax: { createMany: mockTaxCreateMany } })),
+  };
   const mockFx = {
     resolve: jest.fn().mockResolvedValue({
       exchangeRate: { toString: () => '1' },
@@ -40,6 +43,39 @@ describe('PurchaseOrderService', () => {
       exceedsThreshold: false,
     }),
   };
+  const mockFiscal = {
+    calculate: jest.fn(async ({ lines }: any) => {
+      const round = (value: number) => Math.round((value + Number.EPSILON) * 100) / 100;
+      const calculatedLines = (lines ?? []).map((line: any, lineIndex: number) => {
+        const gross = line.quantity * line.unitCost;
+        const taxAmount = gross * (line.taxRate ?? 16) / 100;
+        return {
+          lineIndex,
+          subtotal: round(gross),
+          discountAmount: 0,
+          taxAmount: round(taxAmount),
+          withholdingAmount: 0,
+          lineTotal: round(gross + taxAmount),
+          taxes: [{
+            taxType: 'IVA_DEBIT',
+            baseImponible: gross,
+            percentage: line.taxRate ?? 16,
+            amount: taxAmount,
+            isWithholding: false,
+          }],
+        };
+      });
+      return {
+        country: 'VE',
+        subtotal: round(calculatedLines.reduce((sum: number, line: any) => sum + line.subtotal, 0)),
+        discountAmount: 0,
+        taxAmount: round(calculatedLines.reduce((sum: number, line: any) => sum + line.taxAmount, 0)),
+        withholdingAmount: 0,
+        total: round(calculatedLines.reduce((sum: number, line: any) => sum + line.lineTotal, 0)),
+        lines: calculatedLines,
+      };
+    }),
+  };
   const mockAudit = { log: jest.fn() };
 
   beforeEach(() => {
@@ -49,6 +85,7 @@ describe('PurchaseOrderService', () => {
       mockCreateDocument as any,
       mockPrisma as any,
       mockFx as any,
+      mockFiscal as any,
       mockAudit as any,
     );
     jest.clearAllMocks();
@@ -137,10 +174,43 @@ describe('PurchaseOrderService', () => {
         notes: undefined,
         lines: [
           { description: 'Purchase order line', quantity: 2, unitPrice: 10.5, taxRate: 16, productId, warehouseId },
-          { description: 'Extra', quantity: 1, unitPrice: 5, taxRate: 0, productId, warehouseId },
+          { description: 'Extra', quantity: 1, unitPrice: 5, taxRate: 16, productId, warehouseId },
         ],
       }, { tenantId: 't1', userId: 'u1' });
-      expect(mockRepo.createOrder).toHaveBeenCalledWith(expect.objectContaining({ subtotal: 26, taxAmount: 3.36, total: 29.36 }));
+      expect(mockRepo.createOrder).toHaveBeenCalledWith(expect.objectContaining({ subtotal: 26, taxAmount: 4.16, total: 30.16 }));
+    });
+
+    it('persists line tax details inside the order transaction', async () => {
+      (mockRepo.createOrder as jest.Mock).mockResolvedValue({ id: 'po-1' });
+      mockCreateDocument.execute.mockResolvedValueOnce({
+        id: 'doc-new',
+        lines: [{ id: 'dl-1' }, { id: 'dl-2' }],
+      });
+
+      await service.create({ ...baseInput, lines });
+
+      expect(mockTaxCreateMany).toHaveBeenCalledWith({
+        data: [
+          {
+            tenantId: 't1',
+            lineId: 'dl-1',
+            taxType: 'IVA_DEBIT',
+            baseImponible: 21,
+            percentage: 16,
+            amount: 3.36,
+            isWithholding: false,
+          },
+          {
+            tenantId: 't1',
+            lineId: 'dl-2',
+            taxType: 'IVA_DEBIT',
+            baseImponible: 5,
+            percentage: 16,
+            amount: 0.8,
+            isWithholding: false,
+          },
+        ],
+      });
     });
 
     it('rounds derived totals to two decimals like the order form', async () => {
@@ -154,8 +224,8 @@ describe('PurchaseOrderService', () => {
 
       expect(mockRepo.createOrder).toHaveBeenCalledWith(expect.objectContaining({
         subtotal: 29.3,
-        taxAmount: 0.38,
-        total: 29.68,
+        taxAmount: 3.02,
+        total: 32.32,
       }));
     });
 
