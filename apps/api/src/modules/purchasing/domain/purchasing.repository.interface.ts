@@ -20,20 +20,24 @@ export interface OrderLineInfo {
   receivedQuantity: number | null;
 }
 
-export interface PurchasingRepository {
+export const PURCHASING_REPOSITORY = 'PurchasingRepository';
+
+export interface IPurchasingRepository {
   createOrder(data: {
     tenantId: string; documentId: string; vendorId: string;
     subtotal: number; taxAmount: number; total: number; currency: string; notes?: string; expectedDate?: string;
+    createdById?: string; updatedById?: string;
   }): Promise<PurchaseOrder>;
   findOrdersByTenant(tenantId: string): Promise<PurchaseOrder[]>;
   findOrderById(id: string): Promise<PurchaseOrder | null>;
   findVendorDeliveryDays(tenantId: string, vendorId: string): Promise<number | null>;
-  updateOrderStatus(id: string, status: string): Promise<PurchaseOrder>;
-  updateOrder(id: string, data: Partial<{ vendorId: string; subtotal: number; taxAmount: number; total: number; currency: string; notes: string | null; status: string; receivedAt: Date | null; expectedDate: Date | null }>): Promise<PurchaseOrder>;
+  updateOrderStatus(id: string, status: string, updatedById?: string): Promise<PurchaseOrder>;
+  updateOrder(id: string, data: Partial<{ vendorId: string; subtotal: number; taxAmount: number; total: number; currency: string; notes: string | null; status: string; receivedAt: Date | null; expectedDate: Date | null; updatedById: string }>): Promise<PurchaseOrder>;
   deleteOrder(id: string): Promise<void>;
   createReturn(data: {
     tenantId: string; purchaseOrderId: string; reason: string; subtotal: number; taxAmount: number; total: number;
     reasonCode?: string; resolution?: string; supplierCreditNo?: string; warehouseId?: string; userId?: string; lines?: unknown[];
+    createdById?: string; updatedById?: string;
   }): Promise<PurchaseReturn>;
   findReturnsByOrder(purchaseOrderId: string): Promise<PurchaseReturn[]>;
   findReturnsByTenant(tenantId: string): Promise<PurchaseReturn[]>;

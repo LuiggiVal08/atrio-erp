@@ -1,0 +1,37 @@
+import 'reflect-metadata';
+import { existsSync } from 'node:fs';
+import { resolve } from 'node:path';
+import { PurchasingModule } from '../../../src/modules/purchasing/purchasing.module';
+import { PURCHASING_REPOSITORY } from '../../../src/modules/purchasing/domain/purchasing.repository.interface';
+
+describe('Purchasing repository contract', () => {
+  it('registers exactly one purchasing repository provider and exports its token', () => {
+    const providers = Reflect.getMetadata('providers', PurchasingModule) as Array<any>;
+    const exported = Reflect.getMetadata('exports', PurchasingModule) as Array<any>;
+    const matching = providers.filter((provider) => provider && typeof provider === 'object' && provider.provide === PURCHASING_REPOSITORY);
+
+    expect(matching).toHaveLength(1);
+    expect(exported).toContain(PURCHASING_REPOSITORY);
+    expect(providers.some((provider) => typeof provider === 'string' && provider.includes('V2'))).toBe(false);
+  });
+
+  it('registers only the canonical purchasing controllers', () => {
+    const controllers = Reflect.getMetadata('controllers', PurchasingModule) as Array<any>;
+    expect(controllers.map((controller) => controller.name).sort()).toEqual(['PriceListController', 'PurchasingController']);
+  });
+
+  it('does not ship the removed V2 implementation files', () => {
+    const srcRoot = resolve(__dirname, '../../../src/modules/purchasing');
+    const removed = [
+      'infrastructure/purchasing-v2.controller.ts',
+      'infrastructure/prisma-purchasing-v2.repository.ts',
+      'infrastructure/dto/purchasing-v2.dto.ts',
+      'application/manage-purchasing.use-case.ts',
+      'domain/purchasing-v2.repository.interface.ts',
+    ];
+
+    for (const file of removed) {
+      expect(existsSync(resolve(srcRoot, file))).toBe(false);
+    }
+  });
+});

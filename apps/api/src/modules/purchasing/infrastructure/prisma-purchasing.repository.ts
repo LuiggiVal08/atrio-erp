@@ -1,7 +1,7 @@
 import { Injectable, BadRequestException, NotFoundException, ConflictException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '@/infrastructure/database/prisma.service';
-import { PurchasingRepository, OrderLineInfo, ReceiptRequest, ReceiptContext, ReceiptEvent } from '../domain/purchasing.repository.interface';
+import { IPurchasingRepository, OrderLineInfo, ReceiptRequest, ReceiptContext, ReceiptEvent } from '../domain/purchasing.repository.interface';
 import { PurchaseOrder } from '../domain/purchase-order.entity';
 import { PurchaseReturn } from '../domain/purchase-return.entity';
 
@@ -29,7 +29,7 @@ function allowsFractionalQuantity(unit?: string | null): boolean {
 }
 
 @Injectable()
-export class PrismaPurchasingRepository implements PurchasingRepository {
+export class PrismaPurchasingRepository implements IPurchasingRepository {
   constructor(private readonly prisma: PrismaService) {}
 
   private map(r: any, vendorName?: string | null): PurchaseOrder {
@@ -64,8 +64,16 @@ export class PrismaPurchasingRepository implements PurchasingRepository {
     );
   }
 
-  async createOrder(data: { tenantId: string; documentId: string; vendorId: string; subtotal: number; taxAmount: number; total: number; currency: string; notes?: string; expectedDate?: string }): Promise<PurchaseOrder> {
-    const r = await this.prisma.purchaseOrder.create({ data: { ...data, notes: data.notes ?? null, expectedDate: (data as any).expectedDate ? new Date((data as any).expectedDate) : undefined } });
+  async createOrder(data: { tenantId: string; documentId: string; vendorId: string; subtotal: number; taxAmount: number; total: number; currency: string; notes?: string; expectedDate?: string; createdById?: string; updatedById?: string }): Promise<PurchaseOrder> {
+    const r = await this.prisma.purchaseOrder.create({
+      data: {
+        ...data,
+        notes: data.notes ?? null,
+        expectedDate: data.expectedDate ? new Date(data.expectedDate) : undefined,
+        createdById: data.createdById ?? null,
+        updatedById: data.updatedById ?? data.createdById ?? null,
+      },
+    });
     return this.mapWithVendorName(r);
   }
 
@@ -89,13 +97,16 @@ export class PrismaPurchasingRepository implements PurchasingRepository {
     return partner?.deliveryDays ?? null;
   }
 
-  async updateOrderStatus(id: string, status: string): Promise<PurchaseOrder> {
-    const r = await this.prisma.purchaseOrder.update({ where: { id }, data: { status } });
+  async updateOrderStatus(id: string, status: string, updatedById?: string): Promise<PurchaseOrder> {
+    const r = await this.prisma.purchaseOrder.update({
+      where: { id },
+      data: { status, updatedById: updatedById ?? null },
+    });
     return this.mapWithVendorName(r);
   }
 
-  async updateOrder(id: string, data: Partial<{ vendorId: string; subtotal: number; taxAmount: number; total: number; currency: string; notes: string | null; status: string; receivedAt: Date | null; expectedDate: Date | null }>): Promise<PurchaseOrder> {
-    const r = await this.prisma.purchaseOrder.update({ where: { id }, data });
+  async updateOrder(id: string, data: Partial<{ vendorId: string; subtotal: number; taxAmount: number; total: number; currency: string; notes: string | null; status: string; receivedAt: Date | null; expectedDate: Date | null; updatedById: string }>): Promise<PurchaseOrder> {
+    const r = await this.prisma.purchaseOrder.update({ where: { id }, data: { ...data, updatedById: data.updatedById ?? null } });
     return this.mapWithVendorName(r);
   }
 
@@ -104,7 +115,13 @@ export class PrismaPurchasingRepository implements PurchasingRepository {
   }
 
   async createReturn(data: any): Promise<PurchaseReturn> {
-    const r = await this.prisma.purchaseReturn.create({ data });
+    const r = await this.prisma.purchaseReturn.create({
+      data: {
+        ...data,
+        createdById: data.createdById ?? data.userId ?? null,
+        updatedById: data.updatedById ?? data.userId ?? null,
+      },
+    });
     return this.mapReturn(r);
   }
 

@@ -1,9 +1,9 @@
 import { PurchaseOrderService } from '../../../src/modules/purchasing/application/purchase-order.service';
-import { PurchasingRepository } from '../../../src/modules/purchasing/domain/purchasing.repository.interface';
+import { IPurchasingRepository } from '../../../src/modules/purchasing/domain/purchasing.repository.interface';
 
 describe('PurchaseOrderService', () => {
   let service: PurchaseOrderService;
-  const mockRepo: PurchasingRepository = {
+  const mockRepo: IPurchasingRepository = {
     createOrder: jest.fn(),
     findOrdersByTenant: jest.fn(),
     findOrderById: jest.fn(),
@@ -208,8 +208,8 @@ describe('PurchaseOrderService', () => {
     ])('allows %s -> %s', async (from, to) => {
       (mockRepo.findOrderById as jest.Mock).mockResolvedValue({ id: 'po-1', tenantId: 't1', status: from });
       (mockRepo.updateOrderStatus as jest.Mock).mockResolvedValue({ id: 'po-1', status: to });
-      await expect(service.transitionStatus('po-1', to, 't1')).resolves.toHaveProperty('status', to);
-      expect(mockRepo.updateOrderStatus).toHaveBeenCalledWith('po-1', to);
+      await expect(service.transitionStatus('po-1', to, 't1', 'u-1')).resolves.toHaveProperty('status', to);
+      expect(mockRepo.updateOrderStatus).toHaveBeenCalledWith('po-1', to, 'u-1');
     });
 
     it.each([

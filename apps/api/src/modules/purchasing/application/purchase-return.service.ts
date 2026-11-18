@@ -1,11 +1,11 @@
 import { Injectable, Inject, NotFoundException, BadRequestException, ConflictException } from '@nestjs/common';
 import { EventEmitter2 } from '@nestjs/event-emitter';
-import { PurchasingRepository } from '../domain/purchasing.repository.interface';
+import { IPurchasingRepository, PURCHASING_REPOSITORY } from '../domain/purchasing.repository.interface';
 
 @Injectable()
 export class PurchaseReturnService {
   constructor(
-    @Inject('PurchasingRepository') private readonly repo: PurchasingRepository,
+    @Inject(PURCHASING_REPOSITORY) private readonly repo: IPurchasingRepository,
     private readonly eventEmitter: EventEmitter2,
   ) {}
 

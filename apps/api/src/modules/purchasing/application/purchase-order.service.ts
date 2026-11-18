@@ -1,7 +1,7 @@
 import { Injectable, Inject, NotFoundException, BadRequestException, ServiceUnavailableException } from '@nestjs/common';
 import { EventEmitter2 } from '@nestjs/event-emitter';
 import { randomUUID } from 'node:crypto';
-import { PurchasingRepository, ReceiptContext, ReceiptLine } from '../domain/purchasing.repository.interface';
+import { IPurchasingRepository, PURCHASING_REPOSITORY, ReceiptContext, ReceiptLine } from '../domain/purchasing.repository.interface';
 import { CreateDocumentUseCase } from '@/modules/document-engine/application/create-document.use-case';
 import { DocumentType } from '@/modules/document-engine/domain/document.entity';
 
@@ -23,7 +23,7 @@ export interface CreatePurchaseOrderInput {
 @Injectable()
 export class PurchaseOrderService {
   constructor(
-    @Inject('PurchasingRepository') private readonly repo: PurchasingRepository,
+    @Inject(PURCHASING_REPOSITORY) private readonly repo: IPurchasingRepository,
     private readonly eventEmitter: EventEmitter2,
     private readonly createDocument: CreateDocumentUseCase,
   ) {}
@@ -58,6 +58,8 @@ export class PurchaseOrderService {
       currency,
       notes: data.notes,
       expectedDate,
+      createdById: data.createdById,
+      updatedById: data.createdById,
     });
   }
 
@@ -120,7 +122,7 @@ export class PurchaseOrderService {
     return { ...order, lines: await this.repo.findOrderLines(id) };
   }
 
-  async update(id: string, data: Partial<{ vendorId: string; subtotal: number; taxAmount: number; total: number; currency: string; notes: string; expectedDate: string; status: string }>, tenantId?: string) {
+  async update(id: string, data: Partial<{ vendorId: string; subtotal: number; taxAmount: number; total: number; currency: string; notes: string; expectedDate: string; status: string }>, tenantId?: string, updatedById?: string) {
     const order = await this.repo.findOrderById(id);
     if (!order) throw new NotFoundException('Purchase order not found');
 
@@ -130,10 +132,10 @@ export class PurchaseOrderService {
     if (data.currency) updateData.currency = this.normalizeCurrency(data.currency);
     if (data.expectedDate) updateData.expectedDate = new Date(data.expectedDate);
 
-    return this.repo.updateOrder(id, updateData);
+    return this.repo.updateOrder(id, { ...updateData, updatedById });
   }
 
-  async transitionStatus(id: string, status: string, tenantId?: string) {
+  async transitionStatus(id: string, status: string, tenantId?: string, userId?: string) {
     const order = await this.repo.findOrderById(id);
     if (!order || (tenantId && order.tenantId !== tenantId)) throw new NotFoundException('Purchase order not found');
     const allowed: Record<string, string[]> = {
@@ -146,7 +148,7 @@ export class PurchaseOrderService {
     if (!allowed[order.status]?.includes(status)) {
       throw new BadRequestException(`Cannot transition purchase order from ${order.status} to ${status}`);
     }
-    return this.repo.updateOrderStatus(id, status);
+    return this.repo.updateOrderStatus(id, status, userId);
   }
 
   async delete(id: string, tenantId?: string) {
@@ -156,11 +158,11 @@ export class PurchaseOrderService {
     await this.repo.deleteOrder(id);
   }
 
-  async approve(id: string, tenantId?: string) {
+  async approve(id: string, tenantId?: string, userId?: string) {
     const order = await this.repo.findOrderById(id);
     if (!order || (tenantId && order.tenantId !== tenantId)) throw new NotFoundException('Purchase order not found');
     if (order.status !== 'pending') throw new BadRequestException('Only pending purchase orders can be approved');
-    return this.repo.updateOrderStatus(id, 'approved');
+    return this.repo.updateOrderStatus(id, 'approved', userId);
   }
 
   async returnOrder(id: string, data: {
@@ -187,6 +189,8 @@ export class PurchaseOrderService {
       subtotal: data.subtotal,
       taxAmount: data.taxAmount,
       total: data.total,
+      createdById: data.userId,
+      updatedById: data.userId,
     });
 
     return ret;

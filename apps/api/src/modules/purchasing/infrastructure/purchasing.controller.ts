@@ -92,7 +92,7 @@ export class PurchasingController {
   @RequirePermission('purchasing:order:update')
   @ApiOperation({ summary: 'Update purchase order' })
   async updateOrder(@Param('id') id: string, @Body() dto: UpdatePurchaseOrderDto, @CurrentUser() user: any) {
-    return this.orderService.update(id, dto, user.effectiveTenantId);
+    return this.orderService.update(id, dto, user.effectiveTenantId, user.id);
   }
 
   @Delete('orders/:id')
@@ -106,7 +106,7 @@ export class PurchasingController {
   @RequirePermission('purchasing:order:approve')
   @ApiOperation({ summary: 'Approve purchase order' })
   async approveOrder(@Param('id') id: string, @CurrentUser() user: any) {
-    return this.orderService.approve(id, user.effectiveTenantId);
+    return this.orderService.approve(id, user.effectiveTenantId, user.id);
   }
 
   @Post('orders/:id/return')
@@ -134,7 +134,7 @@ export class PurchasingController {
   @RequirePermission('purchasing:order:update')
   @ApiOperation({ summary: 'Update purchase order status' })
   async updateOrderStatus(@Param('id') id: string, @Body() dto: UpdatePurchaseOrderStatusDto, @CurrentUser() user: any) {
-    return this.orderService.transitionStatus(id, dto.status, user.effectiveTenantId);
+    return this.orderService.transitionStatus(id, dto.status, user.effectiveTenantId, user.id);
   }
 
   @Get('returns')
