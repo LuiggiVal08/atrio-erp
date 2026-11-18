@@ -22,10 +22,10 @@ Leyenda: `[ ]` Pendiente · `[~]` En Progreso · `[x]` Completado
 - [x] Tests de contrato del repositorio canónico (`tests/contract/purchasing/repository-contract.spec.ts`)
 
 ## Fase 1 — Cabecera y moneda
-- [ ] Columnas de tasa congelada y auditoría de excepción
-- [ ] `AuditAction.RATE_EXCEPTION` + log AUDIT en la misma transacción
-- [ ] Validación de tasa oficial vs. manual con umbral por tenant
-- [ ] UI de cabecera con moneda/tasa y badge fiscal
+- [x] Columnas de tasa congelada (`exchange_rate`, `official_rate`, `rate_variance_pct`, `rate_source`, `rate_frozen_at`, `rate_reason`)
+- [x] `AuditAction.RATE_EXCEPTION` + log AUDIT en la misma transacción de la orden
+- [x] Validación de tasa oficial vs. manual con umbral por tenant (`purchasing.rateVarianceThresholdPct`)
+- [x] UI de cabecera con moneda/tasa y badge de desvío fiscal
 
 ## Fase 2 — Líneas fiscales
 - [ ] `purchase_order_line_taxes` 1:N, UoM, descuento, nota
