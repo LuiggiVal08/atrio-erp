@@ -126,6 +126,7 @@ enum AuditAction {
   CREATE
   UPDATE
   DELETE
+  RATE_EXCEPTION
 }
 
 enum DocumentType {
@@ -1049,6 +1050,12 @@ model PurchaseOrder {
   updatedAt    DateTime  @updatedAt @map("updated_at")
   createdById  String?   @map("created_by_id") @db.Uuid
   updatedById  String?   @map("updated_by_id") @db.Uuid
+  exchangeRate    Decimal   @default(1) @map("exchange_rate") @db.Decimal(15, 6)
+  officialRate    Decimal?  @map("official_rate") @db.Decimal(15, 6)
+  rateVariancePct Decimal?  @map("rate_variance_pct") @db.Decimal(7, 4)
+  rateSource      String    @default("BASE") @map("rate_source")
+  rateFrozenAt    DateTime? @map("rate_frozen_at")
+  rateReason      String?   @map("rate_reason")
 
   document  Document @relation(fields: [documentId], references: [id])
   createdBy User?     @relation("PurchaseOrderCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
