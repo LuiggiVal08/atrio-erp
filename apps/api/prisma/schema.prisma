@@ -380,6 +380,10 @@ model User {
   partnerAddressesUpdated       PartnerAddress[]         @relation("PartnerAddressUpdatedBy")
   partnerEvents                 PartnerEvent[]           @relation("EventCreatedBy")
   uploadedFiles                 File[]                   @relation("FileUploadedBy")
+  purchaseOrdersCreated         PurchaseOrder[]          @relation("PurchaseOrderCreatedBy")
+  purchaseOrdersUpdated         PurchaseOrder[]          @relation("PurchaseOrderUpdatedBy")
+  purchaseReturnsCreated        PurchaseReturn[]         @relation("PurchaseReturnCreatedBy")
+  purchaseReturnsUpdated        PurchaseReturn[]         @relation("PurchaseReturnUpdatedBy")
 
   @@unique([tenantId, email])
   @@map("users")
@@ -1043,9 +1047,14 @@ model PurchaseOrder {
   receivedAt   DateTime? @map("received_at")
   createdAt    DateTime  @default(now()) @map("created_at")
   updatedAt    DateTime  @updatedAt @map("updated_at")
+  createdById  String?   @map("created_by_id") @db.Uuid
+  updatedById  String?   @map("updated_by_id") @db.Uuid
 
-  document Document @relation(fields: [documentId], references: [id])
+  document  Document @relation(fields: [documentId], references: [id])
+  createdBy User?     @relation("PurchaseOrderCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
+  updatedBy User?     @relation("PurchaseOrderUpdatedBy", fields: [updatedById], references: [id], onDelete: SetNull)
 
+  @@index([tenantId, createdById])
   @@map("purchase_orders")
 }
 
@@ -1067,103 +1076,20 @@ model PurchaseReturn {
   returnedAt       DateTime @default(now()) @map("returned_at")
   createdAt        DateTime @default(now()) @map("created_at")
   updatedAt        DateTime @updatedAt @map("updated_at")
+  createdById      String?  @map("created_by_id") @db.Uuid
+  updatedById      String?  @map("updated_by_id") @db.Uuid
+
+  createdBy User? @relation("PurchaseReturnCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
+  updatedBy User? @relation("PurchaseReturnUpdatedBy", fields: [updatedById], references: [id], onDelete: SetNull)
 
   @@index([tenantId, purchaseOrderId])
   @@index([tenantId, createdAt(sort: Desc)])
+  @@index([tenantId, createdById])
   @@map("purchase_returns")
 }
 
 // ── Inventory Receiving ──
 
-enum PurchasingOrderStatus {
-  DRAFT
-  APPROVED
-  RECEIVING
-  COMPLETED
-}
-
-enum GoodsReceiptStatus {
-  PENDING
-  RECEIVED
-}
-
-model PurchasingOrder {
-  id            String                @id @default(uuid()) @db.Uuid
-  tenantId      String                @map("tenant_id") @db.Uuid
-  status        PurchasingOrderStatus @default(DRAFT)
-  supplierId    String                @map("supplier_id") @db.Uuid
-  supplierName  String                @map("supplier_name")
-  supplierTaxId String?               @map("supplier_tax_id")
-  supplierEmail String?               @map("supplier_email")
-  supplierPhone String?               @map("supplier_phone")
-  notes         String?
-  completedAt   DateTime?             @map("completed_at")
-  version       Int                   @default(1)
-  createdAt     DateTime              @default(now()) @map("created_at")
-  updatedAt     DateTime              @updatedAt @map("updated_at")
-
-  lines         PurchasingOrderLine[]
-  goodsReceipts GoodsReceipt[]
-
-  @@index([tenantId, status])
-  @@index([tenantId, createdAt(sort: Desc)])
-  @@map("purchasing_orders")
-}
-
-model PurchasingOrderLine {
-  id                String  @id @default(uuid()) @db.Uuid
-  purchasingOrderId String  @map("purchasing_order_id") @db.Uuid
-  productId         String  @map("product_id") @db.Uuid
-  productSku        String  @map("product_sku")
-  productName       String  @map("product_name")
-  productUnit       String? @map("product_unit")
-  warehouseId       String? @map("warehouse_id") @db.Uuid
-  orderedQuantity   Float   @map("ordered_quantity")
-  unitCost          Float   @map("unit_cost")
-  taxRate           Float   @default(0) @map("tax_rate")
-  discountRate      Float   @default(0) @map("discount_rate")
-  totalCost         Float   @map("total_cost")
-  receivedQuantity  Float   @default(0) @map("received_quantity")
-
-  purchasingOrder   PurchasingOrder    @relation(fields: [purchasingOrderId], references: [id], onDelete: Cascade)
-  goodsReceiptLines GoodsReceiptLine[]
-
-  @@index([purchasingOrderId])
-  @@map("purchasing_order_lines")
-}
-
-model GoodsReceipt {
-  id                String             @id @default(uuid()) @db.Uuid
-  purchasingOrderId String             @map("purchasing_order_id") @db.Uuid
-  tenantId          String             @map("tenant_id") @db.Uuid
-  status            GoodsReceiptStatus @default(PENDING)
-  receivedAt        DateTime           @map("received_at")
-  notes             String?
-  createdAt         DateTime           @default(now()) @map("created_at")
-  updatedAt         DateTime           @updatedAt @map("updated_at")
-
-  purchasingOrder PurchasingOrder    @relation(fields: [purchasingOrderId], references: [id])
-  lines           GoodsReceiptLine[]
-
-  @@index([tenantId, status])
-  @@index([purchasingOrderId])
-  @@map("goods_receipts")
-}
-
-model GoodsReceiptLine {
-  id                    String  @id @default(uuid()) @db.Uuid
-  goodsReceiptId        String  @map("goods_receipt_id") @db.Uuid
-  purchasingOrderLineId String  @map("purchasing_order_line_id") @db.Uuid
-  receivedQuantity      Float   @map("received_quantity")
-  damagedQuantity       Float   @default(0) @map("damaged_quantity")
-  notes                 String?
-
-  goodsReceipt        GoodsReceipt        @relation(fields: [goodsReceiptId], references: [id], onDelete: Cascade)
-  purchasingOrderLine PurchasingOrderLine @relation(fields: [purchasingOrderLineId], references: [id])
-
-  @@index([goodsReceiptId])
-  @@map("goods_receipt_lines")
-}
 
 model PriceList {
   id        String    @id @default(uuid()) @db.Uuid

@@ -5,8 +5,6 @@ import {
   PartnerRoleType,
   AddressType,
   IdentificationType,
-  PurchasingOrderStatus,
-  GoodsReceiptStatus,
   EmployeeStatus,
 } from '@prisma/client';
 import * as bcrypt from 'bcryptjs';
@@ -1979,105 +1977,6 @@ async function main() {
     }
     console.log('✓ Seeded purchasing price list');
 
-    // 1 Completed Purchasing Order with GoodsReceipt
-    const existingCompletedPO = await prisma.purchasingOrder.findFirst({
-      where: { tenantId: DEMO_TENANT_ID, notes: 'Pedido inicial de reposición herramientas' },
-    });
-
-    if (!existingCompletedPO) {
-      const hammer = seededProducts['TRU-MART-16'];
-      const drill = seededProducts['BOS-GSB-550'];
-
-      const po = await prisma.purchasingOrder.create({
-        data: {
-          tenantId: DEMO_TENANT_ID,
-          status: PurchasingOrderStatus.COMPLETED,
-          supplierId: ferreteraSupplier.id,
-          supplierName: ferreteraSupplier.legalName,
-          supplierTaxId: ferreteraSupplier.taxIdValue,
-          supplierEmail: ferreteraSupplier.commercialName,
-          notes: 'Pedido inicial de reposición herramientas',
-          completedAt: new Date(),
-          lines: {
-            create: [
-              {
-                productId: hammer.id,
-                productSku: hammer.sku,
-                productName: hammer.name,
-                orderedQuantity: 20,
-                receivedQuantity: 20,
-                unitCost: hammer.costPrice,
-                totalCost: 20 * hammer.costPrice,
-              },
-              {
-                productId: drill.id,
-                productSku: drill.sku,
-                productName: drill.name,
-                orderedQuantity: 10,
-                receivedQuantity: 10,
-                unitCost: drill.costPrice,
-                totalCost: 10 * drill.costPrice,
-              },
-            ],
-          },
-        },
-        include: { lines: true },
-      });
-
-      // Goods receipt
-      await prisma.goodsReceipt.create({
-        data: {
-          tenantId: DEMO_TENANT_ID,
-          purchasingOrderId: po.id,
-          status: GoodsReceiptStatus.RECEIVED,
-          receivedAt: new Date(),
-          notes: 'Mercancía recibida conforme en Almacén Principal',
-          lines: {
-            create: po.lines.map((l) => ({
-              purchasingOrderLineId: l.id,
-              receivedQuantity: l.orderedQuantity,
-              damagedQuantity: 0,
-            })),
-          },
-        },
-      });
-      console.log('✓ Seeded completed purchase order with goods receipt');
-    }
-
-    // 1 Approved Purchasing Order in transit (Montana)
-    const montanaSupplier = suppliers['Corporación Pinturas Montana S.A.'];
-    const whitePaint = seededProducts['MON-CAU-BLA-1G'];
-    if (montanaSupplier && whitePaint) {
-      const existingApprovedPO = await prisma.purchasingOrder.findFirst({
-        where: { tenantId: DEMO_TENANT_ID, notes: 'Pedido en tránsito - Pinturas Montana' },
-      });
-      if (!existingApprovedPO) {
-        await prisma.purchasingOrder.create({
-          data: {
-            tenantId: DEMO_TENANT_ID,
-            status: PurchasingOrderStatus.APPROVED,
-            supplierId: montanaSupplier.id,
-            supplierName: montanaSupplier.legalName,
-            supplierTaxId: montanaSupplier.taxIdValue,
-            notes: 'Pedido en tránsito - Pinturas Montana',
-            lines: {
-              create: [
-                {
-                  productId: whitePaint.id,
-                  productSku: whitePaint.sku,
-                  productName: whitePaint.name,
-                  orderedQuantity: 25,
-                  receivedQuantity: 0,
-                  unitCost: whitePaint.costPrice,
-                  totalCost: 25 * whitePaint.costPrice,
-                },
-              ],
-            },
-          },
-        });
-        console.log('✓ Seeded approved purchase order in transit');
-      }
-    }
   }
 
   console.log('\n=================================================');
