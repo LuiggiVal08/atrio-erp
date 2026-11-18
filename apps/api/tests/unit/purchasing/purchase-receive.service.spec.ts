@@ -43,7 +43,7 @@ function harness() {
   }) };
   const repo = new PrismaPurchasingRepository(prisma as any);
   const emitter = { emit: jest.fn(), emitAsync: jest.fn().mockResolvedValue([]) };
-  const service = new PurchaseOrderService(repo, emitter as any, {} as any);
+  const service = new PurchaseOrderService(repo, emitter as any, {} as any, prisma as any, {} as any, {} as any);
   return { repo, service, tx, prisma, emitter, order: () => order, lines: () => lines, events: () => events };
 }
 

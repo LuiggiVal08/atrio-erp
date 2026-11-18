@@ -20,6 +20,8 @@ export class CreatePurchaseOrderDto {
   @IsString() @Length(3, 3) @Matches(/^[A-Z]{3}$/) currency!: string;
   @IsOptional() @IsString() notes?: string;
   @IsOptional() @IsDateString() expectedDate?: string;
+  @IsOptional() @IsNumber({ maxDecimalPlaces: 6 }) @Min(0.000001) manualRate?: number;
+  @IsOptional() @IsString() rateReason?: string;
   @IsOptional() @IsArray() @ValidateNested({ each: true }) @ArrayMinSize(1) @Type(() => CreatePurchaseOrderLineDto)
   lines?: CreatePurchaseOrderLineDto[];
 }

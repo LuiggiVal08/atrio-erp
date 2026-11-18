@@ -53,4 +53,19 @@ describe('purchase order header DTOs', () => {
     const errors = await validate(plainToInstance(UpdatePurchaseOrderStatusDto, { status: 'approved' }));
     expect(errors).toHaveLength(0);
   });
+
+  it.each([0, -1, 40.1234567])('rejects invalid manualRate %s', async (manualRate) => {
+    const errors = await validate(plainToInstance(CreatePurchaseOrderDto, { ...baseOrder, manualRate }));
+    expect(errors.map(error => error.property)).toContain('manualRate');
+  });
+
+  it('accepts a documented manual rate', async () => {
+    const errors = await validate(plainToInstance(CreatePurchaseOrderDto, {
+      ...baseOrder,
+      currency: 'USD',
+      manualRate: 41.25,
+      rateReason: 'Tasa contratada',
+    }));
+    expect(errors).toHaveLength(0);
+  });
 });

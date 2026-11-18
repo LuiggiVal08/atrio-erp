@@ -64,14 +64,27 @@ export class PrismaPurchasingRepository implements IPurchasingRepository {
     );
   }
 
-  async createOrder(data: { tenantId: string; documentId: string; vendorId: string; subtotal: number; taxAmount: number; total: number; currency: string; notes?: string; expectedDate?: string; createdById?: string; updatedById?: string }): Promise<PurchaseOrder> {
-    const r = await this.prisma.purchaseOrder.create({
+  async createOrder(data: { tenantId: string; documentId: string; vendorId: string; subtotal: number; taxAmount: number; total: number; currency: string; notes?: string; expectedDate?: string; createdById?: string; updatedById?: string; exchangeRate?: Prisma.Decimal; officialRate?: Prisma.Decimal | null; rateVariancePct?: Prisma.Decimal | null; rateSource?: string; rateFrozenAt?: Date | null; rateReason?: string | null; tx?: Prisma.TransactionClient }): Promise<PurchaseOrder> {
+    const db = data.tx ?? this.prisma;
+    const r = await db.purchaseOrder.create({
       data: {
-        ...data,
+        tenantId: data.tenantId,
+        documentId: data.documentId,
+        vendorId: data.vendorId,
+        subtotal: data.subtotal,
+        taxAmount: data.taxAmount,
+        total: data.total,
+        currency: data.currency,
         notes: data.notes ?? null,
         expectedDate: data.expectedDate ? new Date(data.expectedDate) : undefined,
         createdById: data.createdById ?? null,
         updatedById: data.updatedById ?? data.createdById ?? null,
+        exchangeRate: data.exchangeRate ?? new Prisma.Decimal(1),
+        officialRate: data.officialRate ?? null,
+        rateVariancePct: data.rateVariancePct ?? null,
+        rateSource: data.rateSource ?? 'BASE',
+        rateFrozenAt: data.rateFrozenAt ?? null,
+        rateReason: data.rateReason ?? null,
       },
     });
     return this.mapWithVendorName(r);
@@ -97,16 +110,18 @@ export class PrismaPurchasingRepository implements IPurchasingRepository {
     return partner?.deliveryDays ?? null;
   }
 
-  async updateOrderStatus(id: string, status: string, updatedById?: string): Promise<PurchaseOrder> {
-    const r = await this.prisma.purchaseOrder.update({
+  async updateOrderStatus(id: string, status: string, updatedById?: string, tx?: Prisma.TransactionClient): Promise<PurchaseOrder> {
+    const db = tx ?? this.prisma;
+    const r = await db.purchaseOrder.update({
       where: { id },
       data: { status, updatedById: updatedById ?? null },
     });
     return this.mapWithVendorName(r);
   }
 
-  async updateOrder(id: string, data: Partial<{ vendorId: string; subtotal: number; taxAmount: number; total: number; currency: string; notes: string | null; status: string; receivedAt: Date | null; expectedDate: Date | null; updatedById: string }>): Promise<PurchaseOrder> {
-    const r = await this.prisma.purchaseOrder.update({ where: { id }, data: { ...data, updatedById: data.updatedById ?? null } });
+  async updateOrder(id: string, data: Partial<{ vendorId: string; subtotal: number; taxAmount: number; total: number; currency: string; notes: string | null; status: string; receivedAt: Date | null; expectedDate: Date | null; updatedById: string }>, tx?: Prisma.TransactionClient): Promise<PurchaseOrder> {
+    const db = tx ?? this.prisma;
+    const r = await db.purchaseOrder.update({ where: { id }, data: { ...data, updatedById: data.updatedById ?? null } });
     return this.mapWithVendorName(r);
   }
 
@@ -115,9 +130,11 @@ export class PrismaPurchasingRepository implements IPurchasingRepository {
   }
 
   async createReturn(data: any): Promise<PurchaseReturn> {
-    const r = await this.prisma.purchaseReturn.create({
+    const db = data.tx ?? this.prisma;
+    const { tx: _tx, ...values } = data;
+    const r = await db.purchaseReturn.create({
       data: {
-        ...data,
+        ...values,
         createdById: data.createdById ?? data.userId ?? null,
         updatedById: data.updatedById ?? data.userId ?? null,
       },

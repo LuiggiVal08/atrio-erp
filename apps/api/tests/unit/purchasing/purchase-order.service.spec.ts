@@ -26,9 +26,31 @@ describe('PurchaseOrderService', () => {
   };
   const mockEventEmitter = { emit: jest.fn(), emitAsync: jest.fn().mockResolvedValue([]) };
   const mockCreateDocument = { execute: jest.fn() };
+  const mockPrisma = { $transaction: jest.fn(async (callback: any) => callback({})) };
+  const mockFx = {
+    resolve: jest.fn().mockResolvedValue({
+      exchangeRate: { toString: () => '1' },
+      officialRate: null,
+      rateVariancePct: { toString: () => '0' },
+      rateSource: 'BASE',
+      rateFrozenAt: new Date('2026-11-18T00:00:00.000Z'),
+      rateReason: null,
+      requiresAudit: false,
+      thresholdPct: { toString: () => '5' },
+      exceedsThreshold: false,
+    }),
+  };
+  const mockAudit = { log: jest.fn() };
 
   beforeEach(() => {
-    service = new PurchaseOrderService(mockRepo, mockEventEmitter as any, mockCreateDocument as any);
+    service = new PurchaseOrderService(
+      mockRepo,
+      mockEventEmitter as any,
+      mockCreateDocument as any,
+      mockPrisma as any,
+      mockFx as any,
+      mockAudit as any,
+    );
     jest.clearAllMocks();
     (mockRepo.findVendorDeliveryDays as jest.Mock).mockResolvedValue(null);
     mockCreateDocument.execute.mockResolvedValue({ id: 'doc-new' });
@@ -44,6 +66,35 @@ describe('PurchaseOrderService', () => {
     (mockRepo.createOrder as jest.Mock).mockResolvedValue({ id: 'po-1', status: 'pending' });
     const result = await service.create({ tenantId: 't1', createdById: 'u1', documentId: 'doc-1', vendorId: 'v1', subtotal: 800, taxAmount: 200, total: 1000, currency: 'VES' });
     expect(result).toHaveProperty('id', 'po-1');
+  });
+
+  it('writes the RATE_EXCEPTION audit inside the order transaction', async () => {
+    (mockRepo.createOrder as jest.Mock).mockResolvedValue({ id: 'po-fx' });
+    mockFx.resolve.mockResolvedValueOnce({
+      exchangeRate: { toString: () => '50' },
+      officialRate: { toString: () => '40' },
+      rateVariancePct: { toString: () => '25' },
+      rateSource: 'MANUAL',
+      rateFrozenAt: new Date('2026-11-18T00:00:00.000Z'),
+      rateReason: 'Cierre de mesa cambiaria',
+      requiresAudit: true,
+      thresholdPct: { toString: () => '5' },
+      exceedsThreshold: true,
+    });
+
+    await service.create({
+      tenantId: 't1', createdById: 'u1', vendorId: 'v1',
+      subtotal: 800, taxAmount: 200, total: 1000,
+      currency: 'USD', manualRate: 50, rateReason: 'Cierre de mesa cambiaria',
+    });
+
+    const createCall = (mockRepo.createOrder as jest.Mock).mock.calls[0][0];
+    expect(mockPrisma.$transaction).toHaveBeenCalledTimes(1);
+    expect(mockAudit.log).toHaveBeenCalledWith(expect.objectContaining({
+      action: 'RATE_EXCEPTION',
+      entityId: 'po-fx',
+      tx: createCall.tx,
+    }));
   });
 
   it('normalizes the legacy VED currency to VES', async () => {

@@ -4,6 +4,9 @@ import { randomUUID } from 'node:crypto';
 import { IPurchasingRepository, PURCHASING_REPOSITORY, ReceiptContext, ReceiptLine } from '../domain/purchasing.repository.interface';
 import { CreateDocumentUseCase } from '@/modules/document-engine/application/create-document.use-case';
 import { DocumentType } from '@/modules/document-engine/domain/document.entity';
+import { PrismaService } from '@/infrastructure/database/prisma.service';
+import { AuditService } from '@/common/audit/audit.service';
+import { PurchasingFxService } from './purchasing-fx.service';
 
 export interface CreatePurchaseOrderLineInput {
   productId: string;
@@ -18,6 +21,8 @@ export interface CreatePurchaseOrderInput {
   tenantId: string; createdById: string; documentId?: string; vendorId: string;
   subtotal: number; taxAmount: number; total: number; currency: string; notes?: string; expectedDate?: string;
   lines?: CreatePurchaseOrderLineInput[];
+  manualRate?: number;
+  rateReason?: string;
 }
 
 @Injectable()
@@ -26,6 +31,9 @@ export class PurchaseOrderService {
     @Inject(PURCHASING_REPOSITORY) private readonly repo: IPurchasingRepository,
     private readonly eventEmitter: EventEmitter2,
     private readonly createDocument: CreateDocumentUseCase,
+    private readonly prisma: PrismaService,
+    private readonly fx: PurchasingFxService,
+    private readonly audit: AuditService,
   ) {}
 
   private normalizeCurrency(currency?: string): string {
@@ -39,6 +47,12 @@ export class PurchaseOrderService {
       : { subtotal: data.subtotal, taxAmount: data.taxAmount, total: data.total };
 
     const currency = this.normalizeCurrency(data.currency);
+    const fx = await this.fx.resolve({
+      tenantId: data.tenantId,
+      currency,
+      manualRate: data.manualRate,
+      rateReason: data.rateReason,
+    });
     const documentId = data.documentId ?? await this.createPurchaseDocument({
       tenantId: data.tenantId,
       createdById: data.createdById,
@@ -48,18 +62,56 @@ export class PurchaseOrderService {
       ...totals,
     });
     const expectedDate = data.expectedDate ?? await this.defaultExpectedDate(data.tenantId, data.vendorId);
-    return this.repo.createOrder({
-      tenantId: data.tenantId,
-      documentId,
-      vendorId: data.vendorId,
-      subtotal: totals.subtotal,
-      taxAmount: totals.taxAmount,
-      total: totals.total,
-      currency,
-      notes: data.notes,
-      expectedDate,
-      createdById: data.createdById,
-      updatedById: data.createdById,
+
+    return this.prisma.$transaction(async (tx) => {
+      const order = await this.repo.createOrder({
+        tenantId: data.tenantId,
+        documentId,
+        vendorId: data.vendorId,
+        subtotal: totals.subtotal,
+        taxAmount: totals.taxAmount,
+        total: totals.total,
+        currency,
+        notes: data.notes,
+        expectedDate,
+        createdById: data.createdById,
+        updatedById: data.createdById,
+        exchangeRate: fx.exchangeRate,
+        officialRate: fx.officialRate,
+        rateVariancePct: fx.rateVariancePct,
+        rateSource: fx.rateSource,
+        rateFrozenAt: fx.rateFrozenAt,
+        rateReason: fx.rateReason,
+        tx,
+      });
+
+      if (fx.requiresAudit) {
+        await this.audit.log({
+          tenantId: data.tenantId,
+          userId: data.createdById,
+          action: 'RATE_EXCEPTION',
+          entityType: 'PurchaseOrder',
+          entityId: order.id,
+          resource: 'purchasing/orders',
+          before: {
+            officialRate: fx.officialRate?.toString() ?? null,
+            rateSource: 'OFFICIAL',
+          },
+          after: {
+            manualRate: fx.exchangeRate.toString(),
+            officialRate: fx.officialRate?.toString() ?? null,
+            rateVariancePct: fx.rateVariancePct?.toString() ?? null,
+            thresholdPct: fx.thresholdPct.toString(),
+            exceedsThreshold: fx.exceedsThreshold,
+            rateFrozenAt: fx.rateFrozenAt.toISOString(),
+            rateReason: fx.rateReason,
+            rateSource: fx.rateSource,
+          },
+          tx,
+        });
+      }
+
+      return order;
     });
   }
 
