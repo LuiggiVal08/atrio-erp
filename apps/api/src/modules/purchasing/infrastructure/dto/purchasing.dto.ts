@@ -1,4 +1,4 @@
-import { IsString, IsNumber, IsOptional, IsDateString, Min, Max, IsArray, ValidateNested, ArrayMinSize, IsUUID, IsPositive } from 'class-validator';
+import { IsString, IsNumber, IsOptional, IsDateString, Min, Max, IsArray, ValidateNested, ArrayMinSize, IsUUID, IsPositive, IsIn, Matches, Length } from 'class-validator';
 import { Type } from 'class-transformer';
 
 export class CreatePurchaseOrderLineDto {
@@ -7,6 +7,7 @@ export class CreatePurchaseOrderLineDto {
   @IsNumber({ maxDecimalPlaces: 4 }) @IsPositive() quantity!: number;
   @IsNumber() @Min(0) unitCost!: number;
   @IsOptional() @IsNumber() @Min(0) @Max(100) taxRate?: number;
+  @IsOptional() @IsNumber() @Min(0) @Max(100) discountRate?: number;
   @IsOptional() @IsString() description?: string;
 }
 
@@ -16,7 +17,7 @@ export class CreatePurchaseOrderDto {
   @IsNumber() @Min(0) subtotal!: number;
   @IsNumber() @Min(0) taxAmount!: number;
   @IsNumber() @Min(0) total!: number;
-  @IsString() currency!: string;
+  @IsString() @Length(3, 3) @Matches(/^[A-Z]{3}$/) currency!: string;
   @IsOptional() @IsString() notes?: string;
   @IsOptional() @IsDateString() expectedDate?: string;
   @IsOptional() @IsArray() @ValidateNested({ each: true }) @ArrayMinSize(1) @Type(() => CreatePurchaseOrderLineDto)
@@ -48,7 +49,7 @@ export class UpdatePurchaseReturnStatusDto {
 }
 
 export class UpdatePurchaseOrderStatusDto {
-  @IsString() status!: string;
+  @IsIn(['approved', 'partial', 'received', 'cancelled']) status!: string;
 }
 
 export class ReceiveLineDto {
@@ -72,7 +73,7 @@ export class UpdatePurchaseOrderDto {
   @IsOptional() @IsNumber() @Min(0) subtotal?: number;
   @IsOptional() @IsNumber() @Min(0) taxAmount?: number;
   @IsOptional() @IsNumber() @Min(0) total?: number;
-  @IsOptional() @IsString() currency?: string;
+  @IsOptional() @IsString() @Length(3, 3) @Matches(/^[A-Z]{3}$/) currency?: string;
   @IsOptional() @IsString() notes?: string;
   @IsOptional() @IsDateString() expectedDate?: string;
 }

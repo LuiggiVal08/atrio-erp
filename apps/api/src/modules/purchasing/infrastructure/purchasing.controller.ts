@@ -134,7 +134,7 @@ export class PurchasingController {
   @RequirePermission('purchasing:order:update')
   @ApiOperation({ summary: 'Update purchase order status' })
   async updateOrderStatus(@Param('id') id: string, @Body() dto: UpdatePurchaseOrderStatusDto, @CurrentUser() user: any) {
-    return this.orderService.update(id, { status: dto.status }, user.effectiveTenantId);
+    return this.orderService.transitionStatus(id, dto.status, user.effectiveTenantId);
   }
 
   @Get('returns')

@@ -28,16 +28,21 @@ export class PurchaseOrderService {
     private readonly createDocument: CreateDocumentUseCase,
   ) {}
 
+  private normalizeCurrency(currency?: string): string {
+    return !currency || currency === 'VED' ? 'VES' : currency;
+  }
+
   async create(data: CreatePurchaseOrderInput) {
     const lines = data.lines?.length ? data.lines : undefined;
     const totals = lines
       ? await this.totalsFromLines(data.tenantId, data.vendorId, lines)
       : { subtotal: data.subtotal, taxAmount: data.taxAmount, total: data.total };
 
+    const currency = this.normalizeCurrency(data.currency);
     const documentId = data.documentId ?? await this.createPurchaseDocument({
       tenantId: data.tenantId,
       createdById: data.createdById,
-      currency: data.currency,
+      currency,
       notes: data.notes,
       lines,
       ...totals,
@@ -50,7 +55,7 @@ export class PurchaseOrderService {
       subtotal: totals.subtotal,
       taxAmount: totals.taxAmount,
       total: totals.total,
-      currency: data.currency,
+      currency,
       notes: data.notes,
       expectedDate,
     });
@@ -122,9 +127,26 @@ export class PurchaseOrderService {
     if (tenantId && order.tenantId !== tenantId) throw new NotFoundException('Purchase order not found');
     if (data.status && data.status !== order.status) throw new BadRequestException('Use purchase order lifecycle actions to change status');
     const updateData: any = { ...data };
+    if (data.currency) updateData.currency = this.normalizeCurrency(data.currency);
     if (data.expectedDate) updateData.expectedDate = new Date(data.expectedDate);
 
     return this.repo.updateOrder(id, updateData);
+  }
+
+  async transitionStatus(id: string, status: string, tenantId?: string) {
+    const order = await this.repo.findOrderById(id);
+    if (!order || (tenantId && order.tenantId !== tenantId)) throw new NotFoundException('Purchase order not found');
+    const allowed: Record<string, string[]> = {
+      pending: ['approved', 'cancelled'],
+      approved: ['partial', 'received', 'cancelled'],
+      partial: ['received', 'cancelled'],
+      received: [],
+      cancelled: [],
+    };
+    if (!allowed[order.status]?.includes(status)) {
+      throw new BadRequestException(`Cannot transition purchase order from ${order.status} to ${status}`);
+    }
+    return this.repo.updateOrderStatus(id, status);
   }
 
   async delete(id: string, tenantId?: string) {
