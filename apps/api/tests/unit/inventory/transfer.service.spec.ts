@@ -8,6 +8,7 @@ describe('TransferService', () => {
   };
   const repo = {
     findProductById: jest.fn(), findWarehouseById: jest.fn(), getStock: jest.fn(),
+    findReorderPoint: jest.fn(), findStockBalances: jest.fn(),
     createTransfer: jest.fn(), findTransfersByTenant: jest.fn(), findTransferById: jest.fn(),
     dispatchTransfer: jest.fn(), receiveTransfer: jest.fn(), cancelTransfer: jest.fn(),
   };
@@ -18,6 +19,8 @@ describe('TransferService', () => {
     repo.findProductById.mockResolvedValue({ id: 'prod-1', tenantId: 't1', isActive: true, isService: false });
     repo.findWarehouseById.mockResolvedValue({ tenantId: 't1', isActive: true });
     repo.getStock.mockResolvedValue({ quantity: 20, committedQuantity: 0 });
+    repo.findReorderPoint.mockResolvedValue(null);
+    repo.findStockBalances.mockResolvedValue([]);
     repo.findTransferById.mockResolvedValue(transfer);
     repo.createTransfer.mockResolvedValue(transfer);
   });
@@ -47,6 +50,12 @@ describe('TransferService', () => {
   it('rejects insufficient stock on creation', async () => {
     repo.getStock.mockResolvedValue({ quantity: 3, committedQuantity: 0 });
     await expect(service.create(transfer)).rejects.toThrow('Insufficient stock in source warehouse');
+  });
+
+  it('keeps the source at or above its reorder point', async () => {
+    repo.findReorderPoint.mockResolvedValue({ minQuantity: 12, isActive: true });
+    await expect(service.create(transfer)).rejects.toThrow('Transfer would leave source warehouse below its reorder point');
+    expect(repo.createTransfer).not.toHaveBeenCalled();
   });
 
   it('rejects an inactive or foreign warehouse', async () => {

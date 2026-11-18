@@ -127,6 +127,7 @@ export class InventoryController {
     @Query('categoryId') categoryId?: string,
     @Query('isActive') isActive?: string,
     @Query('search') search?: string,
+    @Query('supplierId') supplierId?: string,
     @Query('page') page?: string,
     @Query('pageSize') pageSize?: string,
     @Query('sortBy') sortBy?: string,
@@ -136,6 +137,7 @@ export class InventoryController {
       categoryId,
       isActive: isActive !== undefined ? isActive === 'true' : undefined,
       search,
+      supplierId,
       page: page ? parseInt(page, 10) : undefined,
       pageSize: pageSize ? parseInt(pageSize, 10) : undefined,
       sortBy,
@@ -430,6 +432,13 @@ export class InventoryController {
   @ApiOperation({ summary: 'List products below reorder point' })
   async listLowStock(@CurrentUser() user: any) {
     return this.reorderPointService.findLowStock(this.tenantId(user));
+  }
+
+  @Get('reorder-points/replenishment-advice')
+  @RequirePermission('inventory:reorder-point:read')
+  @ApiOperation({ summary: 'Recommend transfer or purchase quantities for low stock' })
+  async listReplenishmentAdvice(@CurrentUser() user: any) {
+    return this.reorderPointService.getReplenishmentAdvice(this.tenantId(user));
   }
 
   @Get('reorder-points/:productId/:warehouseId')

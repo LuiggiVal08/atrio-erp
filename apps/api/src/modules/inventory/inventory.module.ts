@@ -16,10 +16,14 @@ import { TransferService } from './application/transfer.service';
 import { ReorderPointService } from './application/reorder-point.service';
 import { InventorySummaryService } from './application/inventory-summary.service';
 import { ProductBrandService } from './application/product-brand.service';
+import { ProductSupplierService } from './application/product-supplier.service';
+import { ProductSupplierController } from './infrastructure/product-supplier.controller';
+import { PrismaProductSupplierRepository } from './infrastructure/prisma-product-supplier.repository';
+import { PRODUCT_SUPPLIER_REPOSITORY } from './domain/product-supplier.repository.interface';
 
 @Module({
   imports: [],
-  controllers: [InventoryController, ProductImageController, ProductBrandImageController],
+  controllers: [InventoryController, ProductImageController, ProductBrandImageController, ProductSupplierController],
   providers: [
     ProductCategoryService,
     ProductService,
@@ -33,9 +37,11 @@ import { ProductBrandService } from './application/product-brand.service';
     ReorderPointService,
     InventorySummaryService,
     ProductBrandService,
+    ProductSupplierService,
     MinioStorageService,
     { provide: 'InventoryRepository', useClass: PrismaInventoryRepository },
+    { provide: PRODUCT_SUPPLIER_REPOSITORY, useClass: PrismaProductSupplierRepository },
   ],
-  exports: ['InventoryRepository'],
+  exports: ['InventoryRepository', PRODUCT_SUPPLIER_REPOSITORY],
 })
 export class InventoryModule {}

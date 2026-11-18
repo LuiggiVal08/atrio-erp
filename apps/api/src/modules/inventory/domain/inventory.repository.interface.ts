@@ -49,7 +49,7 @@ export interface InventoryRepository {
     primarySupplierId?: string; supplierSku?: string;
   }): Promise<Product>;
   findAllProducts(tenantId: string, filter?: {
-    categoryId?: string; isActive?: boolean; search?: string;
+    categoryId?: string; isActive?: boolean; search?: string; supplierId?: string;
     page?: number; pageSize?: number; sortBy?: string; sortDir?: 'asc' | 'desc';
   }): Promise<{ items: Product[]; total: number }>;
   findProductById(id: string, tenantId: string): Promise<Product | null>;

@@ -193,6 +193,29 @@ describe('stock transfer transit and commitment', () => {
     expect(state().movements.map(m => m.lotId)).toEqual(['lot1', 'lot3']);
   });
 
+  it('dispatches a lot-tracked transfer created without a lot by consuming the source lot', async () => {
+    const { repo, state } = setup();
+    state().lots.push({
+      id: 'lot-auto', tenantId: 't1', productId: 'p1', warehouseId: 'w1',
+      lotNumber: 'L-AUTO', quantity: 5, serialNumber: 'SER-AUTO',
+      expirationDate: new Date('2027-06-30'),
+    });
+    state().stocks.w1.committedQuantity = 2.5;
+
+    const dispatched = await repo.dispatchTransfer('tr1', 't1');
+    expect(dispatched).toMatchObject({
+      status: 'in_transit', lotNumber: 'L-AUTO', lotSerialNumber: 'SER-AUTO',
+    });
+    expect(state().lots.find(lot => lot.id === 'lot-auto').quantity).toBe(2.5);
+    expect(state().movements[0]).toMatchObject({ lotId: 'lot-auto', quantity: 2.5 });
+
+    const received = await repo.receiveTransfer('tr1', 't1', { quantity: 2.5 });
+    expect(received.status).toBe('completed');
+    expect(state().lots.find(lot => lot.warehouseId === 'w2')).toMatchObject({
+      lotNumber: 'L-AUTO', quantity: 2.5, serialNumber: 'SER-AUTO',
+    });
+  });
+
   it('receives a partial quantity while keeping the transfer in transit', async () => {
     const { repo, state } = setup({ status: 'in_transit' });
     const result = await repo.receiveTransfer('tr1', 't1', { quantity: 1 });

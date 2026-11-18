@@ -14,10 +14,12 @@ export class TransferService {
     }
     if (!Number.isFinite(data.quantity) || data.quantity <= 0) throw new BadRequestException('Quantity must be positive');
 
-    const [product, source, destination] = await Promise.all([
+    const [product, source, destination, sourcePoint, balances] = await Promise.all([
       this.repo.findProductById(data.productId, data.tenantId),
       this.repo.findWarehouseById(data.fromWarehouseId),
       this.repo.findWarehouseById(data.toWarehouseId),
+      this.repo.findReorderPoint(data.productId, data.fromWarehouseId),
+      this.repo.findStockBalances(data.tenantId),
     ]);
     if (!product || !product.isActive || product.isService || !source || !destination || source.tenantId !== data.tenantId || destination.tenantId !== data.tenantId || !source.isActive || !destination.isActive) {
       throw new NotFoundException('Active transfer resources not found');
@@ -26,6 +28,14 @@ export class TransferService {
     const available = stock ? (stock.availableQuantity ?? stock.quantity - (stock.committedQuantity ?? 0)) : 0;
     if (!stock || available < data.quantity) {
       throw new BadRequestException('Insufficient stock in source warehouse');
+    }
+
+    const productPolicy = balances.find((balance) => balance.productId === data.productId)?.product;
+    const sourceFloor = sourcePoint && sourcePoint.isActive !== false
+      ? sourcePoint.minQuantity
+      : Math.max(Number(productPolicy?.reorderPoint ?? 0), Number(productPolicy?.minStock ?? 0));
+    if (available - data.quantity < sourceFloor) {
+      throw new BadRequestException('Transfer would leave source warehouse below its reorder point');
     }
 
     return this.repo.createTransfer(data);

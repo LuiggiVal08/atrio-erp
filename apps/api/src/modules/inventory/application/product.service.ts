@@ -24,7 +24,7 @@ export class ProductService {
   }
 
   async findAll(tenantId: string, filter?: {
-    categoryId?: string; isActive?: boolean; search?: string;
+    categoryId?: string; isActive?: boolean; search?: string; supplierId?: string;
     page?: number; pageSize?: number; sortBy?: string; sortDir?: 'asc' | 'desc';
   }) {
     if (!tenantId) throw new BadRequestException('Tenant context is required');

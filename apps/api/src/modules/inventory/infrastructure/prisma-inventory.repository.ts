@@ -114,7 +114,7 @@ export class PrismaInventoryRepository implements InventoryRepository {
   }
 
   async findAllProducts(tenantId: string, filter?: {
-    categoryId?: string; isActive?: boolean; search?: string;
+    categoryId?: string; isActive?: boolean; search?: string; supplierId?: string;
     page?: number; pageSize?: number; sortBy?: string; sortDir?: 'asc' | 'desc';
   }): Promise<{ items: Product[]; total: number }> {
     const where: any = { tenantId, deletedAt: null };
@@ -126,6 +126,16 @@ export class PrismaInventoryRepository implements InventoryRepository {
         { sku: { contains: filter.search, mode: 'insensitive' } },
         { barcode: { contains: filter.search, mode: 'insensitive' } },
       ];
+    }
+    if (filter?.supplierId) {
+      const supplierFilter = {
+        OR: [
+          { primarySupplierId: filter.supplierId },
+          { supplierLinks: { some: { partnerId: filter.supplierId, isActive: true } } },
+        ],
+      };
+      if (where.OR) where.AND = [supplierFilter];
+      else where.OR = supplierFilter.OR;
     }
     const page = filter?.page ?? 1;
     const pageSize = filter?.pageSize ?? 50;
@@ -147,17 +157,39 @@ export class PrismaInventoryRepository implements InventoryRepository {
         skip,
         take: pageSize,
         include: {
+          brand: { select: { name: true } },
           category: { select: { name: true } },
           stock: { select: { quantity: true } },
+          tax: { select: { rate: true } },
+          ...(filter?.supplierId
+            ? {
+                supplierLinks: {
+                  where: { partnerId: filter.supplierId, isActive: true },
+                  select: { partnerId: true, supplierSku: true, unitCost: true, leadTimeDays: true },
+                  take: 1,
+                },
+              }
+            : {}),
         },
       }),
       this.prisma.product.count({ where }),
     ]);
     const items = records.map(r => {
       const stockQty = r.stock?.reduce?.((sum, s) => sum + s.quantity, 0) ?? 0;
+      const supplierLink = (r as any).supplierLinks?.[0];
       return Object.assign(new Product(r.id, r.tenantId, r.sku, r.name, r.description, r.categoryId, r.unitPrice, r.costPrice, r.taxId, r.isService, r.isActive, r.createdAt, r.updatedAt, r.deletedAt, r.barcode), {
+        brandId: r.brandId,
+        brand: r.brand?.name ?? '',
         category: r.category?.name ?? '',
         stock: stockQty,
+        taxRate: Number((r as any).tax?.rate ?? 0),
+        supplierId: filter?.supplierId ?? null,
+        supplierSku: supplierLink?.supplierSku ?? r.supplierSku ?? null,
+        supplierUnitCost: supplierLink?.unitCost != null ? Number(supplierLink.unitCost) : r.costPrice,
+        supplierLeadTimeDays: supplierLink?.leadTimeDays ?? null,
+        baseUnit: r.baseUnit,
+        purchaseUnit: r.purchaseUnit,
+        conversionFactor: r.conversionFactor,
       });
     });
     return { items, total };
@@ -706,6 +738,37 @@ export class PrismaInventoryRepository implements InventoryRepository {
     return lot.id;
   }
 
+  private async consumeLotForDispatch(
+    tx: Prisma.TransactionClient,
+    data: { tenantId: string; productId: string; warehouseId: string },
+    dispatchedQuantity: number,
+    balanceAfter: number,
+  ): Promise<{ id: string; lotNumber: string; serialNumber: string | null; expirationDate: Date | null } | null> {
+    const lots = await tx.stockLot.findMany({
+      where: { ...data, quantity: { gt: 0 } },
+      orderBy: [{ expirationDate: 'asc' }, { createdAt: 'asc' }],
+    });
+    const trackedQuantity = lots.reduce((sum, lot) => sum + Number(lot.quantity), 0);
+    const requiredReduction = trackedQuantity - balanceAfter;
+    if (requiredReduction <= 1e-9) return null;
+
+    const lot = lots.find((candidate) => Number(candidate.quantity) + 1e-9 >= requiredReduction);
+    if (!lot) throw new BadRequestException('Select a lot: unallocated stock is insufficient');
+    const quantityToConsume = Math.min(dispatchedQuantity, Number(lot.quantity));
+    const updated = await tx.stockLot.updateMany({
+      where: { ...data, lotNumber: lot.lotNumber, quantity: { gte: quantityToConsume } },
+      data: { quantity: { decrement: quantityToConsume } },
+    });
+    if (updated.count !== 1) throw new BadRequestException('Select a lot: unallocated stock is insufficient');
+
+    return {
+      id: lot.id,
+      lotNumber: lot.lotNumber ?? 'SIN_LOTE',
+      serialNumber: lot.serialNumber,
+      expirationDate: lot.expirationDate,
+    };
+  }
+
   async findStockBalances(tenantId: string): Promise<any[]> {
     return this.prisma.stock.findMany({
       where: { product: { tenantId }, warehouse: { tenantId } },
@@ -882,10 +945,23 @@ export class PrismaInventoryRepository implements InventoryRepository {
       }
 
       const source = await tx.stock.findUniqueOrThrow({ where: { productId_warehouseId: { productId: transfer.productId, warehouseId: transfer.fromWarehouseId } } });
-      const sourceLotId = await this.applyLotDelta(tx, {
-        tenantId, productId: transfer.productId, warehouseId: transfer.fromWarehouseId, type: 'out', quantity: transfer.quantity,
-        lotNumber: transfer.lotNumber ?? undefined,
-      }, -transfer.quantity, source.quantity);
+      let consumedLot: { id: string; lotNumber: string; serialNumber: string | null; expirationDate: Date | null } | null = null;
+      let sourceLotId: string | null = null;
+      if (transfer.lotNumber) {
+        sourceLotId = await this.applyLotDelta(tx, {
+          tenantId, productId: transfer.productId, warehouseId: transfer.fromWarehouseId, type: 'out', quantity: transfer.quantity,
+          lotNumber: transfer.lotNumber ?? undefined,
+        }, -transfer.quantity, source.quantity);
+      } else {
+        consumedLot = await this.consumeLotForDispatch(tx, {
+          tenantId, productId: transfer.productId, warehouseId: transfer.fromWarehouseId,
+        }, transfer.quantity, source.quantity);
+        sourceLotId = consumedLot
+          ? consumedLot.id
+          : await this.applyLotDelta(tx, {
+            tenantId, productId: transfer.productId, warehouseId: transfer.fromWarehouseId, type: 'out', quantity: transfer.quantity,
+          }, -transfer.quantity, source.quantity);
+      }
       const sourceLot = sourceLotId ? await tx.stockLot.findUniqueOrThrow({ where: { id: sourceLotId } }) : null;
 
       await tx.stockMovement.create({
@@ -908,6 +984,7 @@ export class PrismaInventoryRepository implements InventoryRepository {
         data: {
           status: 'in_transit',
           dispatchedAt: new Date(),
+          lotNumber: consumedLot?.lotNumber ?? transfer.lotNumber,
           lotSerialNumber: sourceLot?.serialNumber ?? transfer.lotSerialNumber,
           lotExpirationDate: sourceLot?.expirationDate ?? transfer.lotExpirationDate,
         },
