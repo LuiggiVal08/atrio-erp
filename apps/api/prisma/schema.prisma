@@ -1037,7 +1037,7 @@ model PurchaseOrder {
   subtotal     Float     @default(0)
   taxAmount    Float     @default(0) @map("tax_amount")
   total        Float     @default(0)
-  currency     String    @default("VED")
+  currency     String    @default("VES")
   notes        String?
   expectedDate DateTime? @map("expected_date")
   receivedAt   DateTime? @map("received_at")
