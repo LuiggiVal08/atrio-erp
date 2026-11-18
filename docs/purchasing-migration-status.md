@@ -1,0 +1,51 @@
+# Purchasing Migration — Estado de Ejecución
+
+Leyenda: `[ ]` Pendiente · `[~]` En Progreso · `[x]` Completado
+
+## Fase -1 — Baseline
+- [ ] Crear este tracker y commitear cambios preexistentes por dominio
+- [ ] Verificar baseline (typecheck/tests)
+- [ ] Crear rama `feat/purchasing-migration`
+
+## Fase 0 — Saneamiento
+- [ ] `VED` → `VES` como moneda base por defecto
+- [ ] Unificar contrato de cambio de estado (`PATCH /orders/:id/status`)
+- [ ] Validar rangos de `taxRate` / `discountRate` en DTO
+- [ ] Endurecer Zod en `apps/web/src/shared/validation/purchase-order.ts`
+
+## Fase 0.5 — Refactorización de modelos duplicados (gate bloqueante)
+- [ ] Definir `IPurchasingRepository` única y un solo token DI
+- [ ] Eliminar ruta V2 (`PurchasingOrder` / `GoodsReceipt` / controller / DTO / repo)
+- [ ] Migrar `Vendor` a `Partner` (`is_supplier` / `is_customer`) con adaptadores
+- [ ] Agregar `created_by_id` / `updated_by_id` a tablas de compras
+- [ ] Conservar `FOR UPDATE` + compare-and-increment + `operationId`
+- [ ] Tests de contrato legacy vs. canonizado
+
+## Fase 1 — Cabecera y moneda
+- [ ] Columnas de tasa congelada y auditoría de excepción
+- [ ] `AuditAction.RATE_EXCEPTION` + log AUDIT en la misma transacción
+- [ ] Validación de tasa oficial vs. manual con umbral por tenant
+- [ ] UI de cabecera con moneda/tasa y badge fiscal
+
+## Fase 2 — Líneas fiscales
+- [ ] `purchase_order_line_taxes` 1:N, UoM, descuento, nota
+- [ ] Motores fiscales VE/CO/ES/MX/AR/CL y retenciones
+- [ ] Líneas dentro de `useForm`/`useStore` (TanStack Form + Zod)
+- [ ] Feedback de SKU duplicado y totales derivados
+- [ ] Tests decimales/impuestos
+
+## Fase 3 — Recepción y tránsito
+- [ ] CPP ponderado en la misma transacción
+- [ ] Outbox transaccional
+- [ ] Lock ordenado OC → líneas → stock y test de concurrencia
+- [ ] Recepción parcial / en tránsito / mermas
+- [ ] Stepper en detalle
+
+## Fase 4 — Factura de compra / CXP
+- [ ] `purchase_invoices` + líneas con auditoría
+- [ ] Three-way match, crédito fiscal, retenciones
+- [ ] `INVOICED` / `CLOSED`
+
+## Fase 5 — Requisiciones (diferible)
+- [ ] `purchase_requisitions` con aprobación
+- [ ] Origen desde `ReorderPoint`
