@@ -30,9 +30,21 @@ export function normalizeOrderQuantity(value: number, unit?: string | null): num
   return allowsFractionalQuantity(unit) ? rounded : Math.floor(rounded);
 }
 
+const purchaseOrderLineSchema = z.object({
+  productId: z.string().min(1),
+  warehouseId: z.string().min(1),
+  quantity: z.number().finite().positive(),
+  unitCost: z.number().finite().min(0),
+  taxRate: z.number().finite().min(0).max(100).optional(),
+  discountRate: z.number().finite().min(0).max(100).optional(),
+  description: z.string().optional(),
+});
+
 export const purchaseOrderFormSchema = z.object({
   vendorId: z.string().min(1, 'Selecciona un proveedor'),
   expectedDate: z.string().min(1, 'La fecha esperada es obligatoria'),
+  currency: z.string().length(3).regex(/^[A-Z]{3}$/).optional(),
+  lines: z.array(purchaseOrderLineSchema).optional(),
   subtotal: z
     .union([z.number(), z.undefined()])
     .refine((value) => typeof value === 'number' && Number.isFinite(value) && value >= 0, {
