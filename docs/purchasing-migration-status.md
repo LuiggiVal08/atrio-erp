@@ -8,10 +8,10 @@ Leyenda: `[ ]` Pendiente · `[~]` En Progreso · `[x]` Completado
 - [x] Crear rama `feat/purchasing-migration`
 
 ## Fase 0 — Saneamiento
-- [ ] `VED` → `VES` como moneda base por defecto
-- [ ] Unificar contrato de cambio de estado (`PATCH /orders/:id/status`)
-- [ ] Validar rangos de `taxRate` / `discountRate` en DTO
-- [ ] Endurecer Zod en `apps/web/src/shared/validation/purchase-order.ts`
+- [x] `VED` → `VES` en órdenes de compra (default + normalización en servicio + migración)
+- [x] Unificar contrato de cambio de estado (`PATCH /orders/:id/status` → `transitionStatus`)
+- [x] Validar rangos de `taxRate` / `discountRate` y moneda en DTO
+- [x] Endurecer Zod en `apps/web/src/shared/validation/purchase-order.ts`
 
 ## Fase 0.5 — Refactorización de modelos duplicados (gate bloqueante)
 - [ ] Definir `IPurchasingRepository` única y un solo token DI
