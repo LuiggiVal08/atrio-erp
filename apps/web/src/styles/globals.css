@@ -23,6 +23,7 @@
   --color-accent-hover: var(--accent-main-hover, #C06448);
   --color-accent-alpha: var(--accent-alpha, rgba(212, 120, 92, 0.12));
   --color-accent-glow: var(--accent-glow, rgba(212, 120, 92, 0.25));
+  --color-on-accent: var(--on-accent, #0D0F14);
   --color-success: var(--status-success, #3DA06B);
   --color-error: var(--status-error, #D45C5C);
   --color-warning: var(--status-warning, #D4A04A);
@@ -51,8 +52,8 @@ body {
 }
 
 :focus-visible {
-  outline: 1px solid var(--accent-main, #D4785C);
-  outline-offset: 1px;
+  outline: 2px solid var(--border-focus, var(--accent-main, #D4785C));
+  outline-offset: 2px;
 }
 
 .print-sheet {

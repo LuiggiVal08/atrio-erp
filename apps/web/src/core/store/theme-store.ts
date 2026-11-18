@@ -56,7 +56,9 @@ function getInitialPrimaryLight(): ThemeId {
 }
 
 function applyTheme(theme: ThemeId) {
+  const group = themeOptions.find((option) => option.id === theme)?.group ?? 'dark';
   document.documentElement.setAttribute('data-theme', theme);
+  document.documentElement.classList.toggle('dark', group === 'dark');
 }
 
 interface ThemeState {

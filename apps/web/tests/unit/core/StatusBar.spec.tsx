@@ -6,7 +6,7 @@ vi.mock('@/core/hooks/useOnlineStatus', () => ({
   useOnlineStatus: () => true,
 }));
 
-vi.mock('@/modules/inventory/hooks/useCurrencyRates', () => ({
+vi.mock('@/modules/localization/hooks/useCurrencyRates', () => ({
   useCurrencyRates: () => ({
     data: [
       { id: '1', fromCurrency: 'USD', toCurrency: 'VES', rate: 850, date: '2026-10-30' },

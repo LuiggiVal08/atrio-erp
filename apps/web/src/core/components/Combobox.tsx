@@ -131,7 +131,7 @@ export function Combobox({
         aria-label={ariaLabel}
         autoComplete="off"
         disabled={disabled}
-        className="w-full rounded-lg border border-border bg-canvas py-2 pl-3 pr-14 text-sm text-text-primary placeholder:text-text-secondary focus:border-accent focus:outline-none disabled:cursor-not-allowed disabled:opacity-50"
+        className="w-full rounded-lg border border-border bg-canvas py-2 pl-3 pr-14 text-sm text-text-primary placeholder:text-text-secondary focus:border-accent focus:outline-none focus-visible:ring-2 focus-visible:ring-accent/60 focus-visible:ring-offset-1 focus-visible:ring-offset-canvas disabled:cursor-not-allowed disabled:opacity-50"
         value={open ? query : (selected?.name ?? '')}
         placeholder={open ? t('common.search') : (placeholder ?? t('common.select'))}
         onChange={(e) => {

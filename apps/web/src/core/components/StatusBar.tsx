@@ -1,6 +1,6 @@
 import { useOnlineStatus } from '../hooks/useOnlineStatus';
 import { useEffect, useState } from 'react';
-import { useCurrencyRates } from '@/modules/inventory/hooks/useCurrencyRates';
+import { useCurrencyRates } from '@/modules/localization/hooks/useCurrencyRates';
 import { useTenantStore } from '@/core/tenant/store';
 import { useTenant } from '@/modules/settings/hooks/useTenant';
 
