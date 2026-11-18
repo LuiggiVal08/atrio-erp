@@ -42,6 +42,8 @@ export interface CreatePurchaseOrderInput {
   taxAmount: number;
   total: number;
   currency?: string;
+  manualRate?: number;
+  rateReason?: string;
   notes?: string;
   expectedDate?: string;
   lines?: Array<{

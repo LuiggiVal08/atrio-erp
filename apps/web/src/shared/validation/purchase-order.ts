@@ -44,6 +44,8 @@ export const purchaseOrderFormSchema = z.object({
   vendorId: z.string().min(1, 'Selecciona un proveedor'),
   expectedDate: z.string().min(1, 'La fecha esperada es obligatoria'),
   currency: z.string().length(3).regex(/^[A-Z]{3}$/).optional(),
+  manualRate: z.number().finite().positive().max(1000000).optional(),
+  rateReason: z.string().max(500).optional(),
   lines: z.array(purchaseOrderLineSchema).optional(),
   subtotal: z
     .union([z.number(), z.undefined()])
@@ -56,6 +58,14 @@ export const purchaseOrderFormSchema = z.object({
       message: 'El impuesto no puede ser negativo.',
     }),
   notes: z.string(),
+}).superRefine((value, ctx) => {
+  if (value.manualRate != null && !value.rateReason?.trim()) {
+    ctx.addIssue({
+      code: z.ZodIssueCode.custom,
+      path: ['rateReason'],
+      message: 'La tasa manual requiere un motivo.',
+    });
+  }
 });
 
 export type PurchaseOrderFormValues = z.infer<typeof purchaseOrderFormSchema>;

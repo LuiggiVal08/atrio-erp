@@ -9,6 +9,7 @@ import { useForm, useStore } from '@tanstack/react-form';
 import { useCreatePurchaseOrder } from '@/modules/purchases/hooks/usePurchaseOrders';
 import { useVendors, type Vendor } from '@/shared/hooks/useVendors';
 import { useInventoryProducts } from '@/modules/inventory/hooks/useInventoryList';
+import { useCurrencyRates } from '@/modules/localization/hooks/useCurrencyRates';
 import type { InventoryProduct } from '@/modules/inventory/store/inventory-store';
 import { useDefaultWarehouse, useWarehouses } from '@/modules/inventory/hooks/useWarehouses';
 import { useCategories } from '@/shared/hooks/useCategories';
@@ -99,6 +100,11 @@ export function PurchaseOrderFormView() {
   const productsQuery = useInventoryProducts(selectedVendor?.id);
   const products = productsQuery.data ?? [];
   const currencyCode = selectedVendor?.defaultCurrency || 'USD';
+  const officialRatesQuery = useCurrencyRates(currencyCode === 'VES' ? undefined : currencyCode, 'VES');
+  const officialRate = useMemo(() => {
+    const rates = officialRatesQuery.data ?? [];
+    return rates.find((rate) => rate.fromCurrency === currencyCode && rate.toCurrency === 'VES')?.rate ?? null;
+  }, [officialRatesQuery.data, currencyCode]);
   const money = (value: number) => `${currencyCode} ${Number(value || 0).toFixed(2)}`;
 
   const totals = useMemo(() => calculateOrderTotals(lines), [lines]);
@@ -107,6 +113,9 @@ export function PurchaseOrderFormView() {
     defaultValues: {
       vendorId: '',
       expectedDate: '',
+      currency: undefined,
+      manualRate: undefined,
+      rateReason: '',
       subtotal: 0,
       taxAmount: 0,
       notes: '',
@@ -131,7 +140,9 @@ export function PurchaseOrderFormView() {
       try {
         await createMutation.mutateAsync({
           vendorId: value.vendorId,
-          currency: selectedVendor?.defaultCurrency ?? undefined,
+          currency: value.currency ?? selectedVendor?.defaultCurrency ?? undefined,
+          manualRate: value.manualRate,
+          rateReason: value.rateReason?.trim() || undefined,
           subtotal: computed.subtotal,
           taxAmount: computed.taxAmount,
           total: computed.total,
@@ -162,6 +173,10 @@ export function PurchaseOrderFormView() {
   const expectedDate = useStore(form.store, (state) => state.values.expectedDate);
   const subtotal = useStore(form.store, (state) => state.values.subtotal);
   const taxAmount = useStore(form.store, (state) => state.values.taxAmount);
+  const manualRate = useStore(form.store, (state) => state.values.manualRate);
+  const rateVariancePct = manualRate != null && officialRate
+    ? (Math.abs(manualRate - officialRate) / officialRate) * 100
+    : null;
   const vendorErrors = useStore(form.store, (state) =>
     fieldErrorMessages(state.fieldMeta.vendorId?.errors),
   );
@@ -321,6 +336,7 @@ export function PurchaseOrderFormView() {
       if (!lines.length) setProductSearch('');
     }
     form.setFieldValue('vendorId', v.id);
+    form.setFieldValue('currency', v.defaultCurrency ?? 'VES');
     setSelectedVendor(v);
     setVendorSearch(v.legalName);
     setShowVendorDropdown(false);
@@ -588,6 +604,68 @@ export function PurchaseOrderFormView() {
               {expectedDateErrors.length > 0 && (
                 <p id={`${field.name}-error`} role="alert" className="mt-1 text-xs text-error">
                   {expectedDateErrors.join(' · ')}
+                </p>
+              )}
+            </div>
+          )}
+        </form.Field>
+        <form.Field name="manualRate">
+          {(field) => (
+            <div>
+              <label htmlFor={field.name} className="mb-1 block text-xs font-medium text-text-secondary">
+                {t('purchasing.manualRate')}
+              </label>
+              <input
+                id={field.name}
+                type="number"
+                min="0.000001"
+                step="0.000001"
+                value={(field.state.value as number | undefined) ?? ''}
+                onChange={(event) => field.handleChange(event.target.value === '' ? undefined : Number(event.target.value))}
+                onBlur={field.handleBlur}
+                className="min-h-11 w-full rounded-lg border border-border bg-canvas px-3 py-2 text-sm text-text-primary focus:border-accent focus:outline-none focus-visible:ring-2 focus-visible:ring-accent/60 xl:min-h-0"
+              />
+              {officialRate != null && (
+                <p className="mt-1 text-xs text-text-secondary">
+                  {t('purchasing.officialRate')}: {officialRate.toFixed(6)}
+                </p>
+              )}
+              {rateVariancePct != null && (
+                <span
+                  role="status"
+                  className={`mt-1 inline-flex rounded px-2 py-0.5 text-xs ${rateVariancePct > 5 ? 'bg-error/10 text-error' : 'bg-surface-raised text-text-secondary'}`}
+                >
+                  {t('purchasing.rateVarianceWarning').replace('{pct}', rateVariancePct.toFixed(2))}
+                </span>
+              )}
+              {field.state.meta.errors.length > 0 && (
+                <p role="alert" className="mt-1 text-xs text-error">
+                  {fieldErrorMessages(field.state.meta.errors).join(' · ')}
+                </p>
+              )}
+            </div>
+          )}
+        </form.Field>
+        <form.Field name="rateReason">
+          {(field) => (
+            <div>
+              <label htmlFor={field.name} className="mb-1 block text-xs font-medium text-text-secondary">
+                {t('purchasing.rateReason')}
+              </label>
+              <input
+                id={field.name}
+                type="text"
+                maxLength={500}
+                disabled={manualRate == null}
+                value={(field.state.value as string | undefined) ?? ''}
+                onChange={(event) => field.handleChange(event.target.value)}
+                onBlur={field.handleBlur}
+                placeholder={t('purchasing.rateReason')}
+                className="min-h-11 w-full rounded-lg border border-border bg-canvas px-3 py-2 text-sm text-text-primary focus:border-accent focus:outline-none focus-visible:ring-2 focus-visible:ring-accent/60 disabled:opacity-60 xl:min-h-0"
+              />
+              {field.state.meta.errors.length > 0 && (
+                <p role="alert" className="mt-1 text-xs text-error">
+                  {fieldErrorMessages(field.state.meta.errors).join(' · ')}
                 </p>
               )}
             </div>
