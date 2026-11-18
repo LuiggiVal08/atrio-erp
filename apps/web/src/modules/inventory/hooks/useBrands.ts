@@ -58,9 +58,7 @@ export function useUploadBrandLogo() {
     mutationFn: async ({ id, file }: { id: string; file: File }) => {
       const formData = new FormData();
       formData.append('logo', file);
-      return (await api.post(`/inventory/brands/${id}/logo`, formData, {
-        headers: { 'Content-Type': 'multipart/form-data' },
-      })).data as ProductBrand;
+      return (await api.post(`/inventory/brands/${id}/logo`, formData)).data as ProductBrand;
     },
     onSuccess: () => Promise.all([
       queryClient.invalidateQueries({ queryKey: ['brands'] }),

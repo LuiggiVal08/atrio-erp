@@ -10,11 +10,20 @@ function mapProduct(item: any): InventoryProduct {
   return {
     id: item.id,
     sku: item.sku,
+    barcode: item.barcode ?? null,
     name: item.name,
+    brandId: item.brandId ?? null,
+    brand: item.brand ?? '',
     category: item.category ?? '',
     stock: item.stock ?? 0,
     unitPrice: item.unitPrice ?? 0,
     averageCost: item.costPrice ?? 0,
+    taxRate: item.taxRate ?? 0,
+    supplierId: item.supplierId ?? null,
+    supplierSku: item.supplierSku ?? null,
+    supplierUnitCost: item.supplierUnitCost ?? item.costPrice ?? 0,
+    supplierLeadTimeDays: item.supplierLeadTimeDays ?? null,
+    primarySupplierId: item.primarySupplierId ?? undefined,
     isActive: item.isActive ?? true,
     status: (item.isActive ? 'approved' : 'cancelled') as DocumentStatus,
   };
@@ -55,13 +64,15 @@ export function useInventoryList() {
   };
 }
 
-export function useInventoryProducts() {
+export function useInventoryProducts(supplierId?: string) {
   const tenantId = useTenantStore((state) => state.activeTenantId);
   return useQuery<InventoryProduct[]>({
-    queryKey: ['inventory', 'products', 'all', tenantId],
+    queryKey: ['inventory', 'products', 'all', tenantId, supplierId ?? null],
     ...listQueryOptions(),
     queryFn: async () => {
-      const res = await api.get('/inventory/products?pageSize=1000');
+      const params = new URLSearchParams({ pageSize: '1000' });
+      if (supplierId) params.set('supplierId', supplierId);
+      const res = await api.get(`/inventory/products?${params.toString()}`);
       return mapItems(res.data).items;
     },
   });

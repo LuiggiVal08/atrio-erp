@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useForm, useStore } from '@tanstack/react-form';
 import { useQueryClient, useIsFetching } from '@tanstack/react-query';
 import { FormInput, FormSelect, FormCombobox, applyServerErrors, resolveServerErrorMessage } from '@/shared/form';
@@ -16,7 +16,7 @@ import { useInventoryList } from '../hooks/useInventoryList';
 import { useCreateProduct } from '../hooks/useCreateProduct';
 import { useCategories } from '@/shared/hooks/useCategories';
 import { useCreateCategory } from '../hooks/useCreateCategory';
-import { useTaxes } from '../hooks/useTaxes';
+import { useTaxes } from '@/modules/localization/hooks/useTaxes';
 import { useBrands, useCreateBrand } from '../hooks/useBrands';
 import { Drawer } from '@heroui/react';
 import { VirtualGrid, type GridColumn } from '@/core/components/VirtualGrid';
@@ -24,11 +24,11 @@ import { ListPage } from '@/core/components/ListPage';
 import { ListPagination } from '@/core/components/ListPagination';
 import { InventorySummaryCards } from '../components/InventorySummaryCards';
 import { ProductImagePicker } from '../components/ProductImagePicker';
-import { useUploadProductImages } from '../hooks/useProductImage';
+import { useProductImages, useUploadProductImages, type ProductImage } from '../hooks/useProductImage';
 import { useTranslation } from '@/shared/hooks/useTranslation';
 import { ReadErrorAlert } from '@/core/components/ReadErrorAlert';
 import { toastService } from '@/core/services/toast-service';
-import { ChevronRight, Plus, Tags, X } from 'lucide-react';
+import { ChevronRight, Image as ImageIcon, Plus, Tags, X } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 
 export function InventoryListView() {
@@ -142,7 +142,36 @@ export function InventoryListView() {
   });
 
   const columns: GridColumn<InventoryProduct>[] = [
-    { key: 'sku', label: t('inventory.product.sku'), width: 120, sortable: true },
+    {
+      key: 'sku',
+      label: t('inventory.product.sku'),
+      width: 120,
+      sortable: true,
+      render: (value) => (
+        <span className="block max-w-full truncate whitespace-nowrap" title={String(value ?? '')}>
+          {String(value ?? '')}
+        </span>
+      ),
+    },
+    {
+      key: 'image',
+      label: t('inventory.product.image'),
+      width: 64,
+      align: 'center',
+      render: (_value, row) => {
+        const productRow = row as InventoryProduct & {
+          images?: Array<ProductImage | string>;
+          imageUrl?: string | null;
+        };
+        const legacyUrl = productRow.imageUrl;
+        const rowImages = productRow.images?.length
+          ? productRow.images
+          : legacyUrl
+            ? [legacyUrl]
+            : undefined;
+        return <ProductImageCell productId={row.id} productName={row.name} rowImages={rowImages} />;
+      },
+    },
     { key: 'name', label: t('inventory.product.name'), sortable: true },
     { key: 'category', label: t('inventory.categories'), width: 140 },
     { key: 'stock', label: t('inventory.stock'), width: 100, align: 'right' },
@@ -224,7 +253,7 @@ export function InventoryListView() {
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <FormSelect form={form} name="baseUnit" label={t('inventory.product.baseUnit')} id="product-base-unit" options={['unidad', 'metro', 'gramo', 'litro', 'caja'].map((unit) => ({ value: unit, label: t(`inventory.units.${unit}`) }))} />
           <FormInput form={form} name="purchaseUnit" label={t('inventory.product.purchaseUnit')} id="product-purchase-unit" placeholder={t('inventory.product.purchaseUnitPlaceholder')} />
-          <FormInput form={form} name="conversionFactor" label={t('inventory.product.conversionFactor')} id="product-conversion" type="number" min={0.000001} step={0.000001} />
+          <FormInput form={form} name="conversionFactor" label={t('inventory.product.conversionFactor')} id="product-conversion" type="number" min={0.000001} step={0.01} />
           <FormInput form={form} name="reorderPoint" label={t('inventory.product.reorderPoint')} id="product-reorder" type="number" min={0} step={0.01} />
           <FormInput form={form} name="minStock" label={t('inventory.product.minStock')} id="product-min-stock" type="number" min={0} step={0.01} />
           <FormInput form={form} name="maxStock" label={t('inventory.product.maxStock')} id="product-max-stock" type="number" min={0} step={0.01} />
@@ -388,6 +417,75 @@ export function InventoryListView() {
         </Drawer.Backdrop>
       </Drawer.Root>
     </>
+  );
+}
+
+function ProductImageCell({
+  productId,
+  productName,
+  rowImages,
+}: {
+  productId: string;
+  productName: string;
+  rowImages?: Array<ProductImage | string>;
+}) {
+  const { t } = useTranslation();
+  const { data: fetchedImages } = useProductImages(productId);
+  const images: ProductImage[] = (rowImages?.length ? rowImages : fetchedImages ?? []).map(
+    (image, index) =>
+      typeof image === 'string'
+        ? { id: `row-image-${index}`, url: image, originalName: '' }
+        : image,
+  );
+  const [index, setIndex] = useState(0);
+  const intervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
+
+  const stopRotation = useCallback(() => {
+    if (intervalRef.current !== null) {
+      clearInterval(intervalRef.current);
+      intervalRef.current = null;
+    }
+  }, []);
+
+  useEffect(() => stopRotation, [stopRotation]);
+
+  const startRotation = () => {
+    if (images.length < 2 || intervalRef.current !== null) return;
+    intervalRef.current = setInterval(() => {
+      setIndex((current) => (current + 1) % images.length);
+    }, 1000);
+  };
+
+  const handleMouseLeave = () => {
+    stopRotation();
+    setIndex(0);
+  };
+
+  const currentImage = images[index];
+  return (
+    <div
+      className="flex h-8 w-8 items-center justify-center overflow-hidden rounded-md border border-border bg-surface-hover"
+      onMouseEnter={startRotation}
+      onMouseLeave={handleMouseLeave}
+    >
+      {currentImage ? (
+        <img
+          src={currentImage.url}
+          alt={productName}
+          title={productName}
+          className="h-full w-full object-cover"
+          loading="lazy"
+        />
+      ) : (
+        <ImageIcon
+          size={16}
+          role="img"
+          aria-label={t('inventory.product.noImage')}
+          className="text-text-secondary"
+          data-testid="product-image-placeholder"
+        />
+      )}
+    </div>
   );
 }
 

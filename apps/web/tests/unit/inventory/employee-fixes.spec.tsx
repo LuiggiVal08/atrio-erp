@@ -5,8 +5,8 @@ import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import api from '@/shared/lib/api/client';
 import { useTenantStore } from '@/core/tenant/store';
-import { useSetupEmployee, useUpdateEmployee } from '@/modules/inventory/hooks/useEmployees';
-import { EmployeeFormView } from '@/modules/inventory/views/EmployeeFormView';
+import { useSetupEmployee, useUpdateEmployee } from '@/modules/hr/hooks/useEmployees';
+import { EmployeeFormView } from '@/modules/hr/views/EmployeeFormView';
 
 vi.mock('@/shared/lib/api/client', () => ({ default: { get: vi.fn(), post: vi.fn(), patch: vi.fn() } }));
 vi.mock('@/shared/ui/DocumentInput', () => ({ DocumentInput: ({ value, onChange }: any) => <input aria-label="Documento" value={value} onChange={e => onChange(e.target.value)} /> }));

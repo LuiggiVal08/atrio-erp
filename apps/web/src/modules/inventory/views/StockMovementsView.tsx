@@ -4,12 +4,12 @@ import { useIsMutating } from '@tanstack/react-query';
 import { usePermission } from '@/core/auth/usePermission';
 import { useInventoryProducts } from '../hooks/useInventoryList';
 import { StockAdjustmentForm } from '../components/StockAdjustmentForm';
-import { ArrowDownLeft, ArrowUpRight, SlidersHorizontal } from 'lucide-react';
+import { ArrowDownLeft, ArrowUpRight, SlidersHorizontal, X } from 'lucide-react';
+import { Drawer } from '@heroui/react';
 import { VirtualGrid, type GridColumn } from '@/core/components/VirtualGrid';
 import { ListPage } from '@/core/components/ListPage';
 import { ListPagination } from '@/core/components/ListPagination';
 import { usePagination } from '@/shared/hooks/usePagination';
-import { Modal } from '@/core/components/Modal';
 import { toastService } from '@/core/services/toast-service';
 import { useTranslation } from '@/shared/hooks/useTranslation';
 import { useTenantStore } from '@/core/tenant/store';
@@ -438,25 +438,50 @@ export function StockMovementsView() {
           />
         ))}
       </ListPage>
-      <Modal
-        open={showAdjustment}
-        dismissible={!savingAdjustment}
-        onClose={() => { if (!savingAdjustment) setShowAdjustment(false); }}
-        title={t(adjusting ? 'inventory.stockView.adjustTitle' : 'inventory.stockView.registerStock')}
+      <Drawer.Root
+        isOpen={showAdjustment}
+        onOpenChange={(open) => { if (!open && !savingAdjustment) setShowAdjustment(false); }}
       >
-        {showAdjustment && <StockAdjustmentForm
-          key={`${tenantId}|${adjusting?.id ?? 'new'}`}
-          balance={adjusting}
-          balances={balances}
-          products={productsQuery.data ?? []}
-          warehouses={warehouses ?? []}
-          onClose={() => setShowAdjustment(false)}
-          onSaved={() => {
-            setShowAdjustment(false);
-            toastService.success(t('inventory.stockView.adjustSuccessTitle'), t('inventory.stockView.adjustSuccessBody'));
-          }}
-        />}
-      </Modal>
+        <Drawer.Backdrop
+          isDismissable={!savingAdjustment}
+          isKeyboardDismissDisabled={savingAdjustment}
+          className="bg-black/60 backdrop-blur-sm"
+        >
+          <Drawer.Content placement="right">
+            <Drawer.Dialog
+              aria-label={t(adjusting ? 'inventory.stockView.adjustTitle' : 'inventory.stockView.registerStock')}
+              className="flex h-full w-full flex-col bg-overlay p-0 sm:w-[520px]"
+            >
+              <Drawer.Header className="flex shrink-0 items-center justify-between border-b border-border px-6 py-4">
+                <Drawer.Heading className="font-brand text-base font-extrabold text-text-primary">
+                  {t(adjusting ? 'inventory.stockView.adjustTitle' : 'inventory.stockView.registerStock')}
+                </Drawer.Heading>
+                <Drawer.CloseTrigger
+                  aria-label={t('common.close')}
+                  isDisabled={savingAdjustment}
+                  className="rounded-md p-1.5 text-text-secondary hover:bg-surface-hover hover:text-text-primary"
+                >
+                  <X size={18} aria-hidden="true" />
+                </Drawer.CloseTrigger>
+              </Drawer.Header>
+              <Drawer.Body className="min-h-0 flex-1 overflow-y-auto px-6 py-4 text-sm text-text-secondary">
+                {showAdjustment && <StockAdjustmentForm
+                  key={`${tenantId}|${adjusting?.id ?? 'new'}`}
+                  balance={adjusting}
+                  balances={balances}
+                  products={productsQuery.data ?? []}
+                  warehouses={warehouses ?? []}
+                  onClose={() => setShowAdjustment(false)}
+                  onSaved={() => {
+                    setShowAdjustment(false);
+                    toastService.success(t('inventory.stockView.adjustSuccessTitle'), t('inventory.stockView.adjustSuccessBody'));
+                  }}
+                />}
+              </Drawer.Body>
+            </Drawer.Dialog>
+          </Drawer.Content>
+        </Drawer.Backdrop>
+      </Drawer.Root>
     </>
   );
 }

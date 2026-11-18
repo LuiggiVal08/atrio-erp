@@ -9,6 +9,7 @@ import { toastService } from '@/core/services/toast-service';
 import {
   applyServerErrors,
   resolveServerErrorMessage,
+  extractServerMessage,
   FormInput,
   FormPhoneInput,
   FormCombobox,
@@ -17,16 +18,6 @@ import { useEmployees, employeeDisplayName } from '@/shared/hooks/useEmployees';
 import { branchFormSchema, type BranchFormValues } from '@/shared/validation/branch';
 import { useBranch, useUpdateBranch, type Branch } from '../hooks/useBranches';
 import { useWarehouses } from '../hooks/useWarehouses';
-
-function serverMessage(error: unknown, fallback: string): string {
-  const message = (error as { response?: { data?: { message?: unknown } } })?.response?.data
-    ?.message;
-  if (Array.isArray(message)) {
-    return message.filter((entry): entry is string => typeof entry === 'string').join(' · ');
-  }
-  if (typeof message === 'string' && message) return message;
-  return fallback;
-}
 
 export function BranchDetailView() {
   const { id = '' } = useParams();
@@ -79,7 +70,7 @@ export function BranchDetailView() {
         data: { isActive: !branch.isActive },
       });
     } catch (error) {
-      toastService.error(serverMessage(error, t('common.saveUnconfirmed')));
+      toastService.error(extractServerMessage(error, t('common.saveUnconfirmed')));
     }
   };
 

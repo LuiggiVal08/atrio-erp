@@ -1,11 +1,12 @@
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter } from 'react-router-dom';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { FichaTerceroView } from '@/modules/inventory/views/FichaTerceroView';
+import { FichaTerceroView } from '@/modules/client-vendor/views/FichaTerceroView';
 
 const { mutateAsync } = vi.hoisted(() => ({ mutateAsync: vi.fn() }));
 
-vi.mock('@/modules/inventory/hooks/useFichaTercero', () => ({
+vi.mock('@/modules/client-vendor/hooks/useFichaTercero', () => ({
   useFichaTercero: () => ({
     isLoading: false,
     isError: false,
@@ -32,6 +33,7 @@ vi.mock('@/modules/client-vendor/hooks/useUpdateVendor', () => ({
 }));
 
 vi.mock('@/shared/hooks/useCategories', () => ({ useCategories: () => ({ data: [] }) }));
+vi.mock('@/modules/inventory/hooks/useBrands', () => ({ useBrands: () => ({ data: [] }) }));
 vi.mock('@/shared/ui/MultiSelect', () => ({ MultiSelect: () => null }));
 vi.mock('@/core/services/toast-service', () => ({
   toastService: { success: vi.fn(), error: vi.fn() },
@@ -45,7 +47,12 @@ describe('FichaTerceroView', () => {
 
   it('displays the stored address and sends address, general and contact fields on save', async () => {
     mutateAsync.mockResolvedValueOnce({});
-    render(<MemoryRouter><FichaTerceroView id="v1" kind="vendor" /></MemoryRouter>);
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    render(
+      <QueryClientProvider client={client}>
+        <MemoryRouter><FichaTerceroView id="v1" kind="vendor" /></MemoryRouter>
+      </QueryClientProvider>,
+    );
 
     expect(screen.getByText('Av. Principal')).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Editar' }));
@@ -59,6 +66,8 @@ describe('FichaTerceroView', () => {
     expect(mutateAsync).toHaveBeenCalledWith(expect.objectContaining({
       id: 'v1',
       email: null,
+      brandIds: [],
+      defaultCurrency: undefined,
       address: {
         country: 'VE', state: 'Miranda', city: 'Caracas', addressLine: 'Av. Principal', reference: 'Torre 2',
       },

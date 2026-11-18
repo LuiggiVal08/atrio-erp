@@ -198,6 +198,18 @@ describe('product detail and edit', () => {
       brandId: null,
     })));
   });
+
+  it('shows save failures with the error text token', async () => {
+    renderDetail();
+    fireEvent.click(await screen.findByRole('button', { name: 'Editar' }));
+    vi.mocked(api.patch).mockRejectedValueOnce(new Error('save failed'));
+
+    fireEvent.click(screen.getByRole('button', { name: 'Guardar' }));
+
+    const alert = await screen.findByRole('alert');
+    expect(alert.className).toContain('text-error');
+    expect(alert.className).not.toContain('text-danger');
+  });
 });
 
 describe('product with empty optional fields', () => {

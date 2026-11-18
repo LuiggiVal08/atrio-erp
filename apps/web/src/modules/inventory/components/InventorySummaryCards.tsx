@@ -107,23 +107,21 @@ export function InventorySummaryCards() {
         {categories.length === 0 ? (
           <EmptyState text={t('inventory.summary.emptyValuation')} />
         ) : (
-          <ul className="mt-3 space-y-2.5">
+          <ul className="mt-3 grid grid-cols-[minmax(0,6rem)_minmax(0,1fr)_minmax(0,5.5rem)] gap-x-2 gap-y-2.5">
             {categories.map((c) => {
               const name = c.name ?? t('inventory.summary.uncategorized');
               const pct = maxCategoryValue > 0 ? (c.value / maxCategoryValue) * 100 : 0;
               return (
-                <li key={c.categoryId ?? 'uncategorized'}>
-                  <div className="grid grid-cols-[minmax(5rem,auto)_minmax(4rem,1fr)_auto] items-center gap-2 text-xs">
-                    <span className="truncate text-text-secondary">{name}</span>
-                    <div
-                      role="img"
-                      aria-label={`${name}: ${Math.round(pct)}%`}
-                      className="h-1.5 w-full rounded-full bg-surface-hover"
-                    >
-                      <AnimatedBar value={pct} className="h-full rounded-full bg-accent" />
-                    </div>
-                    <span className="shrink-0 font-medium tabular-nums text-text-primary">{formatMoney(c.value)}</span>
+                <li key={c.categoryId ?? 'uncategorized'} className="col-span-3 grid grid-cols-subgrid items-center text-xs">
+                  <span title={name} className="truncate text-text-secondary">{name}</span>
+                  <div
+                    role="img"
+                    aria-label={`${name}: ${Math.round(pct)}%`}
+                    className="h-1.5 w-full rounded-full bg-surface-hover"
+                  >
+                    <AnimatedBar value={pct} className="h-full rounded-full bg-accent" />
                   </div>
+                  <span className="text-right font-medium tabular-nums text-text-primary">{formatMoney(c.value)}</span>
                 </li>
               );
             })}

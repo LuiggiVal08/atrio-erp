@@ -1,7 +1,7 @@
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { ClientListView } from '@/modules/inventory/views/ClientListView';
+import { ClientListView } from '@/modules/client-vendor/views/ClientListView';
 
 const { mutateAsync } = vi.hoisted(() => ({ mutateAsync: vi.fn() }));
 
@@ -40,7 +40,7 @@ describe('ClientListView form', () => {
   it('validates the email before calling the API', async () => {
     renderView();
 
-    fireEvent.change(screen.getByLabelText(/Razón Social/), {
+    fireEvent.change(screen.getByLabelText(/Razón social/i), {
       target: { value: 'ACME' },
     });
     fillDocument('12345678');
@@ -57,7 +57,7 @@ describe('ClientListView form', () => {
     mutateAsync.mockResolvedValueOnce({ id: 'client-1' });
     renderView();
 
-    fireEvent.change(screen.getByLabelText(/Razón Social/), {
+    fireEvent.change(screen.getByLabelText(/Razón social/i), {
       target: { value: 'ACME' },
     });
     fillDocument('12345678');

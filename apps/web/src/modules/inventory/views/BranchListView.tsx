@@ -22,21 +22,12 @@ import {
   applyServerErrors,
   resolveServerErrorMessage,
   clearServerErrors,
+  extractServerMessage,
   FormInput,
   FormPhoneInput,
   FormCombobox,
 } from '@/shared/form';
 import { branchFormSchema, type BranchFormValues } from '@/shared/validation/branch';
-
-function serverMessage(error: unknown, fallback: string): string {
-  const message = (error as { response?: { data?: { message?: unknown } } })?.response?.data
-    ?.message;
-  if (Array.isArray(message)) {
-    return message.filter((entry): entry is string => typeof entry === 'string').join(' · ');
-  }
-  if (typeof message === 'string' && message) return message;
-  return fallback;
-}
 
 export function BranchListView() {
   const { t, locale } = useTranslation();
@@ -197,7 +188,7 @@ export function BranchListView() {
     try {
       await updateBranch.mutateAsync({ id: branch.id, data: { isActive: !branch.isActive } });
     } catch (error) {
-      toastService.error(serverMessage(error, t('common.saveUnconfirmed')));
+      toastService.error(extractServerMessage(error, t('common.saveUnconfirmed')));
     }
   };
 
@@ -208,7 +199,7 @@ export function BranchListView() {
       await deleteBranch.mutateAsync(deleteTarget.id);
       setDeleteTarget(null);
     } catch (error) {
-      setServerError(serverMessage(error, t('common.saveUnconfirmed')));
+      setServerError(extractServerMessage(error, t('common.saveUnconfirmed')));
     }
   };
 

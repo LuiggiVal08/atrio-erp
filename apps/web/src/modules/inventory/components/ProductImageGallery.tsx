@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { ChevronLeft, ChevronRight, Image as ImageIcon, ImagePlus, Plus, Upload, X } from 'lucide-react';
 import {
   useDeleteProductImage,
@@ -42,8 +42,17 @@ export function ProductImageGallery({
   const inputRef = useRef<HTMLInputElement>(null);
   const [isDragging, setIsDragging] = useState(false);
   const [requestedIndex, setRequestedIndex] = useState(0);
-  const [pendingImages, setPendingImages] = useState<PendingImage[]>([]);
+  const [pendingFiles, setPendingFiles] = useState<File[]>([]);
   const [rejected, setRejected] = useState(0);
+  const pendingImages = useMemo<PendingImage[]>(
+    () => pendingFiles.map((file) => ({ file, previewUrl: URL.createObjectURL(file) })),
+    [pendingFiles],
+  );
+
+  useEffect(
+    () => () => pendingImages.forEach(({ previewUrl }) => URL.revokeObjectURL(previewUrl)),
+    [pendingImages],
+  );
   const { data: images = [], isLoading } = useProductImages(productId);
   const uploadImages = useUploadProductImages();
   const deleteImage = useDeleteProductImageById();
@@ -73,12 +82,9 @@ export function ProductImageGallery({
     const validFiles = files.filter(isSupportedProductImage);
     setRejected(files.length - validFiles.length);
     if (!validFiles.length || remainingSlots <= 0) return;
-    setPendingImages((currentPending) => [
+    setPendingFiles((currentPending) => [
       ...currentPending,
-      ...validFiles.slice(0, remainingSlots).map((file) => ({
-        file,
-        previewUrl: URL.createObjectURL(file),
-      })),
+      ...validFiles.slice(0, remainingSlots),
     ]);
   };
 
@@ -94,9 +100,8 @@ export function ProductImageGallery({
   };
 
   const removePending = (previewUrl: string) => {
-    URL.revokeObjectURL(previewUrl);
-    setPendingImages((currentPending) =>
-      currentPending.filter((image) => image.previewUrl !== previewUrl),
+    setPendingFiles((currentPending) =>
+      currentPending.filter((_, index) => pendingImages[index]?.previewUrl !== previewUrl),
     );
   };
 
@@ -108,8 +113,7 @@ export function ProductImageGallery({
         id: productId,
         files: pendingImages.map(({ file }) => file),
       });
-      pendingImages.forEach(({ previewUrl }) => URL.revokeObjectURL(previewUrl));
-      setPendingImages([]);
+      setPendingFiles([]);
       setRequestedIndex(firstUploadedIndex);
     } catch {
       toastService.error(t('inventory.product.imageUploadError'));

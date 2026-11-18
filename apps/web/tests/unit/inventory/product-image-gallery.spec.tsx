@@ -198,7 +198,6 @@ describe('ProductImageGallery in edit mode', () => {
       expect(api.post).toHaveBeenCalledWith(
         '/inventory/products/p-1/images',
         expect.any(FormData),
-        expect.objectContaining({ headers: { 'Content-Type': 'multipart/form-data' } }),
       ),
     );
     const formData = vi.mocked(api.post).mock.calls[0][1] as FormData;
@@ -261,5 +260,34 @@ describe('ProductImageGallery in edit mode', () => {
       expect(screen.getByAltText('Taladro 1').getAttribute('src')).toBe('https://cdn.test/2.png'),
     );
     expect(screen.queryByRole('button', { name: 'Foto siguiente' })).toBeNull();
+  });
+
+  it('revokes every preview object URL when the gallery unmounts', () => {
+    const { container, unmount } = renderGallery(true);
+
+    fireEvent.change(getFileInput(container), {
+      target: { files: [imageFile('a.png'), imageFile('b.png')] },
+    });
+    expect(URL.createObjectURL).toHaveBeenCalledTimes(2);
+    expect(URL.revokeObjectURL).not.toHaveBeenCalled();
+
+    unmount();
+
+    expect(URL.revokeObjectURL).toHaveBeenCalledWith('blob:mock-1');
+    expect(URL.revokeObjectURL).toHaveBeenCalledWith('blob:mock-2');
+  });
+
+  it('revokes the previous preview object URLs when the pending set changes', async () => {
+    const { container } = renderGallery(true);
+
+    fireEvent.change(getFileInput(container), { target: { files: [imageFile('a.png')] } });
+    expect(screen.getByAltText('Taladro 1').getAttribute('src')).toBe('blob:mock-1');
+
+    fireEvent.change(getFileInput(container), { target: { files: [imageFile('b.png')] } });
+
+    await waitFor(() => expect(URL.revokeObjectURL).toHaveBeenCalledWith('blob:mock-1'));
+    expect(screen.getByAltText('Taladro 1').getAttribute('src')).toBe('blob:mock-2');
+    expect(screen.getByAltText('Taladro 2').getAttribute('src')).toBe('blob:mock-3');
+    expect(URL.createObjectURL).toHaveBeenCalledTimes(3);
   });
 });

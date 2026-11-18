@@ -4,11 +4,23 @@ import type { DocumentStatus } from '@/core/components/DocumentStateBadge';
 export interface InventoryProduct {
   id: string;
   sku: string;
+  barcode?: string | null;
   name: string;
+  brandId?: string | null;
+  brand?: string;
   category: string;
   stock: number;
   unitPrice: number;
   averageCost: number;
+  taxRate?: number;
+  supplierId?: string | null;
+  supplierSku?: string | null;
+  supplierUnitCost?: number;
+  supplierLeadTimeDays?: number | null;
+  baseUnit?: string;
+  purchaseUnit?: string | null;
+  conversionFactor?: number;
+  primarySupplierId?: string;
   isActive: boolean;
   status: DocumentStatus;
 }

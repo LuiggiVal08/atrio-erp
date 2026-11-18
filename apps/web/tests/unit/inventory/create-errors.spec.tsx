@@ -4,7 +4,7 @@ import { AxiosError } from 'axios';
 import { MemoryRouter } from 'react-router-dom';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import api from '@/shared/lib/api/client';
-import { VendorListView } from '@/modules/inventory/views/VendorListView';
+import { VendorListView } from '@/modules/client-vendor/views/VendorListView';
 import { InventoryListView } from '@/modules/inventory/views/InventoryListView';
 import { BranchListView } from '@/modules/inventory/views/BranchListView';
 

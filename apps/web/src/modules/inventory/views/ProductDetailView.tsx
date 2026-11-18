@@ -17,10 +17,11 @@ import { Skeleton } from '@/core/components/Skeleton';
 import { useProduct, useGenerateProductBarcode, useProductBalances, useProductSuppliers } from '../hooks/useProduct';
 import { useUpdateProduct } from '../hooks/useUpdateProduct';
 import { ProductImageGallery } from '../components/ProductImageGallery';
+import { ProductSuppliersSection } from '../components/ProductSuppliersSection';
 import { ProductBarcodeLabel } from '../components/ProductBarcodeLabel';
 import { useCategories } from '@/shared/hooks/useCategories';
 import { useBrands } from '../hooks/useBrands';
-import { useTaxes } from '../hooks/useTaxes';
+import { useTaxes } from '@/modules/localization/hooks/useTaxes';
 
 const readClass = 'mt-1 font-medium text-text-primary';
 const dataReadClass = 'mt-1 font-mono font-medium tabular-nums text-text-primary';
@@ -246,8 +247,8 @@ export function ProductDetailView() {
       </div>
 
       <div className="flex-1 space-y-6 overflow-auto p-6">
-        {saveError && <p role="alert" className="text-sm text-danger">{saveError}</p>}
-        {isError && <div role="alert" className="text-sm text-danger">{t('inventory.product.loadError')} <button type="button" onClick={() => void refetch()} className="underline">{t('common.retry')}</button></div>}
+        {saveError && <p role="alert" className="text-sm text-error">{saveError}</p>}
+        {isError && <div role="alert" className="text-sm text-error">{t('inventory.product.loadError')} <button type="button" onClick={() => void refetch()} className="underline">{t('common.retry')}</button></div>}
         <fieldset disabled={submitting} className="grid min-w-0 grid-cols-1 gap-6 lg:grid-cols-[minmax(0,320px)_1fr]">
           {id && (
             <div className="h-fit lg:sticky lg:top-0">
@@ -315,7 +316,7 @@ export function ProductDetailView() {
               <Field label={t('inventory.product.supplier')}>
                 {editing ? <>
                   <FormCombobox form={editor} name="primarySupplierId" options={supplierOptions} ariaLabel={t('inventory.product.supplier')} />
-                  {suppliers.isError && <div role="alert" className="text-sm text-danger">{t('inventory.product.suppliersError')} <button type="button" onClick={() => void suppliers.refetch()} className="underline">{t('common.retry')}</button></div>}
+                  {suppliers.isError && <div role="alert" className="text-sm text-error">{t('inventory.product.suppliersError')} <button type="button" onClick={() => void suppliers.refetch()} className="underline">{t('common.retry')}</button></div>}
                 </> : <p className={readClass}>{supplierOptions.find((supplier) => supplier.id === product.primarySupplierId)?.name ?? readValue(product.primarySupplierId)}</p>}
               </Field>
               <Field label={t('inventory.product.supplierRef')}>
@@ -398,7 +399,7 @@ export function ProductDetailView() {
             </Field>
             <Field label={t('inventory.product.conversionFactor')}>
               {editing ? (
-                <FormInput form={editor} name="conversionFactor" type="number" min={0.000001} step="any" ariaLabel={t('inventory.product.conversionFactor')} />
+                <FormInput form={editor} name="conversionFactor" type="number" min={0.000001} step={0.01} ariaLabel={t('inventory.product.conversionFactor')} />
               ) : (
                 <p className={dataReadClass}>{readNumber(product.conversionFactor)}</p>
               )}
@@ -406,21 +407,21 @@ export function ProductDetailView() {
             <div aria-hidden className="hidden border-t border-border sm:col-span-3 sm:block" />
             <Field label={t('inventory.product.reorderPoint')}>
               {editing ? (
-                <FormInput form={editor} name="reorderPoint" type="number" min={0} step="any" ariaLabel={t('inventory.product.reorderPoint')} />
+                <FormInput form={editor} name="reorderPoint" type="number" min={0} step={0.01} ariaLabel={t('inventory.product.reorderPoint')} />
               ) : (
                 <p className={dataReadClass}>{readNumber(product.reorderPoint)}</p>
               )}
             </Field>
             <Field label={t('inventory.product.minStock')}>
               {editing ? (
-                <FormInput form={editor} name="minStock" type="number" min={0} step="any" ariaLabel={t('inventory.product.minStock')} />
+                <FormInput form={editor} name="minStock" type="number" min={0} step={0.01} ariaLabel={t('inventory.product.minStock')} />
               ) : (
                 <p className={dataReadClass}>{readNumber(product.minStock)}</p>
               )}
             </Field>
             <Field label={t('inventory.product.maxStock')}>
               {editing ? (
-                <FormInput form={editor} name="maxStock" type="number" min={0} step="any" ariaLabel={t('inventory.product.maxStock')} />
+                <FormInput form={editor} name="maxStock" type="number" min={0} step={0.01} ariaLabel={t('inventory.product.maxStock')} />
               ) : (
                 <p className={dataReadClass}>{readNumber(product.maxStock)}</p>
               )}
@@ -428,10 +429,12 @@ export function ProductDetailView() {
           </div>
         </fieldset>
 
+        <ProductSuppliersSection productId={id!} supplierOptions={supplierOptions} canEdit={canEdit} />
+
         {canReadStock && !product.isService && <section className="rounded-lg border border-border bg-surface p-6">
           <h2 className="mb-4 text-sm font-bold text-text-primary">{t('inventory.product.stockByWarehouse')}</h2>
           {balances.isLoading ? <Skeleton variant="rect" height={80} /> : balances.isError ? (
-            <div role="alert" className="text-sm text-danger">{t('inventory.stockView.loadError')} <button type="button" onClick={() => void balances.refetch()} className="underline">{t('common.retry')}</button></div>
+            <div role="alert" className="text-sm text-error">{t('inventory.stockView.loadError')} <button type="button" onClick={() => void balances.refetch()} className="underline">{t('common.retry')}</button></div>
           ) : balances.data?.length ? (
             <ul className="divide-y divide-border">
               {balances.data.map((balance) => <li key={balance.id} className="flex flex-wrap items-center justify-between gap-3 py-3 text-sm">
@@ -520,7 +523,7 @@ export function ProductDetailView() {
                 className="rounded-lg border border-border px-3 py-2 text-sm text-text-primary hover:bg-surface-hover disabled:opacity-50">
                 {generateBarcode.isPending ? t('common.loading') : t('inventory.product.generateBarcode')}
               </button>}
-              {generateBarcode.isError && <p role="alert" className="text-sm text-danger">{t('inventory.product.barcodeError')}</p>}
+              {generateBarcode.isError && <p role="alert" className="text-sm text-error">{t('inventory.product.barcodeError')}</p>}
             </div>
           )}
         </div>

@@ -66,6 +66,19 @@ describe('inventory summary cards', () => {
     const bars = within(card).getAllByRole('img');
     expect((bars[0].firstElementChild as HTMLElement).style.width).toBe('100%');
     expect(parseFloat((bars[1].firstElementChild as HTMLElement).style.width)).toBeCloseTo(100 / 3);
+    expect(within(card).getByTitle('Herramientas')).toBeTruthy();
+  });
+
+  it('aligns category bars in one shared grid', async () => {
+    vi.mocked(api.get).mockResolvedValue({ data: summary });
+    renderCards();
+    const card = await screen.findByRole('region', { name: 'Valor por categoría' });
+    const list = within(card).getByRole('list');
+    expect(list.className).toContain('grid');
+    for (const row of within(list).getAllByRole('listitem')) {
+      expect(row.className).toContain('col-span-3');
+      expect(row.className).toContain('grid-cols-subgrid');
+    }
   });
 
   it('shows median coverage and sales period without mixing stock units', async () => {
