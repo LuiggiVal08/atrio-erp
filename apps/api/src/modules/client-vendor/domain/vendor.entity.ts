@@ -35,6 +35,9 @@ export class Vendor {
     public readonly categories: { id: string; name: string }[] = [],
     public readonly contacts: VendorContact[] = [],
     public readonly address: VendorAddress | null = null,
+    public readonly defaultCurrency: string | null = null,
+    public readonly brandIds: string[] = [],
+    public readonly brands: { id: string; name: string }[] = [],
   ) {}
 }
 

@@ -174,6 +174,8 @@ export class PartnerCompatibilityAdapter implements ClientVendorRepository {
       updatedById: actorId,
       roles: ['SUPPLIER'],
       categoryIds: data.categoryIds,
+      brandIds: data.brandIds,
+      defaultCurrency: data.defaultCurrency ?? null,
       contacts: this.buildVendorContacts(data).map((contact) => ({ ...contact, createdById: actorId, updatedById: actorId })),
       addresses: data.address?.addressLine.trim() ? [{
         type: 'FISCAL', line1: data.address.addressLine.trim(), line2: data.address.reference?.trim() || null,
@@ -303,6 +305,8 @@ export class PartnerCompatibilityAdapter implements ClientVendorRepository {
       deliveryDays: data.deliveryDays,
       metadataNotes: data.metadataNotes,
       categoryIds: data.categoryIds,
+      brandIds: data.brandIds,
+      defaultCurrency: data.defaultCurrency,
       taxId,
       externalId: data.documentId,
       updatedById: actorId,

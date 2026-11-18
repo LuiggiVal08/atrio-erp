@@ -12,7 +12,7 @@ export class PrismaPartnerRepository implements PartnerRepository {
   }
 
   async create(data: CreatePartnerData): Promise<Partner> {
-    const { roles, tags, categoryIds, taxId, contacts, addresses, clientIdentity, ...fields } = data;
+    const { roles, tags, categoryIds, brandIds, taxId, contacts, addresses, clientIdentity, ...fields } = data;
     const partner = await this.prisma.partner.create({
       data: {
         ...fields,
@@ -33,6 +33,9 @@ export class PrismaPartnerRepository implements PartnerRepository {
         categories: categoryIds?.length
           ? { create: categoryIds.map((categoryId) => ({ categoryId })) }
           : undefined,
+        brands: brandIds?.length
+          ? { create: brandIds.map((brandId) => ({ brandId })) }
+          : undefined,
       },
     });
     return partner as any;
@@ -46,6 +49,7 @@ export class PrismaPartnerRepository implements PartnerRepository {
         tags: true,
         events: { where: { eventType: 'compatibility.client.identity' }, orderBy: [{ occurredAt: 'desc' }, { id: 'desc' }], take: 1 },
         categories: { include: { category: { select: { id: true, name: true } } } },
+        brands: { include: { brand: { select: { id: true, name: true } } } },
         contacts: { where: { deletedAt: null } },
         addresses: { where: { deletedAt: null } },
       },
@@ -86,6 +90,7 @@ export class PrismaPartnerRepository implements PartnerRepository {
           roles: true,
           tags: true,
           categories: { include: { category: { select: { id: true, name: true } } } },
+          brands: { include: { brand: { select: { id: true, name: true } } } },
           contacts: { where: { deletedAt: null, isPrimary: true }, take: 1 },
         },
         orderBy: [orderBy, { id: 'asc' }] as any,
@@ -104,7 +109,7 @@ export class PrismaPartnerRepository implements PartnerRepository {
   }
 
   async update(id: string, data: UpdatePartnerData): Promise<Partner> {
-    const { taxId, categoryIds, ...fields } = data;
+    const { taxId, categoryIds, brandIds, ...fields } = data;
     const updateData: any = { ...fields };
     if (taxId !== undefined) {
       updateData.taxIdValue = taxId?.value ?? null;
@@ -117,6 +122,15 @@ export class PrismaPartnerRepository implements PartnerRepository {
       if (categoryIds.length) {
         await this.prisma.partnerCategory.createMany({
           data: categoryIds.map((categoryId) => ({ partnerId: id, categoryId })),
+          skipDuplicates: true,
+        });
+      }
+    }
+    if (brandIds !== undefined) {
+      await this.prisma.partnerBrand.deleteMany({ where: { partnerId: id } });
+      if (brandIds.length) {
+        await this.prisma.partnerBrand.createMany({
+          data: brandIds.map((brandId) => ({ partnerId: id, brandId })),
           skipDuplicates: true,
         });
       }
@@ -223,8 +237,9 @@ export class PrismaPartnerRepository implements PartnerRepository {
       commercialName: row.commercialName,
       website: row.website,
       paymentTerms: row.paymentTerms,
-      deliveryDays: row.deliveryDays,
-      status: row.status,
+       deliveryDays: row.deliveryDays,
+       defaultCurrency: row.defaultCurrency,
+       status: row.status,
       metadataSource: row.metadataSource,
       metadataNotes: row.metadataNotes,
       externalId: row.externalId,
@@ -237,6 +252,7 @@ export class PrismaPartnerRepository implements PartnerRepository {
       roles: (row.roles ?? []).map((r: any): PartnerRoleRelation => ({ role: r.role, assignedAt: r.assignedAt })),
       tags: (row.tags ?? []).map((t: any): PartnerTagRelation => ({ value: t.value })),
       categories: (row.categories ?? []).map((c: any): PartnerCategoryRelation => ({ categoryId: c.categoryId, name: c.category?.name ?? '' })),
+      brands: (row.brands ?? []).map((b: any) => ({ brandId: b.brandId, name: b.brand?.name ?? '' })),
       contacts: (row.contacts ?? []).map((c: any): ContactRelation => ({
         id: c.id, fullName: c.fullName, position: c.position, email: c.email, phone: c.phone, mobile: c.mobile,
         identificationType: c.identificationType ?? null, identificationNumber: c.identificationNumber ?? null,
@@ -260,6 +276,7 @@ export class PrismaPartnerRepository implements PartnerRepository {
       roles: (row.roles ?? []).map((r: any) => r.role),
       tags: (row.tags ?? []).map((t: any) => t.value),
       categories: (row.categories ?? []).map((c: any) => ({ categoryId: c.categoryId, name: c.category?.name ?? '' })),
+      brands: (row.brands ?? []).map((b: any) => ({ brandId: b.brandId, name: b.brand?.name ?? '' })),
       primaryContact: primaryContact ? { fullName: primaryContact.fullName, email: primaryContact.email, phone: primaryContact.phone } : null,
       createdAt: row.createdAt,
     };

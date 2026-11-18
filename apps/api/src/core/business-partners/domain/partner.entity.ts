@@ -19,6 +19,7 @@ export interface Partner {
   website?: string | null;
   paymentTerms?: string | null;
   deliveryDays?: number | null;
+  defaultCurrency?: string | null;
   status: PartnerStatus;
   metadataSource?: string | null;
   metadataNotes?: string | null;
@@ -34,6 +35,7 @@ export interface PartnerWithRelations extends Partner {
   roles: PartnerRoleRelation[];
   tags: PartnerTagRelation[];
   categories?: PartnerCategoryRelation[];
+  brands?: PartnerBrandRelation[];
   contacts: ContactRelation[];
   addresses: AddressRelation[];
   clientIdentity?: Record<string, string | null>;
@@ -50,6 +52,11 @@ export interface PartnerTagRelation {
 
 export interface PartnerCategoryRelation {
   categoryId: string;
+  name: string;
+}
+
+export interface PartnerBrandRelation {
+  brandId: string;
   name: string;
 }
 
@@ -89,6 +96,7 @@ export interface PartnerSummary {
   roles: PartnerRoleType[];
   tags: string[];
   categories?: { categoryId: string; name: string }[];
+  brands?: { brandId: string; name: string }[];
   primaryContact?: { fullName: string; email?: string | null; phone?: string | null } | null;
   createdAt: Date;
 }

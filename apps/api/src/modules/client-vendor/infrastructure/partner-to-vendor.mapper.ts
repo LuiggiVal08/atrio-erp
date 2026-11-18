@@ -78,6 +78,9 @@ export class PartnerToVendorMapper {
           isPrimary: address.isPrimary,
         } : null;
       })(),
+      p.defaultCurrency ?? null,
+      p.brands?.map((b) => b.brandId) ?? [],
+      p.brands?.map((b) => ({ id: b.brandId, name: b.name })) ?? [],
     );
   }
 

@@ -1,4 +1,4 @@
-import { IsString, IsNotEmpty, IsOptional, IsEmail, IsEnum, IsArray, IsInt, IsBoolean, Min, Max, ValidateNested } from 'class-validator';
+import { IsString, IsNotEmpty, IsOptional, IsEmail, IsEnum, IsArray, IsInt, IsBoolean, IsIn, Min, Max, ValidateNested } from 'class-validator';
 import { Transform, Type } from 'class-transformer';
 import { IdentificationType } from '@prisma/client';
 
@@ -87,6 +87,8 @@ export class CreateVendorDto {
   @IsOptional() @Transform(({ value }) => value == null ? value : Number(value)) @IsInt() @Min(0) deliveryDays?: number;
   @IsOptional() @IsArray() @IsString({ each: true }) categoryTags?: string[];
   @IsOptional() @IsArray() @IsString({ each: true }) categoryIds?: string[];
+  @IsOptional() @IsArray() @IsString({ each: true }) brandIds?: string[];
+  @IsOptional() @Transform(emptyToUndefined) @IsIn(['USD', 'VES', 'EUR']) defaultCurrency?: string;
   @IsOptional() @IsArray() @ValidateNested({ each: true }) @Type(() => VendorContactDto) contacts?: VendorContactDto[];
   @IsOptional() @IsString() contactFirstName?: string;
   @IsOptional() @IsString() contactMiddleName?: string;
@@ -119,6 +121,8 @@ export class UpdateVendorDto {
   @IsOptional() @Transform(({ value }) => value == null ? value : Number(value)) @IsInt() @Min(0) deliveryDays?: number;
   @IsOptional() @IsArray() @IsString({ each: true }) categoryTags?: string[];
   @IsOptional() @IsArray() @IsString({ each: true }) categoryIds?: string[];
+  @IsOptional() @IsArray() @IsString({ each: true }) brandIds?: string[];
+  @IsOptional() @Transform(emptyToUndefined) @IsIn(['USD', 'VES', 'EUR']) defaultCurrency?: string;
   @IsOptional() @IsArray() @ValidateNested({ each: true }) @Type(() => VendorContactDto) contacts?: VendorContactDto[];
   @IsOptional() @IsString() contactFirstName?: string;
   @IsOptional() @IsString() contactMiddleName?: string;

@@ -18,6 +18,7 @@ export interface CreatePartnerData {
   website?: string | null;
   paymentTerms?: string | null;
   deliveryDays?: number | null;
+  defaultCurrency?: string | null;
   status?: PartnerStatus;
   metadataSource?: string | null;
   metadataNotes?: string | null;
@@ -27,6 +28,7 @@ export interface CreatePartnerData {
   roles?: PartnerRoleType[];
   tags?: string[];
   categoryIds?: string[];
+  brandIds?: string[];
   contacts?: Omit<CreateContactData, 'partnerId'>[];
   addresses?: Omit<CreateAddressData, 'partnerId'>[];
   clientIdentity?: Record<string, string | null>;
@@ -40,11 +42,13 @@ export interface UpdatePartnerData {
   website?: string | null;
   paymentTerms?: string | null;
   deliveryDays?: number | null;
+  defaultCurrency?: string | null;
   status?: PartnerStatus;
   metadataSource?: string | null;
   metadataNotes?: string | null;
   externalId?: string | null;
   categoryIds?: string[];
+  brandIds?: string[];
   updatedById: string;
 }
 

@@ -108,6 +108,8 @@ export interface CreateVendorData {
   deliveryDays?: number;
   categoryTags?: string[];
   categoryIds?: string[];
+  brandIds?: string[];
+  defaultCurrency?: string;
   contacts?: CreateVendorContactData[];
   contactFirstName?: string;
   contactMiddleName?: string;
