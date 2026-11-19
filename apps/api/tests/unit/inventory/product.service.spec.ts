@@ -39,6 +39,7 @@ describe('ProductService', () => {
     employeeBelongsToTenant: jest.fn(),
     getStock: jest.fn(),
     adjustStockAtomic: jest.fn(),
+    adjustStockInTransaction: jest.fn(),
     generateStorageLocations: jest.fn(),
     rewriteStorageLocation: jest.fn(),
     findReorderPointById: jest.fn(),

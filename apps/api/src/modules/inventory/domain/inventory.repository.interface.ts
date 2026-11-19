@@ -1,3 +1,4 @@
+import type { Prisma } from '@prisma/client';
 import { ProductCategory } from './product-category.entity';
 import { Product } from './product.entity';
 import { Warehouse } from './warehouse.entity';
@@ -95,6 +96,7 @@ export interface InventoryRepository {
   getStock(productId: string, warehouseId: string, tenantId: string): Promise<Stock | null>;
   findStockBalances(tenantId: string): Promise<any[]>;
   adjustStockAtomic(data: StockAdjustmentInput): Promise<Stock>;
+  adjustStockInTransaction(tx: Prisma.TransactionClient, data: StockAdjustmentInput): Promise<Stock>;
   findMovements(productId: string, warehouseId: string, tenantId: string): Promise<StockMovement[]>;
   findAllMovements(tenantId: string, filter?: MovementFilter): Promise<{ items: any[]; total: number; page: number; pageSize: number }>;
 

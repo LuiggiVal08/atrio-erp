@@ -651,61 +651,81 @@ export class PrismaInventoryRepository implements InventoryRepository {
   }
 
   async adjustStockAtomic(data: StockAdjustmentInput): Promise<Stock> {
-    this.requireTenant(data.tenantId);
-    if (!Number.isFinite(data.quantity) || data.quantity <= 0) throw new BadRequestException('Quantity must be positive and finite');
-    if (!['in', 'out'].includes(data.type)) throw new BadRequestException('Invalid adjustment type');
-    const operationKey = data.operationId ? JSON.stringify([data.tenantId, data.operationId]) : null;
-    const replay = (movement: Prisma.StockMovementGetPayload<{}>): Stock => {
-      if (movement.productId !== data.productId || movement.warehouseId !== data.warehouseId || movement.type !== data.type || movement.quantity !== data.quantity
-        || movement.referenceType !== (data.referenceType ?? 'adjustment') || movement.referenceId !== (data.referenceId ?? data.reason ?? null)) {
-        throw new ConflictException('Operation ID already used for a different stock effect');
-      }
-      return new Stock(movement.id, movement.productId, movement.warehouseId, movement.balanceAfter!, movement.createdAt, movement.createdAt);
-    };
     try {
-      return await this.serialTransaction(async (tx) => {
-        await this.assertStockResources(tx, data.tenantId, data.productId, data.warehouseId);
-        if (operationKey) {
-          const existing = await tx.stockMovement.findUnique({ where: { operationKey } });
-          if (existing) return replay(existing);
-        }
-        const where = { productId: data.productId, warehouseId: data.warehouseId };
-        await tx.stock.upsert({ where: { productId_warehouseId: where }, update: {}, create: { ...where, quantity: 0 } });
-        const current = await tx.stock.findUniqueOrThrow({ where: { productId_warehouseId: where } });
-        if (data.type === 'out' && data.expectedQuantity === undefined && current.quantity - current.committedQuantity < data.quantity) {
-          throw new BadRequestException('Insufficient available stock');
-        }
-        if (data.expectedQuantity !== undefined && data.expectedQuantity < current.committedQuantity) {
-          throw new ConflictException('Physical count cannot be lower than committed stock');
-        }
-        const delta = data.type === 'in' ? data.quantity : -data.quantity;
-        const updated = await tx.stock.updateMany({
-          where: { ...where, quantity: data.expectedQuantity !== undefined ? data.expectedQuantity : data.type === 'out' ? { gte: data.quantity + current.committedQuantity } : undefined },
-          data: { quantity: { increment: delta } },
-        });
-        if (updated.count !== 1) {
-          if (data.expectedQuantity !== undefined) throw new ConflictException('Stock changed since physical count; reload and recount');
-          throw new BadRequestException('Insufficient available stock');
-        }
-        const stock = await tx.stock.findUniqueOrThrow({ where: { productId_warehouseId: where } });
-        if (stock.quantity < 0 || stock.quantity < stock.committedQuantity) throw new BadRequestException('Insufficient available stock');
-        const lotId = await this.applyLotDelta(tx, data, delta, stock.quantity);
-        await tx.stockMovement.create({ data: {
-          ...where, type: data.type, quantity: data.quantity, operationKey,
-          referenceType: data.referenceType ?? 'adjustment', referenceId: data.referenceId ?? data.reason ?? null,
-          userId: data.userId ?? null, lotId,
-          balanceBefore: stock.quantity - delta, balanceAfter: stock.quantity,
-        } });
-        return this.toStock(stock);
-      });
+      return await this.serialTransaction(async (tx) => this.applyStockAdjustment(tx, data));
     } catch (error: any) {
-      // A concurrent attempt may win the unique key. Its loser rolls back all effects.
+      const operationKey = this.stockOperationKey(data);
       if (operationKey && error?.code === 'P2002') {
         const existing = await this.prisma.stockMovement.findUnique({ where: { operationKey } });
-        if (existing) return replay(existing);
+        if (existing) return this.replayStockMovement(existing, data);
       }
       throw error;
     }
+  }
+
+  async adjustStockInTransaction(tx: Prisma.TransactionClient, data: StockAdjustmentInput): Promise<Stock> {
+    try {
+      return await this.applyStockAdjustment(tx, data);
+    } catch (error: any) {
+      const operationKey = this.stockOperationKey(data);
+      if (operationKey && error?.code === 'P2002') {
+        const existing = await tx.stockMovement.findUnique({ where: { operationKey } });
+        if (existing) return this.replayStockMovement(existing, data);
+      }
+      throw error;
+    }
+  }
+
+  private stockOperationKey(data: StockAdjustmentInput): string | null {
+    return data.operationId ? JSON.stringify([data.tenantId, data.operationId]) : null;
+  }
+
+  private replayStockMovement(movement: Prisma.StockMovementGetPayload<{}>, data: StockAdjustmentInput): Stock {
+    if (movement.productId !== data.productId || movement.warehouseId !== data.warehouseId || movement.type !== data.type || movement.quantity !== data.quantity
+      || movement.referenceType !== (data.referenceType ?? 'adjustment') || movement.referenceId !== (data.referenceId ?? data.reason ?? null)) {
+      throw new ConflictException('Operation ID already used for a different stock effect');
+    }
+    return new Stock(movement.id, movement.productId, movement.warehouseId, movement.balanceAfter!, movement.createdAt, movement.createdAt);
+  }
+
+  private async applyStockAdjustment(tx: Prisma.TransactionClient, data: StockAdjustmentInput): Promise<Stock> {
+    this.requireTenant(data.tenantId);
+    if (!Number.isFinite(data.quantity) || data.quantity <= 0) throw new BadRequestException('Quantity must be positive and finite');
+    if (!['in', 'out'].includes(data.type)) throw new BadRequestException('Invalid adjustment type');
+    const operationKey = this.stockOperationKey(data);
+    await this.assertStockResources(tx, data.tenantId, data.productId, data.warehouseId);
+    if (operationKey) {
+      const existing = await tx.stockMovement.findUnique({ where: { operationKey } });
+      if (existing) return this.replayStockMovement(existing, data);
+    }
+    const where = { productId: data.productId, warehouseId: data.warehouseId };
+    await tx.stock.upsert({ where: { productId_warehouseId: where }, update: {}, create: { ...where, quantity: 0 } });
+    const current = await tx.stock.findUniqueOrThrow({ where: { productId_warehouseId: where } });
+    if (data.type === 'out' && data.expectedQuantity === undefined && current.quantity - current.committedQuantity < data.quantity) {
+      throw new BadRequestException('Insufficient available stock');
+    }
+    if (data.expectedQuantity !== undefined && data.expectedQuantity < current.committedQuantity) {
+      throw new ConflictException('Physical count cannot be lower than committed stock');
+    }
+    const delta = data.type === 'in' ? data.quantity : -data.quantity;
+    const updated = await tx.stock.updateMany({
+      where: { ...where, quantity: data.expectedQuantity !== undefined ? data.expectedQuantity : data.type === 'out' ? { gte: data.quantity + current.committedQuantity } : undefined },
+      data: { quantity: { increment: delta } },
+    });
+    if (updated.count !== 1) {
+      if (data.expectedQuantity !== undefined) throw new ConflictException('Stock changed since physical count; reload and recount');
+      throw new BadRequestException('Insufficient available stock');
+    }
+    const stock = await tx.stock.findUniqueOrThrow({ where: { productId_warehouseId: where } });
+    if (stock.quantity < 0 || stock.quantity < stock.committedQuantity) throw new BadRequestException('Insufficient available stock');
+    const lotId = await this.applyLotDelta(tx, data, delta, stock.quantity);
+    await tx.stockMovement.create({ data: {
+      ...where, type: data.type, quantity: data.quantity, operationKey,
+      referenceType: data.referenceType ?? 'adjustment', referenceId: data.referenceId ?? data.reason ?? null,
+      userId: data.userId ?? null, lotId,
+      balanceBefore: stock.quantity - delta, balanceAfter: stock.quantity,
+    } });
+    return this.toStock(stock);
   }
 
   private async applyLotDelta(tx: Prisma.TransactionClient, data: StockAdjustmentInput, delta: number, balanceAfter: number): Promise<string | null> {

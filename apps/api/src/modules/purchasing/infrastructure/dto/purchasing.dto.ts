@@ -65,7 +65,7 @@ export class UpdatePurchaseReturnStatusDto {
 }
 
 export class UpdatePurchaseOrderStatusDto {
-  @IsIn(['approved', 'partial', 'received', 'cancelled']) status!: string;
+  @IsIn(['approved', 'in_transit', 'partial', 'received', 'cancelled']) status!: string;
 }
 
 export class ReceiveLineDto {
@@ -73,6 +73,8 @@ export class ReceiveLineDto {
   @IsOptional() @IsUUID() productId?: string;
   @IsOptional() @IsUUID() warehouseId?: string;
   @IsNumber({ maxDecimalPlaces: 4 }) @IsPositive() quantity!: number;
+  @IsOptional() @IsNumber({ maxDecimalPlaces: 4 }) @Min(0) damagedQuantity?: number;
+  @IsOptional() @IsNumber({ maxDecimalPlaces: 4 }) @IsPositive() unitCost?: number;
 }
 
 export class CompleteReceiveOrderDto {

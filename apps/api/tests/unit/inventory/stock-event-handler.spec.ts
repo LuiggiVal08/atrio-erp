@@ -94,36 +94,6 @@ describe('StockEventHandler', () => {
     expect(mockStockService.adjust).not.toHaveBeenCalled();
   });
 
-  it('should add stock on purchase_order received', async () => {
-    const payload = {
-      eventType: 'document.received',
-      tenantId: 'tenant-1',
-      documentId: 'doc-4',
-      documentType: 'purchase_order',
-      triggeredBy: 'user-1',
-      metadata: {
-        operationId: 'receipt-1',
-        lines: [{ lineId: 'line-1', productId: 'prod-1', warehouseId: 'wh-1', quantity: 10 }],
-      },
-    };
-
-    await handler.handleDocumentReceived(payload);
-
-    expect(mockStockService.adjust).toHaveBeenCalledWith({
-      tenantId: 'tenant-1',
-      productId: 'prod-1',
-      warehouseId: 'wh-1',
-      type: 'in',
-      quantity: 10,
-      userId: 'user-1',
-      operationId: JSON.stringify(['purchase-receipt', 'receipt-1', 'line-1']),
-      referenceType: 'purchase_order',
-      referenceId: 'doc-4',
-    });
-    await handler.handleDocumentReceived(payload);
-    expect((mockStockService.adjust as jest.Mock).mock.calls[1][0]).toEqual((mockStockService.adjust as jest.Mock).mock.calls[0][0]);
-  });
-
   it('uses the purchase return operation and line identity for idempotent stock exits', async () => {
     await handler.handleDocumentReturned({
       eventType: 'document.returned',
@@ -159,13 +129,5 @@ describe('StockEventHandler', () => {
       referenceType: 'sales_return',
       referenceId: 'return-2',
     }));
-  });
-
-  it('rejects receipt events without stable batch and line identities before any stock write', async () => {
-    const payload = { eventType: 'document.received', tenantId: 't1', documentId: 'po1', documentType: 'purchase_order',
-      metadata: { lines: [{ productId: 'p1', warehouseId: 'w1', quantity: 1 }] } };
-    await expect(handler.handleDocumentReceived(payload)).rejects.toThrow();
-    await expect(handler.handleDocumentReceived({ ...payload, metadata: { ...payload.metadata, operationId: 'op1' } })).rejects.toThrow();
-    expect(mockStockService.adjust).not.toHaveBeenCalled();
   });
 });

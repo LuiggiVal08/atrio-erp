@@ -3,12 +3,18 @@ import { PurchaseOrder } from './purchase-order.entity';
 import { PurchaseReturn } from './purchase-return.entity';
 
 export interface ReceiptContext { tenantId: string; userId: string }
-export interface ReceiptLine { lineId: string; quantity: number; productId?: string; warehouseId?: string }
+export interface ReceiptLine {
+  lineId: string; quantity: number; productId?: string; warehouseId?: string;
+  damagedQuantity?: number; unitCost?: number;
+}
 export interface ReceiptRequest { operationId: string; lines?: ReceiptLine[]; complete?: boolean }
 export interface ReceiptEvent {
   eventType: 'document.received'; tenantId: string; documentId: string;
   documentType: 'purchase_order'; timestamp: string; triggeredBy: string;
-  metadata: { operationId: string; lines: Array<Required<ReceiptLine>> };
+  metadata: {
+    operationId: string;
+    lines: Array<Required<ReceiptLine> & { netQuantity: number; unitCost: number }>;
+  };
 }
 
 export interface OrderLineTaxInfo {
@@ -64,6 +70,7 @@ export interface IPurchasingRepository {
   findOrderLines(orderId: string, tenantId?: string): Promise<OrderLineInfo[]>;
   updateLineReceivedQuantity(lineId: string, quantity: number): Promise<void>;
   receiveOrder(id: string, request: ReceiptRequest, context: ReceiptContext): Promise<{ order: PurchaseOrder; event: ReceiptEvent }>;
+  transitionOrderStatus(id: string, tenantId: string, expectedStatus: string, status: string): Promise<PurchaseOrder | null>;
   transitionReturnStatus(id: string, tenantId: string, expectedStatus: string, status: string): Promise<PurchaseReturn | null>;
   validateReturnLines(tenantId: string, lines: Array<{ productId: string; warehouseId: string; quantity: number }>): Promise<void>;
   validateOrderLines(tenantId: string, vendorId: string, lines: Array<{ productId: string; warehouseId: string; quantity: number }>): Promise<void>;

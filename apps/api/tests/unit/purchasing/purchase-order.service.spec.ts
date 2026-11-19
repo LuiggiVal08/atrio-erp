@@ -20,6 +20,7 @@ describe('PurchaseOrderService', () => {
     findOrderLines: jest.fn(),
     updateLineReceivedQuantity: jest.fn(),
     receiveOrder: jest.fn(),
+    transitionOrderStatus: jest.fn(),
     transitionReturnStatus: jest.fn(),
     validateReturnLines: jest.fn(),
     validateOrderLines: jest.fn(),
@@ -356,16 +357,11 @@ describe('PurchaseOrderService', () => {
       expect(mockEventEmitter.emitAsync).not.toHaveBeenCalled();
     });
 
-    it('delegates deltas and emits the persisted batch, never omitted or accumulated lines', async () => {
-      const event = { tenantId: 't1', documentId: 'po-1', triggeredBy: 'u1',
-        metadata: { operationId, lines: [{ lineId: 'l1', productId: 'p1', warehouseId: 'w1', quantity: 3 }] } };
-      (mockRepo.receiveOrder as jest.Mock).mockResolvedValue({ order: { id: 'po-1', status: 'partial' }, event });
+    it('delegates deltas without immediate event dispatch', async () => {
+      (mockRepo.receiveOrder as jest.Mock).mockResolvedValue({ order: { id: 'po-1', status: 'partial' }, event: { metadata: { operationId, lines: [] } } });
       await service.receive('po-1', { operationId, lines: [{ lineId: 'l1', quantity: 3 }] }, context);
       expect(mockRepo.receiveOrder).toHaveBeenCalledWith('po-1', expect.objectContaining({ operationId, lines: [{ lineId: 'l1', quantity: 3 }] }), context);
-      expect(mockEventEmitter.emitAsync).toHaveBeenCalledWith('document.received', event);
-      event.metadata.lines[0].quantity = 2;
-      await service.receive('po-1', { operationId: 'b7619b42-c607-4bfd-8de7-c2045aa5f61a', lines: [{ lineId: 'l1', quantity: 2 }] }, context);
-      expect(mockEventEmitter.emitAsync.mock.calls[1][1].metadata.lines[0].quantity).toBe(2);
+      expect(mockEventEmitter.emitAsync).not.toHaveBeenCalled();
     });
 
     it('does not emit after a transaction fails', async () => {

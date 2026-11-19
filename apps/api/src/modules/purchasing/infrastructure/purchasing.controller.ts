@@ -109,6 +109,13 @@ export class PurchasingController {
     return this.orderService.approve(id, user.effectiveTenantId, user.id);
   }
 
+  @Patch('orders/:id/in-transit')
+  @RequirePermission('purchasing:order:receive')
+  @ApiOperation({ summary: 'Mark approved purchase order as in transit' })
+  async markInTransit(@Param('id') id: string, @CurrentUser() user: any) {
+    return this.orderService.markInTransit(id, user.effectiveTenantId);
+  }
+
   @Post('orders/:id/return')
   @RequirePermission('purchasing:order:return')
   @ApiOperation({ summary: 'Return items from a received purchase order' })

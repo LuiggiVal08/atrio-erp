@@ -1,7 +1,10 @@
-import { Module } from '@nestjs/common';
+import { Logger, Module, OnModuleDestroy, OnModuleInit } from '@nestjs/common';
+import { BullModule, InjectQueue } from '@nestjs/bullmq';
+import { Queue } from 'bullmq';
 import { DocumentModule } from '@/modules/document-engine/infrastructure/document.module';
 import { AuditModule } from '@/common/audit/audit.module';
 import { LocalizationModule } from '@/modules/localization/localization.module';
+import { InventoryModule } from '@/modules/inventory/inventory.module';
 import { PurchasingController } from './infrastructure/purchasing.controller';
 import { PriceListController } from './infrastructure/price-list.controller';
 import { PrismaPurchasingRepository } from './infrastructure/prisma-purchasing.repository';
@@ -12,11 +15,18 @@ import { PurchasingFxService } from './application/purchasing-fx.service';
 import { PurchasingFiscalService } from './application/purchasing-fiscal.service';
 import { PurchaseReturnService } from './application/purchase-return.service';
 import { PurchaseReceiveEventHandler } from './application/purchase-receive-event-handler';
+import { PurchasingOutboxProcessor } from './application/purchasing-outbox.processor';
 import { PriceListService } from './application/price-list.service';
 import { PurchasingMetricsService } from './application/purchasing-metrics.service';
 
 @Module({
-  imports: [DocumentModule, AuditModule, LocalizationModule],
+  imports: [
+    DocumentModule,
+    AuditModule,
+    LocalizationModule,
+    InventoryModule,
+    BullModule.registerQueue({ name: 'purchasing-outbox' }),
+  ],
   controllers: [PurchasingController, PriceListController],
   providers: [
     PurchaseOrderService,
@@ -24,6 +34,7 @@ import { PurchasingMetricsService } from './application/purchasing-metrics.servi
     PurchasingFiscalService,
     PurchaseReturnService,
     PurchaseReceiveEventHandler,
+    PurchasingOutboxProcessor,
     PriceListService,
     PurchasingMetricsService,
     { provide: PURCHASING_REPOSITORY, useClass: PrismaPurchasingRepository },
@@ -31,4 +42,27 @@ import { PurchasingMetricsService } from './application/purchasing-metrics.servi
   ],
   exports: [PURCHASING_REPOSITORY, 'PriceListRepository'],
 })
-export class PurchasingModule {}
+export class PurchasingModule implements OnModuleInit, OnModuleDestroy {
+  private readonly logger = new Logger(PurchasingModule.name);
+
+  constructor(@InjectQueue('purchasing-outbox') private readonly outboxQueue: Queue) {}
+
+  async onModuleInit(): Promise<void> {
+    try {
+      await this.outboxQueue.add('publish-pending', {}, {
+        repeat: { every: 1000 },
+        jobId: 'purchasing-outbox:poll',
+      });
+    } catch (error) {
+      this.logger.warn('Could not register purchasing outbox poller', error);
+    }
+  }
+
+  async onModuleDestroy(): Promise<void> {
+    try {
+      await this.outboxQueue.close();
+    } catch (error) {
+      this.logger.warn('Could not close purchasing outbox queue', error);
+    }
+  }
+}

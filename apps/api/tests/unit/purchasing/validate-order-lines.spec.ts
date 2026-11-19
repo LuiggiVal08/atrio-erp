@@ -14,7 +14,8 @@ function harness() {
     warehouse: { findFirst: warehouseFindFirst },
     productSupplier: { findFirst: supplierFindFirst },
   };
-  return { repo: new PrismaPurchasingRepository(prisma as any), productFindFirst, warehouseFindFirst, supplierFindFirst };
+  const inventory = { adjustStockInTransaction: jest.fn() };
+  return { repo: new PrismaPurchasingRepository(prisma as any, inventory as any), productFindFirst, warehouseFindFirst, supplierFindFirst };
 }
 
 describe('PurchasingRepository.validateOrderLines', () => {

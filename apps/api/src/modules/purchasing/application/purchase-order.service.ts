@@ -1,4 +1,4 @@
-import { Injectable, Inject, NotFoundException, BadRequestException, ServiceUnavailableException } from '@nestjs/common';
+import { Injectable, Inject, NotFoundException, BadRequestException } from '@nestjs/common';
 import { EventEmitter2 } from '@nestjs/event-emitter';
 import { randomUUID } from 'node:crypto';
 import { IPurchasingRepository, PURCHASING_REPOSITORY, ReceiptContext, ReceiptLine } from '../domain/purchasing.repository.interface';
@@ -36,7 +36,7 @@ export interface CreatePurchaseOrderInput {
 export class PurchaseOrderService {
   constructor(
     @Inject(PURCHASING_REPOSITORY) private readonly repo: IPurchasingRepository,
-    private readonly eventEmitter: EventEmitter2,
+    private readonly _eventEmitter: EventEmitter2,
     private readonly createDocument: CreateDocumentUseCase,
     private readonly prisma: PrismaService,
     private readonly fx: PurchasingFxService,
@@ -226,7 +226,8 @@ export class PurchaseOrderService {
     if (!order || (tenantId && order.tenantId !== tenantId)) throw new NotFoundException('Purchase order not found');
     const allowed: Record<string, string[]> = {
       pending: ['approved', 'cancelled'],
-      approved: ['partial', 'received', 'cancelled'],
+      approved: ['in_transit', 'partial', 'received', 'cancelled'],
+      in_transit: ['partial', 'received', 'cancelled'],
       partial: ['received', 'cancelled'],
       received: [],
       cancelled: [],
@@ -249,6 +250,14 @@ export class PurchaseOrderService {
     if (!order || (tenantId && order.tenantId !== tenantId)) throw new NotFoundException('Purchase order not found');
     if (order.status !== 'pending') throw new BadRequestException('Only pending purchase orders can be approved');
     return this.repo.updateOrderStatus(id, 'approved', userId);
+  }
+
+  async markInTransit(id: string, tenantId?: string) {
+    const order = await this.repo.findOrderById(id);
+    if (!order || (tenantId && order.tenantId !== tenantId)) throw new NotFoundException('Purchase order not found');
+    const updated = await this.repo.transitionOrderStatus(id, order.tenantId, 'approved', 'in_transit');
+    if (!updated) throw new BadRequestException('Only approved purchase orders can be marked in transit');
+    return updated;
   }
 
   async returnOrder(id: string, data: {
@@ -286,30 +295,23 @@ export class PurchaseOrderService {
     if (!dto?.lines?.length) throw new BadRequestException('At least one received line is required');
     const seen = new Set<string>();
     for (const line of dto.lines) {
-      if (!line.lineId || seen.has(line.lineId) || !Number.isFinite(line.quantity) || line.quantity <= 0 ||
-        Math.abs(line.quantity * 10000 - Math.round(line.quantity * 10000)) > 1e-7) {
-        throw new BadRequestException('Receipt lines must be unique and quantities positive with at most four decimals');
+      const validQuantity = Number.isFinite(line.quantity) && line.quantity > 0 && Math.abs(line.quantity * 10000 - Math.round(line.quantity * 10000)) <= 1e-7;
+      const damaged = line.damagedQuantity ?? 0;
+      const validDamaged = Number.isFinite(damaged) && damaged >= 0 && damaged <= line.quantity && Math.abs(damaged * 10000 - Math.round(damaged * 10000)) <= 1e-7;
+      const validUnitCost = line.unitCost === undefined || (Number.isFinite(line.unitCost) && line.unitCost > 0 && Math.abs(line.unitCost * 10000 - Math.round(line.unitCost * 10000)) <= 1e-7);
+      if (!line.lineId || seen.has(line.lineId) || !validQuantity || !validDamaged || !validUnitCost) {
+        throw new BadRequestException('Receipt lines require unique lines, valid quantities, damage and unit cost');
       }
       seen.add(line.lineId);
     }
     if (!context) throw new BadRequestException('Receipt tenant and actor are required');
     const result = await this.repo.receiveOrder(id, { operationId: dto.operationId ?? randomUUID(), lines: dto.lines }, context);
-    await this.dispatchReceipt(result.event);
     return result.order;
   }
 
   async completeReceive(id: string, dto: { operationId?: string } = {}, context?: ReceiptContext) {
     if (!context) throw new BadRequestException('Receipt tenant and actor are required');
     const result = await this.repo.receiveOrder(id, { operationId: dto.operationId ?? randomUUID(), complete: true }, context);
-    await this.dispatchReceipt(result.event);
     return result.order;
-  }
-
-  private async dispatchReceipt(event: unknown) {
-    try {
-      await this.eventEmitter.emitAsync('document.received', event);
-    } catch {
-      throw new ServiceUnavailableException('Receipt persisted but stock dispatch failed; retry the same operation');
-    }
   }
 }
