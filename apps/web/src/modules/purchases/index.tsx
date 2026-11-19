@@ -1,5 +1,5 @@
 import { Routes, Route, Navigate, Outlet, NavLink } from 'react-router-dom';
-import { ShoppingBag, RotateCcw, Tags, BarChart3 } from 'lucide-react';
+import { ShoppingBag, RotateCcw, Tags, BarChart3, FileText } from 'lucide-react';
 import { PurchaseOrderListView } from './views/PurchaseOrderListView';
 import { PurchaseOrderFormView } from './views/PurchaseOrderFormView';
 import { PurchaseOrderDetailView } from './views/PurchaseOrderDetailView';
@@ -7,6 +7,9 @@ import { PurchaseReturnListView } from './views/PurchaseReturnListView';
 import { PriceListListView } from './views/PriceListListView';
 import { PriceListDetailView } from './views/PriceListDetailView';
 import { PurchasingMetricsView } from './views/PurchasingMetricsView';
+import { PurchaseInvoiceListView } from './views/PurchaseInvoiceListView';
+import { PurchaseInvoiceFormView } from './views/PurchaseInvoiceFormView';
+import { PurchaseInvoiceDetailView } from './views/PurchaseInvoiceDetailView';
 
 export function PurchasingModule() {
   return (
@@ -14,6 +17,9 @@ export function PurchasingModule() {
       <Route element={<PurchasingLayout />}>
         <Route index element={<PurchaseOrderListView />} />
         <Route path="new" element={<PurchaseOrderFormView />} />
+        <Route path="invoices" element={<PurchaseInvoiceListView />} />
+        <Route path="invoices/new" element={<PurchaseInvoiceFormView />} />
+        <Route path="invoices/:id" element={<PurchaseInvoiceDetailView />} />
         <Route path="returns" element={<PurchaseReturnListView />} />
         <Route path="price-lists" element={<PriceListListView />} />
         <Route path="price-lists/:id" element={<PriceListDetailView />} />
@@ -29,6 +35,7 @@ export function PurchasingModule() {
 function PurchasingLayout() {
   const sections = [
     { to: '/purchasing', label: 'Órdenes', icon: ShoppingBag, end: true },
+    { to: '/purchasing/invoices', label: 'Facturas', icon: FileText },
     { to: '/purchasing/returns', label: 'Devoluciones', icon: RotateCcw },
     { to: '/purchasing/price-lists', label: 'Listas de precios', icon: Tags },
     { to: '/purchasing/metrics', label: 'Métricas', icon: BarChart3 },
