@@ -41,6 +41,11 @@ Leyenda: `[ ]` Pendiente · `[~]` En Progreso · `[x]` Completado
 - [x] Recepción parcial / en tránsito / mermas
 - [x] Stepper en detalle
 
+## Post-F3 — Review de orden de compra
+- [x] Auditar create form, DTO/schema, i18n y formatters
+- [x] Aplicar correcciones de bugs, cabecera, líneas/catálogo, totales y acciones
+- [x] Verificar gates y commitear por dominio
+
 ## Fase 4 — Factura de compra / CXP
 - [ ] `purchase_invoices` + líneas con auditoría
 - [ ] Three-way match, crédito fiscal, retenciones
