@@ -3,6 +3,13 @@ import api from '@/shared/lib/api/client';
 import { useTenantStore } from '@/core/tenant/store';
 import { useTenant } from '@/modules/settings/hooks/useTenant';
 
+export interface PurchaseOrderLineTax {
+  taxType: string;
+  percentage: number;
+  amount: number;
+  isWithholding: boolean;
+}
+
 export interface PurchaseOrderLine {
   lineId: string;
   description: string;
@@ -12,6 +19,12 @@ export interface PurchaseOrderLine {
   receivedQuantity: number | null;
   damagedQuantity?: number | null;
   unitPrice: number;
+  discountRate?: number | null;
+  discountAmount?: number | null;
+  taxRate?: number | null;
+  taxAmount?: number | null;
+  withholdingAmount?: number | null;
+  taxes?: PurchaseOrderLineTax[];
 }
 
 export interface PurchaseOrder {
@@ -28,6 +41,26 @@ export interface PurchaseOrder {
   expectedDate?: string;
   receivedAt?: string;
   createdAt: string;
+  supplierTaxIdValue?: string | null;
+  supplierTaxIdCountry?: string | null;
+  supplierTaxIdType?: string | null;
+  supplierFiscalCondition?: string | null;
+  paymentTerms?: string | null;
+  issueDate?: string;
+  supplierQuoteReference?: string | null;
+  baseCurrency?: string;
+  baseTotal?: number;
+  globalDiscountRate?: number;
+  globalDiscountAmount?: number;
+  withholdingAmount?: number;
+  supplierNotes?: string | null;
+  internalNotes?: string | null;
+  exchangeRate?: number;
+  officialRate?: number | null;
+  rateVariancePct?: number | null;
+  rateSource?: string;
+  rateFrozenAt?: string;
+  rateReason?: string | null;
   lines?: PurchaseOrderLine[];
 }
 
@@ -50,9 +83,24 @@ export interface CreatePurchaseOrderInput {
   taxAmount: number;
   total: number;
   currency?: string;
+  status?: 'draft' | 'pending' | 'issued';
   manualRate?: number;
   rateReason?: string;
   notes?: string;
+  supplierTaxIdValue?: string;
+  supplierTaxIdCountry?: string;
+  supplierTaxIdType?: string;
+  supplierFiscalCondition?: string;
+  paymentTerms?: string;
+  issueDate?: string;
+  supplierQuoteReference?: string;
+  baseCurrency?: string;
+  baseTotal?: number;
+  globalDiscountRate?: number;
+  globalDiscountAmount?: number;
+  withholdingAmount?: number;
+  supplierNotes?: string;
+  internalNotes?: string;
   expectedDate?: string;
   lines?: Array<{
     productId: string;
@@ -82,6 +130,20 @@ export interface UpdatePurchaseOrderInput {
   notes?: string;
   expectedDate?: string;
   status?: string;
+  supplierTaxIdValue?: string;
+  supplierTaxIdCountry?: string;
+  supplierTaxIdType?: string;
+  supplierFiscalCondition?: string;
+  paymentTerms?: string;
+  issueDate?: string;
+  supplierQuoteReference?: string;
+  baseCurrency?: string;
+  baseTotal?: number;
+  globalDiscountRate?: number;
+  globalDiscountAmount?: number;
+  withholdingAmount?: number;
+  supplierNotes?: string;
+  internalNotes?: string;
 }
 
 export function usePurchaseOrders() {

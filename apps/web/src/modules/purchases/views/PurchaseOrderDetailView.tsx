@@ -3,8 +3,9 @@ import { useParams, useNavigate } from 'react-router-dom';
 import { useForm, useStore } from '@tanstack/react-form';
 import axios from 'axios';
 import { useTranslation } from '@/shared/hooks/useTranslation';
-import { usePurchaseOrder, useApprovePurchaseOrder, useReceivePurchaseOrder, useCompleteReceivePurchaseOrder, useDeletePurchaseOrder, useUpdatePurchaseOrder, useMarkPurchaseOrderInTransit } from '@/modules/purchases/hooks/usePurchaseOrders';
+import { usePurchaseOrder, useApprovePurchaseOrder, useReceivePurchaseOrder, useCompleteReceivePurchaseOrder, useDeletePurchaseOrder, useUpdatePurchaseOrder, useMarkPurchaseOrderInTransit, useUpdatePurchaseOrderStatus } from '@/modules/purchases/hooks/usePurchaseOrders';
 import type { PurchaseOrderLine, ReceivePurchaseOrderInput } from '@/modules/purchases/hooks/usePurchaseOrders';
+import { formatNumber, formatRate } from '@/shared/lib/format';
 import { DocumentStateBadge } from '@/core/components/DocumentStateBadge';
 import { DocumentTimeline } from '@/core/components/DocumentTimeline';
 import { FormInput, applyServerErrors, resolveServerErrorMessage } from '@/shared/form';
@@ -72,6 +73,7 @@ export function PurchaseOrderDetailView() {
   const completeReceiveMutation = useCompleteReceivePurchaseOrder();
   const deleteMutation = useDeletePurchaseOrder();
   const updateMutation = useUpdatePurchaseOrder();
+  const issueMutation = useUpdatePurchaseOrderStatus();
   const [editingExpectedDate, setEditingExpectedDate] = useState(false);
   const [saveError, setSaveError] = useState('');
   const [receiptOpen, setReceiptOpen] = useState(false);
@@ -199,6 +201,7 @@ export function PurchaseOrderDetailView() {
   };
 
   const handleApprove = () => approveMutation.mutate(order.id);
+  const handleIssue = () => issueMutation.mutate({ id: order.id, status: 'issued' });
   const handleMarkInTransit = () => markInTransitMutation.mutate(order.id);
   const updateReceiptValue = (lineId: string, field: keyof ReceiptValue, value: string) => {
     setQuantities((current) => ({
@@ -330,20 +333,76 @@ export function PurchaseOrderDetailView() {
           )}
         </div>
         <div>
+          <span className="text-xs text-text-secondary">{t('purchasing.issueDate')}</span>
+          <p className="text-sm font-medium text-text-primary">{order.issueDate ? toDateInput(order.issueDate) : '-'}</p>
+        </div>
+        <div>
+          <span className="text-xs text-text-secondary">{t('purchasing.supplierTaxId')}</span>
+          <p className="text-sm font-medium text-text-primary">
+            {[order.supplierTaxIdCountry, order.supplierTaxIdType, order.supplierTaxIdValue].filter(Boolean).join('-') || '-'}
+          </p>
+        </div>
+        <div>
+          <span className="text-xs text-text-secondary">{t('purchasing.supplierFiscalCondition')}</span>
+          <p className="text-sm font-medium text-text-primary">{order.supplierFiscalCondition || '-'}</p>
+        </div>
+        <div>
+          <span className="text-xs text-text-secondary">{t('purchasing.paymentTerms')}</span>
+          <p className="text-sm font-medium text-text-primary">{order.paymentTerms || '-'}</p>
+        </div>
+        <div>
+          <span className="text-xs text-text-secondary">{t('purchasing.supplierQuoteReference')}</span>
+          <p className="text-sm font-medium text-text-primary">{order.supplierQuoteReference || '-'}</p>
+        </div>
+        <div>
           <span className="text-xs text-text-secondary">{t('sales.pos.subtotal')}</span>
-          <p className="text-sm font-medium text-text-primary">{order.subtotal.toLocaleString('es-VE', { minimumFractionDigits: 2 })}</p>
+          <p className="text-sm font-medium text-text-primary">{formatNumber(order.subtotal, 2)}</p>
+        </div>
+        <div>
+          <span className="text-xs text-text-secondary">{t('purchasing.globalDiscountRate')}</span>
+          <p className="text-sm font-medium text-text-primary">{formatNumber(order.globalDiscountRate ?? 0, 2)}%</p>
+        </div>
+        <div>
+          <span className="text-xs text-text-secondary">{t('purchasing.globalDiscountAmount')}</span>
+          <p className="text-sm font-medium text-text-primary">-{formatNumber(order.globalDiscountAmount ?? 0, 2)}</p>
         </div>
         <div>
           <span className="text-xs text-text-secondary">{t('localization.taxes')}</span>
-          <p className="text-sm font-medium text-text-primary">{order.taxAmount.toLocaleString('es-VE', { minimumFractionDigits: 2 })}</p>
+          <p className="text-sm font-medium text-text-primary">{formatNumber(order.taxAmount, 2)}</p>
+        </div>
+        <div>
+          <span className="text-xs text-text-secondary">{t('purchasing.withholdingAmount')}</span>
+          <p className="text-sm font-medium text-text-primary">-{formatNumber(order.withholdingAmount ?? 0, 2)}</p>
         </div>
         <div>
           <span className="text-xs text-text-secondary">{t('sales.pos.total')}</span>
-          <p className="text-sm font-bold text-text-primary">{order.total.toLocaleString('es-VE', { minimumFractionDigits: 2 })}</p>
+          <p className="text-sm font-bold text-text-primary">{formatNumber(order.total, 2)} {order.currency}</p>
         </div>
+        {(order.baseCurrency || order.baseTotal != null) && (
+          <div>
+            <span className="text-xs text-text-secondary">{t('purchasing.baseTotal')}</span>
+            <p className="text-sm font-medium text-text-primary">
+              {formatNumber(order.baseTotal ?? 0, 2)} {order.baseCurrency || ''}
+            </p>
+          </div>
+        )}
+        {order.exchangeRate != null && (
+          <div>
+            <span className="text-xs text-text-secondary">{t('purchasing.manualRate')}</span>
+            <p className="text-sm font-medium text-text-primary">{formatRate(order.exchangeRate)}</p>
+          </div>
+        )}
         <div>
           <span className="text-xs text-text-secondary">{t('purchasing.notes')}</span>
           <p className="text-sm text-text-primary">{order.notes || '-'}</p>
+        </div>
+        <div>
+          <span className="text-xs text-text-secondary">{t('purchasing.supplierNotes')}</span>
+          <p className="text-sm text-text-primary">{order.supplierNotes || '-'}</p>
+        </div>
+        <div>
+          <span className="text-xs text-text-secondary">{t('purchasing.internalNotes')}</span>
+          <p className="text-sm text-text-primary">{order.internalNotes || '-'}</p>
         </div>
       </div>
 
@@ -374,7 +433,7 @@ export function PurchaseOrderDetailView() {
                   <td className="px-4 py-2 text-right tabular-nums">{line.receivedQuantity ?? 0}</td>
                   <td className="px-4 py-2 text-right tabular-nums">{remainingFor(line)}</td>
                   <td className="px-4 py-2 text-right tabular-nums">
-                    {line.unitPrice.toLocaleString('es-VE', { minimumFractionDigits: 2 })} {order.currency}
+                    {formatNumber(line.unitPrice, 2)} {order.currency}
                   </td>
                 </tr>
               ))}
@@ -493,6 +552,15 @@ export function PurchaseOrderDetailView() {
       )}
 
       <div className="mb-6 flex gap-2">
+        {(order.status === 'draft' || order.status === 'pending') && (
+          <button
+            onClick={handleIssue}
+            disabled={issueMutation.isPending}
+            className="rounded-lg border border-accent px-4 py-2 text-sm font-medium text-accent hover:bg-accent/10 disabled:opacity-50"
+          >
+            {t('purchasing.issueOrder')}
+          </button>
+        )}
         {(order.status === 'draft' || order.status === 'pending') && (
           <button
             onClick={handleApprove}

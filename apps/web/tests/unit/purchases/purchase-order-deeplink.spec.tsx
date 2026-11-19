@@ -42,6 +42,9 @@ const products = vi.hoisted(() => [
     primarySupplierId: 'v1',
   },
 ]);
+const taxes = vi.hoisted(() => [
+  { id: 'tax-1', name: 'IVA 16%', rate: 16, type: 'percentage', country: 'VE', isActive: true },
+]);
 const useInventoryProducts = vi.hoisted(() => vi.fn());
 
 function dateIn(days: number) {
@@ -86,6 +89,10 @@ vi.mock('@/shared/lib/api/client', () => ({
     get: vi.fn().mockImplementation((url: string) => {
       if (url === '/client-vendor/vendors') return Promise.resolve({ data: vendors });
       if (url === '/tenants/tenant-a') return Promise.resolve({ data: { baseCurrency: 'VED' } });
+      if (url === '/localization/taxes') return Promise.resolve({ data: taxes });
+      if (url === '/inventory/reorder-points/low-stock') {
+        return Promise.resolve({ data: [{ productId: 'p2', warehouseId: 'wh-1', currentQuantity: 1, minQuantity: 5 }] });
+      }
       return Promise.resolve({ data: [] });
     }),
     post: vi.fn().mockResolvedValue({ data: { id: 'order-1' } }),
@@ -340,5 +347,37 @@ describe('PurchaseOrderFormView deep link consumer', () => {
         expect.objectContaining({ productId: 'p2', quantity: 2, warehouseId: 'wh-1' }),
       ],
     });
+  });
+
+  it('submits explicit withholding taxes configured on a line', async () => {
+    renderForm(deepLinkRoute);
+    await waitFor(() => expect(screen.getByLabelText('Impuesto % 1')).toBeTruthy());
+
+    fireEvent.click(screen.getByRole('button', { name: 'Configurar impuestos' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Impuestos y retenciones de la línea' });
+    expect(within(dialog).getByText(/IVA 16%/)).toBeTruthy();
+    fireEvent.click(within(dialog).getByLabelText('Es retención'));
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Guardar impuestos' }));
+
+    await confirmCreateOrder();
+    await waitFor(() => expect(api.post).toHaveBeenCalled());
+    const payload = vi.mocked(api.post).mock.calls[0][1] as {
+      lines: Array<{ taxRate: number; taxes?: Array<Record<string, unknown>> }>;
+    };
+    expect(payload.lines[0].taxRate).toBe(0);
+    expect(payload.lines[0].taxes).toEqual([
+      expect.objectContaining({ taxType: 'RETE_IVA', percentage: 16, isWithholding: true, base: 'IVA' }),
+    ]);
+  });
+
+  it('filters the catalog to products with low stock', async () => {
+    useTenantStore.setState({ activeTenantId: 'tenant-a' });
+    renderForm();
+
+    await screen.findByRole('button', { name: /PVC-001/ });
+    fireEvent.click(screen.getByLabelText('Solo stock bajo'));
+
+    expect(await screen.findByRole('button', { name: /MANG-01/ })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: /PVC-001/ })).toBeNull();
   });
 });

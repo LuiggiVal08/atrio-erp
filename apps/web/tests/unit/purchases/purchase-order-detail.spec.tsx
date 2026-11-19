@@ -4,10 +4,11 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { PurchaseOrderDetailView } from '@/modules/purchases/views/PurchaseOrderDetailView';
 import { PurchaseOrderListView } from '@/modules/purchases/views/PurchaseOrderListView';
 
-const { updateMutateAsync, receiveMutateAsync, markInTransitMutate, order } = vi.hoisted(() => ({
+const { updateMutateAsync, receiveMutateAsync, markInTransitMutate, issueMutate, order } = vi.hoisted(() => ({
   updateMutateAsync: vi.fn(),
   receiveMutateAsync: vi.fn(),
   markInTransitMutate: vi.fn(),
+  issueMutate: vi.fn(),
   order: {
     id: 'po-1',
     documentId: 'PO-0001',
@@ -32,6 +33,7 @@ vi.mock('@/modules/purchases/hooks/usePurchaseOrders', () => ({
   useCompleteReceivePurchaseOrder: () => ({ mutate: vi.fn(), isPending: false }),
   useDeletePurchaseOrder: () => ({ mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false }),
   useUpdatePurchaseOrder: () => ({ mutateAsync: updateMutateAsync, isPending: false }),
+  useUpdatePurchaseOrderStatus: () => ({ mutate: issueMutate, isPending: false }),
 }));
 
 vi.mock('@/core/components/VirtualGrid', () => ({
@@ -212,6 +214,16 @@ describe('PurchaseOrderDetailView receiving', () => {
         lines: [{ lineId: 'line-1', productId: 'p1', warehouseId: 'w1', quantity: 2, damagedQuantity: 0.5, unitCost: 14 }],
       }),
     );
+  });
+
+  it('issues a pending order', () => {
+    order.status = 'pending';
+    (order as { lines?: unknown }).lines = [];
+
+    renderDetail();
+    fireEvent.click(screen.getByRole('button', { name: 'Emitir orden' }));
+
+    expect(issueMutate).toHaveBeenCalledWith({ id: 'po-1', status: 'issued' });
   });
 });
 

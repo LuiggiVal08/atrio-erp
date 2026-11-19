@@ -182,4 +182,47 @@ describe('PurchaseOrderFormView expected date prefill from vendor delivery days'
     expect(combo.getAttribute('aria-invalid')).toBe('true');
     expect(screen.getByRole('link', { name: /Proveedor/ }).getAttribute('href')).toBe(`#${combo.id}`);
   });
+
+  it('saves a draft with draft status', async () => {
+    renderForm();
+    await selectVendor('Distribuidor Andino');
+    fireEvent.change(screen.getByLabelText('Subtotal'), { target: { value: '100' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Guardar borrador' }));
+
+    const dialog = await screen.findByRole('dialog', { name: 'Guardar borrador' });
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Guardar borrador' }));
+
+    await waitFor(() => expect(api.post).toHaveBeenCalled());
+    const payload = vi.mocked(api.post).mock.calls[0][1] as Record<string, unknown>;
+    expect(payload.status).toBe('draft');
+  });
+
+  it('issues the order directly with issued status', async () => {
+    renderForm();
+    await selectVendor('Distribuidor Andino');
+    fireEvent.change(screen.getByLabelText('Subtotal'), { target: { value: '100' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Emitir orden' }));
+
+    const dialog = await screen.findByRole('dialog', { name: 'Emitir orden de compra' });
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Emitir orden' }));
+
+    await waitFor(() => expect(api.post).toHaveBeenCalled());
+    const payload = vi.mocked(api.post).mock.calls[0][1] as Record<string, unknown>;
+    expect(payload.status).toBe('issued');
+  });
+
+  it('applies the global discount to manual totals and the payload', async () => {
+    renderForm();
+    await selectVendor('Distribuidor Andino');
+    fireEvent.change(screen.getByLabelText('Subtotal'), { target: { value: '100' } });
+    fireEvent.change(screen.getByLabelText('Descuento global %'), { target: { value: '10' } });
+
+    const dialog = await openCreateModal();
+    expect(within(dialog).getByText('USD 90.00')).toBeTruthy();
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Crear orden' }));
+
+    await waitFor(() => expect(api.post).toHaveBeenCalled());
+    const payload = vi.mocked(api.post).mock.calls[0][1] as Record<string, unknown>;
+    expect(payload).toMatchObject({ globalDiscountRate: 10, globalDiscountAmount: 10, total: 90 });
+  });
 });

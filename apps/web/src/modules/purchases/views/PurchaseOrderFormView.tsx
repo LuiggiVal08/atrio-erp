@@ -10,6 +10,9 @@ import { useCreatePurchaseOrder } from '@/modules/purchases/hooks/usePurchaseOrd
 import { useVendors, type Vendor } from '@/shared/hooks/useVendors';
 import { useInventoryProducts } from '@/modules/inventory/hooks/useInventoryList';
 import { useCurrencyRates } from '@/modules/localization/hooks/useCurrencyRates';
+import { useTaxes, type Tax } from '@/modules/localization/hooks/useTaxes';
+import { useLowStock } from '@/modules/inventory/hooks/useReorderPoints';
+import { formatMoney, formatNumber, formatRate } from '@/shared/lib/format';
 import type { InventoryProduct } from '@/modules/inventory/store/inventory-store';
 import { useDefaultWarehouse, useWarehouses } from '@/modules/inventory/hooks/useWarehouses';
 import { useCategories } from '@/shared/hooks/useCategories';
@@ -51,6 +54,34 @@ function roundMoney(value: number) {
   return Math.round((value + Number.EPSILON) * 100) / 100;
 }
 
+function toDateInputValue(date: Date) {
+  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
+}
+
+function taxTypeFromName(name: string, isWithholding: boolean) {
+  const normalized = name
+    .trim()
+    .toUpperCase()
+    .replace(/[^A-Z0-9]+/g, '_')
+    .replace(/^_+|_+$/g, '');
+  if (/IVA/.test(normalized)) return isWithholding ? 'RETE_IVA' : 'IVA_DEBIT';
+  return isWithholding && !normalized.startsWith('RETE_') ? `RETE_${normalized}` : normalized;
+}
+
+function lineTaxRates(line: OrderLine) {
+  if (!line.taxes?.length) {
+    return { salesRate: line.taxRate ?? 0, withholdingRate: 0 };
+  }
+  return {
+    salesRate: line.taxes
+      .filter((tax) => !tax.isWithholding)
+      .reduce((sum, tax) => sum + tax.percentage, 0),
+    withholdingRate: line.taxes
+      .filter((tax) => tax.isWithholding)
+      .reduce((sum, tax) => sum + tax.percentage, 0),
+  };
+}
+
 function unitOfMeasureOptions(baseUnit?: string) {
   return Array.from(
     new Set([baseUnit, 'UND', 'KG', 'LT', 'M', 'M2', 'M3'].filter((unit): unit is string => Boolean(unit))),
@@ -64,19 +95,29 @@ const sectionHeadingClass = 'text-sm font-semibold text-text-primary';
 const lineGridClass =
   'grid grid-cols-1 gap-3 px-4 py-3 xl:grid-cols-[minmax(160px,2fr)_minmax(104px,1fr)_88px_96px_104px_80px_40px] xl:items-center xl:gap-2 xl:py-2';
 
-function calculateOrderTotals(lines: OrderLine[]) {
-  const subtotal = roundMoney(lines.reduce((sum, line) => {
+function calculateOrderTotals(lines: OrderLine[], globalDiscountRate = 0) {
+  const lineAmounts = lines.map((line) => {
     const gross = line.quantity * line.unitCost;
-    return sum + gross - gross * ((line.discountRate ?? 0) / 100);
-  }, 0));
+    const net = gross - gross * ((line.discountRate ?? 0) / 100);
+    return { net, ...lineTaxRates(line) };
+  });
+  const subtotal = roundMoney(lineAmounts.reduce((sum, line) => sum + line.net, 0));
+  const globalDiscountAmount = roundMoney(subtotal * (globalDiscountRate / 100));
+  const netAfterDiscount = roundMoney(subtotal - globalDiscountAmount);
+  const discountFactor = subtotal === 0 ? 0 : netAfterDiscount / subtotal;
   const taxAmount = roundMoney(
-    lines.reduce((sum, line) => {
-      const gross = line.quantity * line.unitCost;
-      const taxableBase = gross - gross * ((line.discountRate ?? 0) / 100);
-      return sum + taxableBase * (line.taxRate / 100);
-    }, 0),
+    lineAmounts.reduce((sum, line) => sum + line.net * (line.salesRate / 100), 0) * discountFactor,
   );
-  return { subtotal, taxAmount, total: roundMoney(subtotal + taxAmount) };
+  const withholdingAmount = roundMoney(
+    lineAmounts.reduce((sum, line) => sum + line.net * (line.withholdingRate / 100), 0) * discountFactor,
+  );
+  return {
+    subtotal,
+    globalDiscountAmount,
+    taxAmount,
+    withholdingAmount,
+    total: roundMoney(netAfterDiscount + taxAmount - withholdingAmount),
+  };
 }
 
 export function PurchaseOrderFormView() {
@@ -89,8 +130,14 @@ export function PurchaseOrderFormView() {
   const { data: categories } = useCategories();
   const { data: warehouses = [] } = useWarehouses();
   const { data: defaultWarehouse } = useDefaultWarehouse();
+  const lowStockQuery = useLowStock();
+  const taxesQuery = useTaxes();
 
   const [duplicateSkuNotice, setDuplicateSkuNotice] = useState('');
+  const [onlyLowStock, setOnlyLowStock] = useState(false);
+  const [taxEditorIndex, setTaxEditorIndex] = useState<number | null>(null);
+  const [taxDraft, setTaxDraft] = useState<NonNullable<OrderLine['taxes']>>([]);
+  const [submissionStatus, setSubmissionStatus] = useState<'draft' | 'pending' | 'issued'>('pending');
   const [vendorSearch, setVendorSearch] = useState('');
   const [selectedVendor, setSelectedVendor] = useState<Vendor | null>(null);
   const [showVendorDropdown, setShowVendorDropdown] = useState(false);
@@ -127,19 +174,25 @@ export function PurchaseOrderFormView() {
     const rates = officialRatesQuery.data ?? [];
     return rates.find((rate) => rate.fromCurrency === currencyCode && rate.toCurrency === 'VES')?.rate ?? null;
   }, [officialRatesQuery.data, currencyCode]);
-  const money = (value: number) => `${currencyCode} ${Number(value || 0).toFixed(2)}`;
+  const money = (value: number) => formatMoney(value, currencyCode);
 
   const form = useForm({
     defaultValues: {
       vendorId: '',
       expectedDate: '',
       currency: undefined,
+      status: 'pending',
+      issueDate: toDateInputValue(new Date()),
+      supplierTaxIdCountry: 'VE',
       manualRate: undefined,
       rateReason: '',
       lines: [] as OrderLine[],
       subtotal: 0,
       taxAmount: 0,
+      globalDiscountRate: 0,
       notes: '',
+      supplierNotes: '',
+      internalNotes: '',
     } as PurchaseOrderFormValues,
     validators: { onSubmit: purchaseOrderFormSchema },
     onSubmitInvalid: () => {
@@ -152,24 +205,44 @@ export function PurchaseOrderFormView() {
         setServerError(t('purchasing.invalidDiscreteQuantity'));
         return;
       }
+      const globalDiscountRate = value.globalDiscountRate ?? 0;
       const computed = submittedLines.length
-        ? calculateOrderTotals(submittedLines)
-        : {
-            subtotal: value.subtotal ?? 0,
-            taxAmount: value.taxAmount ?? 0,
-            total: roundMoney((value.subtotal ?? 0) + (value.taxAmount ?? 0)),
-          };
+        ? calculateOrderTotals(submittedLines, globalDiscountRate)
+        : (() => {
+            const rawSubtotal = value.subtotal ?? 0;
+            const discountAmount = roundMoney(rawSubtotal * (globalDiscountRate / 100));
+            return {
+              subtotal: rawSubtotal,
+              globalDiscountAmount: discountAmount,
+              taxAmount: value.taxAmount ?? 0,
+              withholdingAmount: 0,
+              total: roundMoney(rawSubtotal - discountAmount + (value.taxAmount ?? 0)),
+            };
+          })();
       try {
         await createMutation.mutateAsync({
           vendorId: value.vendorId,
           currency: value.currency ?? selectedVendor?.defaultCurrency ?? undefined,
+          status: value.status ?? submissionStatus,
           manualRate: value.manualRate,
           rateReason: value.rateReason?.trim() || undefined,
+          issueDate: value.issueDate || undefined,
+          supplierTaxIdValue: value.supplierTaxIdValue || undefined,
+          supplierTaxIdCountry: value.supplierTaxIdCountry || undefined,
+          supplierTaxIdType: value.supplierTaxIdType || undefined,
+          supplierFiscalCondition: value.supplierFiscalCondition || undefined,
+          paymentTerms: value.paymentTerms || undefined,
+          supplierQuoteReference: value.supplierQuoteReference || undefined,
+          globalDiscountRate,
+          globalDiscountAmount: computed.globalDiscountAmount,
+          withholdingAmount: computed.withholdingAmount,
           subtotal: computed.subtotal,
           taxAmount: computed.taxAmount,
           total: computed.total,
           expectedDate: value.expectedDate,
           notes: value.notes.trim() || undefined,
+          supplierNotes: value.supplierNotes?.trim() || undefined,
+          internalNotes: value.internalNotes?.trim() || undefined,
           ...(submittedLines.length
             ? {
                 lines: submittedLines.map((line) => ({
@@ -177,7 +250,7 @@ export function PurchaseOrderFormView() {
                   warehouseId: line.warehouseId,
                   quantity: line.quantity,
                   unitCost: line.unitCost,
-                  taxRate: line.taxRate,
+                  taxRate: lineTaxRates(line).salesRate,
                   ...(line.discountRate != null ? { discountRate: line.discountRate } : {}),
                   description: line.productName,
                   unitOfMeasure: line.unitOfMeasure ?? line.baseUnit,
@@ -196,7 +269,11 @@ export function PurchaseOrderFormView() {
   });
 
   const lines = useStore(form.store, (state) => (state.values.lines ?? []) as OrderLine[]);
-  const totals = useMemo(() => calculateOrderTotals(lines), [lines]);
+  const globalDiscountRate = useStore(form.store, (state) => state.values.globalDiscountRate ?? 0);
+  const totals = useMemo(
+    () => calculateOrderTotals(lines, globalDiscountRate),
+    [globalDiscountRate, lines],
+  );
 
   const setLines = (updater: OrderLine[] | ((current: OrderLine[]) => OrderLine[])) => {
     const current = (form.getFieldValue('lines') ?? []) as OrderLine[];
@@ -319,9 +396,14 @@ export function PurchaseOrderFormView() {
     v.taxId.toLowerCase().includes(deferredVendorSearch.toLowerCase())
   );
 
+  const lowStockProductIds = useMemo(
+    () => new Set((lowStockQuery.data ?? []).map((row) => row.productId)),
+    [lowStockQuery.data],
+  );
   const filteredProducts = products.filter((p) =>
-    p.name.toLowerCase().includes(deferredProductSearch.toLowerCase()) ||
-    p.sku.toLowerCase().includes(deferredProductSearch.toLowerCase())
+    (!onlyLowStock || lowStockProductIds.has(p.id)) &&
+    (p.name.toLowerCase().includes(deferredProductSearch.toLowerCase()) ||
+      p.sku.toLowerCase().includes(deferredProductSearch.toLowerCase()))
   );
 
   useEffect(() => {
@@ -369,6 +451,10 @@ export function PurchaseOrderFormView() {
   const clearVendor = useCallback(() => {
     pendingVendorReconciliation.current = null;
     form.setFieldValue('vendorId', '');
+    form.setFieldValue('supplierTaxIdValue', '');
+    form.setFieldValue('supplierTaxIdType', '');
+    form.setFieldValue('supplierFiscalCondition', '');
+    form.setFieldValue('paymentTerms', '');
     setSelectedVendor(null);
     setSuggestedCategoryId(null);
     setSuggestedProductName('');
@@ -384,6 +470,11 @@ export function PurchaseOrderFormView() {
     }
     form.setFieldValue('vendorId', v.id);
     form.setFieldValue('currency', v.defaultCurrency ?? 'VES');
+    form.setFieldValue('supplierTaxIdValue', v.taxId ?? '');
+    form.setFieldValue('supplierTaxIdCountry', /^[A-Z]{2}/.test(v.taxId ?? '') ? v.taxId.slice(0, 2) : 'VE');
+    form.setFieldValue('supplierTaxIdType', /^[A-Z]/.test(v.taxId ?? '') ? v.taxId.charAt(0) : '');
+    form.setFieldValue('supplierFiscalCondition', v.fiscalCondition ?? '');
+    form.setFieldValue('paymentTerms', v.paymentTerms ?? '');
     setSelectedVendor(v);
     setVendorSearch(v.legalName);
     setShowVendorDropdown(false);
@@ -502,25 +593,84 @@ export function PurchaseOrderFormView() {
   const hasLines = lines.length > 0;
   const confirmationTotals = hasLines
     ? totals
-    : {
-        subtotal: roundMoney(subtotal ?? 0),
-        taxAmount: roundMoney(taxAmount ?? 0),
-        total: roundMoney(roundMoney(subtotal ?? 0) + roundMoney(taxAmount ?? 0)),
-      };
+    : (() => {
+        const rawSubtotal = roundMoney(subtotal ?? 0);
+        const discountAmount = roundMoney(rawSubtotal * (globalDiscountRate / 100));
+        const taxes = roundMoney(taxAmount ?? 0);
+        return {
+          subtotal: rawSubtotal,
+          globalDiscountAmount: discountAmount,
+          taxAmount: taxes,
+          withholdingAmount: 0,
+          total: roundMoney(rawSubtotal - discountAmount + taxes),
+        };
+      })();
 
   const chooseSuggestedVendor = (vendor: Vendor) => {
     selectVendor(vendor);
     setShowVendorSuggestionsModal(false);
   };
 
-  const openCreateModal = () => {
+  const openCreateModal = (status: 'draft' | 'pending' | 'issued' = 'pending') => {
     const { hasErrored } = form.validateSync('submit');
     if (hasErrored) {
       setServerError(t('purchasing.reviewForm'));
       return;
     }
+    form.setFieldValue('status', status);
+    setSubmissionStatus(status);
     setServerError('');
     setShowCreateModal(true);
+  };
+
+  const openTaxEditor = (index: number) => {
+    const line = lines[index];
+    if (!line) return;
+    setTaxDraft(
+      line.taxes?.length
+        ? line.taxes
+        : line.taxRate
+          ? [{ taxType: 'IVA_DEBIT', percentage: line.taxRate, isWithholding: false, base: 'LINE' }]
+          : [],
+    );
+    setTaxEditorIndex(index);
+  };
+
+  const setCatalogTax = (tax: Tax, included: boolean) => {
+    const taxType = taxTypeFromName(tax.name, false);
+    setTaxDraft((current) => {
+      const withoutCurrent = current.filter((item) => item.taxType !== taxType && item.taxType !== taxTypeFromName(tax.name, true));
+      if (!included) return withoutCurrent;
+      return [
+        ...withoutCurrent,
+        { taxType, percentage: Number(tax.rate ?? 0), isWithholding: false, base: 'LINE' },
+      ];
+    });
+  };
+
+  const updateDraftTax = (taxType: string, patch: Partial<NonNullable<OrderLine['taxes']>[number]>) => {
+    setTaxDraft((current) =>
+      current.map((item) => {
+        if (item.taxType !== taxType) return item;
+        const next = { ...item, ...patch };
+        if (patch.isWithholding !== undefined && patch.isWithholding !== item.isWithholding && /IVA/.test(item.taxType)) {
+          next.taxType = patch.isWithholding ? 'RETE_IVA' : 'IVA_DEBIT';
+          next.base = patch.isWithholding ? 'IVA' : 'LINE';
+        }
+        return next;
+      }),
+    );
+  };
+
+  const saveTaxEditor = () => {
+    if (taxEditorIndex == null) return;
+    updateLine(taxEditorIndex, {
+      taxes: taxDraft,
+      taxRate: taxDraft
+        .filter((tax) => !tax.isWithholding)
+        .reduce((sum, tax) => sum + Number(tax.percentage || 0), 0),
+    });
+    setTaxEditorIndex(null);
   };
 
   const headerSection = (
@@ -665,8 +815,8 @@ export function PurchaseOrderFormView() {
               <input
                 id={field.name}
                 type="number"
-                min="0.000001"
-                step="0.000001"
+                min={0}
+                step="any"
                 value={(field.state.value as number | undefined) ?? ''}
                 onChange={(event) => field.handleChange(event.target.value === '' ? undefined : Number(event.target.value))}
                 onBlur={field.handleBlur}
@@ -674,7 +824,7 @@ export function PurchaseOrderFormView() {
               />
               {officialRate != null && (
                 <p className="mt-1 text-xs text-text-secondary">
-                  {t('purchasing.officialRate')}: {officialRate.toFixed(6)}
+                  {t('purchasing.officialRate')}: {formatRate(officialRate)}
                 </p>
               )}
               {rateVariancePct != null && (
@@ -682,7 +832,7 @@ export function PurchaseOrderFormView() {
                   role="status"
                   className={`mt-1 inline-flex rounded px-2 py-0.5 text-xs ${rateVariancePct > 5 ? 'bg-error/10 text-error' : 'bg-surface-raised text-text-secondary'}`}
                 >
-                  {t('purchasing.rateVarianceWarning').replace('{pct}', rateVariancePct.toFixed(2))}
+                  {t('purchasing.rateVarianceWarning').replace('{pct}', formatNumber(rateVariancePct, 2))}
                 </span>
               )}
               {field.state.meta.errors.length > 0 && (
@@ -718,6 +868,17 @@ export function PurchaseOrderFormView() {
             </div>
           )}
         </form.Field>
+      </div>
+      <div className="mt-4 grid gap-4 border-t border-border pt-4 sm:grid-cols-2 lg:grid-cols-3">
+        <FormInput form={form} name="issueDate" label={t('purchasing.issueDate')} type="date" required />
+        <FormInput form={form} name="supplierTaxIdValue" label={t('purchasing.supplierTaxId')} />
+        <FormInput form={form} name="supplierTaxIdCountry" label={t('purchasing.supplierTaxIdCountry')} maxLength={2} />
+        <FormInput form={form} name="supplierTaxIdType" label={t('purchasing.supplierTaxIdType')} />
+        <FormInput form={form} name="supplierFiscalCondition" label={t('purchasing.supplierFiscalCondition')} />
+        <FormInput form={form} name="paymentTerms" label={t('purchasing.paymentTerms')} />
+        <FormInput form={form} name="supplierQuoteReference" label={t('purchasing.supplierQuoteReference')} />
+        <FormInput form={form} name="supplierNotes" label={t('purchasing.supplierNotes')} multiline rows={2} />
+        <FormInput form={form} name="internalNotes" label={t('purchasing.internalNotes')} multiline rows={2} />
       </div>
       {suggestedCategoryId && suggestedVendors.length > 0 && (
         <div className="mt-4 rounded-lg border border-accent/30 bg-accent/5 px-3 py-2.5">
@@ -780,7 +941,15 @@ export function PurchaseOrderFormView() {
           className="min-h-11 w-full rounded-lg border border-border bg-canvas px-3 py-2 text-sm text-text-primary placeholder:text-text-secondary focus:border-accent focus:outline-none focus-visible:ring-2 focus-visible:ring-accent/60 xl:min-h-0"
         />
       </div>
-      <p className="mt-2 text-xs text-text-secondary">{t('purchasing.createOrderHint')}</p>
+      <label className="mt-2 flex min-h-9 items-center gap-2 text-xs text-text-secondary">
+        <input
+          type="checkbox"
+          checked={onlyLowStock}
+          onChange={(event) => setOnlyLowStock(event.target.checked)}
+          className="h-4 w-4 rounded border-border accent-accent"
+        />
+        {t('purchasing.onlyLowStock')}
+      </label>
       <div className="mt-3 max-h-none overflow-y-auto rounded-xl border border-border bg-canvas xl:max-h-80">
         {productsQuery.isPending ? (
           <div className="space-y-2 p-3">
@@ -862,8 +1031,8 @@ export function PurchaseOrderFormView() {
         <span>{t('purchasing.warehouse')}</span>
         <span>{t('purchasing.quantity')}</span>
         <span>{t('purchasing.unitCost')}</span>
-        <span className="text-right">{t('sales.pos.subtotal')}</span>
         <span>{t('purchasing.taxPercent')}</span>
+        <span className="text-right">{t('sales.pos.subtotal')}</span>
         <span />
       </div>
       <div className="divide-y divide-border">
@@ -956,6 +1125,25 @@ export function PurchaseOrderFormView() {
             </div>
             <div className="min-w-0">
               <span className="mb-1 block text-xs text-text-secondary xl:sr-only">
+                {t('purchasing.taxPercent')}
+              </span>
+              <input
+                aria-label={`${t('purchasing.taxPercent')} ${index + 1}`}
+                type="number" min={0} max={100} step={1} inputMode="decimal"
+                value={lineTaxRates(line).salesRate}
+                onChange={(e) => updateLine(index, { taxRate: Number(e.target.value), taxes: undefined })}
+                className={`w-full ${lineControlClass}`}
+              />
+              <button
+                type="button"
+                onClick={() => openTaxEditor(index)}
+                className="mt-1 text-left text-[11px] text-accent hover:underline focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-accent"
+              >
+                {t('purchasing.configureTaxes')}
+              </button>
+            </div>
+            <div className="min-w-0">
+              <span className="mb-1 block text-xs text-text-secondary xl:sr-only">
                 {t('sales.pos.subtotal')}
               </span>
               <span className="block text-left text-sm tabular-nums text-text-primary xl:text-right">
@@ -964,18 +1152,6 @@ export function PurchaseOrderFormView() {
                     line.quantity * line.unitCost * ((line.discountRate ?? 0) / 100),
                 ))}
               </span>
-            </div>
-            <div className="min-w-0">
-              <span className="mb-1 block text-xs text-text-secondary xl:sr-only">
-                {t('purchasing.taxPercent')}
-              </span>
-              <input
-                aria-label={`${t('purchasing.taxPercent')} ${index + 1}`}
-                type="number" min={0} max={100} step={1} inputMode="decimal"
-                value={line.taxRate}
-                onChange={(e) => updateLine(index, { taxRate: Number(e.target.value) })}
-                className={`w-full ${lineControlClass}`}
-              />
             </div>
             <div className="flex xl:justify-end">
               <span className="mb-1 block text-xs text-text-secondary xl:sr-only">
@@ -1007,69 +1183,45 @@ export function PurchaseOrderFormView() {
         </span>
       </div>
       {hasLines ? (
-        <div className="grid gap-4 sm:grid-cols-3">
+        <div className="grid gap-4 sm:grid-cols-3 lg:grid-cols-5">
           <div>
             <p className="text-xs text-text-secondary">{t('sales.pos.subtotal')}</p>
-            <p className="mt-1 text-base font-medium tabular-nums text-text-primary">{totals.subtotal.toFixed(2)}</p>
+            <p className="mt-1 text-base font-medium tabular-nums text-text-primary">{formatNumber(totals.subtotal, 2)}</p>
+          </div>
+          <div>
+            <p className="text-xs text-text-secondary">{t('purchasing.globalDiscountAmount')}</p>
+            <p className="mt-1 text-base font-medium tabular-nums text-text-primary">
+              -{formatNumber(totals.globalDiscountAmount, 2)}
+            </p>
           </div>
           <div>
             <p className="text-xs text-text-secondary">{t('localization.taxes')}</p>
-            <p className="mt-1 text-base font-medium tabular-nums text-text-primary">{totals.taxAmount.toFixed(2)}</p>
+            <p className="mt-1 text-base font-medium tabular-nums text-text-primary">{formatNumber(totals.taxAmount, 2)}</p>
+          </div>
+          <div>
+            <p className="text-xs text-text-secondary">{t('purchasing.withholdingAmount')}</p>
+            <p className="mt-1 text-base font-medium tabular-nums text-text-primary">
+              -{formatNumber(totals.withholdingAmount, 2)}
+            </p>
           </div>
           <div>
             <p className="text-xs text-text-secondary">{t('sales.pos.total')}</p>
-            <p className="mt-1 text-base font-semibold tabular-nums text-text-primary">{totals.total.toFixed(2)}</p>
+            <p className="mt-1 text-base font-semibold tabular-nums text-text-primary">{formatNumber(totals.total, 2)}</p>
           </div>
         </div>
       ) : (
         <div className="space-y-4">
-          <p className="text-xs text-text-secondary">{t('purchasing.createOrderHint')}</p>
-          <div className="grid gap-4 sm:grid-cols-2">
-            <form.Field name="subtotal">
-              {(field) => (
-                <div>
-                  <label htmlFor={field.name} className="mb-1 block text-xs font-medium text-text-secondary">
-                    {t('sales.pos.subtotal')}
-                  </label>
-                  <input
-                    id={field.name}
-                    type="number"
-                    min={0}
-                    step={0.01}
-                    inputMode="decimal"
-                    value={field.state.value ?? 0}
-                    onChange={(e) => field.handleChange(e.target.value === '' ? undefined : Number(e.target.value))}
-                    onBlur={field.handleBlur}
-                    className="w-full rounded-lg border border-border bg-canvas px-3 py-2 text-sm text-text-primary focus:border-accent focus:outline-none focus-visible:ring-2 focus-visible:ring-accent/60"
-                  />
-                </div>
-              )}
-            </form.Field>
-            <form.Field name="taxAmount">
-              {(field) => (
-                <div>
-                  <label htmlFor={field.name} className="mb-1 block text-xs font-medium text-text-secondary">
-                    {t('localization.taxes')}
-                  </label>
-                  <input
-                    id={field.name}
-                    type="number"
-                    min={0}
-                    step={0.01}
-                    inputMode="decimal"
-                    value={field.state.value ?? 0}
-                    onChange={(e) => field.handleChange(e.target.value === '' ? undefined : Number(e.target.value))}
-                    onBlur={field.handleBlur}
-                    className="w-full rounded-lg border border-border bg-canvas px-3 py-2 text-sm text-text-primary focus:border-accent focus:outline-none focus-visible:ring-2 focus-visible:ring-accent/60"
-                  />
-                </div>
-              )}
-            </form.Field>
+          <div className="grid gap-4 sm:grid-cols-3">
+            <FormInput form={form} name="subtotal" label={t('sales.pos.subtotal')} type="number" min={0} step={0.01} inputMode="decimal" />
+            <FormInput form={form} name="taxAmount" label={t('localization.taxes')} type="number" min={0} step={0.01} inputMode="decimal" />
+            <FormInput form={form} name="globalDiscountRate" label={t('purchasing.globalDiscountRate')} type="number" min={0} max={100} step={0.01} inputMode="decimal" />
           </div>
           <div className="flex items-center justify-between border-t border-border pt-3">
             <span className="text-sm text-text-secondary">{t('sales.pos.total')}</span>
             <span className="text-base font-semibold tabular-nums text-text-primary">
-              {money(roundMoney((subtotal ?? 0) + (taxAmount ?? 0)))}
+              {money(roundMoney(
+                (subtotal ?? 0) - (subtotal ?? 0) * (globalDiscountRate / 100) + (taxAmount ?? 0),
+              ))}
             </span>
           </div>
         </div>
@@ -1146,10 +1298,24 @@ export function PurchaseOrderFormView() {
             </button>
             <button
               type="button"
-              onClick={openCreateModal}
+              onClick={() => openCreateModal('draft')}
+              className="min-h-11 rounded-lg border border-border px-4 py-2.5 text-sm text-text-secondary transition-colors hover:text-text-primary focus-visible:ring-2 focus-visible:ring-accent xl:min-h-0 xl:py-2"
+            >
+              {t('purchasing.saveDraft')}
+            </button>
+            <button
+              type="button"
+              onClick={() => openCreateModal('pending')}
               className="min-h-11 rounded-lg bg-accent px-4 py-2.5 text-sm font-semibold text-on-accent transition-colors hover:bg-accent/90 focus-visible:ring-2 focus-visible:ring-accent xl:min-h-0 xl:py-2"
             >
               {t('common.create')}
+            </button>
+            <button
+              type="button"
+              onClick={() => openCreateModal('issued')}
+              className="min-h-11 rounded-lg border border-accent px-4 py-2.5 text-sm font-semibold text-accent transition-colors hover:bg-accent/10 focus-visible:ring-2 focus-visible:ring-accent xl:min-h-0 xl:py-2"
+            >
+              {t('purchasing.issueOrder')}
             </button>
           </div>
         </form>
@@ -1198,10 +1364,24 @@ export function PurchaseOrderFormView() {
         <Modal
           open
           onClose={() => setShowCreateModal(false)}
-          title={t('purchasing.createOrderConfirmTitle')}
+          title={t(
+            submissionStatus === 'draft'
+              ? 'purchasing.confirmSaveDraftTitle'
+              : submissionStatus === 'issued'
+                ? 'purchasing.confirmIssueOrderTitle'
+                : 'purchasing.createOrderConfirmTitle',
+          )}
           size="md"
         >
-          <p className="text-sm text-text-secondary">{t('purchasing.createOrderConfirmHint')}</p>
+          <p className="text-sm text-text-secondary">
+            {t(
+              submissionStatus === 'draft'
+                ? 'purchasing.confirmSaveDraftHint'
+                : submissionStatus === 'issued'
+                  ? 'purchasing.confirmIssueOrderHint'
+                  : 'purchasing.createOrderConfirmHint',
+            )}
+          </p>
           <div className="mt-4 max-h-[45vh] overflow-y-auto rounded-xl border border-border bg-canvas">
             <div className="grid gap-3 border-b border-border px-4 py-3 sm:grid-cols-2">
               <div>
@@ -1257,9 +1437,7 @@ export function PurchaseOrderFormView() {
                   ))}
                 </ul>
               </div>
-            ) : (
-              <p className="px-4 py-3 text-xs text-text-secondary">{t('purchasing.createOrderHint')}</p>
-            )}
+            ) : null}
             <div className="border-t border-border px-4 py-3">
               {!hasLines && (
                 <p className="mb-2 text-xs font-semibold text-text-primary">{t('purchasing.confirmManualTotals')}</p>
@@ -1270,8 +1448,16 @@ export function PurchaseOrderFormView() {
                   <dd className="tabular-nums text-text-primary">{money(confirmationTotals.subtotal)}</dd>
                 </div>
                 <div className="flex items-center justify-between gap-3">
+                  <dt className="text-text-secondary">{t('purchasing.globalDiscountAmount')}</dt>
+                  <dd className="tabular-nums text-text-primary">-{money(confirmationTotals.globalDiscountAmount)}</dd>
+                </div>
+                <div className="flex items-center justify-between gap-3">
                   <dt className="text-text-secondary">{t('localization.taxes')}</dt>
                   <dd className="tabular-nums text-text-primary">{money(confirmationTotals.taxAmount)}</dd>
+                </div>
+                <div className="flex items-center justify-between gap-3">
+                  <dt className="text-text-secondary">{t('purchasing.withholdingAmount')}</dt>
+                  <dd className="tabular-nums text-text-primary">-{money(confirmationTotals.withholdingAmount)}</dd>
                 </div>
                 <div className="mt-2 flex items-center justify-between gap-3 border-t border-border pt-2 text-sm font-semibold">
                   <dt className="text-text-primary">{t('sales.pos.total')}</dt>
@@ -1304,7 +1490,96 @@ export function PurchaseOrderFormView() {
               disabled={createMutation.isPending}
               className="rounded-lg bg-accent px-3 py-2 text-sm font-semibold text-on-accent transition-colors hover:bg-accent/90 focus-visible:ring-2 focus-visible:ring-accent disabled:cursor-not-allowed disabled:opacity-60"
             >
-              {createMutation.isPending ? t('common.loading') : t('purchasing.confirmCreateOrder')}
+              {createMutation.isPending
+                ? t('common.loading')
+                : t(
+                    submissionStatus === 'draft'
+                      ? 'purchasing.confirmSaveDraft'
+                      : submissionStatus === 'issued'
+                        ? 'purchasing.confirmIssueOrder'
+                        : 'purchasing.confirmCreateOrder',
+                  )}
+            </button>
+          </div>
+        </Modal>
+      )}
+
+      {taxEditorIndex != null && (
+        <Modal
+          open
+          onClose={() => setTaxEditorIndex(null)}
+          title={t('purchasing.taxDetails')}
+          size="md"
+        >
+          <div className="max-h-[45vh] space-y-2 overflow-y-auto">
+            {(taxesQuery.data ?? []).length === 0 ? (
+              <p className="text-sm text-text-secondary">{t('purchasing.taxCatalogEmpty')}</p>
+            ) : (
+              (taxesQuery.data ?? []).map((tax) => {
+                const taxType = taxTypeFromName(tax.name, false);
+                const included = taxDraft.some((item) => item.taxType === taxType);
+                return (
+                  <label key={tax.id} className="flex items-center justify-between gap-3 rounded-lg border border-border px-3 py-2 text-sm text-text-primary">
+                    <span>{tax.name} ({formatRate(Number(tax.rate ?? 0), 2)}%)</span>
+                    <input
+                      type="checkbox"
+                      checked={included}
+                      onChange={(event) => setCatalogTax(tax, event.target.checked)}
+                      className="h-4 w-4 accent-accent"
+                    />
+                  </label>
+                );
+              })
+            )}
+          </div>
+          <div className="mt-4 space-y-3 border-t border-border pt-4">
+            {taxDraft.map((tax) => (
+              <div key={tax.taxType} className="grid grid-cols-[1fr_90px_110px_32px] items-center gap-2 text-xs">
+                <span className="truncate font-mono text-text-primary" title={tax.taxType}>{tax.taxType}</span>
+                <input
+                  aria-label={`${t('purchasing.taxPercent')} ${tax.taxType}`}
+                  type="number"
+                  min={0}
+                  max={100}
+                  step={0.01}
+                  value={tax.percentage}
+                  onChange={(event) => updateDraftTax(tax.taxType, { percentage: Number(event.target.value) })}
+                  className="w-full rounded-lg border border-border bg-canvas px-2 py-1.5 text-text-primary focus:border-accent focus:outline-none"
+                />
+                <label className="flex items-center gap-1.5 text-text-secondary">
+                  <input
+                    type="checkbox"
+                    checked={tax.isWithholding}
+                    onChange={(event) => updateDraftTax(tax.taxType, { isWithholding: event.target.checked })}
+                    className="h-4 w-4 accent-accent"
+                  />
+                  {t('purchasing.isWithholding')}
+                </label>
+                <button
+                  type="button"
+                  aria-label={`${t('purchasing.removeLine')} ${tax.taxType}`}
+                  onClick={() => setTaxDraft((current) => current.filter((item) => item.taxType !== tax.taxType))}
+                  className="flex h-8 w-8 items-center justify-center rounded-lg text-text-secondary hover:bg-error/10 hover:text-error"
+                >
+                  <X size={14} aria-hidden="true" />
+                </button>
+              </div>
+            ))}
+          </div>
+          <div className="mt-5 flex justify-end gap-2">
+            <button
+              type="button"
+              onClick={() => setTaxEditorIndex(null)}
+              className="rounded-lg border border-border px-3 py-2 text-sm text-text-secondary transition-colors hover:text-text-primary"
+            >
+              {t('common.cancel')}
+            </button>
+            <button
+              type="button"
+              onClick={saveTaxEditor}
+              className="rounded-lg bg-accent px-3 py-2 text-sm font-semibold text-on-accent transition-colors hover:bg-accent/90"
+            >
+              {t('purchasing.saveTaxes')}
             </button>
           </div>
         </Modal>
