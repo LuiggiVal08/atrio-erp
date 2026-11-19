@@ -234,6 +234,7 @@ model DocumentLine {
   productId        String?  @map("product_id") @db.Uuid
   warehouseId      String?  @map("warehouse_id") @db.Uuid
   receivedQuantity Decimal? @map("received_quantity") @db.Decimal(15, 4)
+  damagedQuantity  Decimal? @default(0) @map("damaged_quantity") @db.Decimal(15, 4)
   unitOfMeasure    String?  @map("unit_of_measure")
   note             String?
   createdAt        DateTime @default(now()) @map("created_at")
@@ -284,6 +285,27 @@ model PurchaseOrderLineTax {
   @@map("purchase_order_line_taxes")
 }
 
+model OutboxEvent {
+  id          String    @id @default(uuid()) @db.Uuid
+  tenantId    String    @map("tenant_id") @db.Uuid
+  dedupeKey   String    @unique @map("dedupe_key")
+  eventType   String    @map("event_type")
+  aggregateId String    @map("aggregate_id") @db.Uuid
+  payload     Json
+  status      String    @default("pending")
+  attempts    Int       @default(0)
+  availableAt DateTime  @default(now()) @map("available_at")
+  processedAt DateTime? @map("processed_at")
+  lastError   String?   @map("last_error")
+  createdAt   DateTime  @default(now()) @map("created_at")
+
+  tenant Tenant @relation(fields: [tenantId], references: [id])
+
+  @@index([status, availableAt])
+  @@index([tenantId, eventType])
+  @@map("outbox_events")
+}
+
 model Tenant {
   id               String           @id @default(uuid()) @db.Uuid
   slug             String           @unique
@@ -328,6 +350,7 @@ model Tenant {
   salesCommissions        SalesCommission[]
   invoiceTaxDetails       InvoiceTaxDetail[]
   purchaseOrderLineTaxes  PurchaseOrderLineTax[]
+  outboxEvents            OutboxEvent[]
   stockTransfers          StockTransfer[]
   reorderPoints           ReorderPoint[]
   bankAccounts            BankAccount[]
