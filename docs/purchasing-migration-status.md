@@ -35,11 +35,11 @@ Leyenda: `[ ]` Pendiente · `[~]` En Progreso · `[x]` Completado
 - [x] Tests decimales/impuestos
 
 ## Fase 3 — Recepción y tránsito
-- [ ] CPP ponderado en la misma transacción
-- [ ] Outbox transaccional
-- [ ] Lock ordenado OC → líneas → stock y test de concurrencia
-- [ ] Recepción parcial / en tránsito / mermas
-- [ ] Stepper en detalle
+- [x] CPP ponderado en la misma transacción
+- [x] Outbox transaccional
+- [x] Lock ordenado OC → líneas → stock y test de concurrencia
+- [x] Recepción parcial / en tránsito / mermas
+- [x] Stepper en detalle
 
 ## Fase 4 — Factura de compra / CXP
 - [ ] `purchase_invoices` + líneas con auditoría
