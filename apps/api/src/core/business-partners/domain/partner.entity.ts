@@ -18,6 +18,7 @@ export interface Partner {
   commercialName?: string | null;
   website?: string | null;
   paymentTerms?: string | null;
+  fiscalCondition?: string | null;
   deliveryDays?: number | null;
   defaultCurrency?: string | null;
   status: PartnerStatus;

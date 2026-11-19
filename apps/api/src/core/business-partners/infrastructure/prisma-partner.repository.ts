@@ -237,6 +237,7 @@ export class PrismaPartnerRepository implements PartnerRepository {
       commercialName: row.commercialName,
       website: row.website,
       paymentTerms: row.paymentTerms,
+      fiscalCondition: row.fiscalCondition,
        deliveryDays: row.deliveryDays,
        defaultCurrency: row.defaultCurrency,
        status: row.status,

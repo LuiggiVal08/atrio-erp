@@ -1,5 +1,6 @@
 import { Injectable, Inject, NotFoundException, BadRequestException } from '@nestjs/common';
 import { EventEmitter2 } from '@nestjs/event-emitter';
+import { Prisma } from '@prisma/client';
 import { randomUUID } from 'node:crypto';
 import { IPurchasingRepository, PURCHASING_REPOSITORY, ReceiptContext, ReceiptLine } from '../domain/purchasing.repository.interface';
 import { CreateDocumentUseCase } from '@/modules/document-engine/application/create-document.use-case';
@@ -25,11 +26,26 @@ export interface CreatePurchaseOrderLineInput {
 export interface CreatePurchaseOrderInput {
   tenantId: string; createdById: string; documentId?: string; vendorId: string;
   subtotal: number; taxAmount: number; total: number; currency: string; notes?: string; expectedDate?: string;
+  status?: 'draft' | 'pending' | 'issued';
   lines?: CreatePurchaseOrderLineInput[];
   manualRate?: number;
   rateReason?: string;
   withholdingsEnabled?: boolean;
   supplierContributorType?: string;
+  supplierTaxIdValue?: string;
+  supplierTaxIdCountry?: string;
+  supplierTaxIdType?: string;
+  supplierFiscalCondition?: string;
+  paymentTerms?: string;
+  issueDate?: string;
+  supplierQuoteReference?: string;
+  baseCurrency?: string;
+  baseTotal?: number;
+  globalDiscountRate?: number;
+  globalDiscountAmount?: number;
+  withholdingAmount?: number;
+  supplierNotes?: string;
+  internalNotes?: string;
 }
 
 @Injectable()
@@ -60,11 +76,27 @@ export class PurchaseOrderService {
           lines,
           withholdingsEnabled: data.withholdingsEnabled,
           supplierContributorType: data.supplierContributorType,
+          globalDiscountRate: data.globalDiscountRate,
         })
       : null;
+    const globalDiscountRate = data.globalDiscountRate ?? 0;
     const totals = fiscal
-      ? { subtotal: fiscal.subtotal, taxAmount: fiscal.taxAmount, total: fiscal.total }
-      : { subtotal: data.subtotal, taxAmount: data.taxAmount, total: data.total };
+      ? {
+          subtotal: fiscal.subtotal,
+          taxAmount: fiscal.taxAmount,
+          total: fiscal.total,
+          globalDiscountRate,
+          globalDiscountAmount: fiscal.globalDiscountAmount ?? 0,
+          withholdingAmount: fiscal.withholdingAmount ?? 0,
+        }
+      : {
+          subtotal: data.subtotal,
+          taxAmount: data.taxAmount,
+          total: data.total,
+          globalDiscountRate,
+          globalDiscountAmount: data.globalDiscountAmount ?? 0,
+          withholdingAmount: data.withholdingAmount ?? 0,
+        };
 
     const fx = await this.fx.resolve({
       tenantId: data.tenantId,
@@ -72,6 +104,11 @@ export class PurchaseOrderService {
       manualRate: data.manualRate,
       rateReason: data.rateReason,
     });
+    const baseCurrency = this.normalizeCurrency(fx.baseCurrency ?? data.baseCurrency);
+    const baseTotal = new Prisma.Decimal(totals.total)
+      .mul(new Prisma.Decimal(fx.exchangeRate.toString()))
+      .toDecimalPlaces(2, Prisma.Decimal.ROUND_HALF_UP)
+      .toNumber();
     const document = data.documentId
       ? undefined
       : await this.createPurchaseDocument({
@@ -91,12 +128,27 @@ export class PurchaseOrderService {
         tenantId: data.tenantId,
         documentId,
         vendorId: data.vendorId,
+        status: data.status ?? 'pending',
         subtotal: totals.subtotal,
         taxAmount: totals.taxAmount,
         total: totals.total,
         currency,
-        notes: data.notes,
+        notes: data.notes ?? data.supplierNotes,
         expectedDate,
+        supplierTaxIdValue: data.supplierTaxIdValue,
+        supplierTaxIdCountry: data.supplierTaxIdCountry,
+        supplierTaxIdType: data.supplierTaxIdType,
+        supplierFiscalCondition: data.supplierFiscalCondition,
+        paymentTerms: data.paymentTerms,
+        issueDate: data.issueDate,
+        supplierQuoteReference: data.supplierQuoteReference,
+        baseCurrency,
+        baseTotal,
+        globalDiscountRate: totals.globalDiscountRate,
+        globalDiscountAmount: totals.globalDiscountAmount,
+        withholdingAmount: totals.withholdingAmount,
+        supplierNotes: data.supplierNotes ?? data.notes,
+        internalNotes: data.internalNotes,
         createdById: data.createdById,
         updatedById: data.createdById,
         exchangeRate: fx.exchangeRate,
@@ -208,7 +260,7 @@ export class PurchaseOrderService {
     return { ...order, lines: await this.repo.findOrderLines(id, order.tenantId) };
   }
 
-  async update(id: string, data: Partial<{ vendorId: string; subtotal: number; taxAmount: number; total: number; currency: string; notes: string; expectedDate: string; status: string }>, tenantId?: string, updatedById?: string) {
+  async update(id: string, data: Partial<{ vendorId: string; subtotal: number; taxAmount: number; total: number; currency: string; notes: string; expectedDate: string; status: string; supplierTaxIdValue: string; supplierTaxIdCountry: string; supplierTaxIdType: string; supplierFiscalCondition: string; paymentTerms: string; issueDate: string; supplierQuoteReference: string; baseCurrency: string; baseTotal: number; globalDiscountRate: number; globalDiscountAmount: number; withholdingAmount: number; supplierNotes: string; internalNotes: string }>, tenantId?: string, updatedById?: string) {
     const order = await this.repo.findOrderById(id);
     if (!order) throw new NotFoundException('Purchase order not found');
 
@@ -216,7 +268,9 @@ export class PurchaseOrderService {
     if (data.status && data.status !== order.status) throw new BadRequestException('Use purchase order lifecycle actions to change status');
     const updateData: any = { ...data };
     if (data.currency) updateData.currency = this.normalizeCurrency(data.currency);
+    if (data.baseCurrency) updateData.baseCurrency = this.normalizeCurrency(data.baseCurrency);
     if (data.expectedDate) updateData.expectedDate = new Date(data.expectedDate);
+    if (data.issueDate) updateData.issueDate = new Date(data.issueDate);
 
     return this.repo.updateOrder(id, { ...updateData, updatedById });
   }
@@ -225,7 +279,9 @@ export class PurchaseOrderService {
     const order = await this.repo.findOrderById(id);
     if (!order || (tenantId && order.tenantId !== tenantId)) throw new NotFoundException('Purchase order not found');
     const allowed: Record<string, string[]> = {
-      pending: ['approved', 'cancelled'],
+      draft: ['pending', 'issued', 'cancelled'],
+      pending: ['issued', 'approved', 'cancelled'],
+      issued: ['approved', 'cancelled'],
       approved: ['in_transit', 'partial', 'received', 'cancelled'],
       in_transit: ['partial', 'received', 'cancelled'],
       partial: ['received', 'cancelled'],

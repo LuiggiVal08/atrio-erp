@@ -43,7 +43,11 @@ export const PURCHASING_REPOSITORY = 'PurchasingRepository';
 export interface IPurchasingRepository {
   createOrder(data: {
     tenantId: string; documentId: string; vendorId: string;
-    subtotal: number; taxAmount: number; total: number; currency: string; notes?: string; expectedDate?: string;
+    status?: string; subtotal: number; taxAmount: number; total: number; currency: string; notes?: string; expectedDate?: string;
+    supplierTaxIdValue?: string; supplierTaxIdCountry?: string; supplierTaxIdType?: string;
+    supplierFiscalCondition?: string; paymentTerms?: string; issueDate?: string; supplierQuoteReference?: string;
+    baseCurrency?: string; baseTotal?: number; globalDiscountRate?: number; globalDiscountAmount?: number;
+    withholdingAmount?: number; supplierNotes?: string; internalNotes?: string;
     createdById?: string; updatedById?: string;
     exchangeRate?: Prisma.Decimal; officialRate?: Prisma.Decimal | null;
     rateVariancePct?: Prisma.Decimal | null; rateSource?: string;
@@ -54,7 +58,7 @@ export interface IPurchasingRepository {
   findOrderById(id: string): Promise<PurchaseOrder | null>;
   findVendorDeliveryDays(tenantId: string, vendorId: string): Promise<number | null>;
   updateOrderStatus(id: string, status: string, updatedById?: string, tx?: Prisma.TransactionClient): Promise<PurchaseOrder>;
-  updateOrder(id: string, data: Partial<{ vendorId: string; subtotal: number; taxAmount: number; total: number; currency: string; notes: string | null; status: string; receivedAt: Date | null; expectedDate: Date | null; updatedById: string }>, tx?: Prisma.TransactionClient): Promise<PurchaseOrder>;
+  updateOrder(id: string, data: Partial<{ vendorId: string; subtotal: number; taxAmount: number; total: number; currency: string; notes: string | null; status: string; receivedAt: Date | null; expectedDate: Date | null; updatedById: string; supplierTaxIdValue: string | null; supplierTaxIdCountry: string | null; supplierTaxIdType: string | null; supplierFiscalCondition: string | null; paymentTerms: string | null; issueDate: Date | null; supplierQuoteReference: string | null; baseCurrency: string; baseTotal: number; globalDiscountRate: number; globalDiscountAmount: number; withholdingAmount: number; supplierNotes: string | null; internalNotes: string | null }>, tx?: Prisma.TransactionClient): Promise<PurchaseOrder>;
   deleteOrder(id: string): Promise<void>;
   createReturn(data: {
     tenantId: string; purchaseOrderId: string; reason: string; subtotal: number; taxAmount: number; total: number;

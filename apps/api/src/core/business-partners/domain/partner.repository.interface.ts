@@ -17,6 +17,7 @@ export interface CreatePartnerData {
   commercialName?: string | null;
   website?: string | null;
   paymentTerms?: string | null;
+  fiscalCondition?: string | null;
   deliveryDays?: number | null;
   defaultCurrency?: string | null;
   status?: PartnerStatus;
@@ -41,6 +42,7 @@ export interface UpdatePartnerData {
   commercialName?: string | null;
   website?: string | null;
   paymentTerms?: string | null;
+  fiscalCondition?: string | null;
   deliveryDays?: number | null;
   defaultCurrency?: string | null;
   status?: PartnerStatus;

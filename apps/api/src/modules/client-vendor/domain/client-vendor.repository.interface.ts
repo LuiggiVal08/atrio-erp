@@ -105,6 +105,7 @@ export interface CreateVendorData {
   website?: string;
   metadataNotes?: string;
   paymentTerms?: string;
+  fiscalCondition?: string;
   deliveryDays?: number;
   categoryTags?: string[];
   categoryIds?: string[];

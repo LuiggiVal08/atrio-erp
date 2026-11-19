@@ -4,6 +4,7 @@ import { PrismaService } from '@/infrastructure/database/prisma.service';
 import type { LocalizationRepository } from '@/modules/localization/domain/localization.repository.interface';
 
 export interface PurchasingFxResult {
+  baseCurrency: string;
   exchangeRate: Prisma.Decimal;
   officialRate: Prisma.Decimal | null;
   rateVariancePct: Prisma.Decimal | null;
@@ -42,6 +43,7 @@ export class PurchasingFxService {
 
     if (currency === baseCurrency) {
       return {
+        baseCurrency,
         exchangeRate: new Prisma.Decimal(1),
         officialRate: null,
         rateVariancePct: new Prisma.Decimal(0),
@@ -62,6 +64,7 @@ export class PurchasingFxService {
         throw new BadRequestException(`No official exchange rate for ${currency}→${baseCurrency}`);
       }
       return {
+        baseCurrency,
         exchangeRate: officialRate,
         officialRate,
         rateVariancePct: new Prisma.Decimal(0),
@@ -87,6 +90,7 @@ export class PurchasingFxService {
       : null;
 
     return {
+      baseCurrency,
       exchangeRate: manualRate,
       officialRate,
       rateVariancePct: variance,

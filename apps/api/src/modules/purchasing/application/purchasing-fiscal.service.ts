@@ -25,6 +25,7 @@ export interface PurchasingFiscalInput {
   lines: PurchasingFiscalLineInput[];
   withholdingsEnabled?: boolean;
   supplierContributorType?: string;
+  globalDiscountRate?: number;
 }
 
 export interface PurchasingTaxDetail {
@@ -49,6 +50,7 @@ export interface PurchasingFiscalResult {
   country: string;
   subtotal: number;
   discountAmount: number;
+  globalDiscountAmount: number;
   taxAmount: number;
   withholdingAmount: number;
   total: number;
@@ -120,14 +122,27 @@ export class PurchasingFiscalService {
     const sum = (pick: (line: PurchasingFiscalLineResult) => number) => round2(
       lines.reduce((total, line) => total.add(pick(line)), ZERO),
     );
+    const lineDiscountAmount = sum(line => line.discountAmount);
+    const netBase = round2Decimal(
+      lines.reduce((total, line) => total.add(line.subtotal).minus(line.discountAmount), ZERO),
+    );
+    const globalDiscountRate = decimal(input.globalDiscountRate, 'globalDiscountRate');
+    if (globalDiscountRate.gt(100)) throw new BadRequestException('globalDiscountRate must be between 0 and 100');
+    const globalDiscountAmount = round2(netBase.mul(globalDiscountRate).div(100));
+    const reductionRatio = netBase.isZero() ? ZERO : new DECIMAL(globalDiscountAmount).div(netBase);
+    const taxFactor = new DECIMAL(1).minus(reductionRatio);
+    const taxAmount = round2(new DECIMAL(sum(line => line.taxAmount)).mul(taxFactor));
+    const withholdingAmount = round2(new DECIMAL(sum(line => line.withholdingAmount)).mul(taxFactor));
+    const total = round2(netBase.minus(globalDiscountAmount).add(taxAmount).minus(withholdingAmount));
 
     return {
       country,
       subtotal: sum(line => line.subtotal),
-      discountAmount: sum(line => line.discountAmount),
-      taxAmount: sum(line => line.taxAmount),
-      withholdingAmount: sum(line => line.withholdingAmount),
-      total: sum(line => line.lineTotal),
+      discountAmount: round2(new DECIMAL(lineDiscountAmount).add(globalDiscountAmount)),
+      globalDiscountAmount,
+      taxAmount,
+      withholdingAmount,
+      total,
       lines,
     };
   }

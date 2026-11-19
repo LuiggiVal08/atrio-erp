@@ -37,6 +37,7 @@ export class CreatePartnerDto {
   @IsOptional() @IsString() commercialName?: string;
   @IsOptional() @IsString() website?: string;
   @IsOptional() @IsString() paymentTerms?: string;
+  @IsOptional() @IsString() fiscalCondition?: string;
   @IsOptional() @Type(() => Number) @IsNumber() @Min(0) deliveryDays?: number;
   @IsOptional() @IsArray() @IsString({ each: true }) tags?: string[];
 
@@ -55,6 +56,7 @@ export class UpdatePartnerDto {
   @IsOptional() @IsString() commercialName?: string;
   @IsOptional() @IsString() website?: string;
   @IsOptional() @IsString() paymentTerms?: string;
+  @IsOptional() @IsString() fiscalCondition?: string;
   @IsOptional() @Type(() => Number) @IsNumber() @Min(0) deliveryDays?: number;
 }
 

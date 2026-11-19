@@ -30,12 +30,27 @@ export class CreatePurchaseOrderDto {
   @IsNumber() @Min(0) taxAmount!: number;
   @IsNumber() @Min(0) total!: number;
   @IsString() @Length(3, 3) @Matches(/^[A-Z]{3}$/) currency!: string;
+  @IsOptional() @IsIn(['draft', 'pending', 'issued']) status?: 'draft' | 'pending' | 'issued';
   @IsOptional() @IsString() notes?: string;
   @IsOptional() @IsDateString() expectedDate?: string;
   @IsOptional() @IsNumber({ maxDecimalPlaces: 6 }) @Min(0.000001) manualRate?: number;
   @IsOptional() @IsString() rateReason?: string;
   @IsOptional() @IsBoolean() withholdingsEnabled?: boolean;
   @IsOptional() @IsString() supplierContributorType?: string;
+  @IsOptional() @IsString() supplierTaxIdValue?: string;
+  @IsOptional() @IsString() @Length(2, 2) @Matches(/^[A-Z]{2}$/) supplierTaxIdCountry?: string;
+  @IsOptional() @IsString() supplierTaxIdType?: string;
+  @IsOptional() @IsString() supplierFiscalCondition?: string;
+  @IsOptional() @IsString() paymentTerms?: string;
+  @IsOptional() @IsDateString() issueDate?: string;
+  @IsOptional() @IsString() supplierQuoteReference?: string;
+  @IsOptional() @IsString() @Length(3, 3) @Matches(/^[A-Z]{3}$/) baseCurrency?: string;
+  @IsOptional() @IsNumber() @Min(0) baseTotal?: number;
+  @IsOptional() @IsNumber() @Min(0) @Max(100) globalDiscountRate?: number;
+  @IsOptional() @IsNumber() @Min(0) globalDiscountAmount?: number;
+  @IsOptional() @IsNumber() @Min(0) withholdingAmount?: number;
+  @IsOptional() @IsString() supplierNotes?: string;
+  @IsOptional() @IsString() internalNotes?: string;
   @IsOptional() @IsArray() @ValidateNested({ each: true }) @ArrayMinSize(1) @Type(() => CreatePurchaseOrderLineDto)
   lines?: CreatePurchaseOrderLineDto[];
 }
@@ -65,7 +80,7 @@ export class UpdatePurchaseReturnStatusDto {
 }
 
 export class UpdatePurchaseOrderStatusDto {
-  @IsIn(['approved', 'in_transit', 'partial', 'received', 'cancelled']) status!: string;
+  @IsIn(['draft', 'issued', 'approved', 'in_transit', 'partial', 'received', 'cancelled']) status!: string;
 }
 
 export class ReceiveLineDto {
@@ -94,4 +109,18 @@ export class UpdatePurchaseOrderDto {
   @IsOptional() @IsString() @Length(3, 3) @Matches(/^[A-Z]{3}$/) currency?: string;
   @IsOptional() @IsString() notes?: string;
   @IsOptional() @IsDateString() expectedDate?: string;
+  @IsOptional() @IsString() supplierTaxIdValue?: string;
+  @IsOptional() @IsString() @Length(2, 2) @Matches(/^[A-Z]{2}$/) supplierTaxIdCountry?: string;
+  @IsOptional() @IsString() supplierTaxIdType?: string;
+  @IsOptional() @IsString() supplierFiscalCondition?: string;
+  @IsOptional() @IsString() paymentTerms?: string;
+  @IsOptional() @IsDateString() issueDate?: string;
+  @IsOptional() @IsString() supplierQuoteReference?: string;
+  @IsOptional() @IsString() @Length(3, 3) @Matches(/^[A-Z]{3}$/) baseCurrency?: string;
+  @IsOptional() @IsNumber() @Min(0) baseTotal?: number;
+  @IsOptional() @IsNumber() @Min(0) @Max(100) globalDiscountRate?: number;
+  @IsOptional() @IsNumber() @Min(0) globalDiscountAmount?: number;
+  @IsOptional() @IsNumber() @Min(0) withholdingAmount?: number;
+  @IsOptional() @IsString() supplierNotes?: string;
+  @IsOptional() @IsString() internalNotes?: string;
 }

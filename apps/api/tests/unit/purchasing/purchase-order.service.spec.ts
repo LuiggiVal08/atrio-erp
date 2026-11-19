@@ -33,6 +33,7 @@ describe('PurchaseOrderService', () => {
   };
   const mockFx = {
     resolve: jest.fn().mockResolvedValue({
+      baseCurrency: 'VES',
       exchangeRate: { toString: () => '1' },
       officialRate: null,
       rateVariancePct: { toString: () => '0' },
@@ -70,6 +71,7 @@ describe('PurchaseOrderService', () => {
         country: 'VE',
         subtotal: round(calculatedLines.reduce((sum: number, line: any) => sum + line.subtotal, 0)),
         discountAmount: 0,
+        globalDiscountAmount: 0,
         taxAmount: round(calculatedLines.reduce((sum: number, line: any) => sum + line.taxAmount, 0)),
         withholdingAmount: 0,
         total: round(calculatedLines.reduce((sum: number, line: any) => sum + line.lineTotal, 0)),
@@ -106,9 +108,58 @@ describe('PurchaseOrderService', () => {
     expect(result).toHaveProperty('id', 'po-1');
   });
 
+  it('persists the review header fields and the requested status', async () => {
+    (mockRepo.createOrder as jest.Mock).mockResolvedValue({ id: 'po-review', status: 'issued' });
+
+    await service.create({
+      tenantId: 't1', createdById: 'u1', vendorId: 'v1',
+      subtotal: 800, taxAmount: 136, total: 936, currency: 'VES',
+      status: 'issued',
+      supplierTaxIdValue: 'J-123456789', supplierTaxIdCountry: 'VE', supplierTaxIdType: 'J',
+      supplierFiscalCondition: 'CONTRIBUYENTE', paymentTerms: '30 días',
+      issueDate: '2026-11-18', supplierQuoteReference: 'COT-42',
+      globalDiscountRate: 5, globalDiscountAmount: 40, withholdingAmount: 12,
+      supplierNotes: 'Entregar en almacén', internalNotes: 'Uso interno',
+    });
+
+    expect(mockRepo.createOrder).toHaveBeenCalledWith(expect.objectContaining({
+      status: 'issued',
+      supplierTaxIdValue: 'J-123456789',
+      supplierTaxIdCountry: 'VE',
+      supplierTaxIdType: 'J',
+      supplierFiscalCondition: 'CONTRIBUYENTE',
+      paymentTerms: '30 días',
+      issueDate: '2026-11-18',
+      supplierQuoteReference: 'COT-42',
+      baseCurrency: 'VES',
+      baseTotal: 936,
+      globalDiscountRate: 5,
+      globalDiscountAmount: 40,
+      withholdingAmount: 12,
+      supplierNotes: 'Entregar en almacén',
+      internalNotes: 'Uso interno',
+    }));
+  });
+
+  it('forwards the global discount rate to the fiscal engine', async () => {
+    const productId = 'a7619b42-c607-4bfd-8de7-c2045aa5f61a';
+    const warehouseId = 'b7619b42-c607-4bfd-8de7-c2045aa5f61a';
+    (mockRepo.createOrder as jest.Mock).mockResolvedValue({ id: 'po-1' });
+
+    await service.create({
+      tenantId: 't1', createdById: 'u1', vendorId: 'v1',
+      subtotal: 1, taxAmount: 1, total: 2, currency: 'VES',
+      globalDiscountRate: 7.5,
+      lines: [{ productId, warehouseId, quantity: 1, unitCost: 10, taxRate: 16 }],
+    });
+
+    expect(mockFiscal.calculate).toHaveBeenCalledWith(expect.objectContaining({ globalDiscountRate: 7.5 }));
+  });
+
   it('writes the RATE_EXCEPTION audit inside the order transaction', async () => {
     (mockRepo.createOrder as jest.Mock).mockResolvedValue({ id: 'po-fx' });
     mockFx.resolve.mockResolvedValueOnce({
+      baseCurrency: 'VES',
       exchangeRate: { toString: () => '50' },
       officialRate: { toString: () => '40' },
       rateVariancePct: { toString: () => '25' },
@@ -322,6 +373,9 @@ describe('PurchaseOrderService', () => {
 
   describe('transitionStatus', () => {
     it.each([
+      ['draft', 'issued'],
+      ['pending', 'issued'],
+      ['issued', 'approved'],
       ['pending', 'approved'],
       ['approved', 'partial'],
       ['approved', 'received'],

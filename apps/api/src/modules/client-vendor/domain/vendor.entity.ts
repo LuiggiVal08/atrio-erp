@@ -38,6 +38,7 @@ export class Vendor {
     public readonly defaultCurrency: string | null = null,
     public readonly brandIds: string[] = [],
     public readonly brands: { id: string; name: string }[] = [],
+    public readonly fiscalCondition: string | null = null,
   ) {}
 }
 

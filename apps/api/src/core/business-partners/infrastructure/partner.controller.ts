@@ -74,6 +74,7 @@ export class PartnerController {
         commercialName: dto.commercialName ?? null,
         website: dto.website ?? null,
         paymentTerms: dto.paymentTerms ?? null,
+        fiscalCondition: dto.fiscalCondition ?? null,
         deliveryDays: dto.deliveryDays ?? null,
         roles: [(dto.type === 'COMPANY' ? 'CUSTOMER' : 'PROSPECT') as any],
         tags: dto.tags,
@@ -144,6 +145,7 @@ export class PartnerController {
         commercialName: dto.commercialName ?? null,
         website: dto.website ?? null,
         paymentTerms: dto.paymentTerms ?? null,
+        fiscalCondition: dto.fiscalCondition ?? null,
         deliveryDays: dto.deliveryDays ?? null,
         updatedById: user?.id ?? 'system',
       });

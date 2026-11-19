@@ -84,6 +84,7 @@ export class CreateVendorDto {
   @IsOptional() @IsString() website?: string;
   @IsOptional() @IsString() metadataNotes?: string;
   @IsOptional() @IsString() paymentTerms?: string;
+  @IsOptional() @IsString() fiscalCondition?: string;
   @IsOptional() @Transform(({ value }) => value == null ? value : Number(value)) @IsInt() @Min(0) deliveryDays?: number;
   @IsOptional() @IsArray() @IsString({ each: true }) categoryTags?: string[];
   @IsOptional() @IsArray() @IsString({ each: true }) categoryIds?: string[];
@@ -118,6 +119,7 @@ export class UpdateVendorDto {
   @IsOptional() @IsString() website?: string;
   @IsOptional() @IsString() metadataNotes?: string;
   @IsOptional() @IsString() paymentTerms?: string;
+  @IsOptional() @IsString() fiscalCondition?: string;
   @IsOptional() @Transform(({ value }) => value == null ? value : Number(value)) @IsInt() @Min(0) deliveryDays?: number;
   @IsOptional() @IsArray() @IsString({ each: true }) categoryTags?: string[];
   @IsOptional() @IsArray() @IsString({ each: true }) categoryIds?: string[];

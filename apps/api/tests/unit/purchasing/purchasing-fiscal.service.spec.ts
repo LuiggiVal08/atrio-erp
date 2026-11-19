@@ -27,6 +27,20 @@ describe('PurchasingFiscalService', () => {
     expect(Number(result.lines[0].taxes[0].amount)).toBe(14.4);
   });
 
+  it('applies a global discount proportionally to taxes and totals', async () => {
+    const result = await service('VE').calculate({
+      tenantId: 't1',
+      currency: 'VES',
+      lines: [{ ...line, discountRate: 10 }],
+      globalDiscountRate: 10,
+    });
+
+    expect(result.globalDiscountAmount).toBe(9);
+    expect(result.discountAmount).toBe(19);
+    expect(result.taxAmount).toBe(12.96);
+    expect(result.total).toBe(93.96);
+  });
+
   it('applies Colombian VAT and withholdings', async () => {
     const result = await service('CO').calculate({
       tenantId: 't1',
