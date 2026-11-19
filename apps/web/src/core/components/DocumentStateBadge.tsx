@@ -1,7 +1,7 @@
 import { useTranslation } from '@/shared/hooks/useTranslation';
 import { useState } from 'react';
 
-export type DocumentStatus = 'draft' | 'pending' | 'approved' | 'paid' | 'cancelled' | 'received' | 'partial';
+export type DocumentStatus = 'draft' | 'pending' | 'approved' | 'in_transit' | 'paid' | 'cancelled' | 'received' | 'partial';
 
 export interface DocumentAction {
   type: 'approve' | 'pay' | 'cancel' | 'receive' | 'complete' | 'return' | 'edit' | 'delete';

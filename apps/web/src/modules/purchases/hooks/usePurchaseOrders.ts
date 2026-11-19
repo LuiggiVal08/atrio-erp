@@ -10,6 +10,7 @@ export interface PurchaseOrderLine {
   warehouseId: string;
   quantity: number;
   receivedQuantity: number | null;
+  damagedQuantity?: number | null;
   unitPrice: number;
 }
 
@@ -33,7 +34,14 @@ export interface PurchaseOrder {
 export interface ReceivePurchaseOrderInput {
   id: string;
   operationId: string;
-  lines: Array<{ lineId: string; productId: string; warehouseId: string; quantity: number }>;
+  lines: Array<{
+    lineId: string;
+    productId: string;
+    warehouseId: string;
+    quantity: number;
+    damagedQuantity?: number;
+    unitCost?: number;
+  }>;
 }
 
 export interface CreatePurchaseOrderInput {
@@ -155,6 +163,21 @@ export function useApprovePurchaseOrder() {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['purchase-orders'] });
+    },
+  });
+}
+
+export function useMarkPurchaseOrderInTransit() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async (id: string) => {
+      const res = await api.patch(`/purchasing/orders/${id}/in-transit`);
+      return res.data;
+    },
+    onSuccess: (_data, id) => {
+      queryClient.invalidateQueries({ queryKey: ['purchase-orders'] });
+      queryClient.invalidateQueries({ queryKey: ['purchase-orders', id] });
     },
   });
 }

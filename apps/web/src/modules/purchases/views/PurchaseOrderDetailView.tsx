@@ -3,7 +3,7 @@ import { useParams, useNavigate } from 'react-router-dom';
 import { useForm, useStore } from '@tanstack/react-form';
 import axios from 'axios';
 import { useTranslation } from '@/shared/hooks/useTranslation';
-import { usePurchaseOrder, useApprovePurchaseOrder, useReceivePurchaseOrder, useCompleteReceivePurchaseOrder, useDeletePurchaseOrder, useUpdatePurchaseOrder } from '@/modules/purchases/hooks/usePurchaseOrders';
+import { usePurchaseOrder, useApprovePurchaseOrder, useReceivePurchaseOrder, useCompleteReceivePurchaseOrder, useDeletePurchaseOrder, useUpdatePurchaseOrder, useMarkPurchaseOrderInTransit } from '@/modules/purchases/hooks/usePurchaseOrders';
 import type { PurchaseOrderLine, ReceivePurchaseOrderInput } from '@/modules/purchases/hooks/usePurchaseOrders';
 import { DocumentStateBadge } from '@/core/components/DocumentStateBadge';
 import { DocumentTimeline } from '@/core/components/DocumentTimeline';
@@ -15,10 +15,18 @@ import {
 
 const toDateInput = (value: string) => value.slice(0, 10);
 
+type ReceiptValue = { quantity: string; damagedQuantity: string; unitCost: string };
+type ReceiptValues = Record<string, ReceiptValue>;
+
 type PendingReceipt = {
   operationId: string;
   lines: ReceivePurchaseOrderInput['lines'];
-  values: Record<string, string>;
+  values: ReceiptValues;
+};
+
+const receiptValue = (value: ReceiptValue | string | undefined): ReceiptValue => {
+  if (typeof value === 'string') return { quantity: value, damagedQuantity: '', unitCost: '' };
+  return value ?? { quantity: '', damagedQuantity: '', unitCost: '' };
 };
 
 const pendingReceiptKey = (orderId: string) => `atrio-purchase-receipt:${orderId}`;
@@ -26,7 +34,9 @@ const pendingReceiptKey = (orderId: string) => `atrio-purchase-receipt:${orderId
 const readPendingReceipt = (orderId: string): PendingReceipt | null => {
   try {
     const raw = localStorage.getItem(pendingReceiptKey(orderId));
-    return raw ? (JSON.parse(raw) as PendingReceipt) : null;
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as PendingReceipt;
+    return { ...parsed, values: Object.fromEntries(Object.entries(parsed.values ?? {}).map(([key, value]) => [key, receiptValue(value)])) };
   } catch {
     return null;
   }
@@ -34,12 +44,30 @@ const readPendingReceipt = (orderId: string): PendingReceipt | null => {
 
 const remainingFor = (line: PurchaseOrderLine) => line.quantity - (line.receivedQuantity ?? 0);
 
+const parseDecimal = (raw: string) => {
+  const normalized = raw.trim().replace(',', '.');
+  return { normalized, value: normalized ? Number(normalized) : 0 };
+};
+
+const validDecimal = (normalized: string, value: number, min: number) =>
+  Number.isFinite(value) && value >= min && /^\d+(\.\d{1,4})?$/.test(normalized);
+
+const orderSteps = ['approved', 'in_transit', 'partial', 'received'] as const;
+
+const currentStep = (status: string) => {
+  if (status === 'received') return 3;
+  if (status === 'partial') return 2;
+  if (status === 'in_transit') return 1;
+  return 0;
+};
+
 export function PurchaseOrderDetailView() {
   const { id } = useParams<{ id: string }>();
   const { t } = useTranslation();
   const navigate = useNavigate();
   const { data: order, isLoading } = usePurchaseOrder(id);
   const approveMutation = useApprovePurchaseOrder();
+  const markInTransitMutation = useMarkPurchaseOrderInTransit();
   const receiveMutation = useReceivePurchaseOrder();
   const completeReceiveMutation = useCompleteReceivePurchaseOrder();
   const deleteMutation = useDeletePurchaseOrder();
@@ -47,7 +75,7 @@ export function PurchaseOrderDetailView() {
   const [editingExpectedDate, setEditingExpectedDate] = useState(false);
   const [saveError, setSaveError] = useState('');
   const [receiptOpen, setReceiptOpen] = useState(false);
-  const [quantities, setQuantities] = useState<Record<string, string>>({});
+  const [quantities, setQuantities] = useState<ReceiptValues>({});
   const [receiptError, setReceiptError] = useState<string | null>(null);
   const [pendingReceipt, setPendingReceipt] = useState<PendingReceipt | null>(null);
 
@@ -108,22 +136,39 @@ export function PurchaseOrderDetailView() {
 
   const buildReceiptLines = () => {
     const lines: ReceivePurchaseOrderInput['lines'] = [];
-    const values: Record<string, string> = {};
+    const values: ReceiptValues = {};
     for (const line of receivableLines) {
       if (remainingFor(line) <= 0) continue;
-      const raw = (quantities[line.lineId] ?? '').trim().replace(',', '.');
-      if (!raw) continue;
-      const quantity = Number(raw);
-      if (!Number.isFinite(quantity) || quantity <= 0 || !/^\d+(\.\d{1,4})?$/.test(raw)) {
+      const value = receiptValue(quantities[line.lineId]);
+      const quantity = parseDecimal(value.quantity);
+      if (!quantity.normalized) continue;
+      if (!validDecimal(quantity.normalized, quantity.value, Number.EPSILON)) {
         setReceiptError(t('purchasing.receiptInvalid'));
         return null;
       }
-      if (quantity > remainingFor(line)) {
+      if (quantity.value > remainingFor(line)) {
         setReceiptError(t('purchasing.receiptExcess'));
         return null;
       }
-      values[line.lineId] = raw;
-      lines.push({ lineId: line.lineId, productId: line.productId, warehouseId: line.warehouseId, quantity });
+      const damaged = parseDecimal(value.damagedQuantity);
+      if (damaged.normalized && (!validDecimal(damaged.normalized, damaged.value, 0) || damaged.value > quantity.value)) {
+        setReceiptError(t('purchasing.receiptDamagedInvalid'));
+        return null;
+      }
+      const unitCost = parseDecimal(value.unitCost);
+      if (unitCost.normalized && !validDecimal(unitCost.normalized, unitCost.value, Number.EPSILON)) {
+        setReceiptError(t('purchasing.receiptUnitCostInvalid'));
+        return null;
+      }
+      values[line.lineId] = { quantity: quantity.normalized, damagedQuantity: damaged.normalized, unitCost: unitCost.normalized };
+      lines.push({
+        lineId: line.lineId,
+        productId: line.productId,
+        warehouseId: line.warehouseId,
+        quantity: quantity.value,
+        ...(damaged.normalized ? { damagedQuantity: damaged.value } : {}),
+        ...(unitCost.normalized ? { unitCost: unitCost.value } : {}),
+      });
     }
     if (!lines.length) {
       setReceiptError(t('purchasing.receiptRequired'));
@@ -154,6 +199,13 @@ export function PurchaseOrderDetailView() {
   };
 
   const handleApprove = () => approveMutation.mutate(order.id);
+  const handleMarkInTransit = () => markInTransitMutation.mutate(order.id);
+  const updateReceiptValue = (lineId: string, field: keyof ReceiptValue, value: string) => {
+    setQuantities((current) => ({
+      ...current,
+      [lineId]: { ...receiptValue(current[lineId]), [field]: value },
+    }));
+  };
   const handleOpenReceipt = () => {
     setReceiptError(null);
     setReceiptOpen(true);
@@ -200,6 +252,28 @@ export function PurchaseOrderDetailView() {
           </button>
         </div>
       </div>
+      <nav aria-label={t('purchasing.orderProgress')} className="border-b border-border px-6 py-3">
+        <ol className="flex items-center gap-2">
+          {orderSteps.map((step, index) => {
+            const active = index === currentStep(order.status);
+            const done = index < currentStep(order.status);
+            return (
+              <li
+                key={step}
+                aria-current={active ? 'step' : undefined}
+                data-state={done ? 'done' : active ? 'current' : 'upcoming'}
+                className={`flex items-center gap-2 text-xs ${done ? 'text-emerald-400' : active ? 'font-medium text-accent' : 'text-text-secondary'}`}
+              >
+                <span className="flex h-5 w-5 items-center justify-center rounded-full border border-current">
+                  {index + 1}
+                </span>
+                <span>{t(`purchasing.steps.${step}`)}</span>
+                {index < orderSteps.length - 1 && <span aria-hidden="true" className="ml-2 text-border">—</span>}
+              </li>
+            );
+          })}
+        </ol>
+      </nav>
       <div className="flex-1 overflow-auto p-6">
         <div className="mb-6 grid grid-cols-2 gap-4 rounded-xl border border-border bg-surface p-4">
         <div>
@@ -318,27 +392,62 @@ export function PurchaseOrderDetailView() {
             </span>
           </div>
           <div className="grid gap-3">
-            {receivableLines.filter((line) => remainingFor(line) > 0).map((line) => (
-              <div key={line.lineId} className="grid grid-cols-[1fr_8rem_7rem] items-center gap-3">
-                <label htmlFor={`receipt-${line.lineId}`} className="text-sm text-text-primary">
-                  {t('purchasing.receivedQuantity')} · {line.description}
-                </label>
-                <input
-                  id={`receipt-${line.lineId}`}
-                  type="number"
-                  inputMode="decimal"
-                  min="0"
-                  step="0.0001"
-                  value={quantities[line.lineId] ?? ''}
-                  disabled={!!pendingReceipt || receiveMutation.isPending}
-                  onChange={(event) => setQuantities((current) => ({ ...current, [line.lineId]: event.target.value }))}
-                  className="rounded-lg border border-border bg-surface px-2 py-1 text-right text-sm text-text-primary focus:border-accent focus:outline-none disabled:opacity-60"
-                />
-                <span className="text-right text-xs text-text-secondary">
-                  {remainingFor(line)} {t('purchasing.units')}
-                </span>
-              </div>
-            ))}
+            {receivableLines.filter((line) => remainingFor(line) > 0).map((line) => {
+              const value = receiptValue(quantities[line.lineId]);
+              return (
+                <div key={line.lineId} className="grid grid-cols-[1fr_7rem_7rem_7rem_6rem] items-center gap-3">
+                  <span className="text-sm text-text-primary">{line.description}</span>
+                  <label className="sr-only" htmlFor={`receipt-${line.lineId}`}>
+                    {t('purchasing.receivedQuantity')} · {line.description}
+                  </label>
+                  <input
+                    id={`receipt-${line.lineId}`}
+                    aria-label={t('purchasing.receivedQuantity')}
+                    type="number"
+                    inputMode="decimal"
+                    min="0"
+                    step="0.0001"
+                    value={value.quantity}
+                    disabled={!!pendingReceipt || receiveMutation.isPending}
+                    onChange={(event) => updateReceiptValue(line.lineId, 'quantity', event.target.value)}
+                    className="rounded-lg border border-border bg-surface px-2 py-1 text-right text-sm text-text-primary focus:border-accent focus:outline-none disabled:opacity-60"
+                  />
+                  <label className="sr-only" htmlFor={`receipt-damaged-${line.lineId}`}>
+                    {t('purchasing.damagedQuantity')} · {line.description}
+                  </label>
+                  <input
+                    id={`receipt-damaged-${line.lineId}`}
+                    aria-label={t('purchasing.damagedQuantity')}
+                    type="number"
+                    inputMode="decimal"
+                    min="0"
+                    step="0.0001"
+                    value={value.damagedQuantity}
+                    disabled={!!pendingReceipt || receiveMutation.isPending}
+                    onChange={(event) => updateReceiptValue(line.lineId, 'damagedQuantity', event.target.value)}
+                    className="rounded-lg border border-border bg-surface px-2 py-1 text-right text-sm text-text-primary focus:border-accent focus:outline-none disabled:opacity-60"
+                  />
+                  <label className="sr-only" htmlFor={`receipt-cost-${line.lineId}`}>
+                    {t('purchasing.receiptUnitCost')} · {line.description}
+                  </label>
+                  <input
+                    id={`receipt-cost-${line.lineId}`}
+                    aria-label={t('purchasing.receiptUnitCost')}
+                    type="number"
+                    inputMode="decimal"
+                    min="0"
+                    step="0.0001"
+                    value={value.unitCost}
+                    disabled={!!pendingReceipt || receiveMutation.isPending}
+                    onChange={(event) => updateReceiptValue(line.lineId, 'unitCost', event.target.value)}
+                    className="rounded-lg border border-border bg-surface px-2 py-1 text-right text-sm text-text-primary focus:border-accent focus:outline-none disabled:opacity-60"
+                  />
+                  <span className="text-right text-xs text-text-secondary">
+                    {remainingFor(line)} {t('purchasing.units')}
+                  </span>
+                </div>
+              );
+            })}
           </div>
           {receiptError && (
             <p role="alert" className="mt-3 rounded-lg bg-red-500/10 px-3 py-2 text-xs text-red-400">
@@ -393,7 +502,16 @@ export function PurchaseOrderDetailView() {
             {t('document.actions.approve')}
           </button>
         )}
-        {receivableLines.length > 0 && (order.status === 'approved' || order.status === 'partial') && !receiptOpen && !pendingReceipt && (
+        {order.status === 'approved' && !receiptOpen && !pendingReceipt && (
+          <button
+            onClick={handleMarkInTransit}
+            disabled={markInTransitMutation.isPending}
+            className="rounded-lg border border-border px-4 py-2 text-sm font-medium text-text-secondary hover:text-text-primary disabled:opacity-50"
+          >
+            {t('purchasing.markInTransit')}
+          </button>
+        )}
+        {receivableLines.length > 0 && (order.status === 'approved' || order.status === 'in_transit' || order.status === 'partial') && !receiptOpen && !pendingReceipt && (
           <button
             onClick={handleOpenReceipt}
             disabled={receiveMutation.isPending}

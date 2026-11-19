@@ -4,9 +4,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { PurchaseOrderDetailView } from '@/modules/purchases/views/PurchaseOrderDetailView';
 import { PurchaseOrderListView } from '@/modules/purchases/views/PurchaseOrderListView';
 
-const { updateMutateAsync, receiveMutateAsync, order } = vi.hoisted(() => ({
+const { updateMutateAsync, receiveMutateAsync, markInTransitMutate, order } = vi.hoisted(() => ({
   updateMutateAsync: vi.fn(),
   receiveMutateAsync: vi.fn(),
+  markInTransitMutate: vi.fn(),
   order: {
     id: 'po-1',
     documentId: 'PO-0001',
@@ -26,6 +27,7 @@ vi.mock('@/modules/purchases/hooks/usePurchaseOrders', () => ({
   usePurchaseOrders: () => ({ data: [order], isLoading: false, refetch: vi.fn(), isFetching: false }),
   usePurchaseOrder: () => ({ data: order, isLoading: false }),
   useApprovePurchaseOrder: () => ({ mutate: vi.fn(), isPending: false }),
+  useMarkPurchaseOrderInTransit: () => ({ mutate: markInTransitMutate, isPending: false }),
   useReceivePurchaseOrder: () => ({ mutate: vi.fn(), mutateAsync: receiveMutateAsync, isPending: false }),
   useCompleteReceivePurchaseOrder: () => ({ mutate: vi.fn(), isPending: false }),
   useDeletePurchaseOrder: () => ({ mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false }),
@@ -79,6 +81,7 @@ beforeEach(() => {
 afterEach(() => {
   cleanup();
   vi.clearAllMocks();
+  vi.unstubAllGlobals();
 });
 
 describe('PurchaseOrderDetailView expected date editing', () => {
@@ -159,6 +162,56 @@ describe('PurchaseOrderDetailView receiving', () => {
     expect(screen.getByRole('status').textContent).toContain('no se puede recibir');
     expect(screen.queryByRole('button', { name: 'Recibir' })).toBeNull();
     expect(receiveMutateAsync).not.toHaveBeenCalled();
+  });
+
+  it('marks an approved order as in transit', () => {
+    order.status = 'approved';
+    (order as { lines?: unknown }).lines = [];
+
+    renderDetail();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Marcar en tránsito' }));
+    expect(markInTransitMutate).toHaveBeenCalledWith('po-1');
+  });
+
+  it('shows the current step in the detail stepper', () => {
+    order.status = 'in_transit';
+    (order as { lines?: unknown }).lines = [];
+
+    renderDetail();
+
+    expect(screen.getByText('En tránsito').closest('[aria-current="step"]')).not.toBeNull();
+  });
+
+  it('sends damage and real unit cost with the receipt payload', async () => {
+    vi.stubGlobal('crypto', { randomUUID: () => 'op-1' });
+    order.status = 'approved';
+    (order as { lines?: unknown }).lines = [
+      {
+        lineId: 'line-1',
+        description: 'Tubo PVC',
+        quantity: 10,
+        receivedQuantity: null,
+        productId: 'p1',
+        warehouseId: 'w1',
+        unitPrice: 12,
+      },
+    ];
+
+    renderDetail();
+    fireEvent.click(screen.getByRole('button', { name: 'Recibir' }));
+    fireEvent.change(document.querySelector('#receipt-line-1')!, { target: { value: '2' } });
+    fireEvent.change(document.querySelector('#receipt-damaged-line-1')!, { target: { value: '0.5' } });
+    fireEvent.change(document.querySelector('#receipt-cost-line-1')!, { target: { value: '14' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Confirmar recepción' }));
+
+    await waitFor(() =>
+      expect(receiveMutateAsync).toHaveBeenCalledWith({
+        id: 'po-1',
+        operationId: 'op-1',
+        lines: [{ lineId: 'line-1', productId: 'p1', warehouseId: 'w1', quantity: 2, damagedQuantity: 0.5, unitCost: 14 }],
+      }),
+    );
   });
 });
 

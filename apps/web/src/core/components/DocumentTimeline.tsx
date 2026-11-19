@@ -21,6 +21,7 @@ const statusLabels: Record<DocumentStatus, string> = {
   draft: 'document.status.draft',
   pending: 'document.status.pending',
   approved: 'document.status.approved',
+  in_transit: 'document.status.in_transit',
   paid: 'document.status.paid',
   cancelled: 'document.status.cancelled',
   received: 'document.status.received',
