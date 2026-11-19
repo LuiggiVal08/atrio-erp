@@ -127,10 +127,14 @@ enum AuditAction {
   UPDATE
   DELETE
   RATE_EXCEPTION
+  PURCHASE_INVOICE_MATCH
+  PURCHASE_INVOICE_PAYMENT
+  PURCHASE_INVOICE_CLOSE
 }
 
 enum DocumentType {
   sales_invoice
+  purchase_invoice
   purchase_order
   credit_note
   debit_note
@@ -209,6 +213,7 @@ model Document {
   events           DocumentEvent[]
   salesOrders      SalesOrder[]
   salesInvoices    SalesInvoice[]
+  purchaseInvoices PurchaseInvoice[]
   purchaseOrders   PurchaseOrder[]
 
   @@unique([tenantId, documentNumber])
@@ -241,6 +246,8 @@ model DocumentLine {
 
   document Document                @relation(fields: [documentId], references: [id], onDelete: Cascade)
   taxes    PurchaseOrderLineTax[]
+  invoiceLines PurchaseInvoiceLine[] @relation("PurchaseInvoiceLineDocumentLine")
+  matchedInvoiceLines PurchaseInvoiceLine[] @relation("PurchaseInvoiceLineOrderLine")
 
   @@index([documentId, lineNumber])
   @@map("document_lines")
@@ -283,6 +290,111 @@ model PurchaseOrderLineTax {
 
   @@index([tenantId, lineId])
   @@map("purchase_order_line_taxes")
+}
+
+model PurchaseInvoice {
+  id                      String    @id @default(uuid(7)) @db.Uuid
+  tenantId                String    @map("tenant_id") @db.Uuid
+  documentId              String    @unique @map("document_id") @db.Uuid
+  purchaseOrderId         String    @map("purchase_order_id") @db.Uuid
+  vendorId                String    @map("vendor_id") @db.Uuid
+  status                  String    @default("draft")
+  invoiceNumber           String    @map("invoice_number")
+  controlNumber           String?   @map("control_number")
+  issueDate               DateTime  @map("issue_date") @db.Date
+  dueDate                 DateTime? @map("due_date") @db.Date
+  currency                String    @db.Char(3)
+  exchangeRate            Decimal   @default(1) @map("exchange_rate") @db.Decimal(15, 6)
+  baseCurrency            String    @default("VES") @map("base_currency") @db.Char(3)
+  subtotal                Float     @default(0)
+  taxAmount               Float     @default(0) @map("tax_amount")
+  discountAmount          Float     @default(0) @map("discount_amount")
+  withholdingAmount       Float     @default(0) @map("withholding_amount")
+  creditFiscalAmount      Float     @default(0) @map("credit_fiscal_amount")
+  total                   Float     @default(0)
+  paidAmount              Float     @default(0) @map("paid_amount")
+  creditedAmount          Float     @default(0) @map("credited_amount")
+  supplierTaxIdValue      String?   @map("supplier_tax_id_value")
+  supplierTaxIdCountry    String?   @map("supplier_tax_id_country") @db.Char(2)
+  supplierTaxIdType       String?   @map("supplier_tax_id_type")
+  supplierFiscalCondition String?   @map("supplier_fiscal_condition")
+  paymentTerms            String?   @map("payment_terms")
+  matchStatus             String?   @map("match_status")
+  matchDetails            Json?     @map("match_details")
+  notes                   String?
+  approvedAt              DateTime? @map("approved_at")
+  paidAt                  DateTime? @map("paid_at")
+  closedAt                DateTime? @map("closed_at")
+  createdById             String?   @map("created_by_id") @db.Uuid
+  updatedById             String?   @map("updated_by_id") @db.Uuid
+  createdAt               DateTime  @default(now()) @map("created_at")
+  updatedAt               DateTime  @updatedAt @map("updated_at")
+  deletedAt               DateTime? @map("deleted_at")
+
+  tenant        Tenant          @relation(fields: [tenantId], references: [id])
+  document      Document        @relation(fields: [documentId], references: [id])
+  purchaseOrder PurchaseOrder   @relation(fields: [purchaseOrderId], references: [id])
+  createdBy     User?           @relation("PurchaseInvoiceCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
+  updatedBy     User?           @relation("PurchaseInvoiceUpdatedBy", fields: [updatedById], references: [id], onDelete: SetNull)
+  lines         PurchaseInvoiceLine[]
+
+  @@unique([tenantId, vendorId, invoiceNumber])
+  @@index([tenantId, status])
+  @@index([tenantId, purchaseOrderId])
+  @@index([tenantId, createdAt(sort: Desc)])
+  @@map("purchase_invoices")
+}
+
+model PurchaseInvoiceLine {
+  id                 String    @id @default(uuid(7)) @db.Uuid
+  tenantId           String    @map("tenant_id") @db.Uuid
+  invoiceId          String    @map("invoice_id") @db.Uuid
+  documentLineId     String    @map("document_line_id") @db.Uuid
+  purchaseOrderLineId String?  @map("purchase_order_line_id") @db.Uuid
+  lineNumber         Int       @map("line_number")
+  description        String
+  quantity           Float
+  unitPrice          Float     @map("unit_price")
+  taxRate            Float     @default(0) @map("tax_rate")
+  discountRate       Float?    @map("discount_rate")
+  discountAmount     Float     @default(0) @map("discount_amount")
+  lineTotal          Float     @map("line_total")
+  matchedQuantity    Float?    @map("matched_quantity")
+  productId          String?   @map("product_id") @db.Uuid
+  warehouseId        String?   @map("warehouse_id") @db.Uuid
+  unitOfMeasure      String?   @map("unit_of_measure")
+  note               String?
+  createdAt          DateTime  @default(now()) @map("created_at")
+
+  tenant           Tenant                  @relation(fields: [tenantId], references: [id])
+  invoice          PurchaseInvoice         @relation(fields: [invoiceId], references: [id], onDelete: Cascade)
+  documentLine     DocumentLine            @relation("PurchaseInvoiceLineDocumentLine", fields: [documentLineId], references: [id], onDelete: Cascade)
+  purchaseOrderLine DocumentLine?          @relation("PurchaseInvoiceLineOrderLine", fields: [purchaseOrderLineId], references: [id], onDelete: SetNull)
+  taxes            PurchaseInvoiceLineTax[]
+
+  @@unique([invoiceId, lineNumber])
+  @@index([tenantId, invoiceId])
+  @@index([tenantId, purchaseOrderLineId])
+  @@map("purchase_invoice_lines")
+}
+
+model PurchaseInvoiceLineTax {
+  id             String   @id @default(uuid(7)) @db.Uuid
+  tenantId       String   @map("tenant_id") @db.Uuid
+  lineId         String   @map("line_id") @db.Uuid
+  taxType        String   @map("tax_type")
+  baseImponible  Float    @map("base_imponible")
+  percentage     Float
+  amount         Float
+  isWithholding  Boolean  @default(false) @map("is_withholding")
+  isCreditFiscal Boolean  @default(false) @map("is_credit_fiscal")
+  createdAt      DateTime @default(now()) @map("created_at")
+
+  tenant Tenant             @relation(fields: [tenantId], references: [id])
+  line   PurchaseInvoiceLine @relation(fields: [lineId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId, lineId])
+  @@map("purchase_invoice_line_taxes")
 }
 
 model OutboxEvent {
@@ -350,6 +462,9 @@ model Tenant {
   salesCommissions        SalesCommission[]
   invoiceTaxDetails       InvoiceTaxDetail[]
   purchaseOrderLineTaxes  PurchaseOrderLineTax[]
+  purchaseInvoices        PurchaseInvoice[]
+  purchaseInvoiceLines    PurchaseInvoiceLine[]
+  purchaseInvoiceLineTaxes PurchaseInvoiceLineTax[]
   outboxEvents            OutboxEvent[]
   stockTransfers          StockTransfer[]
   reorderPoints           ReorderPoint[]
@@ -428,6 +543,8 @@ model User {
   uploadedFiles                 File[]                   @relation("FileUploadedBy")
   purchaseOrdersCreated         PurchaseOrder[]          @relation("PurchaseOrderCreatedBy")
   purchaseOrdersUpdated         PurchaseOrder[]          @relation("PurchaseOrderUpdatedBy")
+  purchaseInvoicesCreated       PurchaseInvoice[]        @relation("PurchaseInvoiceCreatedBy")
+  purchaseInvoicesUpdated       PurchaseInvoice[]        @relation("PurchaseInvoiceUpdatedBy")
   purchaseReturnsCreated        PurchaseReturn[]         @relation("PurchaseReturnCreatedBy")
   purchaseReturnsUpdated        PurchaseReturn[]         @relation("PurchaseReturnUpdatedBy")
 
@@ -1115,7 +1232,10 @@ model PurchaseOrder {
   withholdingAmount       Float     @default(0) @map("withholding_amount")
   supplierNotes           String?   @map("supplier_notes")
   internalNotes           String?   @map("internal_notes")
+  invoicedAt              DateTime? @map("invoiced_at")
+  closedAt                DateTime? @map("closed_at")
 
+  purchaseInvoices PurchaseInvoice[]
   document  Document @relation(fields: [documentId], references: [id])
   createdBy User?     @relation("PurchaseOrderCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
   updatedBy User?     @relation("PurchaseOrderUpdatedBy", fields: [updatedById], references: [id], onDelete: SetNull)
