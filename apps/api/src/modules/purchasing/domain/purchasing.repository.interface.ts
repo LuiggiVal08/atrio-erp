@@ -1,6 +1,7 @@
 import type { Prisma } from '@prisma/client';
 import { PurchaseOrder } from './purchase-order.entity';
 import { PurchaseReturn } from './purchase-return.entity';
+import { PurchaseInvoice, PurchaseInvoiceLineData, PurchaseInvoiceMatchStatus, PurchaseInvoiceStatus } from './purchase-invoice.entity';
 
 export interface ReceiptContext { tenantId: string; userId: string }
 export interface ReceiptLine {
@@ -38,6 +39,76 @@ export interface OrderLineInfo {
   taxes?: OrderLineTaxInfo[];
 }
 
+export interface CreatePurchaseInvoiceLineTaxData {
+  taxType: string;
+  baseImponible: number;
+  percentage: number;
+  amount: number;
+  isWithholding: boolean;
+  isCreditFiscal: boolean;
+}
+
+export interface CreatePurchaseInvoiceLineData {
+  documentLineId: string;
+  purchaseOrderLineId: string | null;
+  lineNumber: number;
+  description: string;
+  quantity: number;
+  unitPrice: number;
+  taxRate: number;
+  discountRate?: number | null;
+  discountAmount: number;
+  lineTotal: number;
+  matchedQuantity?: number | null;
+  productId?: string | null;
+  warehouseId?: string | null;
+  unitOfMeasure?: string | null;
+  note?: string | null;
+  taxes?: CreatePurchaseInvoiceLineTaxData[];
+}
+
+export interface CreatePurchaseInvoiceData {
+  tenantId: string;
+  documentId: string;
+  purchaseOrderId: string;
+  vendorId: string;
+  status: PurchaseInvoiceStatus;
+  invoiceNumber: string;
+  controlNumber?: string | null;
+  issueDate: string;
+  dueDate?: string | null;
+  currency: string;
+  exchangeRate: Prisma.Decimal;
+  baseCurrency: string;
+  baseTotal: number;
+  subtotal: number;
+  taxAmount: number;
+  discountAmount: number;
+  withholdingAmount: number;
+  creditFiscalAmount: number;
+  total: number;
+  supplierTaxIdValue?: string | null;
+  supplierTaxIdCountry?: string | null;
+  supplierTaxIdType?: string | null;
+  supplierFiscalCondition?: string | null;
+  paymentTerms?: string | null;
+  matchStatus: PurchaseInvoiceMatchStatus | null;
+  matchDetails: Prisma.InputJsonValue;
+  notes?: string | null;
+  createdById?: string | null;
+  updatedById?: string | null;
+  lines: CreatePurchaseInvoiceLineData[];
+  tx?: Prisma.TransactionClient;
+}
+
+export interface OutboxEventData {
+  tenantId: string;
+  dedupeKey: string;
+  eventType: string;
+  aggregateId: string;
+  payload: Prisma.InputJsonValue;
+}
+
 export const PURCHASING_REPOSITORY = 'PurchasingRepository';
 
 export interface IPurchasingRepository {
@@ -71,11 +142,49 @@ export interface IPurchasingRepository {
   findReturnById(id: string): Promise<PurchaseReturn | null>;
   updateReturnStatus(id: string, status: string): Promise<PurchaseReturn>;
   deleteReturn(id: string): Promise<void>;
-  findOrderLines(orderId: string, tenantId?: string): Promise<OrderLineInfo[]>;
+  findOrderLines(orderId: string, tenantId?: string, tx?: Prisma.TransactionClient): Promise<OrderLineInfo[]>;
   updateLineReceivedQuantity(lineId: string, quantity: number): Promise<void>;
   receiveOrder(id: string, request: ReceiptRequest, context: ReceiptContext): Promise<{ order: PurchaseOrder; event: ReceiptEvent }>;
   transitionOrderStatus(id: string, tenantId: string, expectedStatus: string, status: string): Promise<PurchaseOrder | null>;
   transitionReturnStatus(id: string, tenantId: string, expectedStatus: string, status: string): Promise<PurchaseReturn | null>;
   validateReturnLines(tenantId: string, lines: Array<{ productId: string; warehouseId: string; quantity: number }>): Promise<void>;
   validateOrderLines(tenantId: string, vendorId: string, lines: Array<{ productId: string; warehouseId: string; quantity: number }>): Promise<void>;
+  createInvoice(data: CreatePurchaseInvoiceData): Promise<PurchaseInvoice>;
+  findInvoicesByTenant(tenantId: string): Promise<PurchaseInvoice[]>;
+  findInvoiceById(id: string, tx?: Prisma.TransactionClient): Promise<PurchaseInvoice | null>;
+  findInvoiceLines(invoiceId: string, tenantId?: string, tx?: Prisma.TransactionClient): Promise<PurchaseInvoiceLineData[]>;
+  findInvoiceQuantitiesByOrderLines(tenantId: string, lineIds: string[], tx?: Prisma.TransactionClient): Promise<Map<string, number>>;
+  updateInvoice(id: string, data: Partial<{
+    status: PurchaseInvoiceStatus;
+    paidAmount: number;
+    creditedAmount: number;
+    matchStatus: PurchaseInvoiceMatchStatus | null;
+    matchDetails: Prisma.InputJsonValue;
+    notes: string | null;
+    approvedAt: Date | null;
+    paidAt: Date | null;
+    closedAt: Date | null;
+    updatedById: string | null;
+  }>, tx?: Prisma.TransactionClient): Promise<PurchaseInvoice>;
+  transitionInvoiceStatus(
+    id: string,
+    tenantId: string,
+    expectedStatus: PurchaseInvoiceStatus,
+    status: PurchaseInvoiceStatus,
+    data?: Partial<{
+      paidAmount: number;
+      creditedAmount: number;
+      matchStatus: PurchaseInvoiceMatchStatus | null;
+      matchDetails: Prisma.InputJsonValue;
+      approvedAt: Date | null;
+      paidAt: Date | null;
+      closedAt: Date | null;
+      updatedById: string | null;
+    }>,
+    tx?: Prisma.TransactionClient,
+  ): Promise<PurchaseInvoice | null>;
+  markOrderInvoiced(id: string, tenantId: string, tx?: Prisma.TransactionClient): Promise<PurchaseOrder | null>;
+  markOrderClosed(id: string, tenantId: string, tx?: Prisma.TransactionClient): Promise<PurchaseOrder | null>;
+  hasOpenInvoicesForOrder(tenantId: string, purchaseOrderId: string): Promise<boolean>;
+  appendOutboxEvent(event: OutboxEventData, tx?: Prisma.TransactionClient): Promise<void>;
 }

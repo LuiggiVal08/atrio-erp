@@ -26,6 +26,7 @@ export interface CreateDocumentContext {
 const DOCUMENT_TYPE_PREFIXES: Record<string, string> = {
   sales_invoice: 'INV',
   purchase_order: 'PO',
+  purchase_invoice: 'PINV',
   credit_note: 'CN',
   debit_note: 'DN',
   delivery_order: 'DO',

@@ -9,6 +9,7 @@ import { PrismaService } from '@/infrastructure/database/prisma.service';
 import { AuditService } from '@/common/audit/audit.service';
 import { PurchasingFxService } from './purchasing-fx.service';
 import { PurchasingFiscalService, type PurchasingFiscalResult, type PurchasingTaxInput } from './purchasing-fiscal.service';
+import { purchaseOrderStateMachine, type PurchaseOrderLifecycleStatus } from '../domain/purchase-order-state-machine';
 
 export interface CreatePurchaseOrderLineInput {
   productId: string;
@@ -278,17 +279,7 @@ export class PurchaseOrderService {
   async transitionStatus(id: string, status: string, tenantId?: string, userId?: string) {
     const order = await this.repo.findOrderById(id);
     if (!order || (tenantId && order.tenantId !== tenantId)) throw new NotFoundException('Purchase order not found');
-    const allowed: Record<string, string[]> = {
-      draft: ['pending', 'issued', 'cancelled'],
-      pending: ['issued', 'approved', 'cancelled'],
-      issued: ['approved', 'cancelled'],
-      approved: ['in_transit', 'partial', 'received', 'cancelled'],
-      in_transit: ['partial', 'received', 'cancelled'],
-      partial: ['received', 'cancelled'],
-      received: [],
-      cancelled: [],
-    };
-    if (!allowed[order.status]?.includes(status)) {
+    if (!purchaseOrderStateMachine.canTransition(order.status as PurchaseOrderLifecycleStatus, status as PurchaseOrderLifecycleStatus)) {
       throw new BadRequestException(`Cannot transition purchase order from ${order.status} to ${status}`);
     }
     return this.repo.updateOrderStatus(id, status, userId);

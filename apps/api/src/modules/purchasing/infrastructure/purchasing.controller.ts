@@ -9,7 +9,13 @@ import { CurrentUser } from '@/common/decorators/current-user.decorator';
 import { PurchaseOrderService } from '../application/purchase-order.service';
 import { PurchaseReturnService } from '../application/purchase-return.service';
 import { PurchasingMetricsService } from '../application/purchasing-metrics.service';
-import { CreatePurchaseOrderDto, UpdatePurchaseOrderDto, UpdatePurchaseOrderStatusDto, CreatePurchaseReturnDto, UpdatePurchaseReturnStatusDto, ReceiveOrderDto, CompleteReceiveOrderDto } from './dto/purchasing.dto';
+import { PurchaseInvoiceService } from '../application/purchase-invoice.service';
+import {
+  CreatePurchaseOrderDto, UpdatePurchaseOrderDto, UpdatePurchaseOrderStatusDto,
+  CreatePurchaseReturnDto, UpdatePurchaseReturnStatusDto, ReceiveOrderDto, CompleteReceiveOrderDto,
+  CreatePurchaseInvoiceDto, ApprovePurchaseInvoiceDto, PayPurchaseInvoiceDto,
+  CreditPurchaseInvoiceDto, CancelPurchaseInvoiceDto,
+} from './dto/purchasing.dto';
 
 @ApiTags('Purchasing')
 @Controller('purchasing')
@@ -20,7 +26,16 @@ export class PurchasingController {
     private readonly orderService: PurchaseOrderService,
     private readonly returnService: PurchaseReturnService,
     private readonly metricsService: PurchasingMetricsService,
+    private readonly invoiceService: PurchaseInvoiceService,
   ) {}
+
+  private invoiceActor(user: any) {
+    return {
+      tenantId: user.effectiveTenantId,
+      userId: user.id,
+      permissions: user.permissions ?? [],
+    };
+  }
 
   @Post('orders')
   @RequirePermission('purchasing:order:create')
@@ -142,6 +157,63 @@ export class PurchasingController {
   @ApiOperation({ summary: 'Update purchase order status' })
   async updateOrderStatus(@Param('id') id: string, @Body() dto: UpdatePurchaseOrderStatusDto, @CurrentUser() user: any) {
     return this.orderService.transitionStatus(id, dto.status, user.effectiveTenantId, user.id);
+  }
+
+  @Post('invoices')
+  @RequirePermission('purchasing:invoice:create')
+  @ApiOperation({ summary: 'Create purchase invoice from a received purchase order' })
+  async createInvoice(@Body() dto: CreatePurchaseInvoiceDto, @CurrentUser() user: any) {
+    const { varianceReason, ...input } = dto;
+    return this.invoiceService.create(input, { ...this.invoiceActor(user), varianceReason });
+  }
+
+  @Get('invoices')
+  @RequirePermission('purchasing:invoice:read')
+  @ApiOperation({ summary: 'List purchase invoices' })
+  async listInvoices(@CurrentUser() user: any) {
+    return this.invoiceService.findAll(user.effectiveTenantId);
+  }
+
+  @Get('invoices/:id')
+  @RequirePermission('purchasing:invoice:read')
+  @ApiOperation({ summary: 'Get purchase invoice by ID' })
+  async getInvoice(@Param('id') id: string, @CurrentUser() user: any) {
+    return this.invoiceService.findById(id, user.effectiveTenantId);
+  }
+
+  @Patch('invoices/:id/approve')
+  @RequirePermission('purchasing:invoice:approve')
+  @ApiOperation({ summary: 'Approve a purchase invoice after three-way match' })
+  async approveInvoice(@Param('id') id: string, @Body() dto: ApprovePurchaseInvoiceDto, @CurrentUser() user: any) {
+    return this.invoiceService.approve(id, { ...this.invoiceActor(user), varianceReason: dto.varianceReason });
+  }
+
+  @Post('invoices/:id/payments')
+  @RequirePermission('purchasing:invoice:pay')
+  @ApiOperation({ summary: 'Register a purchase invoice payment' })
+  async payInvoice(@Param('id') id: string, @Body() dto: PayPurchaseInvoiceDto, @CurrentUser() user: any) {
+    return this.invoiceService.recordPayment(id, dto, this.invoiceActor(user));
+  }
+
+  @Post('invoices/:id/credits')
+  @RequirePermission('purchasing:invoice:pay')
+  @ApiOperation({ summary: 'Apply a supplier credit to a purchase invoice' })
+  async creditInvoice(@Param('id') id: string, @Body() dto: CreditPurchaseInvoiceDto, @CurrentUser() user: any) {
+    return this.invoiceService.applyCredit(id, dto, this.invoiceActor(user));
+  }
+
+  @Patch('invoices/:id/close')
+  @RequirePermission('purchasing:invoice:close')
+  @ApiOperation({ summary: 'Close a fully paid purchase invoice' })
+  async closeInvoice(@Param('id') id: string, @CurrentUser() user: any) {
+    return this.invoiceService.close(id, this.invoiceActor(user));
+  }
+
+  @Patch('invoices/:id/cancel')
+  @RequirePermission('purchasing:invoice:update')
+  @ApiOperation({ summary: 'Cancel a purchase invoice' })
+  async cancelInvoice(@Param('id') id: string, @Body() dto: CancelPurchaseInvoiceDto, @CurrentUser() user: any) {
+    return this.invoiceService.cancel(id, dto.reason, this.invoiceActor(user));
   }
 
   @Get('returns')

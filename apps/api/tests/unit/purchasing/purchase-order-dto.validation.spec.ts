@@ -62,12 +62,12 @@ describe('purchase order header DTOs', () => {
     expect(errors.map(error => error.property)).toContain('currency');
   });
 
-  it.each(['invoiced', 'PENDING', ''])('rejects invalid status %s', async (status) => {
+  it.each(['unknown', 'PENDING', ''])('rejects invalid status %s', async (status) => {
     const errors = await validate(plainToInstance(UpdatePurchaseOrderStatusDto, { status }));
     expect(errors.map(error => error.property)).toContain('status');
   });
 
-  it.each(['draft', 'issued', 'approved'])('accepts canonical status %s', async (status) => {
+  it.each(['draft', 'issued', 'approved', 'received', 'invoiced', 'closed'])('accepts canonical status %s', async (status) => {
     const errors = await validate(plainToInstance(UpdatePurchaseOrderStatusDto, { status }));
     expect(errors).toHaveLength(0);
   });

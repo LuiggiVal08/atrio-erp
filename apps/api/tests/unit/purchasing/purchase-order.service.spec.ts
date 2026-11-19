@@ -24,6 +24,17 @@ describe('PurchaseOrderService', () => {
     transitionReturnStatus: jest.fn(),
     validateReturnLines: jest.fn(),
     validateOrderLines: jest.fn(),
+    createInvoice: jest.fn(),
+    findInvoicesByTenant: jest.fn(),
+    findInvoiceById: jest.fn(),
+    findInvoiceLines: jest.fn(),
+    findInvoiceQuantitiesByOrderLines: jest.fn(),
+    updateInvoice: jest.fn(),
+    transitionInvoiceStatus: jest.fn(),
+    markOrderInvoiced: jest.fn(),
+    markOrderClosed: jest.fn(),
+    hasOpenInvoicesForOrder: jest.fn(),
+    appendOutboxEvent: jest.fn(),
   };
   const mockEventEmitter = { emit: jest.fn(), emitAsync: jest.fn().mockResolvedValue([]) };
   const mockCreateDocument = { execute: jest.fn() };

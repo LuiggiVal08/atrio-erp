@@ -43,6 +43,7 @@ const ALL_PERMISSIONS = [
   'sales:order:create', 'sales:order:read', 'sales:order:update', 'sales:order:delete',
   'sales:invoice:create', 'sales:invoice:read', 'sales:invoice:update', 'sales:invoice:delete', 'sales:invoice:approve', 'sales:invoice:pay',
   'purchasing:order:create', 'purchasing:order:read', 'purchasing:order:update', 'purchasing:order:delete', 'purchasing:order:approve', 'purchasing:order:receive', 'purchasing:order:return',
+  'purchasing:invoice:create', 'purchasing:invoice:read', 'purchasing:invoice:update', 'purchasing:invoice:delete', 'purchasing:invoice:approve', 'purchasing:invoice:approve-variance', 'purchasing:invoice:pay', 'purchasing:invoice:close',
   'purchasing:price-list:create', 'purchasing:price-list:read', 'purchasing:price-list:update', 'purchasing:price-list:delete',
   'documents:create', 'documents:read', 'documents:submit', 'documents:approve', 'documents:reject',
   'documents:transition', 'documents:counter', 'documents:delete',

@@ -5,6 +5,7 @@ import { DocumentModule } from '@/modules/document-engine/infrastructure/documen
 import { AuditModule } from '@/common/audit/audit.module';
 import { LocalizationModule } from '@/modules/localization/localization.module';
 import { InventoryModule } from '@/modules/inventory/inventory.module';
+import { CashPaymentsModule } from '@/modules/cash-payments/cash-payments.module';
 import { PurchasingController } from './infrastructure/purchasing.controller';
 import { PriceListController } from './infrastructure/price-list.controller';
 import { PrismaPurchasingRepository } from './infrastructure/prisma-purchasing.repository';
@@ -18,6 +19,8 @@ import { PurchaseReceiveEventHandler } from './application/purchase-receive-even
 import { PurchasingOutboxProcessor } from './application/purchasing-outbox.processor';
 import { PriceListService } from './application/price-list.service';
 import { PurchasingMetricsService } from './application/purchasing-metrics.service';
+import { PurchaseInvoiceService } from './application/purchase-invoice.service';
+import { ThreeWayMatchService } from './application/three-way-match.service';
 
 @Module({
   imports: [
@@ -25,6 +28,7 @@ import { PurchasingMetricsService } from './application/purchasing-metrics.servi
     AuditModule,
     LocalizationModule,
     InventoryModule,
+    CashPaymentsModule,
     BullModule.registerQueue({ name: 'purchasing-outbox' }),
   ],
   controllers: [PurchasingController, PriceListController],
@@ -37,6 +41,8 @@ import { PurchasingMetricsService } from './application/purchasing-metrics.servi
     PurchasingOutboxProcessor,
     PriceListService,
     PurchasingMetricsService,
+    ThreeWayMatchService,
+    PurchaseInvoiceService,
     { provide: PURCHASING_REPOSITORY, useClass: PrismaPurchasingRepository },
     { provide: 'PriceListRepository', useClass: PrismaPriceListRepository },
   ],

@@ -80,7 +80,7 @@ export class UpdatePurchaseReturnStatusDto {
 }
 
 export class UpdatePurchaseOrderStatusDto {
-  @IsIn(['draft', 'issued', 'approved', 'in_transit', 'partial', 'received', 'cancelled']) status!: string;
+  @IsIn(['draft', 'issued', 'approved', 'in_transit', 'partial', 'received', 'invoiced', 'closed', 'cancelled']) status!: string;
 }
 
 export class ReceiveLineDto {
@@ -99,6 +99,78 @@ export class CompleteReceiveOrderDto {
 export class ReceiveOrderDto extends CompleteReceiveOrderDto {
   @IsArray() @ValidateNested({ each: true }) @ArrayMinSize(1) @Type(() => ReceiveLineDto)
   lines!: ReceiveLineDto[];
+}
+
+export class CreatePurchaseInvoiceLineTaxDto {
+  @IsString() taxType!: string;
+  @IsNumber({ maxDecimalPlaces: 4 }) @Min(0) percentage!: number;
+  @IsNumber() @Min(0) amount!: number;
+  @IsOptional() @IsNumber() @Min(0) baseImponible?: number;
+  @IsOptional() @IsBoolean() isWithholding?: boolean;
+  @IsOptional() @IsBoolean() isCreditFiscal?: boolean;
+}
+
+export class CreatePurchaseInvoiceLineDto {
+  @IsUUID() documentLineId!: string;
+  @IsNumber({ maxDecimalPlaces: 4 }) @IsPositive() quantity!: number;
+  @IsNumber() @Min(0) unitPrice!: number;
+  @IsOptional() @IsNumber() @Min(0) @Max(100) taxRate?: number;
+  @IsOptional() @IsString() description?: string;
+  @IsOptional() @IsUUID() productId?: string;
+  @IsOptional() @IsUUID() warehouseId?: string;
+  @IsOptional() @IsString() unitOfMeasure?: string;
+  @IsOptional() @IsString() note?: string;
+  @IsOptional() @IsNumber() @Min(0) @Max(100) discountRate?: number;
+  @IsOptional() @IsNumber() @Min(0) discountAmount?: number;
+  @IsNumber() @Min(0) lineTotal!: number;
+  @IsOptional() @IsArray() @ValidateNested({ each: true }) @Type(() => CreatePurchaseInvoiceLineTaxDto)
+  taxes?: CreatePurchaseInvoiceLineTaxDto[];
+}
+
+export class CreatePurchaseInvoiceDto {
+  @IsUUID() purchaseOrderId!: string;
+  @IsString() invoiceNumber!: string;
+  @IsOptional() @IsString() controlNumber?: string;
+  @IsDateString() issueDate!: string;
+  @IsOptional() @IsDateString() dueDate?: string;
+  @IsString() @Length(3, 3) @Matches(/^[A-Z]{3}$/) currency!: string;
+  @IsOptional() @IsNumber({ maxDecimalPlaces: 6 }) @Min(0.000001) manualRate?: number;
+  @IsOptional() @IsString() rateReason?: string;
+  @IsOptional() @IsString() @Length(3, 3) @Matches(/^[A-Z]{3}$/) baseCurrency?: string;
+  @IsNumber() @Min(0) subtotal!: number;
+  @IsNumber() @Min(0) taxAmount!: number;
+  @IsOptional() @IsNumber() @Min(0) discountAmount?: number;
+  @IsOptional() @IsNumber() @Min(0) withholdingAmount?: number;
+  @IsNumber() @Min(0) total!: number;
+  @IsOptional() @IsString() supplierTaxIdValue?: string;
+  @IsOptional() @IsString() @Length(2, 2) @Matches(/^[A-Z]{2}$/) supplierTaxIdCountry?: string;
+  @IsOptional() @IsString() supplierTaxIdType?: string;
+  @IsOptional() @IsString() supplierFiscalCondition?: string;
+  @IsOptional() @IsString() paymentTerms?: string;
+  @IsOptional() @IsString() notes?: string;
+  @IsOptional() @IsString() varianceReason?: string;
+  @IsArray() @ValidateNested({ each: true }) @ArrayMinSize(1) @Type(() => CreatePurchaseInvoiceLineDto)
+  lines!: CreatePurchaseInvoiceLineDto[];
+}
+
+export class ApprovePurchaseInvoiceDto {
+  @IsOptional() @IsString() varianceReason?: string;
+}
+
+export class PayPurchaseInvoiceDto {
+  @IsUUID() cashRegisterId!: string;
+  @IsNumber() @IsPositive() amount!: number;
+  @IsString() @Length(3, 3) @Matches(/^[A-Z]{3}$/) currency!: string;
+  @IsString() paymentReference!: string;
+}
+
+export class CreditPurchaseInvoiceDto {
+  @IsNumber() @IsPositive() amount!: number;
+  @IsString() reason!: string;
+}
+
+export class CancelPurchaseInvoiceDto {
+  @IsString() reason!: string;
 }
 
 export class UpdatePurchaseOrderDto {

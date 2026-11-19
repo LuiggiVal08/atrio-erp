@@ -148,6 +148,119 @@ export class CashMovementService {
     }, { isolationLevel: 'Serializable' });
   }
 
+  async registerPurchaseInvoiceOutflow(
+    data: {
+      tenantId: string;
+      cashRegisterId: string;
+      invoiceId: string;
+      userId: string;
+      currency: string;
+      amount: number;
+      paymentReference: string;
+    },
+    finalize?: (tx: Prisma.TransactionClient) => Promise<void>,
+  ) {
+    if (!Number.isFinite(data.amount) || data.amount <= 0 || !data.currency.trim() || !data.paymentReference.trim()) {
+      throw new BadRequestException('Purchase invoice payments require an amount, currency and reference');
+    }
+
+    const normalize = (currency: string) => currency === 'VED' ? 'VES' : currency.toUpperCase();
+    const currency = normalize(data.currency);
+    const amount = Math.round((data.amount + Number.EPSILON) * 100) / 100;
+    const idempotencyKey = `purchase-invoice-payment:${data.invoiceId}:${data.paymentReference}`;
+
+    return this.prisma.$transaction(async (tx) => {
+      const existing = await tx.cashMovement.findUnique({ where: { idempotencyKey } });
+      if (existing) {
+        const matches = existing.registerId === data.cashRegisterId &&
+          existing.referenceId === data.invoiceId &&
+          existing.currency === currency &&
+          Math.abs(Number(existing.amount) - amount) < 0.005;
+        if (!matches) throw new BadRequestException('Purchase invoice payment already exists with different details');
+        await finalize?.(tx);
+        return [existing];
+      }
+
+      const register = await tx.cashRegister.findFirst({
+        where: { id: data.cashRegisterId, tenantId: data.tenantId, isActive: true },
+      });
+      if (!register) throw new NotFoundException('Active cash register not found for this tenant');
+
+      const session = await tx.posSession.findFirst({
+        where: {
+          tenantId: data.tenantId,
+          cashRegisterId: data.cashRegisterId,
+          userId: data.userId,
+          status: 'open',
+        },
+        orderBy: { openedAt: 'desc' },
+      });
+      if (!session) throw new BadRequestException('Open this cash register before paying a purchase invoice');
+
+      const tenant = await tx.tenant.findUnique({
+        where: { id: data.tenantId },
+        select: { baseCurrency: true },
+      });
+      if (!tenant) throw new NotFoundException('Tenant not found');
+      const baseCurrency = normalize(tenant.baseCurrency || 'VES');
+      let exchangeRate = 1;
+      if (currency !== baseCurrency) {
+        const direct = await tx.currencyRate.findFirst({
+          where: {
+            tenantId: data.tenantId,
+            fromCurrency: { in: currency === 'VES' ? ['VES', 'VED'] : [currency] },
+            toCurrency: { in: baseCurrency === 'VES' ? ['VES', 'VED'] : [baseCurrency] },
+          },
+          orderBy: { date: 'desc' },
+        });
+        const inverse = direct ? null : await tx.currencyRate.findFirst({
+          where: {
+            tenantId: data.tenantId,
+            fromCurrency: { in: baseCurrency === 'VES' ? ['VES', 'VED'] : [baseCurrency] },
+            toCurrency: { in: currency === 'VES' ? ['VES', 'VED'] : [currency] },
+          },
+          orderBy: { date: 'desc' },
+        });
+        if (direct?.rate) exchangeRate = Number(direct.rate);
+        else if (inverse?.rate) exchangeRate = 1 / Number(inverse.rate);
+        else throw new BadRequestException(`No registered exchange rate for ${currency} → ${baseCurrency}`);
+      }
+      const baseAmount = Math.round((amount * exchangeRate + Number.EPSILON) * 100) / 100;
+
+      const debited = await tx.cashRegister.updateMany({
+        where: {
+          id: register.id,
+          tenantId: data.tenantId,
+          isActive: true,
+          balance: { gte: baseAmount },
+        },
+        data: { balance: { decrement: baseAmount } },
+      });
+      if (debited.count !== 1) throw new BadRequestException('Insufficient cash register balance');
+
+      const movement = await tx.cashMovement.create({
+        data: {
+          registerId: register.id,
+          type: 'out',
+          amount,
+          currency,
+          exchangeRate,
+          baseAmount,
+          paymentMethod: 'cash',
+          sessionId: session.id,
+          referenceType: 'purchase-invoice',
+          referenceId: data.invoiceId,
+          idempotencyKey,
+          category: 'purchase-invoice',
+          description: `Purchase invoice payment ${data.paymentReference}`,
+          userId: data.userId,
+        },
+      });
+      await finalize?.(tx);
+      return [movement];
+    }, { isolationLevel: 'Serializable' });
+  }
+
   async registerPayrollBankOutflow(
     data: {
       tenantId: string;

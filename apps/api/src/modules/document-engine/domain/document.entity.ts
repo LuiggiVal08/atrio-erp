@@ -1,6 +1,7 @@
 export enum DocumentType {
   SALES_INVOICE = 'sales_invoice',
   PURCHASE_ORDER = 'purchase_order',
+  PURCHASE_INVOICE = 'purchase_invoice',
   CREDIT_NOTE = 'credit_note',
   DEBIT_NOTE = 'debit_note',
   DELIVERY_ORDER = 'delivery_order',

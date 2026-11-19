@@ -2,9 +2,19 @@ import { Inject, Injectable, BadRequestException, NotFoundException, ConflictExc
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '@/infrastructure/database/prisma.service';
 import { InventoryRepository } from '@/modules/inventory/domain/inventory.repository.interface';
-import { IPurchasingRepository, OrderLineInfo, ReceiptLine, ReceiptRequest, ReceiptContext, ReceiptEvent } from '../domain/purchasing.repository.interface';
+import {
+  IPurchasingRepository,
+  OrderLineInfo,
+  ReceiptLine,
+  ReceiptRequest,
+  ReceiptContext,
+  ReceiptEvent,
+  CreatePurchaseInvoiceData,
+  OutboxEventData,
+} from '../domain/purchasing.repository.interface';
 import { PurchaseOrder } from '../domain/purchase-order.entity';
 import { PurchaseReturn } from '../domain/purchase-return.entity';
+import { PurchaseInvoice, PurchaseInvoiceLineData, PurchaseInvoiceStatus } from '../domain/purchase-invoice.entity';
 
 const FRACTIONAL_PRODUCT_UNITS = new Set([
   'm', 'cm', 'mm', 'metro', 'metros', 'centimetro', 'centimetros', 'milimetro', 'milimetros',
@@ -78,6 +88,57 @@ export class PrismaPurchasingRepository implements IPurchasingRepository {
       r.id, r.tenantId, r.purchaseOrderId, r.reason, r.subtotal, r.taxAmount, r.total,
       r.status, r.returnedAt, r.createdAt, r.updatedAt,
       r.reasonCode, r.resolution, r.warehouseId, r.supplierCreditNo, r.userId, r.lines ?? [],
+    );
+  }
+
+  private mapInvoiceLine(line: any): PurchaseInvoiceLineData {
+    return {
+      id: line.id,
+      tenantId: line.tenantId,
+      invoiceId: line.invoiceId,
+      documentLineId: line.documentLineId,
+      purchaseOrderLineId: line.purchaseOrderLineId ?? null,
+      lineNumber: line.lineNumber,
+      description: line.description,
+      quantity: Number(line.quantity),
+      unitPrice: Number(line.unitPrice),
+      taxRate: Number(line.taxRate),
+      discountRate: line.discountRate == null ? null : Number(line.discountRate),
+      discountAmount: Number(line.discountAmount),
+      lineTotal: Number(line.lineTotal),
+      matchedQuantity: line.matchedQuantity == null ? null : Number(line.matchedQuantity),
+      productId: line.productId ?? null,
+      warehouseId: line.warehouseId ?? null,
+      unitOfMeasure: line.unitOfMeasure ?? null,
+      note: line.note ?? null,
+      taxes: (line.taxes ?? []).map((tax: any) => ({
+        taxType: tax.taxType,
+        baseImponible: Number(tax.baseImponible),
+        percentage: Number(tax.percentage),
+        amount: Number(tax.amount),
+        isWithholding: Boolean(tax.isWithholding),
+        isCreditFiscal: Boolean(tax.isCreditFiscal),
+      })),
+    };
+  }
+
+  private mapInvoice(r: any): PurchaseInvoice {
+    const lines = (r.lines ?? []).map((line: any) => this.mapInvoiceLine(line));
+    return new PurchaseInvoice(
+      r.id, r.tenantId, r.documentId, r.purchaseOrderId, r.vendorId,
+      r.status as PurchaseInvoiceStatus, r.invoiceNumber, r.controlNumber ?? null,
+      r.issueDate, r.dueDate ?? null, r.currency,
+      r.exchangeRate == null ? 1 : Number(r.exchangeRate),
+      r.baseCurrency ?? 'VES', Number(r.subtotal ?? 0), Number(r.taxAmount ?? 0),
+      Number(r.discountAmount ?? 0), Number(r.withholdingAmount ?? 0),
+      Number(r.creditFiscalAmount ?? 0), Number(r.total ?? 0),
+      Number(r.paidAmount ?? 0), Number(r.creditedAmount ?? 0),
+      r.supplierTaxIdValue ?? null, r.supplierTaxIdCountry ?? null,
+      r.supplierTaxIdType ?? null, r.supplierFiscalCondition ?? null,
+      r.paymentTerms ?? null, r.matchStatus ?? null, r.matchDetails ?? null,
+      r.notes ?? null, r.approvedAt ?? null, r.paidAt ?? null, r.closedAt ?? null,
+      r.createdById ?? null, r.updatedById ?? null, r.createdAt, r.updatedAt,
+      r.deletedAt ?? null, lines,
     );
   }
 
@@ -199,14 +260,18 @@ export class PrismaPurchasingRepository implements IPurchasingRepository {
     await this.prisma.purchaseReturn.deleteMany({ where: { id } });
   }
 
-  async findOrderLines(orderId: string, tenantId?: string): Promise<OrderLineInfo[]> {
-    const order = await this.prisma.purchaseOrder.findUnique({ where: { id: orderId }, select: { documentId: true, tenantId: true } });
+  async findOrderLines(orderId: string, tenantId?: string, tx?: Prisma.TransactionClient): Promise<OrderLineInfo[]> {
+    const db = tx ?? this.prisma;
+    const order = await db.purchaseOrder.findFirst({
+      where: { id: orderId, ...(tenantId ? { tenantId } : {}) },
+      select: { documentId: true, tenantId: true },
+    });
     if (!order) return [];
-    const lines = await this.prisma.documentLine.findMany({
+    const lines = await db.documentLine.findMany({
       where: { documentId: order.documentId },
       orderBy: { lineNumber: 'asc' },
     });
-    const taxes = await this.prisma.purchaseOrderLineTax.findMany({
+    const taxes = await db.purchaseOrderLineTax.findMany({
       where: { tenantId: tenantId ?? order.tenantId, lineId: { in: lines.map(line => line.id) } },
       orderBy: { createdAt: 'asc' },
     });
@@ -438,6 +503,211 @@ export class PrismaPurchasingRepository implements IPurchasingRepository {
     await this.prisma.documentLine.update({
       where: { id: lineId },
       data: { receivedQuantity: quantity },
+    });
+  }
+
+  async createInvoice(data: CreatePurchaseInvoiceData): Promise<PurchaseInvoice> {
+    const db = data.tx ?? this.prisma;
+    const created = await db.purchaseInvoice.create({
+      data: {
+        tenantId: data.tenantId,
+        documentId: data.documentId,
+        purchaseOrderId: data.purchaseOrderId,
+        vendorId: data.vendorId,
+        status: data.status,
+        invoiceNumber: data.invoiceNumber,
+        controlNumber: data.controlNumber ?? null,
+        issueDate: new Date(data.issueDate),
+        dueDate: data.dueDate ? new Date(data.dueDate) : null,
+        currency: data.currency,
+        exchangeRate: data.exchangeRate,
+        baseCurrency: data.baseCurrency,
+        subtotal: data.subtotal,
+        taxAmount: data.taxAmount,
+        discountAmount: data.discountAmount,
+        withholdingAmount: data.withholdingAmount,
+        creditFiscalAmount: data.creditFiscalAmount,
+        total: data.total,
+        paidAmount: 0,
+        creditedAmount: 0,
+        supplierTaxIdValue: data.supplierTaxIdValue ?? null,
+        supplierTaxIdCountry: data.supplierTaxIdCountry ?? null,
+        supplierTaxIdType: data.supplierTaxIdType ?? null,
+        supplierFiscalCondition: data.supplierFiscalCondition ?? null,
+        paymentTerms: data.paymentTerms ?? null,
+        matchStatus: data.matchStatus,
+        matchDetails: data.matchDetails,
+        notes: data.notes ?? null,
+        createdById: data.createdById ?? null,
+        updatedById: data.updatedById ?? data.createdById ?? null,
+        lines: {
+          create: data.lines.map((line) => ({
+            tenantId: data.tenantId,
+            documentLineId: line.documentLineId,
+            purchaseOrderLineId: line.purchaseOrderLineId,
+            lineNumber: line.lineNumber,
+            description: line.description,
+            quantity: line.quantity,
+            unitPrice: line.unitPrice,
+            taxRate: line.taxRate,
+            discountRate: line.discountRate ?? null,
+            discountAmount: line.discountAmount,
+            lineTotal: line.lineTotal,
+            matchedQuantity: line.matchedQuantity ?? null,
+            productId: line.productId ?? null,
+            warehouseId: line.warehouseId ?? null,
+            unitOfMeasure: line.unitOfMeasure ?? null,
+            note: line.note ?? null,
+            taxes: {
+              create: (line.taxes ?? []).map((tax) => ({
+                tenantId: data.tenantId,
+                taxType: tax.taxType,
+                baseImponible: tax.baseImponible,
+                percentage: tax.percentage,
+                amount: tax.amount,
+                isWithholding: tax.isWithholding,
+                isCreditFiscal: tax.isCreditFiscal,
+              })),
+            },
+          })),
+        },
+      },
+      include: { lines: { include: { taxes: true }, orderBy: { lineNumber: 'asc' } } },
+    });
+    return this.mapInvoice(created);
+  }
+
+  async findInvoicesByTenant(tenantId: string): Promise<PurchaseInvoice[]> {
+    const records = await this.prisma.purchaseInvoice.findMany({
+      where: { tenantId, deletedAt: null },
+      orderBy: { createdAt: 'desc' },
+      include: { lines: { include: { taxes: true }, orderBy: { lineNumber: 'asc' } } },
+    });
+    return records.map((record) => this.mapInvoice(record));
+  }
+
+  async findInvoiceById(id: string, tx?: Prisma.TransactionClient): Promise<PurchaseInvoice | null> {
+    const db = tx ?? this.prisma;
+    const record = await db.purchaseInvoice.findFirst({
+      where: { id, deletedAt: null },
+      include: { lines: { include: { taxes: true }, orderBy: { lineNumber: 'asc' } } },
+    });
+    return record ? this.mapInvoice(record) : null;
+  }
+
+  async findInvoiceLines(invoiceId: string, tenantId?: string, tx?: Prisma.TransactionClient): Promise<PurchaseInvoiceLineData[]> {
+    const db = tx ?? this.prisma;
+    const lines = await db.purchaseInvoiceLine.findMany({
+      where: { invoiceId, ...(tenantId ? { tenantId } : {}) },
+      orderBy: { lineNumber: 'asc' },
+      include: { taxes: true },
+    });
+    return lines.map((line) => this.mapInvoiceLine(line));
+  }
+
+  async findInvoiceQuantitiesByOrderLines(tenantId: string, lineIds: string[], tx?: Prisma.TransactionClient): Promise<Map<string, number>> {
+    if (!lineIds.length) return new Map();
+    const db = tx ?? this.prisma;
+    const lines = await db.purchaseInvoiceLine.findMany({
+      where: { tenantId, purchaseOrderLineId: { in: lineIds } },
+      select: { purchaseOrderLineId: true, quantity: true },
+    });
+    return lines.reduce((map, line) => {
+      if (!line.purchaseOrderLineId) return map;
+      map.set(line.purchaseOrderLineId, (map.get(line.purchaseOrderLineId) ?? 0) + Number(line.quantity));
+      return map;
+    }, new Map<string, number>());
+  }
+
+  async updateInvoice(
+    id: string,
+    data: Partial<{
+      status: PurchaseInvoiceStatus;
+      paidAmount: number;
+      creditedAmount: number;
+      matchStatus: 'matched' | 'blocked' | null;
+      matchDetails: Prisma.InputJsonValue;
+      notes: string | null;
+      approvedAt: Date | null;
+      paidAt: Date | null;
+      closedAt: Date | null;
+      updatedById: string | null;
+    }>,
+    tx?: Prisma.TransactionClient,
+  ): Promise<PurchaseInvoice> {
+    const db = tx ?? this.prisma;
+    const updated = await db.purchaseInvoice.update({
+      where: { id },
+      data,
+      include: { lines: { include: { taxes: true }, orderBy: { lineNumber: 'asc' } } },
+    });
+    return this.mapInvoice(updated);
+  }
+
+  async transitionInvoiceStatus(
+    id: string,
+    tenantId: string,
+    expectedStatus: PurchaseInvoiceStatus,
+    status: PurchaseInvoiceStatus,
+    data: Partial<{
+      paidAmount: number;
+      creditedAmount: number;
+      matchStatus: 'matched' | 'blocked' | null;
+      matchDetails: Prisma.InputJsonValue;
+      approvedAt: Date | null;
+      paidAt: Date | null;
+      closedAt: Date | null;
+      updatedById: string | null;
+    }> = {},
+    tx?: Prisma.TransactionClient,
+  ): Promise<PurchaseInvoice | null> {
+    const db = tx ?? this.prisma;
+    const changed = await db.purchaseInvoice.updateMany({
+      where: { id, tenantId, status: expectedStatus, deletedAt: null },
+      data: { ...data, status },
+    });
+    if (!changed.count) return null;
+    return this.findInvoiceById(id, db);
+  }
+
+  async markOrderInvoiced(id: string, tenantId: string, tx?: Prisma.TransactionClient): Promise<PurchaseOrder | null> {
+    const db = tx ?? this.prisma;
+    await db.purchaseOrder.updateMany({
+      where: { id, tenantId, status: { in: ['partial', 'received'] } },
+      data: { status: 'invoiced', invoicedAt: new Date() },
+    });
+    const order = await db.purchaseOrder.findFirst({ where: { id, tenantId } });
+    return order ? this.mapWithVendorName(order) : null;
+  }
+
+  async markOrderClosed(id: string, tenantId: string, tx?: Prisma.TransactionClient): Promise<PurchaseOrder | null> {
+    const db = tx ?? this.prisma;
+    await db.purchaseOrder.updateMany({
+      where: { id, tenantId, status: 'invoiced' },
+      data: { status: 'closed', closedAt: new Date() },
+    });
+    const order = await db.purchaseOrder.findFirst({ where: { id, tenantId } });
+    return order ? this.mapWithVendorName(order) : null;
+  }
+
+  async hasOpenInvoicesForOrder(tenantId: string, purchaseOrderId: string): Promise<boolean> {
+    const count = await this.prisma.purchaseInvoice.count({
+      where: {
+        tenantId,
+        purchaseOrderId,
+        deletedAt: null,
+        status: { notIn: ['closed', 'cancelled'] },
+      },
+    });
+    return count > 0;
+  }
+
+  async appendOutboxEvent(event: OutboxEventData, tx?: Prisma.TransactionClient): Promise<void> {
+    const db = tx ?? this.prisma;
+    await db.outboxEvent.upsert({
+      where: { dedupeKey: event.dedupeKey },
+      create: event,
+      update: {},
     });
   }
 }
