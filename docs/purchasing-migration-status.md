@@ -47,9 +47,9 @@ Leyenda: `[ ]` Pendiente · `[~]` En Progreso · `[x]` Completado
 - [x] Verificar gates y commitear por dominio
 
 ## Fase 4 — Factura de compra / CXP
-- [ ] `purchase_invoices` + líneas con auditoría
-- [ ] Three-way match, crédito fiscal, retenciones
-- [ ] `INVOICED` / `CLOSED`
+- [x] `purchase_invoices` + líneas con auditoría
+- [x] Three-way match, crédito fiscal, retenciones
+- [x] `INVOICED` / `CLOSED`
 
 ## Fase 5 — Requisiciones (diferible)
 - [ ] `purchase_requisitions` con aprobación
