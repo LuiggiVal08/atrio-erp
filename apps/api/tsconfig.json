@@ -25,5 +25,5 @@
       "@atrio/l10n_co": ["../../packages/l10n_co/dist"]
     }
   },
-  "include": ["src/**/*", "prisma/**/*", "tests/**/*"]
+  "include": ["src/**/*", "prisma/**/*", "scripts/**/*", "tests/**/*"]
 }
