@@ -17,6 +17,7 @@ function harness() {
   let movements = new Map<string, any>();
   let costHistory: any[] = [];
   let productCost = 10;
+  let conversionFactor = 1;
   let stocks = new Map<string, any>([
     ['p1:w1', { productId: 'p1', warehouseId: 'w1', quantity: 2 }],
     ['p2:w1', { productId: 'p2', warehouseId: 'w1', quantity: 0 }],
@@ -70,7 +71,7 @@ function harness() {
     },
     product: {
       findFirst: jest.fn(async () => ({ id: 'p1', costPrice: productCost })),
-      findUniqueOrThrow: jest.fn(async () => ({ costPrice: productCost })),
+      findUniqueOrThrow: jest.fn(async () => ({ costPrice: productCost, conversionFactor })),
       update: jest.fn(async ({ where, data }) => { productCost = data.costPrice; return { id: where.id, costPrice: productCost }; }),
     },
     productCostHistory: {
@@ -143,6 +144,7 @@ function harness() {
     order: () => order, lines: () => lines, events: () => events, outbox: () => outbox,
     movements: () => movements, costHistory: () => costHistory,
     productCost: () => productCost, stocks: () => stocks,
+    setConversionFactor: (value: number) => { conversionFactor = value; },
   };
 }
 
@@ -169,6 +171,14 @@ describe('Atomic purchase receipts (service + actual repository)', () => {
     const stockIndex = sql.findIndex((query: string) => query.includes('SELECT id FROM stock WHERE'));
     expect(orderIndex).toBeLessThan(lineIndex);
     expect(lineIndex).toBeLessThan(stockIndex);
+  });
+
+  it('averages the invoice cost in the base unit before updating CPP', async () => {
+    const h = harness();
+    h.setConversionFactor(12);
+    await h.service.receive('po-1', { operationId: op2, lines: [{ lineId: 'l1', quantity: 1 }] }, context);
+    expect(h.productCost()).toBeCloseTo(2.29, 2);
+    expect(h.costHistory()[0]).toMatchObject({ averageCost: 2.29, lastCost: 1 });
   });
 
   it('persists the dispatch guide in receipt event and outbox metadata', async () => {

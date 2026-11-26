@@ -45,6 +45,18 @@ enum ProductPricingMode {
   POR_UNIDAD
 }
 
+enum ProductUnitOfMeasure {
+  UND
+  KG
+  LT
+  MT
+  SERV
+}
+
+enum ProductValuationMethod {
+  WEIGHTED_AVERAGE
+}
+
 enum ProductionCostEstimateSource {
   CONSUMPTION_WEIGHTED
   PRODUCT_COST
@@ -762,6 +774,9 @@ model Product {
   categoryId        String?   @map("category_id") @db.Uuid
   unitPrice         Float     @default(0) @map("unit_price")
   costPrice         Float     @default(0) @map("cost_price")
+  costCurrency      String    @default("USD") @map("cost_currency") @db.Char(3)
+  unitOfMeasure     ProductUnitOfMeasure @default(UND) @map("unit_of_measure")
+  valuationMethod   ProductValuationMethod @default(WEIGHTED_AVERAGE) @map("valuation_method")
   brandId           String?   @map("brand_id") @db.Uuid
   baseUnit          String    @default("unidad") @map("base_unit")
   purchaseUnit      String?   @map("purchase_unit")
@@ -876,6 +891,8 @@ model ProductCostHistory {
   tenantId    String   @map("tenant_id") @db.Uuid
   productId   String   @map("product_id") @db.Uuid
   unitCost    Float    @map("unit_cost")
+  averageCost Float    @default(0) @map("average_cost")
+  lastCost    Float    @default(0) @map("last_cost")
   supplierId  String?  @map("supplier_id") @db.Uuid
   referenceId String?  @map("reference_id")
   createdAt   DateTime @default(now()) @map("created_at")
