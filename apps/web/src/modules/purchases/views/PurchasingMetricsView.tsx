@@ -3,8 +3,8 @@ import { useNavigate } from 'react-router-dom';
 import { AlertTriangle, ArrowDown, ArrowUp, ArrowUpDown, ChevronRight, PackageCheck, Tags, Truck } from 'lucide-react';
 import { Drawer } from '@heroui/react';
 import { useTranslation } from '@/shared/hooks/useTranslation';
-import { useTenantStore } from '@/core/tenant/store';
-import { useTenant } from '@/modules/settings/hooks/useTenant';
+import { useBaseCurrency } from '@/shared/hooks/useBaseCurrency';
+import { formatMoney } from '@/shared/lib/format';
 import { EmptyState } from '@/core/components/EmptyState';
 import {
   useDeliveryMetrics,
@@ -39,9 +39,7 @@ function formatDelay(value: number | null): string {
 export function PurchasingMetricsView() {
   const { locale } = useTranslation();
   const navigate = useNavigate();
-  const tenantId = useTenantStore((state) => state.activeTenantId);
-  const { data: tenant } = useTenant(tenantId);
-  const currency = tenant?.baseCurrency === 'VED' ? 'VES' : (tenant?.baseCurrency || 'VES');
+  const currency = useBaseCurrency();
 
   const [from, setFrom] = useState('');
   const [to, setTo] = useState('');
@@ -57,13 +55,6 @@ export function PurchasingMetricsView() {
   const history = useVendorDeliveryHistory(selectedVendor?.vendorId ?? null, range);
 
   const numberFmt = new Intl.NumberFormat(locale);
-  const formatMoney = (value: number) => {
-    try {
-      return new Intl.NumberFormat(locale, { style: 'currency', currency, maximumFractionDigits: 2 }).format(value);
-    } catch {
-      return `${numberFmt.format(value)} ${currency}`;
-    }
-  };
   const formatDate = (value: string | null | undefined) =>
     value ? new Date(value).toLocaleDateString(locale, { day: '2-digit', month: 'short', year: 'numeric' }) : '—';
   const formatShortDate = (value: string | null | undefined) =>
@@ -204,7 +195,7 @@ export function PurchasingMetricsView() {
         />
         <Stat
           label="Gasto total"
-          value={spendReady ? formatMoney(totalSpend) : '—'}
+          value={spendReady ? formatMoney(totalSpend, currency) : '—'}
           hint={spendReady ? `${numberFmt.format(spendOrders)} órdenes · ${numberFmt.format(pendingOrders)} pendientes` : undefined}
         />
       </div>
@@ -355,7 +346,7 @@ export function PurchasingMetricsView() {
                         {row.overdueOrders > 0 && <span className="ml-1 text-[10px] text-error">({row.overdueOrders} atras.)</span>}
                       </td>
                       <td className="px-4 py-3 text-right font-mono text-[12px] font-medium tabular-nums text-text-primary">
-                        {formatMoney(row.totalSpend)}
+                        {formatMoney(row.totalSpend, currency)}
                       </td>
                       <td className="px-4 py-3 text-right">
                         {row.lastReceivedAt ? (
@@ -458,7 +449,7 @@ export function PurchasingMetricsView() {
                       <PendingBadge days={row.daysUntilDue} />
                     </td>
                     <td className="px-4 py-2.5 text-right font-mono text-[12px] font-medium tabular-nums text-text-primary">
-                      {formatMoney(row.total)}
+                      {formatMoney(row.total, currency)}
                     </td>
                   </tr>
                 ))}
@@ -506,7 +497,7 @@ export function PurchasingMetricsView() {
                   <tr key={row.categoryId ?? 'uncategorized'} className="border-b border-border/60 last:border-0 hover:bg-surface-hover">
                     <td className="px-4 py-2.5 text-text-primary">{row.categoryName}</td>
                     <td className="px-4 py-2.5 text-right font-mono text-[12px] tabular-nums text-text-secondary">{row.orders}</td>
-                    <td className="px-4 py-2.5 text-right font-mono text-[12px] font-medium tabular-nums text-text-primary">{formatMoney(row.totalSpend)}</td>
+                    <td className="px-4 py-2.5 text-right font-mono text-[12px] font-medium tabular-nums text-text-primary">{formatMoney(row.totalSpend, currency)}</td>
                   </tr>
                 ))}
               </tbody>
@@ -637,7 +628,7 @@ export function PurchasingMetricsView() {
                                     {formatDelay(order.delayDays)}
                                   </td>
                                   <td className="px-3 py-2 text-right font-mono text-[11px] font-medium tabular-nums text-text-primary">
-                                    {formatMoney(order.total)}
+                                    {formatMoney(order.total, currency)}
                                   </td>
                                 </tr>
                               ))}

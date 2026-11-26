@@ -1,9 +1,11 @@
 import { useEffect, useState } from 'react';
-import { useForm } from '@tanstack/react-form';
+import { useForm, useStore } from '@tanstack/react-form';
 import { ArrowLeft } from 'lucide-react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { DocumentStateBadge } from '@/core/components/DocumentStateBadge';
 import { Skeleton } from '@/core/components/Skeleton';
+import { Tabs } from '@/core/components/Tabs';
+import { useBankAccounts } from '@/modules/cash/hooks/useBankAccounts';
 import { useCashRegisters } from '@/modules/cash/hooks/useCashRegisters';
 import {
   invoiceBalance,
@@ -26,10 +28,11 @@ import {
   purchaseInvoiceCancelSchema,
   purchaseInvoiceCreditSchema,
   purchaseInvoicePaymentSchema,
+  type PurchaseInvoicePaymentValues,
 } from '@/shared/validation/purchase-invoice';
-
-const money = (value: number, currency: string) =>
-  `${currency} ${value.toLocaleString('es-VE', { minimumFractionDigits: 2 })}`;
+import { formatMoney } from '@/shared/lib/format';
+import { useBaseCurrency } from '@/shared/hooks/useBaseCurrency';
+import { useEffectiveCurrencies, useTenantCurrencies } from '@/modules/localization/hooks/useCurrencyConfig';
 
 const steps = [
   { key: 'pending', label: 'Pendiente' },
@@ -39,17 +42,30 @@ const steps = [
   { key: 'closed', label: 'Cerrada' },
 ];
 
+const paymentMethodOptions = [
+  { value: 'cash', label: 'Efectivo' },
+  { value: 'card', label: 'Tarjeta' },
+  { value: 'transfer', label: 'Transferencia' },
+  { value: 'mobile_payment', label: 'Pago móvil' },
+  { value: 'digital', label: 'Digital' },
+  { value: 'point', label: 'Punto' },
+  { value: 'other', label: 'Otro' },
+];
+
 export function PurchaseInvoiceDetailView() {
+  const baseCurrency = useBaseCurrency();
   const { id } = useParams();
   const navigate = useNavigate();
   const { data: invoice, isLoading, isError, refetch } = usePurchaseInvoice(id);
   const { data: registers } = useCashRegisters();
+  const { data: bankAccounts } = useBankAccounts();
   const approve = useApprovePurchaseInvoice();
   const pay = usePayPurchaseInvoice();
   const credit = useCreditPurchaseInvoice();
   const close = useClosePurchaseInvoice();
   const cancel = useCancelPurchaseInvoice();
   const [actionError, setActionError] = useState('');
+  const [paymentSource, setPaymentSource] = useState<'cash' | 'bank'>('cash');
 
   const approveForm = useForm({
     defaultValues: { varianceReason: '' },
@@ -67,19 +83,63 @@ export function PurchaseInvoiceDetailView() {
   });
 
   const paymentForm = useForm({
-    defaultValues: { cashRegisterId: '', amount: 0, currency: 'VES', paymentReference: '' },
+    defaultValues: {
+      cashRegisterId: '',
+      bankAccountId: '',
+      amount: 0,
+      currency: baseCurrency,
+      paymentReference: '',
+      paymentMethod: 'cash',
+      exchangeRate: undefined,
+      rateReason: '',
+    } as PurchaseInvoicePaymentValues,
     validators: { onSubmit: purchaseInvoicePaymentSchema },
     onSubmit: async ({ value }) => {
       if (!invoice) return;
       setActionError('');
       try {
-        await pay.mutateAsync({ id: invoice.id, ...value });
+        await pay.mutateAsync({
+          id: invoice.id,
+          amount: Number(value.amount),
+          currency: value.currency,
+          paymentReference: value.paymentReference.trim(),
+          paymentMethod: value.paymentMethod,
+          ...(value.exchangeRate ? { exchangeRate: Number(value.exchangeRate) } : {}),
+          ...(value.rateReason?.trim() ? { rateReason: value.rateReason.trim() } : {}),
+          ...(paymentSource === 'cash' && value.cashRegisterId ? { cashRegisterId: value.cashRegisterId } : {}),
+          ...(paymentSource === 'bank' && value.bankAccountId ? { bankAccountId: value.bankAccountId } : {}),
+        });
       } catch (error) {
         const result = applyServerErrors(paymentForm, error);
         setActionError(resolveServerErrorMessage(result, 'No se pudo registrar el pago.'));
       }
     },
   });
+
+  const { data: tenantCurrencies = [] } = useTenantCurrencies();
+  const cashRegisterId = useStore(paymentForm.store, (state) => state.values.cashRegisterId);
+  const bankAccountId = useStore(paymentForm.store, (state) => state.values.bankAccountId);
+  const paymentCurrency = useStore(paymentForm.store, (state) => state.values.currency);
+  const paymentAmount = useStore(paymentForm.store, (state) => state.values.amount);
+  const manualExchangeRate = useStore(paymentForm.store, (state) => state.values.exchangeRate);
+  const selectedRegister = registers?.find((register) => register.id === cashRegisterId);
+  const { data: effectiveCurrencies = [] } = useEffectiveCurrencies(selectedRegister?.branchId);
+  const bankCurrency = bankAccounts?.find((account) => account.id === bankAccountId)?.currency;
+  const allowedCurrencies = effectiveCurrencies.length
+    ? effectiveCurrencies.map((item) => item.currency)
+    : tenantCurrencies.filter((item) => item.isEnabled).map((item) => item.currency);
+  const bankCurrencyOption = paymentSource === 'bank' && bankCurrency && allowedCurrencies.includes(bankCurrency)
+    ? bankCurrency
+    : null;
+  const optionCurrencies = allowedCurrencies.length
+    ? (bankCurrencyOption ? [bankCurrencyOption, ...allowedCurrencies] : allowedCurrencies)
+    : [invoice?.currency ?? baseCurrency];
+  const paymentCurrencyOptions = Array.from(new Set(optionCurrencies)).map((currency) => ({
+    value: currency,
+    label: currency,
+  }));
+  const estimatedBaseAmount =
+    manualExchangeRate && manualExchangeRate > 0 ? paymentAmount * manualExchangeRate : null;
 
   const creditForm = useForm({
     defaultValues: { amount: 0, reason: '' },
@@ -119,6 +179,9 @@ export function PurchaseInvoiceDetailView() {
       amount: invoiceBalance(invoice),
       currency: invoice.currency,
       paymentReference: '',
+      paymentMethod: 'cash',
+      exchangeRate: undefined,
+      rateReason: '',
     });
     creditForm.reset({ amount: 0, reason: '' });
     cancelForm.reset({ reason: '' });
@@ -198,13 +261,13 @@ export function PurchaseInvoiceDetailView() {
           </ol>
 
           <section className="grid gap-4 rounded-xl border border-border p-5 md:grid-cols-4">
-            <div><p className="text-xs text-text-secondary">Subtotal</p><p className="font-medium">{money(invoice.subtotal, invoice.currency)}</p></div>
-            <div><p className="text-xs text-text-secondary">Impuestos</p><p className="font-medium">{money(invoice.taxAmount, invoice.currency)}</p></div>
-            <div><p className="text-xs text-text-secondary">Crédito fiscal</p><p className="font-medium">{money(invoice.creditFiscalAmount, invoice.currency)}</p></div>
-            <div><p className="text-xs text-text-secondary">Total</p><p className="font-medium">{money(invoice.total, invoice.currency)}</p></div>
-            <div><p className="text-xs text-text-secondary">Pagado</p><p className="font-medium">{money(invoice.paidAmount, invoice.currency)}</p></div>
-            <div><p className="text-xs text-text-secondary">Créditos aplicados</p><p className="font-medium">{money(invoice.creditedAmount, invoice.currency)}</p></div>
-            <div><p className="text-xs text-text-secondary">Saldo</p><p className="font-medium">{money(balance, invoice.currency)}</p></div>
+            <div><p className="text-xs text-text-secondary">Subtotal</p><p className="font-medium">{formatMoney(invoice.subtotal, invoice.currency)}</p></div>
+            <div><p className="text-xs text-text-secondary">Impuestos</p><p className="font-medium">{formatMoney(invoice.taxAmount, invoice.currency)}</p></div>
+            <div><p className="text-xs text-text-secondary">Crédito fiscal</p><p className="font-medium">{formatMoney(invoice.creditFiscalAmount, invoice.currency)}</p></div>
+            <div><p className="text-xs text-text-secondary">Total</p><p className="font-medium">{formatMoney(invoice.total, invoice.currency)}</p></div>
+            <div><p className="text-xs text-text-secondary">Pagado</p><p className="font-medium">{formatMoney(invoice.paidAmount, invoice.currency)}</p></div>
+            <div><p className="text-xs text-text-secondary">Créditos aplicados</p><p className="font-medium">{formatMoney(invoice.creditedAmount, invoice.currency)}</p></div>
+            <div><p className="text-xs text-text-secondary">Saldo</p><p className="font-medium">{formatMoney(balance, invoice.currency)}</p></div>
             <div>
               <p className="text-xs text-text-secondary">Conciliación</p>
               <p className="font-medium">{invoice.matchStatus ?? 'Pendiente'}</p>
@@ -236,8 +299,8 @@ export function PurchaseInvoiceDetailView() {
                   <tr key={line.documentLineId} className="border-b border-border">
                     <td className="py-2">{line.description}</td>
                     <td className="py-2 text-right">{line.quantity.toLocaleString('es-VE', { maximumFractionDigits: 4 })}</td>
-                    <td className="py-2 text-right">{money(line.unitPrice, invoice.currency)}</td>
-                    <td className="py-2 text-right">{money(line.lineTotal, invoice.currency)}</td>
+                    <td className="py-2 text-right">{formatMoney(line.unitPrice, invoice.currency)}</td>
+                    <td className="py-2 text-right">{formatMoney(line.lineTotal, invoice.currency)}</td>
                   </tr>
                 ))}
               </tbody>
@@ -264,16 +327,90 @@ export function PurchaseInvoiceDetailView() {
                 onSubmit={(event) => { event.preventDefault(); event.stopPropagation(); void paymentForm.handleSubmit(); }}
               >
                 <h2 className="text-sm font-semibold">Registrar pago</h2>
+                <div className="grid gap-2">
+                  <span className="text-xs font-medium">Origen del pago</span>
+                  <Tabs
+                    items={[
+                      { id: 'cash', label: 'Caja' },
+                      { id: 'bank', label: 'Cuenta bancaria' },
+                    ]}
+                    value={paymentSource}
+                    onValueChange={(source) => {
+                      setPaymentSource(source);
+                      paymentForm.setFieldValue(source === 'cash' ? 'bankAccountId' : 'cashRegisterId', '');
+                    }}
+                    size="sm"
+                    ariaLabel="Origen del pago"
+                  />
+                </div>
+                {paymentSource === 'cash' ? (
+                  <FormSelect
+                    form={paymentForm}
+                    name="cashRegisterId"
+                    label="Caja"
+                    required
+                    placeholder="Selecciona una caja"
+                    options={(registers ?? []).map((register) => ({ value: register.id, label: register.name }))}
+                  />
+                ) : (
+                  <FormSelect
+                    form={paymentForm}
+                    name="bankAccountId"
+                    label="Cuenta bancaria"
+                    required
+                    placeholder="Selecciona una cuenta bancaria"
+                    options={(bankAccounts ?? []).filter((account) => account.isActive).map((account) => ({
+                      value: account.id,
+                      label: `${account.bankName} · ${account.accountNumber} · ${account.currency}`,
+                    }))}
+                  />
+                )}
                 <FormSelect
                   form={paymentForm}
-                  name="cashRegisterId"
-                  label="Caja"
+                  name="paymentMethod"
+                  label="Método de pago"
                   required
-                  placeholder="Selecciona una caja"
-                  options={(registers ?? []).map((register) => ({ value: register.id, label: register.name }))}
+                  options={paymentMethodOptions}
+                />
+                <FormSelect
+                  form={paymentForm}
+                  name="currency"
+                  label="Moneda de pago"
+                  required
+                  options={paymentCurrencyOptions}
                 />
                 <FormInput form={paymentForm} name="amount" label="Monto" type="number" min={0} step="0.01" required />
+                {paymentCurrency !== baseCurrency ? (
+                  <>
+                    <FormInput
+                      form={paymentForm}
+                      name="exchangeRate"
+                      label={`Tasa manual (1 ${paymentCurrency} = ${baseCurrency}) — opcional`}
+                      type="number"
+                      min={0}
+                      step="0.000001"
+                    />
+                    <FormInput
+                      form={paymentForm}
+                      name="rateReason"
+                      label="Motivo de la tasa manual"
+                    />
+                    <p className="text-xs text-text-secondary">
+                      Si se deja vacía, se usa la tasa oficial vigente al momento del pago.
+                    </p>
+                    {estimatedBaseAmount !== null ? (
+                      <p className="text-xs font-medium text-text-primary">
+                        Equivalente estimado en {baseCurrency}: {formatMoney(estimatedBaseAmount, baseCurrency)}
+                      </p>
+                    ) : null}
+                  </>
+                ) : null}
                 <FormInput form={paymentForm} name="paymentReference" label="Referencia de pago" required />
+                {paymentCurrency !== baseCurrency ? (
+                  <p className="text-xs text-text-secondary">
+                    El IGTF se calcula sobre el monto pagado en {paymentCurrency} y no modifica el saldo de la factura.
+                  </p>
+                ) : null}
                 <button type="submit" disabled={pay.isPending} className="rounded-lg bg-accent px-4 py-2 text-sm font-medium text-white disabled:opacity-50">
                   Registrar pago
                 </button>

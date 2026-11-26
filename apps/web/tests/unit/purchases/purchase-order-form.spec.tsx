@@ -10,15 +10,21 @@ const vendors = vi.hoisted(() => [
   { id: 'v2', legalName: 'Importadora Caribe', taxId: 'J-222', deliveryDays: null },
   { id: 'v3', legalName: 'Insumos Rios', taxId: 'J-333', deliveryDays: 3 },
 ]);
+const products = vi.hoisted(() => [] as any[]);
 
 vi.mock('@/shared/lib/api/client', () => ({
   default: {
-    get: vi.fn().mockImplementation((url: string) =>
-      Promise.resolve({ data: url === '/client-vendor/vendors' ? vendors : [] })),
+    get: vi.fn().mockImplementation((url: string) => {
+      if (url === '/client-vendor/vendors') return Promise.resolve({ data: vendors });
+      if (url === '/localization/pricing-currency') {
+        return Promise.resolve({ data: { baseCurrency: 'VES', currency: 'USD', source: 'tenant' } });
+      }
+      return Promise.resolve({ data: [] });
+    }),
     post: vi.fn().mockResolvedValue({ data: { id: 'order-1' } }),
   },
 }));
-vi.mock('@/modules/inventory/hooks/useInventoryList', () => ({ useInventoryProducts: () => ({ data: [] }) }));
+vi.mock('@/modules/inventory/hooks/useInventoryList', () => ({ useInventoryProducts: () => ({ data: products }) }));
 vi.mock('@/modules/inventory/hooks/useWarehouses', () => ({
   useWarehouses: () => ({ data: [{ id: 'wh-1', name: 'Central' }] }),
   useDefaultWarehouse: () => ({ data: { id: 'wh-1', name: 'Central' } }),
@@ -58,6 +64,7 @@ async function confirmCreateOrder() {
 afterEach(() => {
   cleanup();
   vi.clearAllMocks();
+  products.length = 0;
 });
 
 describe('PurchaseOrderFormView expected date prefill from vendor delivery days', () => {
@@ -71,6 +78,43 @@ describe('PurchaseOrderFormView expected date prefill from vendor delivery days'
     expect(screen.getByPlaceholderText('Buscar producto (SKU o nombre)...')).toBeTruthy();
     expect(screen.getAllByText(/Agrega productos para calcular/).length).toBeGreaterThan(0);
     expect(document.body.textContent).not.toContain('purchasing.');
+  });
+
+  it('shows catalog costs and prices with the pricing currency symbol', async () => {
+    products.push({
+      id: 'p1',
+      sku: 'BTI-BRK-1P-20A',
+      name: 'Breaker Termomagnético',
+      stock: 70,
+      supplierUnitCost: 5.1,
+      averageCost: 5.1,
+      unitPrice: 8.5,
+      baseUnit: 'unidad',
+      taxRate: 16,
+    });
+    renderForm();
+    expect(await screen.findByText(/Costo proveedor US\$ 5\.10 · Precio venta US\$ 8\.50/)).toBeTruthy();
+  });
+
+  it('shows currency symbols in the order totals', async () => {
+    products.push({
+      id: 'p1',
+      sku: 'BTI-BRK-1P-20A',
+      name: 'Breaker Termomagnético',
+      stock: 70,
+      supplierUnitCost: 5.1,
+      averageCost: 5.1,
+      unitPrice: 8.5,
+      baseUnit: 'unidad',
+      taxRate: 16,
+    });
+    renderForm();
+    fireEvent.click(await screen.findByRole('button', { name: /BTI-BRK-1P-20A/ }));
+
+    const totals = screen.getByRole('region', { name: 'Totales de la orden' });
+    expect(within(totals).getByText('US$ 5.10')).toBeTruthy();
+    expect(within(totals).getByText('US$ 0.82')).toBeTruthy();
+    expect(within(totals).getByText('US$ 5.92')).toBeTruthy();
   });
 
   it('prefills expected date as today + vendor delivery days and shows the suggestion hint', async () => {
@@ -114,7 +158,7 @@ describe('PurchaseOrderFormView expected date prefill from vendor delivery days'
     expect(within(dialog).getByText('Distribuidor Andino')).toBeTruthy();
     expect(within(dialog).getByText(dateIn(5))).toBeTruthy();
     expect(within(dialog).getByText('Totales manuales')).toBeTruthy();
-    expect(within(dialog).getByText('USD 116.00')).toBeTruthy();
+    expect(within(dialog).getByText('US$ 116.00')).toBeTruthy();
     fireEvent.click(within(dialog).getByRole('button', { name: 'Crear orden' }));
 
     await waitFor(() => expect(api.post).toHaveBeenCalled());
@@ -218,7 +262,7 @@ describe('PurchaseOrderFormView expected date prefill from vendor delivery days'
     fireEvent.change(screen.getByLabelText('Descuento global %'), { target: { value: '10' } });
 
     const dialog = await openCreateModal();
-    expect(within(dialog).getByText('USD 90.00')).toBeTruthy();
+    expect(within(dialog).getByText('US$ 90.00')).toBeTruthy();
     fireEvent.click(within(dialog).getByRole('button', { name: 'Crear orden' }));
 
     await waitFor(() => expect(api.post).toHaveBeenCalled());

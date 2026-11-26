@@ -9,9 +9,7 @@ import {
   type PurchaseInvoice,
 } from '@/modules/purchases/hooks/usePurchaseInvoices';
 import { usePagination } from '@/shared/hooks/usePagination';
-
-const money = (value: number, currency?: string) =>
-  `${currency ?? ''} ${value.toLocaleString('es-VE', { minimumFractionDigits: 2 })}`.trim();
+import { formatMoney } from '@/shared/lib/format';
 
 export function PurchaseInvoiceListView() {
   const navigate = useNavigate();
@@ -39,7 +37,7 @@ export function PurchaseInvoiceListView() {
       width: 140,
       align: 'right',
       sortable: true,
-      render: (_, row) => money(row.total, row.currency),
+      render: (_, row) => formatMoney(row.total, row.currency),
     },
     {
       key: 'balance',
@@ -47,7 +45,7 @@ export function PurchaseInvoiceListView() {
       width: 140,
       align: 'right',
       sortable: true,
-      render: (_, row) => money(invoiceBalance(row), row.currency),
+      render: (_, row) => formatMoney(invoiceBalance(row), row.currency),
     },
     {
       key: 'matchStatus',

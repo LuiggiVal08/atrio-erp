@@ -5,7 +5,7 @@ import axios from 'axios';
 import { useTranslation } from '@/shared/hooks/useTranslation';
 import { usePurchaseOrder, useApprovePurchaseOrder, useReceivePurchaseOrder, useCompleteReceivePurchaseOrder, useDeletePurchaseOrder, useUpdatePurchaseOrder, useMarkPurchaseOrderInTransit, useUpdatePurchaseOrderStatus } from '@/modules/purchases/hooks/usePurchaseOrders';
 import type { PurchaseOrderLine, ReceivePurchaseOrderInput } from '@/modules/purchases/hooks/usePurchaseOrders';
-import { formatNumber, formatRate } from '@/shared/lib/format';
+import { formatMoney, formatNumber, formatRate } from '@/shared/lib/format';
 import { DocumentStateBadge } from '@/core/components/DocumentStateBadge';
 import { DocumentTimeline } from '@/core/components/DocumentTimeline';
 import { FormInput, applyServerErrors, resolveServerErrorMessage } from '@/shared/form';
@@ -18,9 +18,11 @@ const toDateInput = (value: string) => value.slice(0, 10);
 
 type ReceiptValue = { quantity: string; damagedQuantity: string; unitCost: string };
 type ReceiptValues = Record<string, ReceiptValue>;
+type ReceiptGuideValues = { type: string; number: string; country: string; issuedAt: string; note: string };
 
 type PendingReceipt = {
   operationId: string;
+  dispatchGuide?: ReceiptGuideValues;
   lines: ReceivePurchaseOrderInput['lines'];
   values: ReceiptValues;
 };
@@ -29,6 +31,14 @@ const receiptValue = (value: ReceiptValue | string | undefined): ReceiptValue =>
   if (typeof value === 'string') return { quantity: value, damagedQuantity: '', unitCost: '' };
   return value ?? { quantity: '', damagedQuantity: '', unitCost: '' };
 };
+
+const emptyDispatchGuide = (): ReceiptGuideValues => ({
+  type: 'guide',
+  number: '',
+  country: 'VE',
+  issuedAt: new Date().toISOString().slice(0, 10),
+  note: '',
+});
 
 const pendingReceiptKey = (orderId: string) => `atrio-purchase-receipt:${orderId}`;
 
@@ -78,6 +88,7 @@ export function PurchaseOrderDetailView() {
   const [saveError, setSaveError] = useState('');
   const [receiptOpen, setReceiptOpen] = useState(false);
   const [quantities, setQuantities] = useState<ReceiptValues>({});
+  const [dispatchGuide, setDispatchGuide] = useState<ReceiptGuideValues>(emptyDispatchGuide);
   const [receiptError, setReceiptError] = useState<string | null>(null);
   const [pendingReceipt, setPendingReceipt] = useState<PendingReceipt | null>(null);
 
@@ -116,6 +127,7 @@ export function PurchaseOrderDetailView() {
     const pending = readPendingReceipt(id);
     setPendingReceipt(pending);
     setQuantities(pending?.values ?? {});
+    setDispatchGuide(pending?.dispatchGuide ?? emptyDispatchGuide());
     setReceiptOpen(!!pending);
     setReceiptError(null);
   }, [id]);
@@ -179,9 +191,28 @@ export function PurchaseOrderDetailView() {
     return { lines, values };
   };
 
+  const buildDispatchGuide = (): NonNullable<ReceivePurchaseOrderInput['dispatchGuide']> | undefined => {
+    if (!dispatchGuide.number.trim()) return undefined;
+    const issuedAt = dispatchGuide.issuedAt
+      ? new Date(`${dispatchGuide.issuedAt}T00:00:00.000Z`).toISOString()
+      : new Date().toISOString();
+    return {
+      type: dispatchGuide.type,
+      number: dispatchGuide.number.trim(),
+      country: dispatchGuide.country.trim().toUpperCase(),
+      issuedAt,
+      note: dispatchGuide.note.trim(),
+    };
+  };
+
   const sendReceipt = async (payload: PendingReceipt) => {
     try {
-      await receiveMutation.mutateAsync({ id: order.id, operationId: payload.operationId, lines: payload.lines });
+      await receiveMutation.mutateAsync({
+        id: order.id,
+        operationId: payload.operationId,
+        dispatchGuide: payload.dispatchGuide,
+        lines: payload.lines,
+      });
       clearPendingReceipt();
       setReceiptOpen(false);
       setQuantities({});
@@ -217,7 +248,12 @@ export function PurchaseOrderDetailView() {
     const built = buildReceiptLines();
     if (!built) return;
     setReceiptError(null);
-    void sendReceipt({ operationId: crypto.randomUUID(), lines: built.lines, values: built.values });
+    void sendReceipt({
+      operationId: crypto.randomUUID(),
+      dispatchGuide: buildDispatchGuide(),
+      lines: built.lines,
+      values: built.values,
+    });
   };
   const handleRetryReceipt = () => {
     if (pendingReceipt) void sendReceipt(pendingReceipt);
@@ -356,7 +392,7 @@ export function PurchaseOrderDetailView() {
         </div>
         <div>
           <span className="text-xs text-text-secondary">{t('sales.pos.subtotal')}</span>
-          <p className="text-sm font-medium text-text-primary">{formatNumber(order.subtotal, 2)}</p>
+          <p className="text-sm font-medium text-text-primary">{formatMoney(order.subtotal, order.currency)}</p>
         </div>
         <div>
           <span className="text-xs text-text-secondary">{t('purchasing.globalDiscountRate')}</span>
@@ -364,25 +400,25 @@ export function PurchaseOrderDetailView() {
         </div>
         <div>
           <span className="text-xs text-text-secondary">{t('purchasing.globalDiscountAmount')}</span>
-          <p className="text-sm font-medium text-text-primary">-{formatNumber(order.globalDiscountAmount ?? 0, 2)}</p>
+          <p className="text-sm font-medium text-text-primary">-{formatMoney(order.globalDiscountAmount ?? 0, order.currency)}</p>
         </div>
         <div>
           <span className="text-xs text-text-secondary">{t('localization.taxes')}</span>
-          <p className="text-sm font-medium text-text-primary">{formatNumber(order.taxAmount, 2)}</p>
+          <p className="text-sm font-medium text-text-primary">{formatMoney(order.taxAmount, order.currency)}</p>
         </div>
         <div>
           <span className="text-xs text-text-secondary">{t('purchasing.withholdingAmount')}</span>
-          <p className="text-sm font-medium text-text-primary">-{formatNumber(order.withholdingAmount ?? 0, 2)}</p>
+          <p className="text-sm font-medium text-text-primary">-{formatMoney(order.withholdingAmount ?? 0, order.currency)}</p>
         </div>
         <div>
           <span className="text-xs text-text-secondary">{t('sales.pos.total')}</span>
-          <p className="text-sm font-bold text-text-primary">{formatNumber(order.total, 2)} {order.currency}</p>
+          <p className="text-sm font-bold text-text-primary">{formatMoney(order.total, order.currency)}</p>
         </div>
         {(order.baseCurrency || order.baseTotal != null) && (
           <div>
             <span className="text-xs text-text-secondary">{t('purchasing.baseTotal')}</span>
             <p className="text-sm font-medium text-text-primary">
-              {formatNumber(order.baseTotal ?? 0, 2)} {order.baseCurrency || ''}
+              {formatMoney(order.baseTotal ?? 0, order.baseCurrency)}
             </p>
           </div>
         )}
@@ -433,7 +469,7 @@ export function PurchaseOrderDetailView() {
                   <td className="px-4 py-2 text-right tabular-nums">{line.receivedQuantity ?? 0}</td>
                   <td className="px-4 py-2 text-right tabular-nums">{remainingFor(line)}</td>
                   <td className="px-4 py-2 text-right tabular-nums">
-                    {formatNumber(line.unitPrice, 2)} {order.currency}
+                    {formatMoney(line.unitPrice, order.currency)}
                   </td>
                 </tr>
               ))}
@@ -450,6 +486,62 @@ export function PurchaseOrderDetailView() {
               {t('purchasing.receiptCurrency')}: <span className="font-medium text-text-primary">{order.currency}</span>
             </span>
           </div>
+          <fieldset className="mb-4 grid grid-cols-2 gap-3 rounded-lg border border-border p-3 md:grid-cols-5" disabled={!!pendingReceipt || receiveMutation.isPending}>
+            <legend className="px-1 text-xs font-medium text-text-secondary">{t('purchasing.dispatchGuideTitle')}</legend>
+            <div className="flex flex-col gap-1">
+              <label htmlFor="receipt-dispatch-guide-type" className="text-xs text-text-secondary">{t('purchasing.dispatchGuideType')}</label>
+              <select
+                id="receipt-dispatch-guide-type"
+                value={dispatchGuide.type}
+                onChange={(event) => setDispatchGuide((current) => ({ ...current, type: event.target.value }))}
+                className="rounded-lg border border-border bg-surface px-2 py-1 text-sm text-text-primary focus:border-accent focus:outline-none"
+              >
+                {(['guide', 'invoice', 'remission', 'waybill'] as const).map((type) => (
+                  <option key={type} value={type}>{t(`purchasing.dispatchGuideTypes.${type}`)}</option>
+                ))}
+              </select>
+            </div>
+            <div className="flex flex-col gap-1">
+              <label htmlFor="receipt-dispatch-guide-number" className="text-xs text-text-secondary">{t('purchasing.dispatchGuideNumber')}</label>
+              <input
+                id="receipt-dispatch-guide-number"
+                value={dispatchGuide.number}
+                maxLength={40}
+                onChange={(event) => setDispatchGuide((current) => ({ ...current, number: event.target.value }))}
+                className="rounded-lg border border-border bg-surface px-2 py-1 text-sm text-text-primary focus:border-accent focus:outline-none"
+              />
+            </div>
+            <div className="flex flex-col gap-1">
+              <label htmlFor="receipt-dispatch-guide-country" className="text-xs text-text-secondary">{t('purchasing.dispatchGuideCountry')}</label>
+              <input
+                id="receipt-dispatch-guide-country"
+                value={dispatchGuide.country}
+                maxLength={2}
+                onChange={(event) => setDispatchGuide((current) => ({ ...current, country: event.target.value }))}
+                className="rounded-lg border border-border bg-surface px-2 py-1 text-sm uppercase text-text-primary focus:border-accent focus:outline-none"
+              />
+            </div>
+            <div className="flex flex-col gap-1">
+              <label htmlFor="receipt-dispatch-guide-issued-at" className="text-xs text-text-secondary">{t('purchasing.dispatchGuideIssuedAt')}</label>
+              <input
+                id="receipt-dispatch-guide-issued-at"
+                type="date"
+                value={dispatchGuide.issuedAt}
+                onChange={(event) => setDispatchGuide((current) => ({ ...current, issuedAt: event.target.value }))}
+                className="rounded-lg border border-border bg-surface px-2 py-1 text-sm text-text-primary focus:border-accent focus:outline-none"
+              />
+            </div>
+            <div className="flex flex-col gap-1">
+              <label htmlFor="receipt-dispatch-guide-note" className="text-xs text-text-secondary">{t('purchasing.dispatchGuideNote')}</label>
+              <input
+                id="receipt-dispatch-guide-note"
+                value={dispatchGuide.note}
+                maxLength={140}
+                onChange={(event) => setDispatchGuide((current) => ({ ...current, note: event.target.value }))}
+                className="rounded-lg border border-border bg-surface px-2 py-1 text-sm text-text-primary focus:border-accent focus:outline-none"
+              />
+            </div>
+          </fieldset>
           <div className="grid gap-3">
             {receivableLines.filter((line) => remainingFor(line) > 0).map((line) => {
               const value = receiptValue(quantities[line.lineId]);
@@ -461,7 +553,6 @@ export function PurchaseOrderDetailView() {
                   </label>
                   <input
                     id={`receipt-${line.lineId}`}
-                    aria-label={t('purchasing.receivedQuantity')}
                     type="number"
                     inputMode="decimal"
                     min="0"
@@ -476,7 +567,6 @@ export function PurchaseOrderDetailView() {
                   </label>
                   <input
                     id={`receipt-damaged-${line.lineId}`}
-                    aria-label={t('purchasing.damagedQuantity')}
                     type="number"
                     inputMode="decimal"
                     min="0"
@@ -491,7 +581,6 @@ export function PurchaseOrderDetailView() {
                   </label>
                   <input
                     id={`receipt-cost-${line.lineId}`}
-                    aria-label={t('purchasing.receiptUnitCost')}
                     type="number"
                     inputMode="decimal"
                     min="0"

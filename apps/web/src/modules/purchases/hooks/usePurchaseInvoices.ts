@@ -108,10 +108,15 @@ export interface CreatePurchaseInvoiceInput {
 
 export interface PayPurchaseInvoiceInput {
   id: string;
-  cashRegisterId: string;
+  cashRegisterId?: string;
+  bankAccountId?: string;
   amount: number;
   currency: string;
   paymentReference: string;
+  paymentMethod: string;
+  exchangeRate?: number;
+  currencyRateId?: string;
+  rateReason?: string;
 }
 
 export interface CreditPurchaseInvoiceInput {

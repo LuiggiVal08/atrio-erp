@@ -10,7 +10,7 @@ import { PurchaseOrderFormView } from '@/modules/purchases/views/PurchaseOrderFo
 const vendors = vi.hoisted(() => [
   { id: 'v1', legalName: 'Distribuidor Andino', taxId: 'J-111', deliveryDays: 5, categoryIds: ['cat-1'] },
   { id: 'v2', legalName: 'Importadora Caribe', taxId: 'J-222', deliveryDays: null, categoryIds: [] },
-  { id: 'v3', legalName: 'Proveedor Dolar', taxId: 'J-444', deliveryDays: 2, categoryIds: ['cat-1'], defaultCurrency: 'USD' },
+  { id: 'v3', legalName: 'Proveedor Dolar', taxId: 'J-444', deliveryDays: 2, categoryIds: ['cat-1'], defaultCurrency: 'USD', taxRegime: 'PUBLIC' },
 ]);
 const products = vi.hoisted(() => [
   {
@@ -44,6 +44,7 @@ const products = vi.hoisted(() => [
 ]);
 const taxes = vi.hoisted(() => [
   { id: 'tax-1', name: 'IVA 16%', rate: 16, type: 'percentage', country: 'VE', isActive: true },
+  { id: 'tax-2', name: 'IGTF 3%', rate: 3, type: 'percentage', country: 'VE', isActive: true },
 ]);
 const useInventoryProducts = vi.hoisted(() => vi.fn());
 
@@ -89,6 +90,9 @@ vi.mock('@/shared/lib/api/client', () => ({
     get: vi.fn().mockImplementation((url: string) => {
       if (url === '/client-vendor/vendors') return Promise.resolve({ data: vendors });
       if (url === '/tenants/tenant-a') return Promise.resolve({ data: { baseCurrency: 'VED' } });
+      if (url === '/localization/pricing-currency') {
+        return Promise.resolve({ data: { baseCurrency: 'VES', currency: 'USD', source: 'tenant' } });
+      }
       if (url === '/localization/taxes') return Promise.resolve({ data: taxes });
       if (url === '/inventory/reorder-points/low-stock') {
         return Promise.resolve({ data: [{ productId: 'p2', warehouseId: 'wh-1', currentQuantity: 1, minQuantity: 5 }] });
@@ -120,7 +124,7 @@ describe('PurchaseOrderFormView deep link consumer', () => {
     expect((await screen.findByLabelText('Almacén 1') as HTMLSelectElement).value).toBe('wh-1');
     expect((screen.getByLabelText('Cantidad 1') as HTMLInputElement).value).toBe('3');
     expect((screen.getByLabelText('Costo unit. 1') as HTMLInputElement).value).toBe('7.5');
-    expect(screen.getByText('USD 22.50')).toBeTruthy();
+    expect(screen.getAllByText('US$ 22.50').length).toBeGreaterThan(0);
     expect((screen.getByLabelText('Impuesto % 1') as HTMLInputElement).value).toBe('16');
     expect(useInventoryProducts).toHaveBeenCalledWith('v1');
   });
@@ -172,8 +176,8 @@ describe('PurchaseOrderFormView deep link consumer', () => {
     expect(within(dialog).getByText(/Tubo PVC/)).toBeTruthy();
     expect(within(dialog).getByText(/Cantidad: 3/)).toBeTruthy();
     expect(within(dialog).getByText('Total línea')).toBeTruthy();
-    expect(within(dialog).getAllByText('USD 22.50')).toHaveLength(2);
-    expect(within(dialog).getByText('USD 26.10')).toBeTruthy();
+    expect(within(dialog).getAllByText('US$ 22.50')).toHaveLength(2);
+    expect(within(dialog).getByText('US$ 26.10')).toBeTruthy();
 
     fireEvent.click(within(dialog).getByRole('button', { name: 'Crear orden' }));
     await waitFor(() => expect(api.post).toHaveBeenCalled());
@@ -190,7 +194,7 @@ describe('PurchaseOrderFormView deep link consumer', () => {
     expect(api.post).not.toHaveBeenCalled();
   });
 
-  it('sends VES when the tenant base currency is VED and no vendor currency is set', async () => {
+  it('sends the reference currency when no vendor currency is set', async () => {
     useTenantStore.setState({ activeTenantId: 'tenant-a' });
     renderForm(deepLinkRoute);
 
@@ -198,7 +202,7 @@ describe('PurchaseOrderFormView deep link consumer', () => {
     await confirmCreateOrder();
 
     await waitFor(() => expect(api.post).toHaveBeenCalled());
-    expect(vi.mocked(api.post).mock.calls[0][1]).toMatchObject({ currency: 'VES' });
+    expect(vi.mocked(api.post).mock.calls[0][1]).toMatchObject({ currency: 'USD' });
   });
 
   it('uses the selected vendor currency in the form and the submitted order', async () => {
@@ -207,14 +211,14 @@ describe('PurchaseOrderFormView deep link consumer', () => {
     fireEvent.click(await screen.findByRole('button', { name: /Proveedor Dolar/ }));
 
     await waitFor(() => expect(screen.getAllByText('USD').length).toBeGreaterThan(0));
-    expect(screen.getAllByText(/Costo proveedor USD 7\.50/).length).toBeGreaterThan(0);
+    expect(screen.getAllByText(/Costo proveedor US\$ 7\.50/).length).toBeGreaterThan(0);
 
     fireEvent.change(screen.getByLabelText('Subtotal'), { target: { value: '100' } });
     fireEvent.change(screen.getByLabelText('Impuestos'), { target: { value: '16' } });
     await confirmCreateOrder();
 
     await waitFor(() => expect(api.post).toHaveBeenCalled());
-    expect(vi.mocked(api.post).mock.calls[0][1]).toMatchObject({ currency: 'USD', total: 116 });
+    expect(vi.mocked(api.post).mock.calls[0][1]).toMatchObject({ currency: 'USD', total: 116, supplierTaxRegime: 'PUBLIC' });
   });
 
   it('keeps the section order stable when a product is added', async () => {
@@ -263,10 +267,9 @@ describe('PurchaseOrderFormView deep link consumer', () => {
     await waitFor(() => expect(screen.getByLabelText('Descuento % 1')).toBeTruthy());
     fireEvent.change(screen.getByLabelText('Descuento % 1'), { target: { value: '10' } });
 
-    expect(screen.getByText('USD 20.25')).toBeTruthy();
-    expect(screen.getByText('20.25')).toBeTruthy();
-    expect(screen.getByText('3.24')).toBeTruthy();
-    expect(screen.getByText('23.49')).toBeTruthy();
+    expect(screen.getAllByText('US$ 20.25').length).toBeGreaterThan(0);
+    expect(screen.getAllByText('US$ 3.24').length).toBeGreaterThan(0);
+    expect(screen.getAllByText('US$ 23.49').length).toBeGreaterThan(0);
   });
 
   it('restores the full catalog when the selected vendor is cleared', async () => {
@@ -368,6 +371,45 @@ describe('PurchaseOrderFormView deep link consumer', () => {
     expect(payload.lines[0].taxes).toEqual([
       expect.objectContaining({ taxType: 'RETE_IVA', percentage: 16, isWithholding: true, base: 'IVA' }),
     ]);
+  });
+
+  it('submits canonical IVA taxRate even when IGTF is also configured', async () => {
+    renderForm(deepLinkRoute);
+    await waitFor(() => expect(screen.getByLabelText('Impuesto % 1')).toBeTruthy());
+
+    fireEvent.click(screen.getByRole('button', { name: 'Configurar impuestos' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Impuestos y retenciones de la línea' });
+    const igftCheckbox = within(dialog).getByText(/IGTF 3%/).closest('label')?.querySelector('input');
+    expect(igftCheckbox).toBeTruthy();
+    fireEvent.click(igftCheckbox!);
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Guardar impuestos' }));
+
+    expect(screen.getByText(/IGTF US\$ 0\.68/)).toBeTruthy();
+
+    await confirmCreateOrder();
+    await waitFor(() => expect(api.post).toHaveBeenCalled());
+    const payload = vi.mocked(api.post).mock.calls[0][1] as {
+      lines: Array<{ taxRate: number; taxes?: Array<Record<string, unknown>> }>;
+    };
+    expect(payload.lines[0].taxRate).toBe(16);
+    expect(payload.lines[0].taxes).toEqual([
+      expect.objectContaining({ taxType: 'IVA_DEBIT', percentage: 16, isWithholding: false }),
+      expect.objectContaining({ percentage: 3, isWithholding: false }),
+    ]);
+  });
+
+  it('lets the user override the order currency from the header', async () => {
+    renderForm();
+    fireEvent.change(vendorSearch(), { target: { value: 'Distribuidor Andino' } });
+    fireEvent.click(await screen.findByRole('button', { name: /Distribuidor Andino/ }));
+    fireEvent.change(screen.getByLabelText('Moneda'), { target: { value: 'EUR' } });
+    fireEvent.change(screen.getByLabelText('Subtotal'), { target: { value: '100' } });
+    fireEvent.change(screen.getByLabelText('Impuestos'), { target: { value: '16' } });
+
+    await confirmCreateOrder();
+
+    await waitFor(() => expect(api.post).toHaveBeenCalled());
+    expect(vi.mocked(api.post).mock.calls[0][1]).toMatchObject({ currency: 'EUR', total: 116 });
   });
 
   it('filters the catalog to products with low stock', async () => {

@@ -2,6 +2,7 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import api from '@/shared/lib/api/client';
 import { useTenantStore } from '@/core/tenant/store';
 import { useTenant } from '@/modules/settings/hooks/useTenant';
+import { normalizeCurrency } from '@/shared/lib/currency';
 
 export interface PurchaseOrderLineTax {
   taxType: string;
@@ -45,6 +46,7 @@ export interface PurchaseOrder {
   supplierTaxIdCountry?: string | null;
   supplierTaxIdType?: string | null;
   supplierFiscalCondition?: string | null;
+  supplierTaxRegime?: string | null;
   paymentTerms?: string | null;
   issueDate?: string;
   supplierQuoteReference?: string | null;
@@ -64,9 +66,18 @@ export interface PurchaseOrder {
   lines?: PurchaseOrderLine[];
 }
 
+export interface ReceiptDispatchGuide {
+  type: string;
+  number: string;
+  country: string;
+  issuedAt: string;
+  note: string;
+}
+
 export interface ReceivePurchaseOrderInput {
   id: string;
   operationId: string;
+  dispatchGuide?: ReceiptDispatchGuide;
   lines: Array<{
     lineId: string;
     productId: string;
@@ -91,6 +102,7 @@ export interface CreatePurchaseOrderInput {
   supplierTaxIdCountry?: string;
   supplierTaxIdType?: string;
   supplierFiscalCondition?: string;
+  supplierTaxRegime?: string;
   paymentTerms?: string;
   issueDate?: string;
   supplierQuoteReference?: string;
@@ -134,6 +146,7 @@ export interface UpdatePurchaseOrderInput {
   supplierTaxIdCountry?: string;
   supplierTaxIdType?: string;
   supplierFiscalCondition?: string;
+  supplierTaxRegime?: string;
   paymentTerms?: string;
   issueDate?: string;
   supplierQuoteReference?: string;
@@ -171,7 +184,7 @@ export function useCreatePurchaseOrder() {
   const queryClient = useQueryClient();
   const tenantId = useTenantStore((state) => state.activeTenantId);
   const { data: tenant } = useTenant(tenantId);
-  const currency = tenant?.baseCurrency === 'VED' ? 'VES' : tenant?.baseCurrency || 'VES';
+  const currency = normalizeCurrency(tenant?.baseCurrency);
 
   return useMutation({
     mutationFn: async (input: CreatePurchaseOrderInput) => {
@@ -248,8 +261,8 @@ export function useReceivePurchaseOrder() {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: async ({ id, operationId, lines }: ReceivePurchaseOrderInput) => {
-      const res = await api.patch(`/purchasing/orders/${id}/receive`, { operationId, lines });
+    mutationFn: async ({ id, operationId, dispatchGuide, lines }: ReceivePurchaseOrderInput) => {
+      const res = await api.patch(`/purchasing/orders/${id}/receive`, { operationId, ...(dispatchGuide ? { dispatchGuide } : {}), lines });
       return res.data;
     },
     onSuccess: (_data, variables) => {

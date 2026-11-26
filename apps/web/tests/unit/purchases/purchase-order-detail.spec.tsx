@@ -216,6 +216,47 @@ describe('PurchaseOrderDetailView receiving', () => {
     );
   });
 
+  it('sends the dispatch guide with the receipt payload', async () => {
+    vi.stubGlobal('crypto', { randomUUID: () => 'op-2' });
+    order.status = 'approved';
+    (order as { lines?: unknown }).lines = [
+      {
+        lineId: 'line-1',
+        description: 'Tubo PVC',
+        quantity: 10,
+        receivedQuantity: null,
+        productId: 'p1',
+        warehouseId: 'w1',
+        unitPrice: 12,
+      },
+    ];
+
+    renderDetail();
+    fireEvent.click(screen.getByRole('button', { name: 'Recibir' }));
+    fireEvent.change(screen.getByLabelText('Tipo de documento'), { target: { value: 'guide' } });
+    fireEvent.change(screen.getByLabelText('N.º de guía/remito'), { target: { value: 'G-100' } });
+    fireEvent.change(screen.getByLabelText('País'), { target: { value: 'VE' } });
+    fireEvent.change(screen.getByLabelText('Fecha del documento'), { target: { value: '2026-01-10' } });
+    fireEvent.change(screen.getByLabelText('Nota de la guía'), { target: { value: 'Entrega parcial' } });
+    fireEvent.change(document.querySelector('#receipt-line-1')!, { target: { value: '2' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Confirmar recepción' }));
+
+    await waitFor(() =>
+      expect(receiveMutateAsync).toHaveBeenCalledWith({
+        id: 'po-1',
+        operationId: 'op-2',
+        dispatchGuide: {
+          type: 'guide',
+          number: 'G-100',
+          country: 'VE',
+          issuedAt: '2026-01-10T00:00:00.000Z',
+          note: 'Entrega parcial',
+        },
+        lines: [{ lineId: 'line-1', productId: 'p1', warehouseId: 'w1', quantity: 2 }],
+      }),
+    );
+  });
+
   it('issues a pending order', () => {
     order.status = 'pending';
     (order as { lines?: unknown }).lines = [];

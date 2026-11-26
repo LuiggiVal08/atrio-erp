@@ -3,6 +3,8 @@ import { useNavigate, useParams } from 'react-router-dom';
 import { useForm } from '@tanstack/react-form';
 import { ArrowLeft, RotateCw } from 'lucide-react';
 import { useTranslation } from '@/shared/hooks/useTranslation';
+import { normalizeCurrency } from '@/shared/lib/currency';
+import { formatMoney } from '@/shared/lib/format';
 import {
   useAddPriceListItem,
   usePriceList,
@@ -49,8 +51,7 @@ export function PriceListDetailView() {
     },
   });
 
-  const money = (value: number, currency: string) =>
-    new Intl.NumberFormat(locale, { style: 'currency', currency }).format(value);
+  const money = (value: number, currency: string) => formatMoney(value, currency);
 
   if (isLoading) {
     return <div className="p-6 text-sm text-text-secondary">{t('common.loading')}</div>;
@@ -60,7 +61,7 @@ export function PriceListDetailView() {
     return <div className="p-6 text-sm text-error">{t('common.notFound')}</div>;
   }
 
-  const currency = priceList.currency || 'VED';
+  const currency = normalizeCurrency(priceList.currency);
   const productOptions = (products ?? []).map((product) => ({
     value: product.id,
     label: `${product.sku} · ${product.name}`,

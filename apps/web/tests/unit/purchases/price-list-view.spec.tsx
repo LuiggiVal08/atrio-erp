@@ -11,6 +11,8 @@ vi.mock('@/modules/purchases/hooks/usePriceLists', () => ({
   useCreatePriceList: () => ({ mutateAsync, isPending: false }),
 }));
 vi.mock('@/core/components/VirtualGrid', () => ({ VirtualGrid: () => null }));
+vi.mock('@/shared/hooks/useBaseCurrency', () => ({ useBaseCurrency: () => 'VES' }));
+vi.mock('@/shared/hooks/useReferenceCurrency', () => ({ useReferenceCurrency: () => 'USD' }));
 
 function renderView() {
   render(
@@ -49,7 +51,7 @@ describe('PriceListListView form', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Crear' }));
 
     await waitFor(() => expect(screen.queryByRole('button', { name: 'Crear' })).toBeNull());
-    expect(mutateAsync).toHaveBeenCalledWith({ name: 'Compra anual', type: 'purchase', currency: 'VED' });
+    expect(mutateAsync).toHaveBeenCalledWith({ name: 'Compra anual', type: 'purchase', currency: 'USD' });
   });
 
   it('maps a server field error and keeps the form open', async () => {

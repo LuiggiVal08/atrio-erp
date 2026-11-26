@@ -1,5 +1,6 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import api from '@/shared/lib/api/client';
+import { useBaseCurrency } from '@/shared/hooks/useBaseCurrency';
 
 export interface PriceList {
   id: string;
@@ -64,12 +65,13 @@ export function usePriceList(id: string | undefined) {
 
 export function useCreatePriceList() {
   const queryClient = useQueryClient();
+  const baseCurrency = useBaseCurrency();
 
   return useMutation({
     mutationFn: async (input: CreatePriceListInput) => {
       const res = await api.post('/purchasing/price-lists', {
         ...input,
-        currency: input.currency ?? 'VED',
+        currency: input.currency ?? baseCurrency,
       });
       return res.data;
     },

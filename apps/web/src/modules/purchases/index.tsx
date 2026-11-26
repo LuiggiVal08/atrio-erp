@@ -1,5 +1,6 @@
-import { Routes, Route, Navigate, Outlet, NavLink } from 'react-router-dom';
+import { Routes, Route, Navigate, Outlet } from 'react-router-dom';
 import { ShoppingBag, RotateCcw, Tags, BarChart3, FileText } from 'lucide-react';
+import { Tabs } from '@/core/components/Tabs';
 import { PurchaseOrderListView } from './views/PurchaseOrderListView';
 import { PurchaseOrderFormView } from './views/PurchaseOrderFormView';
 import { PurchaseOrderDetailView } from './views/PurchaseOrderDetailView';
@@ -43,23 +44,18 @@ function PurchasingLayout() {
 
   return (
     <div className="flex h-full flex-col">
-      <nav className="flex shrink-0 items-center gap-1 border-b border-border px-6 py-2" aria-label="Secciones de compras">
-        {sections.map(({ to, label, icon: Icon, end }) => (
-          <NavLink
-            key={to}
-            to={to}
-            end={end}
-            className={({ isActive }) =>
-              `inline-flex items-center gap-2 whitespace-nowrap rounded-lg px-3 py-1.5 text-xs font-medium transition-colors ${
-                isActive ? 'bg-accent text-white' : 'text-text-secondary hover:bg-surface-hover hover:text-text-primary'
-              }`
-            }
-          >
-            <Icon className="h-3.5 w-3.5" />
-            {label}
-          </NavLink>
-        ))}
-      </nav>
+      <Tabs
+        items={sections.map(({ to, label, icon, end }) => ({
+          id: to,
+          to,
+          end,
+          label,
+          icon,
+        }))}
+        size="sm"
+        ariaLabel="Secciones de compras"
+        className="shrink-0 px-6"
+      />
       <div className="min-h-0 flex-1 overflow-hidden">
         <Outlet />
       </div>

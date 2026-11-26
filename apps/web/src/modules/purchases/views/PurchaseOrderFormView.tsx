@@ -1,6 +1,9 @@
 import { useState, useRef, useEffect, useDeferredValue, useMemo, useCallback, useId, type KeyboardEvent } from 'react';
 import { useTranslation } from '@/shared/hooks/useTranslation';
+import { useBaseCurrency } from '@/shared/hooks/useBaseCurrency';
+import { useReferenceCurrency } from '@/shared/hooks/useReferenceCurrency';
 import { useNavigate, useSearchParams } from 'react-router-dom';
+import { Switch } from '@heroui/react';
 import { X } from 'lucide-react';
 import { Modal } from '@/core/components/Modal';
 import { ReadErrorAlert } from '@/core/components/ReadErrorAlert';
@@ -13,11 +16,13 @@ import { useCurrencyRates } from '@/modules/localization/hooks/useCurrencyRates'
 import { useTaxes, type Tax } from '@/modules/localization/hooks/useTaxes';
 import { useLowStock } from '@/modules/inventory/hooks/useReorderPoints';
 import { formatMoney, formatNumber, formatRate } from '@/shared/lib/format';
+import { getCurrencyOptions, normalizeCurrency } from '@/shared/lib/currency';
 import type { InventoryProduct } from '@/modules/inventory/store/inventory-store';
 import { useDefaultWarehouse, useWarehouses } from '@/modules/inventory/hooks/useWarehouses';
 import { useCategories } from '@/shared/hooks/useCategories';
 import {
   FormInput,
+  FormSelect,
   applyServerErrors,
   fieldErrorMessages,
   resolveServerErrorMessage,
@@ -68,9 +73,25 @@ function taxTypeFromName(name: string, isWithholding: boolean) {
   return isWithholding && !normalized.startsWith('RETE_') ? `RETE_${normalized}` : normalized;
 }
 
+function canonicalTaxRateFromTaxes(
+  taxes: NonNullable<OrderLine['taxes']> | undefined,
+  fallback = 0,
+) {
+  const iva = taxes?.find((tax) =>
+    !tax.isWithholding && (tax.taxType === 'IVA_DEBIT' || tax.taxType.toUpperCase().includes('IVA')));
+  return iva ? Number(iva.percentage) : fallback;
+}
+
+function taxBreakdownKey(tax: NonNullable<OrderLine['taxes']>[number]) {
+  const taxType = tax.taxType.toUpperCase();
+  if (taxType.includes('IGTF')) return 'igtf' as const;
+  if (taxType.includes('IVA')) return 'iva' as const;
+  return 'other' as const;
+}
+
 function lineTaxRates(line: OrderLine) {
   if (!line.taxes?.length) {
-    return { salesRate: line.taxRate ?? 0, withholdingRate: 0 };
+    return { salesRate: line.taxRate ?? 0, withholdingRate: 0, ivaRate: line.taxRate ?? 0 };
   }
   return {
     salesRate: line.taxes
@@ -79,6 +100,7 @@ function lineTaxRates(line: OrderLine) {
     withholdingRate: line.taxes
       .filter((tax) => tax.isWithholding)
       .reduce((sum, tax) => sum + tax.percentage, 0),
+    ivaRate: canonicalTaxRateFromTaxes(line.taxes, line.taxRate ?? 0),
   };
 }
 
@@ -99,12 +121,31 @@ function calculateOrderTotals(lines: OrderLine[], globalDiscountRate = 0) {
   const lineAmounts = lines.map((line) => {
     const gross = line.quantity * line.unitCost;
     const net = gross - gross * ((line.discountRate ?? 0) / 100);
-    return { net, ...lineTaxRates(line) };
+    return { net, line, ...lineTaxRates(line) };
   });
   const subtotal = roundMoney(lineAmounts.reduce((sum, line) => sum + line.net, 0));
   const globalDiscountAmount = roundMoney(subtotal * (globalDiscountRate / 100));
   const netAfterDiscount = roundMoney(subtotal - globalDiscountAmount);
   const discountFactor = subtotal === 0 ? 0 : netAfterDiscount / subtotal;
+  const taxesByCategory = lineAmounts.reduce(
+    (acc, { net, line }) => {
+      const salesTaxes = line.taxes?.filter((tax) => !tax.isWithholding);
+      if (!salesTaxes?.length) {
+        acc.iva += net * ((line.taxRate ?? 0) / 100);
+        return acc;
+      }
+      salesTaxes.forEach((tax) => {
+        acc[taxBreakdownKey(tax)] += net * (tax.percentage / 100);
+      });
+      return acc;
+    },
+    { iva: 0, igtf: 0, other: 0 } as { iva: number; igtf: number; other: number },
+  );
+  const taxBreakdown = {
+    iva: roundMoney(taxesByCategory.iva * discountFactor),
+    igtf: roundMoney(taxesByCategory.igtf * discountFactor),
+    other: roundMoney(taxesByCategory.other * discountFactor),
+  };
   const taxAmount = roundMoney(
     lineAmounts.reduce((sum, line) => sum + line.net * (line.salesRate / 100), 0) * discountFactor,
   );
@@ -115,13 +156,14 @@ function calculateOrderTotals(lines: OrderLine[], globalDiscountRate = 0) {
     subtotal,
     globalDiscountAmount,
     taxAmount,
+    taxBreakdown,
     withholdingAmount,
     total: roundMoney(netAfterDiscount + taxAmount - withholdingAmount),
   };
 }
 
 export function PurchaseOrderFormView() {
-  const { t } = useTranslation();
+  const { t, locale } = useTranslation();
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const createMutation = useCreatePurchaseOrder();
@@ -132,6 +174,9 @@ export function PurchaseOrderFormView() {
   const { data: defaultWarehouse } = useDefaultWarehouse();
   const lowStockQuery = useLowStock();
   const taxesQuery = useTaxes();
+  const baseCurrency = useBaseCurrency();
+  const defaultCurrency = useReferenceCurrency();
+  const currencyOptions = useMemo(() => getCurrencyOptions(locale || 'es'), [locale]);
 
   const [duplicateSkuNotice, setDuplicateSkuNotice] = useState('');
   const [onlyLowStock, setOnlyLowStock] = useState(false);
@@ -168,13 +213,6 @@ export function PurchaseOrderFormView() {
 
   const productsQuery = useInventoryProducts(selectedVendor?.id);
   const products = productsQuery.data ?? [];
-  const currencyCode = selectedVendor?.defaultCurrency || 'USD';
-  const officialRatesQuery = useCurrencyRates(currencyCode === 'VES' ? undefined : currencyCode, 'VES');
-  const officialRate = useMemo(() => {
-    const rates = officialRatesQuery.data ?? [];
-    return rates.find((rate) => rate.fromCurrency === currencyCode && rate.toCurrency === 'VES')?.rate ?? null;
-  }, [officialRatesQuery.data, currencyCode]);
-  const money = (value: number) => formatMoney(value, currencyCode);
 
   const form = useForm({
     defaultValues: {
@@ -222,7 +260,7 @@ export function PurchaseOrderFormView() {
       try {
         await createMutation.mutateAsync({
           vendorId: value.vendorId,
-          currency: value.currency ?? selectedVendor?.defaultCurrency ?? undefined,
+          currency: normalizeCurrency(value.currency ?? selectedVendor?.defaultCurrency, defaultCurrency),
           status: value.status ?? submissionStatus,
           manualRate: value.manualRate,
           rateReason: value.rateReason?.trim() || undefined,
@@ -231,6 +269,7 @@ export function PurchaseOrderFormView() {
           supplierTaxIdCountry: value.supplierTaxIdCountry || undefined,
           supplierTaxIdType: value.supplierTaxIdType || undefined,
           supplierFiscalCondition: value.supplierFiscalCondition || undefined,
+          supplierTaxRegime: selectedVendor?.taxRegime ?? undefined,
           paymentTerms: value.paymentTerms || undefined,
           supplierQuoteReference: value.supplierQuoteReference || undefined,
           globalDiscountRate,
@@ -250,7 +289,7 @@ export function PurchaseOrderFormView() {
                   warehouseId: line.warehouseId,
                   quantity: line.quantity,
                   unitCost: line.unitCost,
-                  taxRate: lineTaxRates(line).salesRate,
+                  taxRate: lineTaxRates(line).ivaRate,
                   ...(line.discountRate != null ? { discountRate: line.discountRate } : {}),
                   description: line.productName,
                   unitOfMeasure: line.unitOfMeasure ?? line.baseUnit,
@@ -268,12 +307,27 @@ export function PurchaseOrderFormView() {
     },
   });
 
+  const formCurrency = useStore(form.store, (state) => state.values.currency);
+  const currencyCode = normalizeCurrency(formCurrency ?? selectedVendor?.defaultCurrency, defaultCurrency);
+  const officialRatesQuery = useCurrencyRates(currencyCode === baseCurrency ? undefined : currencyCode, baseCurrency);
+  const officialRate = useMemo(() => {
+    const rates = officialRatesQuery.data ?? [];
+    return rates.find((rate) => rate.fromCurrency === currencyCode && rate.toCurrency === baseCurrency)?.rate ?? null;
+  }, [officialRatesQuery.data, currencyCode, baseCurrency]);
+  const money = (value: number) => formatMoney(value, currencyCode);
+  const catalogMoney = (value: number) => formatMoney(value, defaultCurrency);
+
   const lines = useStore(form.store, (state) => (state.values.lines ?? []) as OrderLine[]);
   const globalDiscountRate = useStore(form.store, (state) => state.values.globalDiscountRate ?? 0);
   const totals = useMemo(
     () => calculateOrderTotals(lines, globalDiscountRate),
     [globalDiscountRate, lines],
   );
+  const taxBreakdownLabel = [
+    totals.taxBreakdown.iva > 0 ? `${t('purchasing.taxIva')} ${money(totals.taxBreakdown.iva)}` : null,
+    totals.taxBreakdown.igtf > 0 ? `${t('purchasing.taxIgtf')} ${money(totals.taxBreakdown.igtf)}` : null,
+    totals.taxBreakdown.other > 0 ? `${t('purchasing.taxOther')} ${money(totals.taxBreakdown.other)}` : null,
+  ].filter(Boolean).join(' · ');
 
   const setLines = (updater: OrderLine[] | ((current: OrderLine[]) => OrderLine[])) => {
     const current = (form.getFieldValue('lines') ?? []) as OrderLine[];
@@ -469,7 +523,7 @@ export function PurchaseOrderFormView() {
       if (!lines.length) setProductSearch('');
     }
     form.setFieldValue('vendorId', v.id);
-    form.setFieldValue('currency', v.defaultCurrency ?? 'VES');
+    form.setFieldValue('currency', normalizeCurrency(v.defaultCurrency, defaultCurrency));
     form.setFieldValue('supplierTaxIdValue', v.taxId ?? '');
     form.setFieldValue('supplierTaxIdCountry', /^[A-Z]{2}/.test(v.taxId ?? '') ? v.taxId.slice(0, 2) : 'VE');
     form.setFieldValue('supplierTaxIdType', /^[A-Z]/.test(v.taxId ?? '') ? v.taxId.charAt(0) : '');
@@ -488,7 +542,12 @@ export function PurchaseOrderFormView() {
       form.setFieldValue('expectedDate', formatDateInput(d));
     }
     setSuggestedDays(v.deliveryDays ?? null);
-  }, [expectedDateDirty, form, lines.length, vendorId]);
+  }, [defaultCurrency, expectedDateDirty, form, lines.length, vendorId]);
+
+  useEffect(() => {
+    if (selectedVendor?.defaultCurrency) return;
+    form.setFieldValue('currency', defaultCurrency);
+  }, [defaultCurrency, form, selectedVendor?.defaultCurrency]);
 
   useEffect(() => {
     const pendingVendorId = pendingVendorReconciliation.current;
@@ -666,9 +725,7 @@ export function PurchaseOrderFormView() {
     if (taxEditorIndex == null) return;
     updateLine(taxEditorIndex, {
       taxes: taxDraft,
-      taxRate: taxDraft
-        .filter((tax) => !tax.isWithholding)
-        .reduce((sum, tax) => sum + Number(tax.percentage || 0), 0),
+      taxRate: canonicalTaxRateFromTaxes(taxDraft),
     });
     setTaxEditorIndex(null);
   };
@@ -806,6 +863,12 @@ export function PurchaseOrderFormView() {
             </div>
           )}
         </form.Field>
+        <FormSelect
+          form={form}
+          name="currency"
+          label={t('purchasing.currency')}
+          options={currencyOptions}
+        />
         <form.Field name="manualRate">
           {(field) => (
             <div>
@@ -941,15 +1004,16 @@ export function PurchaseOrderFormView() {
           className="min-h-11 w-full rounded-lg border border-border bg-canvas px-3 py-2 text-sm text-text-primary placeholder:text-text-secondary focus:border-accent focus:outline-none focus-visible:ring-2 focus-visible:ring-accent/60 xl:min-h-0"
         />
       </div>
-      <label className="mt-2 flex min-h-9 items-center gap-2 text-xs text-text-secondary">
-        <input
-          type="checkbox"
-          checked={onlyLowStock}
-          onChange={(event) => setOnlyLowStock(event.target.checked)}
-          className="h-4 w-4 rounded border-border accent-accent"
-        />
-        {t('purchasing.onlyLowStock')}
-      </label>
+      <div className="mt-2 flex min-h-9 items-center text-xs text-text-secondary">
+        <Switch isSelected={onlyLowStock} onChange={setOnlyLowStock}>
+          <Switch.Content className="flex cursor-pointer items-center gap-2">
+            <Switch.Control>
+              <Switch.Thumb />
+            </Switch.Control>
+            <span>{t('purchasing.onlyLowStock')}</span>
+          </Switch.Content>
+        </Switch>
+      </div>
       <div className="mt-3 max-h-none overflow-y-auto rounded-xl border border-border bg-canvas xl:max-h-80">
         {productsQuery.isPending ? (
           <div className="space-y-2 p-3">
@@ -993,7 +1057,7 @@ export function PurchaseOrderFormView() {
                     )}
                   </span>
                   <span className="mt-1 block text-xs leading-snug text-text-secondary">
-                    {t('purchasing.stock')} {p.stock} · {t('purchasing.referenceCost')} {money(p.supplierUnitCost ?? p.averageCost ?? 0)} · {t('purchasing.salePrice')} {money(Number(p.unitPrice ?? 0))}
+                    {t('purchasing.stock')} {p.stock} · {t('purchasing.referenceCost')} {catalogMoney(Number(p.supplierUnitCost ?? p.averageCost ?? 0))} · {t('purchasing.salePrice')} {catalogMoney(Number(p.unitPrice ?? 0))}
                   </span>
                 </button>
               );
@@ -1186,27 +1250,30 @@ export function PurchaseOrderFormView() {
         <div className="grid gap-4 sm:grid-cols-3 lg:grid-cols-5">
           <div>
             <p className="text-xs text-text-secondary">{t('sales.pos.subtotal')}</p>
-            <p className="mt-1 text-base font-medium tabular-nums text-text-primary">{formatNumber(totals.subtotal, 2)}</p>
+            <p className="mt-1 text-base font-medium tabular-nums text-text-primary">{money(totals.subtotal)}</p>
           </div>
           <div>
             <p className="text-xs text-text-secondary">{t('purchasing.globalDiscountAmount')}</p>
             <p className="mt-1 text-base font-medium tabular-nums text-text-primary">
-              -{formatNumber(totals.globalDiscountAmount, 2)}
+              -{money(totals.globalDiscountAmount)}
             </p>
           </div>
           <div>
             <p className="text-xs text-text-secondary">{t('localization.taxes')}</p>
-            <p className="mt-1 text-base font-medium tabular-nums text-text-primary">{formatNumber(totals.taxAmount, 2)}</p>
+            <p className="mt-1 text-base font-medium tabular-nums text-text-primary">{money(totals.taxAmount)}</p>
+            {taxBreakdownLabel && (
+              <p className="mt-0.5 text-xs text-text-secondary">{taxBreakdownLabel}</p>
+            )}
           </div>
           <div>
             <p className="text-xs text-text-secondary">{t('purchasing.withholdingAmount')}</p>
             <p className="mt-1 text-base font-medium tabular-nums text-text-primary">
-              -{formatNumber(totals.withholdingAmount, 2)}
+              -{money(totals.withholdingAmount)}
             </p>
           </div>
           <div>
             <p className="text-xs text-text-secondary">{t('sales.pos.total')}</p>
-            <p className="mt-1 text-base font-semibold tabular-nums text-text-primary">{formatNumber(totals.total, 2)}</p>
+            <p className="mt-1 text-base font-semibold tabular-nums text-text-primary">{money(totals.total)}</p>
           </div>
         </div>
       ) : (
@@ -1546,15 +1613,17 @@ export function PurchaseOrderFormView() {
                   onChange={(event) => updateDraftTax(tax.taxType, { percentage: Number(event.target.value) })}
                   className="w-full rounded-lg border border-border bg-canvas px-2 py-1.5 text-text-primary focus:border-accent focus:outline-none"
                 />
-                <label className="flex items-center gap-1.5 text-text-secondary">
-                  <input
-                    type="checkbox"
-                    checked={tax.isWithholding}
-                    onChange={(event) => updateDraftTax(tax.taxType, { isWithholding: event.target.checked })}
-                    className="h-4 w-4 accent-accent"
-                  />
-                  {t('purchasing.isWithholding')}
-                </label>
+                <Switch
+                  isSelected={tax.isWithholding}
+                  onChange={(isSelected) => updateDraftTax(tax.taxType, { isWithholding: isSelected })}
+                >
+                  <Switch.Content className="flex cursor-pointer items-center gap-1.5 text-text-secondary">
+                    <Switch.Control>
+                      <Switch.Thumb />
+                    </Switch.Control>
+                    <span>{t('purchasing.isWithholding')}</span>
+                  </Switch.Content>
+                </Switch>
                 <button
                   type="button"
                   aria-label={`${t('purchasing.removeLine')} ${tax.taxType}`}

@@ -14,6 +14,8 @@ import {
   type PurchaseOrderLine,
 } from '@/modules/purchases/hooks/usePurchaseOrders';
 import { FormInput, applyServerErrors, resolveServerErrorMessage } from '@/shared/form';
+import { formatMoney } from '@/shared/lib/format';
+import { useBaseCurrency } from '@/shared/hooks/useBaseCurrency';
 import {
   purchaseInvoiceFormSchema,
   type PurchaseInvoiceFormValues,
@@ -130,6 +132,7 @@ function today() {
 }
 
 function PurchaseInvoiceForm({ order }: { order: PurchaseOrder }) {
+  const baseCurrency = useBaseCurrency();
   const navigate = useNavigate();
   const createInvoice = useCreatePurchaseInvoice();
   const [serverError, setServerError] = useState('');
@@ -145,7 +148,7 @@ function PurchaseInvoiceForm({ order }: { order: PurchaseOrder }) {
       controlNumber: '',
       issueDate: today(),
       dueDate: '',
-      currency: order.currency || 'VES',
+      currency: order.currency || baseCurrency,
       subtotal: 0,
       taxAmount: 0,
       withholdingAmount: 0,
@@ -316,10 +319,10 @@ function PurchaseInvoiceForm({ order }: { order: PurchaseOrder }) {
           <section className="rounded-xl border border-border p-5">
             <h2 className="mb-4 text-sm font-semibold text-text-primary">Totales</h2>
             <dl className="grid gap-2 text-sm md:grid-cols-4">
-              <div><dt className="text-text-secondary">Subtotal</dt><dd className="font-medium">{totals.subtotal.toFixed(2)}</dd></div>
-              <div><dt className="text-text-secondary">Impuestos</dt><dd className="font-medium">{totals.taxAmount.toFixed(2)}</dd></div>
-              <div><dt className="text-text-secondary">Retenciones</dt><dd className="font-medium">{totals.withholdingAmount.toFixed(2)}</dd></div>
-              <div><dt className="text-text-secondary">Total</dt><dd className="font-medium">{totals.total.toFixed(2)}</dd></div>
+              <div><dt className="text-text-secondary">Subtotal</dt><dd className="font-medium">{formatMoney(totals.subtotal, order.currency)}</dd></div>
+              <div><dt className="text-text-secondary">Impuestos</dt><dd className="font-medium">{formatMoney(totals.taxAmount, order.currency)}</dd></div>
+              <div><dt className="text-text-secondary">Retenciones</dt><dd className="font-medium">{formatMoney(totals.withholdingAmount, order.currency)}</dd></div>
+              <div><dt className="text-text-secondary">Total</dt><dd className="font-medium">{formatMoney(totals.total, order.currency)}</dd></div>
             </dl>
           </section>
 

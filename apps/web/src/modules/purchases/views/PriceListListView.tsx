@@ -1,7 +1,9 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useForm } from '@tanstack/react-form';
 import { useTranslation } from '@/shared/hooks/useTranslation';
+import { useReferenceCurrency } from '@/shared/hooks/useReferenceCurrency';
+import { getCurrencyOptions, normalizeCurrency } from '@/shared/lib/currency';
 import {
   usePriceLists,
   useCreatePriceList,
@@ -17,24 +19,24 @@ import {
 } from '@/shared/validation/price-list';
 import { RotateCw } from 'lucide-react';
 
-const defaultValues: PriceListFormValues = { name: '', type: 'purchase', currency: 'VED' };
-
-const currencyOptions = [
-  { value: 'VED', label: 'VED' },
-  { value: 'USD', label: 'USD' },
-  { value: 'EUR', label: 'EUR' },
-];
+const defaultValuesFor = (referenceCurrency: string): PriceListFormValues => ({
+  name: '',
+  type: 'purchase',
+  currency: referenceCurrency,
+});
 
 export function PriceListListView() {
-  const { t } = useTranslation();
+  const { t, locale } = useTranslation();
+  const referenceCurrency = useReferenceCurrency();
   const navigate = useNavigate();
   const { data: priceLists, isLoading, refetch, isFetching } = usePriceLists();
   const createMutation = useCreatePriceList();
   const [showForm, setShowForm] = useState(false);
   const [serverError, setServerError] = useState('');
+  const currencyOptions = useMemo(() => getCurrencyOptions(locale || 'es'), [locale]);
 
   const form = useForm({
-    defaultValues,
+    defaultValues: defaultValuesFor(referenceCurrency),
     validators: { onSubmit: priceListFormSchema },
     onSubmit: async ({ value }) => {
       setServerError('');
@@ -65,7 +67,7 @@ export function PriceListListView() {
       width: 100,
       render: (v) => String(t(`purchasing.priceListTypes.${v || 'purchase'}`)),
     },
-    { key: 'currency', label: t('purchasing.priceListCurrency'), width: 80, render: (v) => String(v || 'VED') },
+    { key: 'currency', label: t('purchasing.priceListCurrency'), width: 80, render: (v) => normalizeCurrency(String(v)) },
     {
       key: 'isActive',
       label: t('purchasing.priceListActive'),

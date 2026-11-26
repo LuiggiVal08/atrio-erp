@@ -59,8 +59,13 @@ describe('PriceListDetailView', () => {
 
     expect(screen.getByRole('heading', { name: 'Compra anual' })).toBeTruthy();
     expect(screen.getByText('Compra')).toBeTruthy();
-    expect(screen.getByText('VED')).toBeTruthy();
+    expect(screen.getByText('VES')).toBeTruthy();
     expect(screen.getByText('p1')).toBeTruthy();
+  });
+
+  it('formats list item prices with the currency symbol', () => {
+    renderDetail();
+    expect(screen.getByText('Bs. 12,50')).toBeTruthy();
   });
 
   it('adds an item with the list price list id', async () => {
