@@ -1,5 +1,35 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
+import {
+  DEFAULT_DASHBOARD_LAYOUT,
+  cycleDashboardSectionWidth,
+  getDefaultLayoutItem,
+  moveDashboardSection,
+  reorderDashboardSection,
+  resizeDashboardSection,
+  setDashboardSectionWidth,
+  toDashboardLayout,
+  toggleDashboardSection,
+} from '../lib/dashboard-layout';
+import type { DashboardLayout, DashboardSection } from '../lib/dashboard-layout';
+
+export {
+  DASHBOARD_COLS,
+  DASHBOARD_SECTIONS,
+  DASHBOARD_SPANS,
+  DEFAULT_DASHBOARD_LAYOUT,
+  RESPONSIVE_COLS,
+  fromResponsiveLayout,
+  getResponsiveLayouts,
+  sortDashboardLayout,
+} from '../lib/dashboard-layout';
+export type {
+  DashboardBreakpoint,
+  DashboardLayout,
+  DashboardLayoutItem,
+  DashboardSection,
+  DashboardSpan,
+} from '../lib/dashboard-layout';
 
 export interface DateRange {
   from: string;
@@ -7,24 +37,18 @@ export interface DateRange {
   preset: 'today' | 'thisWeek' | 'thisMonth' | 'lastMonth' | 'custom';
 }
 
-export type DashboardSection = 'kpis' | 'calendar' | 'trend' | 'products' | 'stock';
-
-export const DEFAULT_DASHBOARD_LAYOUT: DashboardSection[] = [
-  'kpis',
-  'calendar',
-  'trend',
-  'products',
-  'stock',
-];
-
 interface ReportsState {
   dateRange: DateRange;
   selectedView: 'dashboard' | 'history' | 'definitions';
-  dashboardLayouts: Record<string, DashboardSection[]>;
+  dashboardLayouts: Record<string, DashboardLayout>;
   setDateRange: (range: DateRange) => void;
   setSelectedView: (view: ReportsState['selectedView']) => void;
-  getDashboardLayout: (scopeKey: string) => DashboardSection[];
-  setDashboardLayout: (scopeKey: string, layout: DashboardSection[]) => void;
+  getDashboardLayout: (scopeKey: string) => DashboardLayout;
+  setDashboardLayout: (scopeKey: string, layout: DashboardLayout) => void;
+  moveDashboardSection: (scopeKey: string, section: DashboardSection, x: number, y: number) => void;
+  resizeDashboardSection: (scopeKey: string, section: DashboardSection, w: number, h: number) => void;
+  cycleDashboardSectionWidth: (scopeKey: string, section: DashboardSection) => void;
+  setDashboardSectionWidth: (scopeKey: string, section: DashboardSection, width: number) => void;
   reorderDashboardSection: (scopeKey: string, from: number, to: number) => void;
   toggleDashboardSection: (scopeKey: string, section: DashboardSection) => void;
 }
@@ -56,6 +80,10 @@ function getPresetRange(preset: DateRange['preset']): DateRange {
   }
 }
 
+function cloneDefaultLayout(): DashboardLayout {
+  return DEFAULT_DASHBOARD_LAYOUT.map((item) => ({ ...item }));
+}
+
 export const useReportsStore = create<ReportsState>()(
   persist(
     (set, get) => ({
@@ -64,48 +92,100 @@ export const useReportsStore = create<ReportsState>()(
       dashboardLayouts: {},
       setDateRange: (range) => set({ dateRange: range }),
       setSelectedView: (view) => set({ selectedView: view }),
-      getDashboardLayout: (scopeKey) =>
-        get().dashboardLayouts[scopeKey] ?? DEFAULT_DASHBOARD_LAYOUT,
+      getDashboardLayout: (scopeKey) => {
+        const saved = get().dashboardLayouts[scopeKey];
+        return saved ? saved.map((item) => ({ ...item })) : cloneDefaultLayout();
+      },
       setDashboardLayout: (scopeKey, layout) =>
         set((state) => ({
-          dashboardLayouts: { ...state.dashboardLayouts, [scopeKey]: layout },
+          dashboardLayouts: { ...state.dashboardLayouts, [scopeKey]: toDashboardLayout(layout) },
+        })),
+      moveDashboardSection: (scopeKey, section, x, y) =>
+        set((state) => ({
+          dashboardLayouts: {
+            ...state.dashboardLayouts,
+            [scopeKey]: moveDashboardSection(
+              state.dashboardLayouts[scopeKey] ?? cloneDefaultLayout(),
+              section,
+              x,
+              y,
+            ),
+          },
+        })),
+      resizeDashboardSection: (scopeKey, section, w, h) =>
+        set((state) => ({
+          dashboardLayouts: {
+            ...state.dashboardLayouts,
+            [scopeKey]: resizeDashboardSection(
+              state.dashboardLayouts[scopeKey] ?? cloneDefaultLayout(),
+              section,
+              w,
+              h,
+            ),
+          },
+        })),
+      cycleDashboardSectionWidth: (scopeKey, section) =>
+        set((state) => ({
+          dashboardLayouts: {
+            ...state.dashboardLayouts,
+            [scopeKey]: cycleDashboardSectionWidth(
+              state.dashboardLayouts[scopeKey] ?? cloneDefaultLayout(),
+              section,
+            ),
+          },
+        })),
+      setDashboardSectionWidth: (scopeKey, section, width) =>
+        set((state) => ({
+          dashboardLayouts: {
+            ...state.dashboardLayouts,
+            [scopeKey]: setDashboardSectionWidth(
+              state.dashboardLayouts[scopeKey] ?? cloneDefaultLayout(),
+              section,
+              width,
+            ),
+          },
         })),
       reorderDashboardSection: (scopeKey, from, to) =>
-        set((state) => {
-          const layout = state.dashboardLayouts[scopeKey] ?? DEFAULT_DASHBOARD_LAYOUT;
-          if (
-            from === to ||
-            from < 0 ||
-            to < 0 ||
-            from >= layout.length ||
-            to >= layout.length
-          ) {
-            return state;
-          }
-
-          const next = [...layout];
-          const [moved] = next.splice(from, 1);
-          next.splice(to, 0, moved);
-
-          return {
-            dashboardLayouts: { ...state.dashboardLayouts, [scopeKey]: next },
-          };
-        }),
+        set((state) => ({
+          dashboardLayouts: {
+            ...state.dashboardLayouts,
+            [scopeKey]: reorderDashboardSection(
+              state.dashboardLayouts[scopeKey] ?? cloneDefaultLayout(),
+              from,
+              to,
+            ),
+          },
+        })),
       toggleDashboardSection: (scopeKey, section) =>
-        set((state) => {
-          const layout = state.dashboardLayouts[scopeKey] ?? DEFAULT_DASHBOARD_LAYOUT;
-          const next = layout.includes(section)
-            ? layout.filter((s) => s !== section)
-            : [...layout, section];
-
-          return {
-            dashboardLayouts: { ...state.dashboardLayouts, [scopeKey]: next },
-          };
-        }),
+        set((state) => ({
+          dashboardLayouts: {
+            ...state.dashboardLayouts,
+            [scopeKey]: toggleDashboardSection(
+              state.dashboardLayouts[scopeKey] ?? cloneDefaultLayout(),
+              section,
+            ),
+          },
+        })),
     }),
     {
       name: 'atrio-reports',
       partialize: (state) => ({ dashboardLayouts: state.dashboardLayouts }),
+      merge: (persistedState, currentState) => {
+        const persisted = persistedState as Partial<ReportsState> | undefined;
+        const savedLayouts = persisted?.dashboardLayouts as Record<string, unknown> | undefined;
+        return {
+          ...currentState,
+          ...persisted,
+          dashboardLayouts: Object.fromEntries(
+            Object.entries(savedLayouts ?? {}).map(([scopeKey, layout]) => [
+              scopeKey,
+              toDashboardLayout(layout),
+            ]),
+          ),
+        };
+      },
     },
   ),
 );
+
+export { getDefaultLayoutItem };

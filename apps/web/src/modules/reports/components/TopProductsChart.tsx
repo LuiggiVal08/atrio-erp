@@ -7,10 +7,13 @@ import {
   Tooltip,
   ResponsiveContainer,
 } from 'recharts';
+import { formatMoney } from '@/shared/lib/format';
+import { useBaseCurrency } from '@/shared/hooks/useBaseCurrency';
 import { useTopProducts } from '../hooks/useDashboard';
 import { Skeleton } from '@/core/components/Skeleton';
 
 export function TopProductsChart() {
+  const baseCurrency = useBaseCurrency();
   const { data, isLoading } = useTopProducts(8);
 
   if (isLoading) {
@@ -18,7 +21,7 @@ export function TopProductsChart() {
       <div
         role="status"
         aria-busy="true"
-        className="flex h-64 flex-col justify-center gap-3 rounded-xl border border-border bg-surface p-4"
+        className="flex h-full min-h-64 flex-col justify-center gap-3 rounded-xl border border-border bg-surface p-4"
       >
         <span className="sr-only">Cargando productos más vendidos</span>
         {Array.from({ length: 6 }).map((_, i) => (
@@ -30,7 +33,7 @@ export function TopProductsChart() {
 
   if (!data || data.length === 0) {
     return (
-      <div className="flex h-64 items-center justify-center text-sm text-text-secondary">
+      <div className="flex h-full min-h-64 items-center justify-center text-sm text-text-secondary">
         No hay datos de productos para mostrar
       </div>
     );
@@ -43,7 +46,7 @@ export function TopProductsChart() {
   }));
 
   return (
-    <div className="h-64">
+    <div className="h-full min-h-64">
       <ResponsiveContainer width="100%" height="100%">
         <BarChart
           data={formatted}
@@ -75,10 +78,7 @@ export function TopProductsChart() {
               borderRadius: '8px',
               fontSize: '12px',
             }}
-            formatter={(value: any) => [
-              Number(value).toLocaleString('es-VE', { minimumFractionDigits: 2 }),
-              'Total',
-            ]}
+            formatter={(value: any) => [formatMoney(Number(value), baseCurrency), 'Total']}
           />
           <Bar
             dataKey="total"

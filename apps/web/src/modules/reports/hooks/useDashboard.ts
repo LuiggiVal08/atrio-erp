@@ -11,6 +11,9 @@ interface DashboardSummary {
   lowStockProducts: number;
   todayCashMovements: number;
   pendingOrders: number;
+  ticketAverage: number;
+  todayOrderCount: number;
+  outOfStockProducts: number;
 }
 
 interface SalesTrend {
