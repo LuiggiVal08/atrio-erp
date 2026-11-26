@@ -33,7 +33,7 @@ export interface MovementFilter {
 
 export interface InventoryRepository {
   // Categories
-  createCategory(data: { tenantId: string; name: string; parentId?: string | null; imageFileId?: string | null }): Promise<ProductCategory>;
+  createCategory(data: { tenantId: string; name: string; parentId?: string | null; imageFileId?: string | null; defaultTaxId?: string | null; minMarginPercent?: number }): Promise<ProductCategory>;
   findAllCategories(tenantId: string): Promise<ProductCategory[]>;
   findCategoryById(id: string, tenantId: string): Promise<ProductCategory | null>;
   updateCategory(id: string, data: { name?: string; parentId?: string | null; imageFileId?: string | null }, tenantId: string): Promise<ProductCategory>;
@@ -50,6 +50,7 @@ export interface InventoryRepository {
     brandId?: string; baseUnit?: string; purchaseUnit?: string; conversionFactor?: number;
     minStock?: number; maxStock?: number; reorderPoint?: number;
     primarySupplierId?: string; supplierSku?: string;
+    minMarginPercent?: number; pricingMode?: 'FIJO' | 'POR_HORA' | 'POR_UNIDAD'; rate?: number;
   }): Promise<Product>;
   findAllProducts(tenantId: string, filter?: {
     categoryId?: string; isActive?: boolean; search?: string; supplierId?: string; sellableOnly?: boolean;
@@ -86,10 +87,10 @@ export interface InventoryRepository {
   rewriteStorageLocation(id: string, tenantId: string, data: { code?: string; name?: string | null; isActive?: boolean }): Promise<StorageLocation>;
 
   // Branches
-  createBranch(data: { tenantId: string; name: string; code?: string; address?: string; city?: string; state?: string; phone?: string; managerEmployeeId?: string }): Promise<Branch>;
+  createBranch(data: { tenantId: string; name: string; code?: string; address?: string; city?: string; state?: string; phone?: string; managerEmployeeId?: string; taxRegimeId?: string; timezone?: string; fiscalCutoffTime?: string }): Promise<Branch>;
   findAllBranches(tenantId: string, includeInactive?: boolean): Promise<Branch[]>;
   findBranchById(id: string): Promise<Branch | null>;
-  updateBranch(id: string, data: { name?: string; code?: string | null; address?: string | null; city?: string | null; state?: string | null; phone?: string | null; managerEmployeeId?: string | null; isActive?: boolean }): Promise<Branch>;
+  updateBranch(id: string, data: { name?: string; code?: string | null; address?: string | null; city?: string | null; state?: string | null; phone?: string | null; managerEmployeeId?: string | null; taxRegimeId?: string | null; timezone?: string | null; fiscalCutoffTime?: string | null; isActive?: boolean }): Promise<Branch>;
   softDeleteBranch(id: string): Promise<void>;
   countActiveWarehousesByBranch(branchId: string): Promise<number>;
   employeeBelongsToTenant(tenantId: string, employeeId: string): Promise<boolean>;

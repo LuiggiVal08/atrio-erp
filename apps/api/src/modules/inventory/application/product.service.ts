@@ -15,6 +15,7 @@ export class ProductService {
     brandId?: string; baseUnit?: string; purchaseUnit?: string; conversionFactor?: number;
     minStock?: number; maxStock?: number; reorderPoint?: number;
     primarySupplierId?: string; supplierSku?: string;
+    minMarginPercent?: number; pricingMode?: 'FIJO' | 'POR_HORA' | 'POR_UNIDAD'; rate?: number;
   }) {
     if (!data.tenantId) throw new BadRequestException('Tenant context is required');
     this.normalizeBehavior(data);
@@ -82,5 +83,8 @@ export class ProductService {
     }
     if (data.conversionFactor !== undefined && (!Number.isFinite(data.conversionFactor) || data.conversionFactor <= 0)) throw new BadRequestException('Conversion factor must be positive');
     if (data.maxStock !== undefined && data.maxStock !== null && (!Number.isFinite(data.maxStock) || data.maxStock < Math.max(data.minStock ?? 0, data.reorderPoint ?? 0))) throw new BadRequestException('Maximum stock must cover minimum and reorder point');
+    if (data.minMarginPercent !== undefined && data.minMarginPercent !== null && (!Number.isFinite(data.minMarginPercent) || data.minMarginPercent < 0 || data.minMarginPercent > 100)) throw new BadRequestException('minMarginPercent must be between 0 and 100');
+    if (data.pricingMode !== undefined && !['FIJO', 'POR_HORA', 'POR_UNIDAD'].includes(data.pricingMode)) throw new BadRequestException('Invalid pricing mode');
+    if (data.pricingMode === 'POR_HORA' && (!Number.isFinite(data.rate) || Number(data.rate) <= 0)) throw new BadRequestException('Hourly pricing requires a positive rate');
   }
 }

@@ -26,7 +26,7 @@ type ProductRecord = Prisma.ProductGetPayload<{ include: typeof productInclude }
 export class PrismaInventoryRepository implements InventoryRepository {
   constructor(private readonly prisma: PrismaService) {}
 
-  async createCategory(data: { tenantId: string; name: string; parentId?: string | null; imageFileId?: string | null }): Promise<ProductCategory> {
+  async createCategory(data: { tenantId: string; name: string; parentId?: string | null; imageFileId?: string | null; defaultTaxId?: string | null; minMarginPercent?: number }): Promise<ProductCategory> {
     this.requireTenant(data.tenantId);
     const record = await this.serialTransaction(async tx => {
       if (data.parentId && !await tx.productCategory.findFirst({ where: { id: data.parentId, tenantId: data.tenantId } })) throw new BadRequestException('Parent category must belong to tenant');
@@ -37,22 +37,24 @@ export class PrismaInventoryRepository implements InventoryRepository {
           name: data.name,
           parentId: data.parentId ?? null,
           ...(data.imageFileId !== undefined ? { imageFileId: data.imageFileId } : {}),
+          defaultTaxId: data.defaultTaxId ?? null,
+          minMarginPercent: data.minMarginPercent ?? null,
         },
       });
     });
-    return new ProductCategory(record.id, record.tenantId, record.name, record.parentId, record.imageFileId ?? null, record.createdAt);
+    return new ProductCategory(record.id, record.tenantId, record.name, record.parentId, record.imageFileId ?? null, record.createdAt, record.defaultTaxId ?? null, record.minMarginPercent ?? null);
   }
 
   async findAllCategories(tenantId: string): Promise<ProductCategory[]> {
     const records = await this.prisma.productCategory.findMany({ where: { tenantId }, orderBy: [{ name: 'asc' }] });
-    return records.map(r => new ProductCategory(r.id, r.tenantId, r.name, r.parentId, r.imageFileId ?? null, r.createdAt));
+    return records.map(r => new ProductCategory(r.id, r.tenantId, r.name, r.parentId, r.imageFileId ?? null, r.createdAt, r.defaultTaxId ?? null, r.minMarginPercent ?? null));
   }
 
   async findCategoryById(id: string, tenantId: string): Promise<ProductCategory | null> {
     this.requireTenant(tenantId);
     const record = await this.prisma.productCategory.findFirst({ where: { id, tenantId } });
     if (!record) return null;
-    return new ProductCategory(record.id, record.tenantId, record.name, record.parentId, record.imageFileId ?? null, record.createdAt);
+    return new ProductCategory(record.id, record.tenantId, record.name, record.parentId, record.imageFileId ?? null, record.createdAt, record.defaultTaxId ?? null, record.minMarginPercent ?? null);
   }
 
   async updateCategory(id: string, data: { name?: string; parentId?: string | null; imageFileId?: string | null }, tenantId: string): Promise<ProductCategory> {
@@ -72,7 +74,7 @@ export class PrismaInventoryRepository implements InventoryRepository {
       if (data.imageFileId !== undefined) await this.assertCategoryImageFile(tx, tenantId, data.imageFileId);
       return tx.productCategory.update({ where: { id, tenantId }, data });
     });
-    return new ProductCategory(record.id, record.tenantId, record.name, record.parentId, record.imageFileId ?? null, record.createdAt);
+    return new ProductCategory(record.id, record.tenantId, record.name, record.parentId, record.imageFileId ?? null, record.createdAt, record.defaultTaxId ?? null, record.minMarginPercent ?? null);
   }
 
   async deleteCategory(id: string, tenantId: string): Promise<void> {
@@ -112,6 +114,7 @@ export class PrismaInventoryRepository implements InventoryRepository {
     brandId?: string; baseUnit?: string; purchaseUnit?: string; conversionFactor?: number;
     minStock?: number; maxStock?: number; reorderPoint?: number;
     primarySupplierId?: string; supplierSku?: string;
+    minMarginPercent?: number; pricingMode?: 'FIJO' | 'POR_HORA' | 'POR_UNIDAD'; rate?: number;
   }): Promise<Product> {
     const barcode = data.barcode?.trim();
     let record: Prisma.ProductGetPayload<{}>;
@@ -133,6 +136,9 @@ export class PrismaInventoryRepository implements InventoryRepository {
             minStock: data.minStock ?? 0, maxStock: data.maxStock ?? null,
             reorderPoint: data.reorderPoint ?? 0,
             primarySupplierId: data.primarySupplierId ?? null, supplierSku: data.supplierSku ?? null,
+            minMarginPercent: data.minMarginPercent ?? null,
+            pricingMode: data.pricingMode ?? 'FIJO',
+            rate: data.rate ?? null,
           },
           });
           if (created.costPrice > 0) await tx.productCostHistory.create({
@@ -606,13 +612,23 @@ export class PrismaInventoryRepository implements InventoryRepository {
     );
   }
 
-  async createBranch(data: { tenantId: string; name: string; code?: string; address?: string; city?: string; state?: string; phone?: string; managerEmployeeId?: string }): Promise<Branch> {
+  private toBranch(r: any): Branch {
+    return new Branch(
+      r.id, r.tenantId, r.name, r.code, r.address, r.city, r.state, r.phone,
+      r.managerEmployeeId, r.isActive, r.createdAt,
+      r.taxRegimeId ?? null, r.timezone ?? null, r.fiscalCutoffTime ?? null,
+    );
+  }
+
+  async createBranch(data: { tenantId: string; name: string; code?: string; address?: string; city?: string; state?: string; phone?: string; managerEmployeeId?: string; taxRegimeId?: string; timezone?: string; fiscalCutoffTime?: string }): Promise<Branch> {
     const record = await this.prisma.branch.create({ data: {
       tenantId: data.tenantId, name: data.name, code: data.code ?? null,
       address: data.address ?? null, city: data.city ?? null, state: data.state ?? null,
       phone: data.phone ?? null, managerEmployeeId: data.managerEmployeeId ?? null,
+      taxRegimeId: data.taxRegimeId ?? null, timezone: data.timezone ?? null,
+      fiscalCutoffTime: data.fiscalCutoffTime ?? null,
     } });
-    return new Branch(record.id, record.tenantId, record.name, record.code, record.address, record.city, record.state, record.phone, record.managerEmployeeId, record.isActive, record.createdAt);
+    return this.toBranch(record);
   }
 
   async findAllBranches(tenantId: string, includeInactive = false): Promise<Branch[]> {
@@ -620,18 +636,17 @@ export class PrismaInventoryRepository implements InventoryRepository {
       where: { tenantId, ...(includeInactive ? {} : { isActive: true }) },
       orderBy: [{ name: 'asc' }],
     });
-    return records.map(r => new Branch(r.id, r.tenantId, r.name, r.code, r.address, r.city, r.state, r.phone, r.managerEmployeeId, r.isActive, r.createdAt));
+    return records.map((r) => this.toBranch(r));
   }
 
   async findBranchById(id: string): Promise<Branch | null> {
     const record = await this.prisma.branch.findUnique({ where: { id } });
-    if (!record) return null;
-    return new Branch(record.id, record.tenantId, record.name, record.code, record.address, record.city, record.state, record.phone, record.managerEmployeeId, record.isActive, record.createdAt);
+    return record ? this.toBranch(record) : null;
   }
 
-  async updateBranch(id: string, data: { name?: string; code?: string | null; address?: string | null; city?: string | null; state?: string | null; phone?: string | null; managerEmployeeId?: string | null; isActive?: boolean }): Promise<Branch> {
+  async updateBranch(id: string, data: { name?: string; code?: string | null; address?: string | null; city?: string | null; state?: string | null; phone?: string | null; managerEmployeeId?: string | null; taxRegimeId?: string | null; timezone?: string | null; fiscalCutoffTime?: string | null; isActive?: boolean }): Promise<Branch> {
     const record = await this.prisma.branch.update({ where: { id }, data });
-    return new Branch(record.id, record.tenantId, record.name, record.code, record.address, record.city, record.state, record.phone, record.managerEmployeeId, record.isActive, record.createdAt);
+    return this.toBranch(record);
   }
 
   async softDeleteBranch(id: string): Promise<void> {

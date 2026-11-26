@@ -11,7 +11,7 @@ export class ProductCategoryService {
     private readonly storage: MinioStorageService,
   ) {}
 
-  async create(data: { tenantId: string; name: string; parentId?: string | null; imageFileId?: string | null }) {
+  async create(data: { tenantId: string; name: string; parentId?: string | null; imageFileId?: string | null; defaultTaxId?: string | null; minMarginPercent?: number }) {
     await this.assertParent(data.tenantId, undefined, data.parentId);
     return this.withImageUrl(data.tenantId, await this.repo.createCategory(data));
   }

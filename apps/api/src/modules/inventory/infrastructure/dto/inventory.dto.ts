@@ -3,17 +3,22 @@ import { IsString, IsNumber, IsBoolean, IsOptional, IsUUID, Min, Max, IsInt, IsI
 import { ProductInventoryBehavior } from '../../domain/product.entity';
 
 export const PRODUCT_INVENTORY_BEHAVIORS: ProductInventoryBehavior[] = ['RESALE', 'INPUT', 'ELABORATED', 'SERVICE'];
+export const PRODUCT_PRICING_MODES = ['FIJO', 'POR_HORA', 'POR_UNIDAD'] as const;
 
 export class CreateProductCategoryDto {
   @IsString() name!: string;
   @IsOptional() @IsString() parentId?: string | null;
   @IsOptional() @IsUUID() imageFileId?: string | null;
+  @IsOptional() @IsUUID() defaultTaxId?: string | null;
+  @IsOptional() @IsNumber() @Min(0) @Max(100) minMarginPercent?: number;
 }
 
 export class UpdateProductCategoryDto {
   @IsOptional() @IsString() name?: string;
   @IsOptional() @IsString() parentId?: string | null;
   @IsOptional() @IsUUID() imageFileId?: string | null;
+  @IsOptional() @IsUUID() defaultTaxId?: string | null;
+  @IsOptional() @IsNumber() @Min(0) @Max(100) minMarginPercent?: number;
 }
 
 export class CreateProductBrandDto {
@@ -48,6 +53,9 @@ export class CreateProductDto {
   @ValidateIf((_, value) => value !== undefined) @IsNumber() @Min(0) reorderPoint?: number;
   @IsOptional() @IsUUID() primarySupplierId?: string;
   @IsOptional() @IsString() supplierSku?: string;
+  @IsOptional() @IsNumber() @Min(0) @Max(100) minMarginPercent?: number;
+  @IsOptional() @IsIn(PRODUCT_PRICING_MODES) pricingMode?: (typeof PRODUCT_PRICING_MODES)[number];
+  @IsOptional() @IsNumber() @Min(0) rate?: number;
 }
 
 export class UpdateProductDto {
@@ -73,6 +81,9 @@ export class UpdateProductDto {
   @ValidateIf((_, value) => value !== undefined) @IsNumber() @Min(0) reorderPoint?: number;
   @IsOptional() @IsUUID() primarySupplierId?: string | null;
   @IsOptional() @IsString() supplierSku?: string | null;
+  @IsOptional() @IsNumber() @Min(0) @Max(100) minMarginPercent?: number | null;
+  @IsOptional() @IsIn(PRODUCT_PRICING_MODES) pricingMode?: (typeof PRODUCT_PRICING_MODES)[number];
+  @IsOptional() @IsNumber() @Min(0) rate?: number | null;
 }
 
 export class CreateWarehouseDto {
@@ -119,6 +130,9 @@ export class CreateBranchDto {
   @IsOptional() @IsString() @MaxLength(100) state?: string;
   @IsOptional() @IsString() @MaxLength(30) phone?: string;
   @IsOptional() @IsUUID() managerEmployeeId?: string;
+  @IsOptional() @IsUUID() taxRegimeId?: string;
+  @IsOptional() @Matches(/^(UTC|(America|Europe|Asia|Africa|Australia|Pacific|Atlantic|Indian|Antarctica|Arctic|Etc)\/[A-Za-z_+\-]+(?:\/[A-Za-z_+\-]+)?)$/) timezone?: string;
+  @IsOptional() @Matches(/^([01]\d|2[0-3]):[0-5]\d$/) fiscalCutoffTime?: string;
 }
 
 export class UpdateBranchDto {
@@ -129,6 +143,9 @@ export class UpdateBranchDto {
   @IsOptional() @IsString() @MaxLength(100) state?: string | null;
   @IsOptional() @IsString() @MaxLength(30) phone?: string | null;
   @IsOptional() @IsUUID() managerEmployeeId?: string | null;
+  @IsOptional() @IsUUID() taxRegimeId?: string | null;
+  @IsOptional() @Matches(/^(UTC|(America|Europe|Asia|Africa|Australia|Pacific|Atlantic|Indian|Antarctica|Arctic|Etc)\/[A-Za-z_+\-]+(?:\/[A-Za-z_+\-]+)?)$/) timezone?: string | null;
+  @IsOptional() @Matches(/^([01]\d|2[0-3]):[0-5]\d$/) fiscalCutoffTime?: string | null;
   @IsOptional() @IsBoolean() isActive?: boolean;
 }
 

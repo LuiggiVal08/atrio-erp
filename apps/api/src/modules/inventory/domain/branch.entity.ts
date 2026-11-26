@@ -11,5 +11,8 @@ export class Branch {
     public readonly managerEmployeeId: string | null,
     public readonly isActive: boolean,
     public readonly createdAt: Date,
+    public readonly taxRegimeId: string | null = null,
+    public readonly timezone: string | null = null,
+    public readonly fiscalCutoffTime: string | null = null,
   ) {}
 }
