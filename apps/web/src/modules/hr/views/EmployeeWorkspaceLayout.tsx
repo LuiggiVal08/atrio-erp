@@ -1,5 +1,6 @@
-import { NavLink, Outlet } from 'react-router-dom';
+import { Outlet } from 'react-router-dom';
 import { Building2, Calculator, Clock3, HandCoins, Play, Users } from 'lucide-react';
+import { Tabs } from '@/core/components/Tabs';
 import { useTranslation } from '@/shared/hooks/useTranslation';
 
 const sections = [
@@ -19,28 +20,18 @@ export function EmployeeWorkspaceLayout() {
       <div className="shrink-0 border-b border-border px-6 pt-4">
         <h1 className="text-lg font-bold text-text-primary">{t('hr.workspaceTitle')}</h1>
         <p className="mt-1 text-xs text-text-secondary">{t('hr.workspaceDescription')}</p>
-        <nav
-          aria-label={t('hr.sections')}
-          className="mt-4 flex gap-1 overflow-x-auto"
-        >
-          {sections.map(({ to, key, icon: Icon, end }) => (
-            <NavLink
-              key={to}
-              to={to}
-              end={end}
-              className={({ isActive }) =>
-                `inline-flex shrink-0 items-center gap-2 border-b-2 px-3 py-2.5 text-xs font-medium transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-accent ${
-                  isActive
-                    ? 'border-accent text-text-primary'
-                    : 'border-transparent text-text-secondary hover:text-text-primary'
-                }`
-              }
-            >
-              <Icon size={14} aria-hidden="true" />
-              {t(key)}
-            </NavLink>
-          ))}
-        </nav>
+        <Tabs
+          items={sections.map(({ to, key, icon, end }) => ({
+            id: to,
+            label: t(key),
+            icon,
+            to,
+            end,
+          }))}
+          size="sm"
+          ariaLabel={t('hr.sections')}
+          className="mt-4"
+        />
       </div>
       <div className="min-h-0 flex-1 overflow-hidden">
         <Outlet />

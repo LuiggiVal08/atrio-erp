@@ -29,14 +29,14 @@ describe('EmployeeWorkspaceLayout', () => {
       </MemoryRouter>,
     );
 
-    expect(screen.getByRole('navigation', { name: 'Secciones de empleados' })).toBeTruthy();
-    expect(screen.getByRole('link', { name: 'Empleados' })).toBeTruthy();
-    expect(screen.getByRole('link', { name: 'Departamentos' })).toBeTruthy();
-    expect(screen.getByRole('link', { name: 'Conceptos' })).toBeTruthy();
-    expect(screen.getByRole('link', { name: 'Procesar nómina' })).toBeTruthy();
-    expect(screen.getByRole('link', { name: 'Historial' })).toBeTruthy();
-    expect(screen.getByRole('link', { name: 'Préstamos' })).toBeTruthy();
-    expect(screen.getByRole('link', { name: 'Empleados' }).getAttribute('href')).toBe('/employees');
-    expect(screen.getByRole('link', { name: 'Departamentos' }).getAttribute('href')).toBe('/employees/departments');
+    expect(screen.getByRole('tablist', { name: 'Secciones de empleados' })).toBeTruthy();
+    expect(screen.getByRole('tab', { name: 'Empleados' })).toBeTruthy();
+    expect(screen.getByRole('tab', { name: 'Departamentos' })).toBeTruthy();
+    expect(screen.getByRole('tab', { name: 'Conceptos' })).toBeTruthy();
+    expect(screen.getByRole('tab', { name: 'Procesar nómina' })).toBeTruthy();
+    expect(screen.getByRole('tab', { name: 'Historial' })).toBeTruthy();
+    expect(screen.getByRole('tab', { name: 'Préstamos' })).toBeTruthy();
+    expect(screen.getByRole('tab', { name: 'Empleados' }).getAttribute('href')).toBe('/employees');
+    expect(screen.getByRole('tab', { name: 'Departamentos' }).getAttribute('href')).toBe('/employees/departments');
   });
 });

@@ -66,8 +66,10 @@ describe('employee workspace regressions', () => {
     );
 
     const options = await screen.findAllByRole('option');
-    expect(options.map((option) => option.textContent)).toContain('VES');
-    expect(options.map((option) => option.textContent)).not.toContain('VED');
+    const codes = options.map((option) => (option as HTMLOptionElement).value);
+    expect(codes).toContain('VES');
+    expect(codes).not.toContain('VED');
+    expect(options.map((option) => option.textContent)).toContain('VES · Bolívar (Bs.)');
   });
 
   it('refreshes employee and compensation views after adjusting compensation', async () => {

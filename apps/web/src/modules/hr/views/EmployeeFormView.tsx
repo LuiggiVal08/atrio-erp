@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useForm, useStore } from '@tanstack/react-form';
 import { useTranslation } from '@/shared/hooks/useTranslation';
+import { getCurrencyOptions, normalizeCurrency } from '@/shared/lib/currency';
 import { useTenant } from '@/modules/settings/hooks/useTenant';
 import { useTenantStore } from '@/core/tenant/store';
 import { ModuleSkeleton } from '@/core/components/ModuleSkeleton';
@@ -43,12 +44,6 @@ const contractTypes = [
   { value: 'PROBATION', label: 'Prueba' },
 ];
 
-const currencies = [
-  { value: 'USD', label: 'USD' },
-  { value: 'VES', label: 'VES' },
-  { value: 'EUR', label: 'EUR' },
-];
-
 const emptyForm: EmployeeFormValues = {
   firstName: '',
   middleName: '',
@@ -71,7 +66,7 @@ const emptyForm: EmployeeFormValues = {
   newDeptName: '',
   selectedPosId: '',
   newPosName: '',
-  currency: 'VES',
+  currency: '',
   compensationEffectiveDate: '',
   compensationReason: '',
 };
@@ -85,13 +80,14 @@ const emptyPaymentForm: EmployeePaymentFormValues = {
 };
 
 export function EmployeeFormView() {
-  const { t } = useTranslation();
+  const { t, locale } = useTranslation();
   const navigate = useNavigate();
   const { id } = useParams<{ id: string }>();
   const isEdit = !!id;
   const tenantId = useTenantStore((state) => state.activeTenantId);
   const { data: tenant } = useTenant(tenantId);
-  const currency = tenant?.baseCurrency === 'VED' ? 'VES' : tenant?.baseCurrency || 'VES';
+  const currency = normalizeCurrency(tenant?.baseCurrency);
+  const currencies = useMemo(() => getCurrencyOptions(locale || 'es'), [locale]);
 
   const { data: employee, isLoading: empLoading } = useEmployee(id ?? '');
   const { data: departments = [] } = useDepartments();
@@ -414,7 +410,7 @@ export function EmployeeFormView() {
                   <div className="flex flex-wrap items-center gap-3 sm:col-span-2">
                     <button type="submit"
                       disabled={savePaymentDetails.isPending}
-                      className="rounded-lg bg-accent px-4 py-2 text-xs font-medium text-white hover:bg-accent/90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:opacity-50">
+                      className="rounded-lg bg-accent min-h-10 px-5 py-2.5 text-sm font-medium text-white hover:bg-accent/90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:opacity-50">
                       {savePaymentDetails.isPending ? t('common.loading') : t('hr.employee.savePaymentDetails')}
                     </button>
                     {paymentDetails && (
