@@ -63,6 +63,11 @@ enum ProductInputBehavior {
   AMBOS
 }
 
+enum SupplierPriceSource {
+  MANUAL
+  INVOICE
+}
+
 enum StockMovementReason {
   PURCHASE_IN
   PRODUCTION_OUTPUT
@@ -605,6 +610,7 @@ model Tenant {
   taxRegimes               TaxRegime[]
   salesPriceLists          SalesPriceList[]
   salesPriceListItems      SalesPriceListItem[]
+  supplierProductPrices    SupplierProductPrice[]
   advancePayments          AdvancePayment[]
   receivables              Receivable[]
   currencyRates            CurrencyRate[]
@@ -829,6 +835,7 @@ model Product {
   transfers     StockTransfer[]
   reorderPoints ReorderPoint[]
   supplierLinks ProductSupplier[]
+  supplierProductPrices SupplierProductPrice[]
   costHistory   ProductCostHistory[]
   salesPrices   SalesPriceListItem[]
   lots          StockLot[]
@@ -906,6 +913,32 @@ model ProductSupplier {
   @@index([partnerId])
   @@index([productId, isPrimary])
   @@map("product_suppliers")
+}
+
+model SupplierProductPrice {
+  id              String              @id @default(uuid()) @db.Uuid
+  tenantId        String              @map("tenant_id") @db.Uuid
+  supplierId      String              @map("supplier_id") @db.Uuid
+  productId       String              @map("product_id") @db.Uuid
+  currency        String              @db.Char(3)
+  unitCost        Decimal             @map("unit_cost") @db.Decimal(14, 2)
+  minQuantity     Float?              @map("min_quantity")
+  validFrom       DateTime            @map("valid_from")
+  validTo         DateTime?           @map("valid_to")
+  lastPurchaseDate DateTime?          @map("last_purchase_date")
+  source          SupplierPriceSource @default(MANUAL)
+  createdBy       String              @map("created_by") @db.Uuid
+  isActive        Boolean             @default(true) @map("is_active")
+  createdAt       DateTime            @default(now()) @map("created_at")
+  updatedAt       DateTime            @updatedAt @map("updated_at")
+
+  tenant   Tenant  @relation(fields: [tenantId], references: [id])
+  supplier Partner @relation(fields: [supplierId], references: [id])
+  product  Product @relation(fields: [tenantId, productId], references: [tenantId, id])
+
+  @@unique([tenantId, supplierId, productId, currency])
+  @@index([tenantId, productId, isActive, validFrom])
+  @@map("supplier_product_prices")
 }
 
 model ProductCostHistory {
@@ -2799,6 +2832,7 @@ model Partner {
   events             PartnerEvent[]
   migrationMaps      PartnerMigrationMap[]
   productSuppliers   ProductSupplier[]
+  supplierProductPrices SupplierProductPrice[]
   paymentCurrencies  PartnerPaymentCurrency[]
   services           Service[]
   serviceBills       ServiceBill[]

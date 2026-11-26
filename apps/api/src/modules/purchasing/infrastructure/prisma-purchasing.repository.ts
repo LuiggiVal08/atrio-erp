@@ -17,6 +17,7 @@ import { PurchaseOrder } from '../domain/purchase-order.entity';
 import { PurchaseReturn } from '../domain/purchase-return.entity';
 import { PurchaseInvoice, PurchaseInvoiceLineData, PurchaseInvoiceStatus } from '../domain/purchase-invoice.entity';
 import { calculateWeightedAverageCost, toBaseQuantity, toBaseUnitCost } from '../domain/unit-cost';
+import { toInvoiceSupplierPriceInput } from '../domain/supplier-product-price';
 import { getCurrencyDigits } from '@/common/utils/currency';
 
 const FRACTIONAL_PRODUCT_UNITS = new Set([
@@ -602,7 +603,50 @@ export class PrismaPurchasingRepository implements IPurchasingRepository {
       },
       include: { lines: { include: { taxes: true }, orderBy: { lineNumber: 'asc' } } },
     });
+    await this.recordInvoiceSupplierPrices(db, data);
     return this.mapInvoice(created);
+  }
+
+  private async recordInvoiceSupplierPrices(db: Prisma.TransactionClient, data: CreatePurchaseInvoiceData): Promise<void> {
+    for (const line of data.lines) {
+      if (!line.productId) continue;
+      const record = toInvoiceSupplierPriceInput({
+        supplierId: data.vendorId,
+        issueDate: data.issueDate,
+        currency: data.currency,
+        productId: line.productId,
+        unitPrice: line.unitPrice,
+        userId: data.createdById ?? data.vendorId,
+      });
+      await db.supplierProductPrice.upsert({
+        where: {
+          tenantId_supplierId_productId_currency: {
+            tenantId: data.tenantId,
+            supplierId: record.supplierId,
+            productId: record.productId,
+            currency: record.currency,
+          },
+        },
+        create: {
+          tenantId: data.tenantId,
+          supplierId: record.supplierId,
+          productId: record.productId,
+          currency: record.currency,
+          unitCost: record.unitCost,
+          validFrom: record.validFrom,
+          lastPurchaseDate: record.lastPurchaseDate,
+          source: record.source,
+          createdBy: record.createdBy,
+        },
+        update: {
+          unitCost: record.unitCost,
+          validFrom: record.validFrom,
+          lastPurchaseDate: record.lastPurchaseDate,
+          source: record.source,
+          isActive: true,
+        },
+      });
+    }
   }
 
   async findInvoicesByTenant(tenantId: string): Promise<PurchaseInvoice[]> {

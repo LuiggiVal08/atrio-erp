@@ -9,6 +9,7 @@ import { InventoryModule } from '@/modules/inventory/inventory.module';
 import { CashPaymentsModule } from '@/modules/cash-payments/cash-payments.module';
 import { PurchasingController } from './infrastructure/purchasing.controller';
 import { PriceListController } from './infrastructure/price-list.controller';
+import { SupplierProductPriceController } from './infrastructure/supplier-product-price.controller';
 import { PrismaPurchasingRepository } from './infrastructure/prisma-purchasing.repository';
 import { PrismaPriceListRepository } from './infrastructure/prisma-price-list.repository';
 import { PURCHASING_REPOSITORY } from './domain/purchasing.repository.interface';
@@ -23,6 +24,7 @@ import { PurchasingMetricsService } from './application/purchasing-metrics.servi
 import { PurchaseInvoiceService } from './application/purchase-invoice.service';
 import { SupplierPaymentPolicyService } from './application/supplier-payment-policy.service';
 import { ThreeWayMatchService } from './application/three-way-match.service';
+import { SupplierProductPriceService } from './application/supplier-product-price.service';
 
 @Module({
   imports: [
@@ -33,7 +35,7 @@ import { ThreeWayMatchService } from './application/three-way-match.service';
     CashPaymentsModule,
     BullModule.registerQueue({ name: 'purchasing-outbox' }),
   ],
-  controllers: [PurchasingController, PriceListController],
+  controllers: [PurchasingController, PriceListController, SupplierProductPriceController],
   providers: [
     PurchaseOrderService,
     PurchasingFxService,
@@ -47,6 +49,7 @@ import { ThreeWayMatchService } from './application/three-way-match.service';
     PurchaseInvoiceService,
     OperationIdempotencyService,
     SupplierPaymentPolicyService,
+    SupplierProductPriceService,
     { provide: PURCHASING_REPOSITORY, useClass: PrismaPurchasingRepository },
     { provide: 'PriceListRepository', useClass: PrismaPriceListRepository },
   ],
