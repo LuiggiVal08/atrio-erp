@@ -1,132 +1,360 @@
-import { useState } from 'react';
-import { useForm } from '@tanstack/react-form';
+import { useEffect, useMemo, useState } from 'react';
+import { useForm, useStore } from '@tanstack/react-form';
+import { Drawer, Switch } from '@heroui/react';
+import { Landmark, Wallet, X } from 'lucide-react';
 import { useTranslation } from '@/shared/hooks/useTranslation';
-import { useBankAccounts, type BankAccount } from '@/modules/cash/hooks/useBankAccounts';
+import { useBankAccounts } from '@/modules/cash/hooks/useBankAccounts';
 import { useCreateBankAccount } from '@/modules/cash/hooks/useCreateBankAccount';
+import { useUpdateBankAccount } from '@/modules/cash/hooks/useUpdateBankAccount';
+import { useWallets } from '@/modules/cash/hooks/useWallets';
+import { useCreateWallet } from '@/modules/cash/hooks/useCreateWallet';
+import { useUpdateWallet } from '@/modules/cash/hooks/useUpdateWallet';
+import { usePaymentMethods, type PaymentMethod } from '@/modules/cash/hooks/usePaymentMethods';
+import { Modal } from '@/core/components/Modal';
 import { VirtualGrid, type GridColumn } from '@/core/components/VirtualGrid';
 import { ListPage } from '@/core/components/ListPage';
 import { ListPagination } from '@/core/components/ListPagination';
 import { usePagination } from '@/shared/hooks/usePagination';
-import { applyServerErrors, resolveServerErrorMessage, clearServerErrors, FormInput, FormSelect } from '@/shared/form';
+import { getCurrencyOptions, normalizeCurrency } from '@/shared/lib/currency';
+import { useBaseCurrency } from '@/shared/hooks/useBaseCurrency';
+import {
+  applyServerErrors,
+  clearServerErrors,
+  FormInput,
+  FormSelect,
+  resolveServerErrorMessage,
+} from '@/shared/form';
 import {
   bankAccountFormSchema,
   type BankAccountFormValues,
 } from '@/shared/validation/bank-account';
 
-const defaultValues: BankAccountFormValues = {
-  name: '',
-  accountNumber: '',
-  bankName: '',
-  accountType: 'checking',
-};
+type AccountKind = 'BANK' | 'WALLET';
+type WalletProvider = 'ZELLE' | 'ZINLI' | 'PAYPAL' | 'OTHER';
+
+interface AccountRow {
+  id: string;
+  kind: AccountKind;
+  name: string;
+  detail: string;
+  currency: string;
+  isActive: boolean;
+  accountNumber: string;
+  bankName: string;
+  accountType: 'checking' | 'savings' | 'cash';
+  provider: WalletProvider;
+  reference: string;
+}
+
+function defaultValuesFor(baseCurrency: string): BankAccountFormValues {
+  return {
+    kind: 'BANK',
+    name: '',
+    currency: baseCurrency,
+    isActive: true,
+    accountNumber: '',
+    bankName: '',
+    accountType: 'checking',
+    provider: 'OTHER',
+    reference: '',
+  };
+}
+
+const providerOptions: Array<{ value: WalletProvider; label: string }> = [
+  { value: 'ZELLE', label: 'Zelle' },
+  { value: 'ZINLI', label: 'Zinli' },
+  { value: 'PAYPAL', label: 'PayPal' },
+  { value: 'OTHER', label: 'Otro' },
+];
 
 export function BankAccountListView() {
-  const { t } = useTranslation();
-  const { data: accounts, isLoading, refetch, isFetching } = useBankAccounts();
+  const { t, locale } = useTranslation();
+  const baseCurrency = useBaseCurrency();
+  const { data: accounts = [], isLoading: accountsLoading, refetch: refetchAccounts, isFetching: accountsFetching } = useBankAccounts({ includeInactive: true });
+  const { data: wallets = [], isLoading: walletsLoading, refetch: refetchWallets, isFetching: walletsFetching } = useWallets({ includeInactive: true });
   const createAccount = useCreateBankAccount();
+  const updateAccount = useUpdateBankAccount();
+  const createWallet = useCreateWallet();
+  const updateWallet = useUpdateWallet();
+  const { data: methods = [] } = usePaymentMethods();
   const [showForm, setShowForm] = useState(false);
+  const [editing, setEditing] = useState<AccountRow | null>(null);
   const [serverError, setServerError] = useState('');
+  const [pendingDeactivate, setPendingDeactivate] = useState<{ values: BankAccountFormValues; linked: PaymentMethod[] } | null>(null);
+  const [deactivateLinkedMethods, setDeactivateLinkedMethods] = useState(false);
+
+  const saveAccount = async (
+    value: BankAccountFormValues,
+    options?: { deactivateLinkedPaymentMethods?: boolean },
+  ) => {
+    setServerError('');
+    const currency = normalizeCurrency(value.currency, baseCurrency);
+    try {
+      if (value.kind === 'BANK') {
+        const data = {
+          name: value.name.trim(),
+          accountNumber: value.accountNumber?.trim() || '',
+          bankName: value.bankName?.trim() || '',
+          accountType: value.accountType || 'checking',
+          currency,
+          isActive: value.isActive,
+          ...(options?.deactivateLinkedPaymentMethods ? { deactivateLinkedPaymentMethods: true } : {}),
+        };
+        if (editing?.kind === 'BANK') await updateAccount.mutateAsync({ id: editing.id, data });
+        else await createAccount.mutateAsync({
+          name: data.name,
+          accountNumber: data.accountNumber,
+          bankName: data.bankName,
+          accountType: data.accountType,
+          currency: data.currency,
+          isActive: data.isActive,
+        });
+      } else {
+        const data = {
+          name: value.name.trim(),
+          provider: value.provider || 'OTHER',
+          reference: value.reference?.trim() || undefined,
+          currency,
+          isActive: value.isActive,
+          ...(options?.deactivateLinkedPaymentMethods ? { deactivateLinkedPaymentMethods: true } : {}),
+        };
+        if (editing?.kind === 'WALLET') await updateWallet.mutateAsync({ id: editing.id, data });
+        else await createWallet.mutateAsync({
+          name: data.name,
+          provider: data.provider,
+          reference: data.reference,
+          currency: data.currency,
+          isActive: data.isActive,
+        });
+      }
+      await Promise.all([refetchAccounts(), refetchWallets()]);
+      form.reset(defaultValuesFor(baseCurrency));
+      setEditing(null);
+      setPendingDeactivate(null);
+      setDeactivateLinkedMethods(false);
+      setShowForm(false);
+    } catch (error) {
+      const result = applyServerErrors(form, error);
+      setServerError(resolveServerErrorMessage(result, t('common.saveUnconfirmed')));
+    }
+  };
 
   const form = useForm({
-    defaultValues,
+    defaultValues: defaultValuesFor(baseCurrency),
     validators: { onSubmit: bankAccountFormSchema },
     onSubmit: async ({ value }) => {
-      setServerError('');
-      try {
-        await createAccount.mutateAsync({
-          name: value.name.trim(),
-          accountNumber: value.accountNumber.trim(),
-          bankName: value.bankName.trim(),
-          accountType: value.accountType,
-        });
-        form.reset();
-        setShowForm(false);
-      } catch (error) {
-        const result = applyServerErrors(form, error);
-        setServerError(resolveServerErrorMessage(result, t('common.saveUnconfirmed')));
+      if (editing && editing.isActive && !value.isActive) {
+        const linked = methods.filter(
+          (m) =>
+            m.isActive &&
+            (editing.kind === 'BANK'
+              ? m.defaultAccountId === editing.id
+              : m.defaultWalletId === editing.id),
+        );
+        if (linked.length > 0) {
+          setPendingDeactivate({ values: value, linked });
+          setDeactivateLinkedMethods(false);
+          return;
+        }
       }
+      await saveAccount(value);
     },
   });
 
-  const toggleForm = () => {
-    clearServerErrors(form);
-    setServerError('');
-    setShowForm((visible) => !visible);
-  };
+  const kind = useStore(form.store, (state) => state.values.kind);
+  const isActive = useStore(form.store, (state) => state.values.isActive);
+  const currencyOptions = useMemo(() => getCurrencyOptions(locale || 'es'), [locale]);
 
-  const pagination = usePagination(accounts ?? []);
+  const rows = useMemo<AccountRow[]>(() => [
+    ...accounts.map((account) => ({
+      id: account.id,
+      kind: 'BANK' as const,
+      name: account.name || account.bankName,
+      detail: `${account.bankName} · ${account.accountNumber}`,
+      currency: normalizeCurrency(account.currency),
+      isActive: account.isActive,
+      accountNumber: account.accountNumber ?? '',
+      bankName: account.bankName ?? '',
+      accountType: (account.accountType as 'checking' | 'savings' | 'cash') ?? 'checking',
+      provider: 'OTHER' as const,
+      reference: '',
+    })),
+    ...wallets.map((wallet) => ({
+      id: wallet.id,
+      kind: 'WALLET' as const,
+      name: wallet.name,
+      detail: `${providerOptions.find((option) => option.value === wallet.provider)?.label ?? wallet.provider}${wallet.reference ? ` · ${wallet.reference}` : ''}`,
+      currency: normalizeCurrency(wallet.currency),
+      isActive: wallet.isActive,
+      accountNumber: '',
+      bankName: '',
+      accountType: 'checking' as const,
+      provider: (wallet.provider as WalletProvider) ?? 'OTHER',
+      reference: wallet.reference ?? '',
+    })),
+  ], [accounts, wallets]);
 
-  const columns: GridColumn<BankAccount>[] = [
-    { key: 'bankName', label: t('cash.bankAccounts.bank'), sortable: true },
-    { key: 'accountNumber', label: t('cash.bankAccounts.accountNumber') },
+  const pagination = usePagination(rows);
+
+  const columns: GridColumn<AccountRow>[] = [
     {
-      key: 'accountType',
-      label: t('cash.bankAccounts.type'),
-      width: 100,
-      render: (value) => t(`cash.bankAccounts.types.${String(value).toLowerCase()}`),
+      key: 'name',
+      label: t('cash.bankAccounts.name'),
+      sortable: true,
+      render: (value) => <span className="font-medium text-text-primary">{String(value)}</span>,
     },
-    { key: 'currency', label: t('purchasing.priceListCurrency'), width: 80 },
+    {
+      key: 'kind',
+      label: t('cash.bankAccounts.type'),
+      width: 125,
+      render: (value) => {
+        const isWallet = value === 'WALLET';
+        const Icon = isWallet ? Wallet : Landmark;
+        return (
+          <span
+            className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${
+              isWallet ? 'bg-accent-secondary-alpha text-accent-secondary' : 'bg-info/10 text-info'
+            }`}
+          >
+            <Icon size={12} aria-hidden="true" />
+            {isWallet ? 'Billetera' : 'Banco'}
+          </span>
+        );
+      },
+    },
+    {
+      key: 'detail',
+      label: 'Detalle',
+      sortable: true,
+      render: (value) => <span className="text-text-secondary">{String(value || '—')}</span>,
+    },
+    {
+      key: 'currency',
+      label: t('purchasing.priceListCurrency'),
+      width: 90,
+      render: (value) => (
+        <span className="inline-flex rounded-md border border-border bg-canvas px-2 py-0.5 font-mono text-[11px] font-medium text-text-primary">
+          {String(value)}
+        </span>
+      ),
+    },
     {
       key: 'isActive',
       label: t('cash.bankAccounts.active'),
-      width: 70,
-      render: (value) => (value ? t('common.yes') : t('common.no')),
+      width: 100,
+      render: (value) => (
+        <span
+          className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${
+            value ? 'bg-success/10 text-success' : 'bg-surface-hover text-text-secondary'
+          }`}
+        >
+          <span className={`h-1.5 w-1.5 rounded-full ${value ? 'bg-success' : 'bg-text-muted'}`} aria-hidden="true" />
+          {value ? 'Activa' : 'Inactiva'}
+        </span>
+      ),
+    },
+    {
+      key: 'actions',
+      label: '',
+      width: 90,
+      align: 'right',
+      render: (_, row) => (
+        <button
+          type="button"
+          onClick={() => openEditForm(row)}
+          className="rounded-md border border-border px-2.5 py-1 text-xs font-medium text-text-primary transition-colors hover:border-accent hover:text-accent"
+        >
+          Editar
+        </button>
+      ),
     },
   ];
 
-  return (
-    <ListPage
-      title={t('cash.bankAccounts.title')}
-      subtitle={t('cash.bankAccounts.subtitle')}
-      contentClassName="gap-4"
-      onRefresh={refetch}
-      refreshing={isFetching}
-      pagination={
-        <ListPagination
-          page={pagination.page}
-          pageSize={pagination.pageSize}
-          total={pagination.total}
-          totalPages={pagination.totalPages}
-          onPageChange={pagination.setPage}
-          onPageSizeChange={pagination.setPageSize}
-        />
-      }
-      actions={
-        <button
-          onClick={toggleForm}
-          className="rounded-lg bg-accent px-3 py-1.5 text-xs font-semibold text-white hover:bg-accent-hover"
-        >
-          + {t('common.create')}
-        </button>
-      }
+  const closeForm = () => {
+    clearServerErrors(form);
+    setServerError('');
+    setEditing(null);
+    setPendingDeactivate(null);
+    setDeactivateLinkedMethods(false);
+    form.reset(defaultValuesFor(baseCurrency));
+    setShowForm(false);
+  };
+
+  const openCreateForm = () => {
+    closeForm();
+    setShowForm(true);
+  };
+
+  const openEditForm = (row: AccountRow) => {
+    clearServerErrors(form);
+    setServerError('');
+    setEditing(row);
+    setShowForm(true);
+  };
+
+  useEffect(() => {
+    if (!showForm || !editing) return;
+
+    form.reset(
+      {
+        kind: editing.kind,
+        name: editing.name,
+        currency: editing.currency,
+        isActive: editing.isActive,
+        accountNumber: editing.accountNumber,
+        bankName: editing.bankName,
+        accountType: editing.accountType,
+        provider: editing.provider,
+        reference: editing.reference,
+      },
+      { keepDefaultValues: true },
+    );
+  }, [showForm, editing]);
+
+  const refresh = async () => {
+    await Promise.all([refetchAccounts(), refetchWallets()]);
+  };
+
+  const isSaving = createAccount.isPending || updateAccount.isPending || createWallet.isPending || updateWallet.isPending;
+
+  const accountFields = (
+    <form
+      id="account-form"
+      onSubmit={(event) => {
+        event.preventDefault();
+        void form.handleSubmit();
+      }}
+      className="space-y-4"
     >
-      {showForm && (
-        <form
-          onSubmit={(event) => {
-            event.preventDefault();
-            void form.handleSubmit();
-          }}
-          className="shrink-0 rounded-lg border border-border bg-surface p-4"
-        >
-          <div className="mb-3 grid grid-cols-2 gap-3">
-            <FormInput
-              form={form}
-              name="name"
-              label={t('cash.bankAccounts.name')}
-              required
-            />
-            <FormInput
-              form={form}
-              name="accountNumber"
-              label={t('cash.bankAccounts.accountNumber')}
-              required
-            />
-            <FormInput
-              form={form}
-              name="bankName"
-              label={t('cash.bankAccounts.bank')}
-              required
-            />
+      <div className="grid grid-cols-2 gap-4">
+        <FormSelect
+          form={form}
+          name="kind"
+          label="Tipo de cuenta"
+          options={[
+            { value: 'BANK', label: 'Banco' },
+            { value: 'WALLET', label: 'Billetera' },
+          ]}
+        />
+        <FormInput form={form} name="name" label={t('cash.bankAccounts.name')} required />
+        <FormSelect form={form} name="currency" label={t('purchasing.priceListCurrency')} options={currencyOptions} />
+        <div className="flex items-center gap-2 pt-7 text-sm text-text-primary">
+          <Switch
+            isSelected={isActive}
+            onChange={(selected) => form.setFieldValue('isActive', selected)}
+          >
+            <Switch.Content className="flex cursor-pointer items-center gap-2">
+              <Switch.Control>
+                <Switch.Thumb />
+              </Switch.Control>
+              <span>{t('cash.bankAccounts.active')}</span>
+            </Switch.Content>
+          </Switch>
+        </div>
+        {kind === 'BANK' ? (
+          <>
+            <FormInput form={form} name="bankName" label={t('cash.bankAccounts.bank')} required />
+            <FormInput form={form} name="accountNumber" label={t('cash.bankAccounts.accountNumber')} required />
             <FormSelect
               form={form}
               name="accountType"
@@ -137,36 +365,160 @@ export function BankAccountListView() {
                 { value: 'cash', label: t('cash.bankAccounts.types.cash') },
               ]}
             />
-          </div>
-          <div className="flex gap-2">
-            <button
-              type="submit"
-              disabled={createAccount.isPending}
-              className="rounded-lg bg-accent px-3 py-1.5 text-xs font-semibold text-white hover:bg-accent-hover disabled:opacity-50"
-            >
-              {t('common.save')}
-            </button>
-            <button
-              type="button"
-              onClick={() => setShowForm(false)}
-              className="rounded-lg px-3 py-1.5 text-xs text-text-secondary hover:text-text-primary"
-            >
-              {t('common.cancel')}
-            </button>
-          </div>
-          {serverError && (
-            <p role="alert" className="mt-2 text-xs text-red-500">
-              {serverError}
-            </p>
-          )}
-        </form>
+          </>
+        ) : (
+          <>
+            <FormSelect form={form} name="provider" label="Proveedor" options={providerOptions} />
+            <FormInput form={form} name="reference" label="Identificador / referencia" />
+          </>
+        )}
+      </div>
+      {serverError && (
+        <p role="alert" className="text-sm text-error">
+          {serverError}
+        </p>
       )}
-      <VirtualGrid
-        data={pagination.pageItems}
-        columns={columns}
-        loading={isLoading}
-        emptyMessage="No hay cuentas bancarias"
-      />
-    </ListPage>
+    </form>
+  );
+
+  return (
+    <>
+      <ListPage
+        title={t('cash.bankAccounts.title')}
+        subtitle={t('cash.bankAccounts.subtitle')}
+        contentClassName="gap-4"
+        onRefresh={refresh}
+        refreshing={accountsFetching || walletsFetching}
+        pagination={
+          <ListPagination
+            page={pagination.page}
+            pageSize={pagination.pageSize}
+            total={pagination.total}
+            totalPages={pagination.totalPages}
+            onPageChange={pagination.setPage}
+            onPageSizeChange={pagination.setPageSize}
+          />
+        }
+        actions={
+          <button
+            onClick={openCreateForm}
+            className="rounded-lg bg-accent px-3 py-1.5 text-xs font-semibold text-white hover:bg-accent-hover"
+          >
+            + {t('common.create')}
+          </button>
+        }
+      >
+        <VirtualGrid
+          data={pagination.pageItems}
+          columns={columns}
+          loading={accountsLoading || walletsLoading}
+          emptyMessage="No hay cuentas ni billeteras"
+        />
+      </ListPage>
+      <Drawer.Root
+        isOpen={showForm}
+        onOpenChange={(open) => {
+          if (!open) closeForm();
+        }}
+      >
+        <Drawer.Backdrop isDismissable>
+          <Drawer.Content placement="right">
+            <Drawer.Dialog className="flex h-full w-full flex-col bg-overlay p-0 sm:w-[520px]">
+              <Drawer.Header className="flex shrink-0 items-center justify-between border-b border-border px-6 py-4">
+                <Drawer.Heading className="font-brand text-base font-extrabold text-text-primary">
+                  {editing ? t('cash.bankAccounts.edit') : t('cash.bankAccounts.create')}
+                </Drawer.Heading>
+                <Drawer.CloseTrigger
+                  aria-label={t('common.close')}
+                  className="rounded-md p-1.5 text-text-secondary hover:bg-surface-hover hover:text-text-primary"
+                >
+                  <X size={16} aria-hidden="true" />
+                </Drawer.CloseTrigger>
+              </Drawer.Header>
+              <Drawer.Body className="min-h-0 flex-1 overflow-y-auto px-6 py-5">
+                {accountFields}
+              </Drawer.Body>
+              <Drawer.Footer className="shrink-0 border-t border-border px-6 py-4">
+                <div className="flex justify-end gap-3">
+                  <button
+                    type="button"
+                    onClick={closeForm}
+                    className="rounded-lg border border-border px-4 py-2 text-sm text-text-secondary hover:text-text-primary"
+                  >
+                    {t('common.cancel')}
+                  </button>
+                  <button
+                    type="submit"
+                    form="account-form"
+                    disabled={isSaving}
+                    className="rounded-lg bg-accent px-4 py-2 text-sm font-semibold text-white hover:bg-accent-hover disabled:opacity-50"
+                  >
+                    {t('common.save')}
+                  </button>
+                </div>
+              </Drawer.Footer>
+            </Drawer.Dialog>
+          </Drawer.Content>
+        </Drawer.Backdrop>
+      </Drawer.Root>
+      <Modal
+        open={!!pendingDeactivate}
+        onClose={() => {
+          setPendingDeactivate(null);
+          setDeactivateLinkedMethods(false);
+        }}
+        title="Confirmar desactivación"
+        size="md"
+      >
+        {pendingDeactivate && (
+          <div className="space-y-4">
+            <p className="text-sm text-text-primary">
+              Esta cuenta está asociada a {pendingDeactivate.linked.length} método(s) de pago activo(s)
+              {pendingDeactivate.linked.length > 0 && (
+                <> (ej. {pendingDeactivate.linked.slice(0, 2).map((m) => m.name).join(', ')}{pendingDeactivate.linked.length > 2 ? '…' : ''})</>
+              )}
+              . Si la desactivas, esos métodos no podrán usarse hasta que les asignes otra cuenta o los desactives.
+            </p>
+            <label className="flex cursor-pointer items-start gap-2 rounded-md border border-border bg-surface p-3 text-sm text-text-primary">
+              <input
+                type="checkbox"
+                checked={deactivateLinkedMethods}
+                onChange={(e) => setDeactivateLinkedMethods(e.target.checked)}
+                className="mt-0.5"
+              />
+              <span>Desactivar también los {pendingDeactivate.linked.length} método(s) de pago vinculados</span>
+            </label>
+            <p className="text-xs text-text-secondary">
+              Si no marcas esta opción, la cuenta se desactivará y los métodos asociados se marcarán con una alerta para reasignarlos.
+            </p>
+            <div className="flex justify-end gap-3 pt-2">
+              <button
+                type="button"
+                onClick={() => {
+                  setPendingDeactivate(null);
+                  setDeactivateLinkedMethods(false);
+                }}
+                className="rounded-lg border border-border px-4 py-2 text-sm text-text-secondary hover:text-text-primary"
+              >
+                {t('common.cancel')}
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  if (!pendingDeactivate) return;
+                  void saveAccount(pendingDeactivate.values, {
+                    deactivateLinkedPaymentMethods: deactivateLinkedMethods,
+                  });
+                }}
+                disabled={isSaving}
+                className="rounded-lg bg-accent px-4 py-2 text-sm font-semibold text-white hover:bg-accent-hover disabled:opacity-50"
+              >
+                {isSaving ? t('common.loading') : 'Desactivar cuenta'}
+              </button>
+            </div>
+          </div>
+        )}
+      </Modal>
+    </>
   );
 }

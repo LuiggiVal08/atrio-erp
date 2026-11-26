@@ -1,21 +1,18 @@
 import { useTranslation } from '@/shared/hooks/useTranslation';
+import { getCurrencyLabel } from '@/shared/lib/currency';
+import { formatMoney } from '@/shared/lib/format';
 import { useCashAuditStore } from '@/modules/cash/store/cash-audit-store';
+import { useCashCurrencyOptions } from '@/modules/cash/hooks/useCashCurrencyOptions';
 import { Modal } from '@/core/components/Modal';
 import { useState } from 'react';
 
 export function AuditFormView({ onApprove }: { onApprove?: () => void }) {
-  const { t } = useTranslation();
+  const { t, locale } = useTranslation();
   const { audit, setCounted, approve, reject, setClosingNote, setClosingDenominations } = useCashAuditStore();
+  const { baseCurrency, currencies, denominationOptions } = useCashCurrencyOptions();
   const [showDenominations, setShowDenominations] = useState(false);
 
   if (!audit) return null;
-
-  const denominationOptions: Record<string, number[]> = {
-    VES: [1000, 500, 100, 50, 20, 10, 5, 2, 1],
-    USD: [100, 50, 20, 10, 5, 2, 1],
-    EUR: [500, 200, 100, 50, 20, 10, 5],
-  };
-  const currencies = ['VES', 'USD', 'EUR'];
 
   const handleCountedChange = (field: string, value: string) => {
     const num = parseFloat(value) || 0;
@@ -33,24 +30,27 @@ export function AuditFormView({ onApprove }: { onApprove?: () => void }) {
     setClosingDenominations(counts);
   };
 
-  const physicalCash = Object.entries(audit.closingDenominations?.VES || {}).reduce(
+  const physicalCash = Object.entries(audit.closingDenominations?.[baseCurrency] || {}).reduce(
     (sum, [denomination, quantity]) => sum + Number(denomination) * Number(quantity),
     0,
   );
-  const cashDifference = physicalCash - (audit.expectedCashByCurrency.VES ?? audit.expectedCash);
-  const hasCashDifference = ['VES', 'USD', 'EUR'].some((currency) => {
+  const cashDifference = physicalCash - (audit.expectedCashByCurrency[baseCurrency] ?? audit.expectedCash);
+  const hasCashDifference = currencies.some((currency) => {
     const counted = audit.countedCashByCurrency[currency] ?? 0;
     const expected = audit.expectedCashByCurrency[currency] ?? 0;
     return counted !== expected;
   });
   const needsNote = hasCashDifference && !audit.closingNote.trim();
 
-  const currencyRows = ['VES', 'USD', 'EUR']
+  const currencyRows = currencies
     .filter((currency) =>
       Object.prototype.hasOwnProperty.call(audit.expectedCashByCurrency, currency) ||
       Object.prototype.hasOwnProperty.call(audit.countedCashByCurrency, currency),
     )
-    .map((currency) => ({ key: `cash:${currency}`, label: `Efectivo ${currency}` }));
+    .map((currency) => ({
+      key: `cash:${currency}`,
+      label: `Efectivo ${getCurrencyLabel(currency, locale || 'es')}`,
+    }));
   const fields = [
     ...currencyRows,
     { key: 'card', label: t('cash.audit.card') },
@@ -84,15 +84,20 @@ export function AuditFormView({ onApprove }: { onApprove?: () => void }) {
         <div className="grid grid-cols-[repeat(auto-fit,minmax(min(220px,100%),1fr))] gap-3">
           {currencies.map((currency) => (
             <div key={currency} className="rounded-lg border border-border p-3">
-              <div className="mb-2 flex items-center justify-between">
-                <span className="text-xs font-semibold text-text-primary">{currency}</span>
-                <span className="text-xs tabular-nums text-text-secondary">
-                  {Object.entries(audit.closingDenominations?.[currency] || {}).reduce(
-                    (sum, [den, quantity]) => sum + Number(den) * Number(quantity),
-                    0,
-                  ).toLocaleString('es-VE', { minimumFractionDigits: 2 })}
-                </span>
-              </div>
+                <div className="mb-2 flex items-center justify-between">
+                  <span className="text-xs font-semibold text-text-primary">
+                    {getCurrencyLabel(currency, locale || 'es')}
+                  </span>
+                  <span className="text-xs tabular-nums text-text-secondary">
+                    {formatMoney(
+                      Object.entries(audit.closingDenominations?.[currency] || {}).reduce(
+                        (sum, [den, quantity]) => sum + Number(den) * Number(quantity),
+                        0,
+                      ),
+                      currency,
+                    )}
+                  </span>
+                </div>
               <div className="grid grid-cols-[repeat(auto-fit,minmax(62px,1fr))] gap-2">
                 {denominationOptions[currency].map((denomination) => (
                   <label key={denomination} className="grid gap-1 text-[11px] text-text-secondary">
@@ -148,11 +153,12 @@ export function AuditFormView({ onApprove }: { onApprove?: () => void }) {
                 ? (audit.countedCard ?? 0)
                 : (audit.countedTransfer ?? 0);
             const diff = counted - expected;
+            const displayCurrency = cashCurrency ?? baseCurrency;
             return (
               <tr key={f.key} className="border-b border-border">
                 <td className="px-3 py-2 text-sm text-text-primary">{f.label}</td>
                 <td className="px-3 py-2 text-right text-sm text-text-secondary">
-                  {expected.toLocaleString('es-VE', { minimumFractionDigits: 2 })}
+                  {formatMoney(expected, displayCurrency)}
                 </td>
                 <td className="px-3 py-2">
                   <input
@@ -169,7 +175,7 @@ export function AuditFormView({ onApprove }: { onApprove?: () => void }) {
                 <td className={`px-3 py-2 text-right text-sm font-medium ${
                   diff === 0 ? 'text-emerald-400' : 'text-red-400'
                 }`}>
-                  {diff >= 0 ? '+' : ''}{diff.toLocaleString('es-VE', { minimumFractionDigits: 2 })}
+                  {diff >= 0 ? '+' : ''}{formatMoney(diff, displayCurrency)}
                 </td>
               </tr>
             );
@@ -183,7 +189,7 @@ export function AuditFormView({ onApprove }: { onApprove?: () => void }) {
               (audit.isBalanced ?? false) ? 'text-emerald-400' : 'text-red-400'
             }`}>
               {audit.difference !== null
-                ? `${audit.difference >= 0 ? '+' : ''}${audit.difference.toLocaleString('es-VE', { minimumFractionDigits: 2 })}`
+                ? `${audit.difference >= 0 ? '+' : ''}${formatMoney(audit.difference, baseCurrency)}`
                 : '—'}
             </td>
           </tr>
@@ -191,11 +197,41 @@ export function AuditFormView({ onApprove }: { onApprove?: () => void }) {
       </table>
       </div>
 
+      {Object.keys(audit.expectedDigitalByCurrency).length > 0 && (
+        <div className="mt-4 overflow-x-auto">
+          <p className="mb-2 text-xs font-semibold uppercase tracking-wider text-text-secondary">
+            Digital por moneda (confirmar con billetera/cuenta)
+          </p>
+          <table className="w-full min-w-[420px] border-collapse">
+            <thead>
+              <tr className="border-b border-border text-xs uppercase tracking-wider text-text-secondary">
+                <th className="px-3 py-2 text-left font-medium">Moneda</th>
+                <th className="px-3 py-2 text-right font-medium">Monto</th>
+                <th className="px-3 py-2 text-right font-medium">Base</th>
+              </tr>
+            </thead>
+            <tbody>
+              {Object.entries(audit.expectedDigitalByCurrency).map(([currency, entry]) => (
+                <tr key={currency} className="border-b border-border">
+                  <td className="px-3 py-2 text-sm text-text-primary">{currency}</td>
+                  <td className="px-3 py-2 text-right text-sm tabular-nums text-text-secondary">
+                    {formatMoney(entry.amount, currency)}
+                  </td>
+                  <td className="px-3 py-2 text-right text-sm tabular-nums text-text-secondary">
+                    {formatMoney(entry.baseAmount, baseCurrency)}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+
       <div className="mt-4 rounded-lg border border-border p-3">
         <div className="flex items-center justify-between">
           <span className="text-xs text-text-secondary">Diferencia física de efectivo</span>
           <span className={`text-sm font-semibold ${cashDifference === 0 ? 'text-emerald-400' : cashDifference > 0 ? 'text-amber-400' : 'text-red-400'}`}>
-            {cashDifference >= 0 ? '+' : ''}{cashDifference.toLocaleString('es-VE', { minimumFractionDigits: 2 })}
+            {cashDifference >= 0 ? '+' : ''}{formatMoney(cashDifference, baseCurrency)}
           </span>
         </div>
         {cashDifference !== 0 && (

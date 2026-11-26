@@ -10,6 +10,7 @@ export function useCreateBankAccount() {
       bankName: string;
       accountType: 'checking' | 'savings' | 'cash';
       currency?: string;
+      isActive?: boolean;
     }) => {
       const res = await api.post('/cash-payments/bank-accounts', data);
       return res.data;
