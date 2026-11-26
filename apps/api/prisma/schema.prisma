@@ -364,9 +364,14 @@ model DocumentLine {
   warehouseId        String?       @map("warehouse_id") @db.Uuid
   receivedQuantity Decimal? @map("received_quantity") @db.Decimal(15, 4)
   damagedQuantity  Decimal? @default(0) @map("damaged_quantity") @db.Decimal(15, 4)
-  unitOfMeasure    String?  @map("unit_of_measure")
+  unitOfMeasure    String?   @map("unit_of_measure")
+  variantId        String?   @map("variant_id") @db.Uuid
+  batchId          String?   @map("batch_id") @db.Uuid
+  expirationDate   DateTime? @map("expiration_date")
+  serialNumber     String?   @map("serial_number")
+  fefoEnabled      Boolean   @default(false) @map("fefo_enabled")
   note             String?
-  createdAt        DateTime @default(now()) @map("created_at")
+  createdAt        DateTime  @default(now()) @map("created_at")
 
   document            Document               @relation(fields: [documentId], references: [id], onDelete: Cascade)
   priceList           SalesPriceList?        @relation(fields: [priceListId], references: [id])
@@ -1065,9 +1070,14 @@ model Stock {
   id                String   @id @default(uuid()) @db.Uuid
   productId         String   @map("product_id") @db.Uuid
   warehouseId       String   @map("warehouse_id") @db.Uuid
-  quantity          Float    @default(0)
-  committedQuantity Float    @default(0) @map("committed_quantity")
-  createdAt         DateTime @default(now()) @map("created_at")
+  quantity          Float     @default(0)
+  committedQuantity Float     @default(0) @map("committed_quantity")
+  variantId         String?   @map("variant_id") @db.Uuid
+  batchId           String?   @map("batch_id") @db.Uuid
+  expirationDate    DateTime? @map("expiration_date")
+  serialNumber      String?   @map("serial_number")
+  fefoEnabled       Boolean   @default(false) @map("fefo_enabled")
+  createdAt         DateTime  @default(now()) @map("created_at")
   updatedAt         DateTime @updatedAt @map("updated_at")
 
   product   Product   @relation(fields: [productId], references: [id])
