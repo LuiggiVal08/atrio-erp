@@ -15,6 +15,8 @@ import {
   CurrencyConfigService,
   type PricingCurrency,
 } from '@/modules/localization/application/currency-config.service';
+import { TaxPolicyService } from '@/modules/localization/application/tax-policy.service';
+import { assertPriceMargin } from '@/modules/inventory/domain/price-margin';
 import {
   calculateDocumentTotals,
   calculateLineTotals,
@@ -67,6 +69,9 @@ interface PricedItem {
   sku: string | null;
   baseUnit: string;
   taxRate: number;
+  liability: 'GRAVADO' | 'EXENTO' | 'NO_SUJETO';
+  exemptBase: number;
+  nonTaxableBase: number;
   taxAmount: number;
   discountAmount: number;
   lineTotal: number;
@@ -103,6 +108,7 @@ export class QuickSaleService {
     private readonly paymentLines: PaymentLineService,
     private readonly currencyConfig: CurrencyConfigService,
     @Optional() private readonly idempotency?: OperationIdempotencyService,
+    @Optional() private readonly taxPolicy?: TaxPolicyService,
   ) {}
 
   async execute(data: {
@@ -139,14 +145,19 @@ export class QuickSaleService {
 
     const register = await this.prisma.cashRegister.findUnique({
       where: { id: data.cashRegisterId },
-      select: { branchId: true },
+      select: { branchId: true, branch: { select: { taxRegimeId: true } } },
     });
     const pricing = await this.currencyConfig.resolveReferenceCurrency(
       data.tenantId,
       register?.branchId ?? undefined,
     );
     const documentCurrency = normalizeCurrency(pricing.baseCurrency);
-    const pricedItems = await this.priceItems(data.tenantId, data.items, pricing);
+    const pricedItems = await this.priceItems(
+      data.tenantId,
+      data.items,
+      pricing,
+      register?.branch?.taxRegimeId ?? undefined,
+    );
     const catalogTotals = calculateDocumentTotals(pricedItems);
     const { allocations, paid, change, surchargeTotal, transactionTaxTotal } = await this.resolveAllocations({
       ...data,
@@ -193,6 +204,8 @@ export class QuickSaleService {
           currency: documentCurrency,
           exchangeRate: documentToBaseRate,
           subtotal: catalogTotals.subtotal,
+          exemptTotal: catalogTotals.exemptTotal,
+          nonTaxableTotal: catalogTotals.nonTaxableTotal,
           taxTotal: catalogTotals.taxTotal,
           discountTotal: catalogTotals.discountTotal,
           surchargeTotal,
@@ -210,6 +223,9 @@ export class QuickSaleService {
               quantity: item.quantity,
               unitPrice: item.unitPrice,
               taxRate: item.taxRate,
+              liability: item.liability,
+              exemptBase: item.exemptBase,
+              nonTaxableBase: item.nonTaxableBase,
               taxAmount: item.taxAmount,
               discountAmount: item.discountAmount,
               lineTotal: item.lineTotal,
@@ -552,8 +568,16 @@ export class QuickSaleService {
 
   private async priceItems(
     tenantId: string,
-    items: Array<{ productId: string; warehouseId?: string; quantity: number; unitPrice: number }>,
+    items: Array<{
+      productId: string;
+      warehouseId?: string;
+      quantity: number;
+      unitPrice: number;
+      priceOverrideReason?: string;
+      approvedByUserId?: string;
+    }>,
     pricing: PricingCurrency,
+    taxRegimeId?: string | null,
   ): Promise<PricedItem[]> {
     const catalogRate = pricing.currency === pricing.baseCurrency
       ? 1
@@ -571,22 +595,47 @@ export class QuickSaleService {
         name: true,
         sku: true,
         unitPrice: true,
+        costPrice: true,
+        minMarginPercent: true,
         baseUnit: true,
         inventoryBehavior: true,
         isService: true,
         blockOnNoStock: true,
+        taxId: true,
+        categoryId: true,
+        category: { select: { defaultTaxId: true, minMarginPercent: true } },
         tax: { select: { rate: true, isActive: true, type: true } },
       },
     });
     const productById = new Map(productRows.map((row) => [row.id, row]));
 
-    return items.map((item) => {
+    return Promise.all(items.map(async (item) => {
       const product = productById.get(item.productId);
       if (!product) throw new BadRequestException(`Producto no encontrado: ${item.productId}`);
 
-      const unitPrice = round2(Number(product.unitPrice) * catalogRate);
-      const taxRate = product.tax?.isActive === false ? 0 : round2(Number(product.tax?.rate ?? 0));
-      const totals = calculateLineTotals({ quantity: item.quantity, unitPrice, taxRate });
+      const hasPriceOverride = Boolean(item.priceOverrideReason || item.approvedByUserId);
+      const catalogUnitPrice = hasPriceOverride ? Number(item.unitPrice) : Number(product.unitPrice);
+      assertPriceMargin({
+        unitPrice: catalogUnitPrice,
+        costPrice: Number(product.costPrice ?? 0),
+        minMarginPercent: product.minMarginPercent ?? product.category?.minMarginPercent,
+        overrideReason: item.priceOverrideReason,
+        approvedByUserId: item.approvedByUserId,
+      });
+      const unitPrice = round2(catalogUnitPrice * catalogRate);
+      const resolvedTax = this.taxPolicy
+        ? await this.taxPolicy.resolve({
+          tenantId,
+          productTaxId: product.taxId,
+          categoryTaxId: product.category?.defaultTaxId,
+          taxRegimeId,
+        })
+        : null;
+      const taxRate = resolvedTax
+        ? resolvedTax.taxRate
+        : product.tax?.isActive === false ? 0 : round2(Number(product.tax?.rate ?? 0));
+      const liability = resolvedTax?.liability ?? 'GRAVADO';
+      const totals = calculateLineTotals({ quantity: item.quantity, unitPrice, taxRate, liability });
       return {
         productId: item.productId,
         warehouseId: item.warehouseId,
@@ -598,12 +647,15 @@ export class QuickSaleService {
         sku: product.sku ?? null,
         baseUnit: product.baseUnit,
         taxRate,
+        liability,
+        exemptBase: totals.exemptBase,
+        nonTaxableBase: totals.nonTaxableBase,
         taxAmount: totals.taxAmount,
         discountAmount: totals.discountAmount,
         lineTotal: totals.lineTotal,
         subtotal: totals.subtotal,
       };
-    });
+    }));
   }
 
   private async nextDocumentNumber(tx: any, tenantId: string): Promise<string> {

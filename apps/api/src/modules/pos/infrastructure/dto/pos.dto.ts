@@ -50,6 +50,8 @@ export class QuickSaleItemDto {
   @IsOptional() @IsUUID() warehouseId?: string;
   @IsNumber() @Min(1) quantity!: number;
   @IsNumber() @Min(0) unitPrice!: number;
+  @IsOptional() @IsString() priceOverrideReason?: string;
+  @IsOptional() @IsUUID() approvedByUserId?: string;
 }
 
 export class QuickSalePaymentAllocationDto {

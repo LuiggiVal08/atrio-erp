@@ -1,4 +1,4 @@
-import { Injectable, Inject, NotFoundException, BadRequestException, ConflictException, ForbiddenException } from '@nestjs/common';
+import { Injectable, Inject, NotFoundException, BadRequestException, ConflictException, ForbiddenException, Optional } from '@nestjs/common';
 import { EventEmitter2 } from '@nestjs/event-emitter';
 import { normalizeCurrency } from '@/common/utils/currency';
 import { SalesRepository } from '@/modules/sales/domain/sales.repository.interface';
@@ -23,6 +23,7 @@ import { AuditService } from '@/common/audit/audit.service';
 import { PrismaService } from '@/infrastructure/database/prisma.service';
 import { BusinessMetricsService } from '@/common/metrics/business-metrics.service';
 import { OperationIdempotencyService } from '@/common/idempotency/operation-idempotency.service';
+import { TaxPolicyService } from '@/modules/localization/application/tax-policy.service';
 
 @Injectable()
 export class PosSaleService {
@@ -37,6 +38,7 @@ export class PosSaleService {
     private readonly transitionDocumentUseCase: TransitionDocumentUseCase,
     private readonly metrics: BusinessMetricsService,
     private readonly idempotency?: OperationIdempotencyService,
+    @Optional() private readonly taxPolicy?: TaxPolicyService,
   ) {}
 
   async createDraft(data: {
@@ -337,7 +339,13 @@ export class PosSaleService {
     const productIds = [...new Set(sale.lines.map(l => l.productId))];
     const products = await this.prisma.product.findMany({
       where: { id: { in: productIds }, isActive: true, deletedAt: null },
-      select: { id: true, name: true, unitPrice: true, taxId: true },
+      select: {
+        id: true,
+        name: true,
+        unitPrice: true,
+        taxId: true,
+        category: { select: { defaultTaxId: true } },
+      },
     });
     const productMap = new Map(products.map(p => [p.id, p]));
 
@@ -350,21 +358,31 @@ export class PosSaleService {
       : [];
     const taxMap = new Map(taxes.map(t => [t.id, Number(t.rate)]));
 
-    const docLines = sale.lines.map(line => {
+    const docLines = await Promise.all(sale.lines.map(async (line) => {
       const product = productMap.get(line.productId);
       if (!product) throw new NotFoundException(`Product not found or inactive: ${line.productName}`);
       const finalUnitPrice = Number(product.unitPrice);
-      const taxRate = product.taxId ? (taxMap.get(product.taxId) ?? 0) : 0;
+      const resolvedTax = this.taxPolicy
+        ? await this.taxPolicy.resolve({
+          tenantId,
+          productTaxId: product.taxId,
+          categoryTaxId: product.category?.defaultTaxId,
+        })
+        : null;
+      const taxRate = resolvedTax
+        ? resolvedTax.taxRate
+        : product.taxId ? (taxMap.get(product.taxId) ?? 0) : 0;
 
       return {
         description: product.name,
         quantity: line.quantity,
         unitPrice: finalUnitPrice,
         taxRate,
+        liability: resolvedTax?.liability ?? 'GRAVADO' as const,
         productId: line.productId,
         warehouseId,
       };
-    });
+    }));
 
     const document = await this.createDocumentUseCase.execute(
       { documentType: DocumentType.SALES_INVOICE, lines: docLines },
