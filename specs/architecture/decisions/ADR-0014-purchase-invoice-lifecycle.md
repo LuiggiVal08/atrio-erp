@@ -2,6 +2,7 @@
 
 **Status**: Accepted
 **Date**: 2026-11-19
+**Amended**: 2026-11-20 (bank-backed purchase invoice payments)
 **Context**: Purchasing / Accounts Payable (CXP)
 
 ## Decision
@@ -94,6 +95,11 @@ authorized variance is recorded. Every block and override emits an audit event.
 - credit fiscal amount and taxable bases;
 - purchase order and receipt line references used by the match.
 
+IGTF from foreign-currency payments (USD/EUR) is a buyer-side charge paid at
+settlement time. It is not part of the purchase order fiscal snapshot, the
+supplier payable, `taxRate`, or the invoice tax total. It is tracked through
+the payment method and cash/bank movement and event metadata.
+
 Later changes to tax catalogs, exchange rates or supplier master data never
 mutate an existing invoice. Corrections require a new document or an approved
 credit note.
@@ -109,6 +115,17 @@ credit note.
 - Payment uses `CashMovementService` in the same transaction as the invoice
   status update, with `referenceType: 'purchase-invoice'` and a stable
   idempotency key derived from invoice id and payment reference.
+- A payment has exactly one destination: `cashRegisterId` for cash-register
+  outflows or `bankAccountId` for bank-account outflows.
+- Bank-backed payments use `registerPurchaseInvoiceBankOutflow`, persist a
+  `BankMovement` with the same reference fields, and debit the selected active
+  bank account with insufficient-balance protection. Their idempotency key
+  includes the bank account id.
+- `paymentMethod` is required on the payment request and is persisted on the
+  cash or bank movement and payment event. It is used for IGTF traceability on
+  USD/EUR payments.
+- IGTF paid by the buyer does not change `paidAmount`, `creditedAmount`, or
+  `balance`; it is outside the invoice payable and the PO fiscal snapshot.
 - Cancellation before approval has no cash or tax effect.
 - Credit notes after approval reduce `creditedAmount`, reverse the related tax
   credit and emit an audit event. Credit-note implementation is outside this
@@ -163,8 +180,8 @@ testable without mixing it into business rules.
 
 - Unit tests for invoice and purchase order state machines.
 - Three-way match tests for quantity, price, tax variance and partial invoices.
-- Payment tests for partial payment, full payment, overpayment rejection and
-  idempotency.
+- Payment tests for partial payment, full payment, overpayment rejection,
+  idempotency, and `paymentMethod` metadata for IGTF traceability.
 - Migration tests for new tables, enum value, indexes and PO fields.
 - Repository contract tests for invoice persistence and outbox events.
 - API typecheck, unit tests and contract tests in `apps/api`.

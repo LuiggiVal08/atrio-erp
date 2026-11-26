@@ -1405,7 +1405,7 @@ Estas decisiones deben resolverse antes de convertir las brechas en implementaci
 | D-02 | Histórico vs saldos | Conservar todo el histórico vs migrar solo saldos abiertos | Volumen, reportes, auditoría |
 | D-03 | Stock en pedidos | Reservar al pedido vs descontar al pago | Inventario, concurrencia, POS |
 | D-04 | Moneda de pago | Una moneda por documento vs una por pago | Multi-moneda, caja, contabilidad |
-| D-05 | Modelo de servicios | Producto con tipo “servicio” vs agregado `Service` separado | Catálogo, facturación recurrente, inventario |
+| D-05 | Modelo de servicios | **Resuelto (ADR-0017)**: `Product.inventoryBehavior = SERVICE` para venta POS; `Service`/`ServiceBill` queda para facturación recurrente | Catálogo, facturación recurrente, inventario |
 | D-06 | Alcance contable | Solo CxC/CxP vs contabilidad completa | Financials, localización, esfuerzo |
 | D-07 | Facturación electrónica | VE primero vs CO primero vs ambos | Localización, certificaciones, alianzas |
 | D-08 | Multi-sucursal | Tenant único vs sucursales como dimensión | Inventario, caja, RBAC, reportes |

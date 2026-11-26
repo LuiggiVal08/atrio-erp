@@ -3,6 +3,8 @@
 > Contrato REST para el Slice 1. Endpoints scoped por tenant.
 > Acciones explícitas (POST /action) en lugar de PATCH de status.
 
+> **OBSOLETO:** este contrato describe el Slice 1 V2 (`GoodsReceipt`) eliminado. El contrato canónico es `specs/003-core-architecture/contracts/rest-api.md`: la recepción se expone como `PATCH /purchasing/orders/:id/receive`, emite `document.received` y ajusta el stock dentro de la transacción de `PrismaPurchasingRepository.receiveOrder`.
+
 ---
 
 ## Purchase Orders
@@ -148,17 +150,9 @@ Response: `200 OK`
 }
 ```
 
-### GET /tenants/:tenantId/goods-receipts/:id
-
-Obtener recepción con líneas.
-
----
-
-## Events (publicados al Event Bus)
+## Events (canónicos)
 
 | Evento                          | Cuándo                         | Payload                                |
 |---------------------------------|--------------------------------|----------------------------------------|
-| `purchasing.order.created`      | UC-01                          | purchaseOrderId, status=DRAFT          |
-| `purchasing.order.approved`     | UC-02                          | purchaseOrderId, status=APPROVED       |
-| `purchasing.receiving.started`  | UC-03                          | purchaseOrderId, goodsReceiptId        |
-| `purchasing.receiving.completed`| UC-04                          | purchaseOrderId, goodsReceiptId, lines[] con receivedQuantity, damagedQuantity |
+| `document.received`             | Recepción de orden de compra   | eventType, tenantId, documentId        |
+| `document.status-changed`       | Publicación genérica de estado | eventType, tenantId, documentId, documentType, timestamp, triggeredBy, metadata? |

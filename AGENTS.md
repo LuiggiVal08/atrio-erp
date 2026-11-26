@@ -4,6 +4,13 @@ shell commands, and other important information, read the current plan
 at specs/004-b-frontend/plan.md
 <!-- SPECKIT END -->
 
+## Context efficiency for this repo
+
+- Keep `codebase-memory-mcp` for structural queries; use native `grep`/`read` only for literals, exact paths, SQL, Docker, and configs.
+- Do not read generated trees (`node_modules`, `dist`, `build`, `coverage`, `.git`, lockfiles, `*.map`); permissions deny them.
+- For large files, use `grep` or `read` with `offset`/`limit`; never dump whole migrations or generated JSON.
+- Delegate broad exploration to `code-scout` with `path:line` output; on quota or high-demand failures follow the global fallback rule.
+
 ## Project Conventions
 
 ### Branching Strategy

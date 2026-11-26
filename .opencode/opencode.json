@@ -1,5 +1,8 @@
 {
   "$schema": "https://opencode.ai/config.json",
+  "plugin": [
+    "openslimedit@1.0.4"
+  ],
   "mcp": {
     "toon-memory": {
       "enabled": true,
@@ -12,7 +15,7 @@
       ]
     },
     "redis": {
-      "enabled": true,
+      "enabled": false,
       "type": "local",
       "command": [
         "docker", "run", "-i", "--rm", "--network", "atrio-erp_default", "-e", "REDIS_HOST=redis", "-e", "REDIS_PORT=6379", "mcp/redis"

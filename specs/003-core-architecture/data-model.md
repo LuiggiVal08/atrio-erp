@@ -54,7 +54,9 @@
 | `unitPrice` | Decimal(14,2) | Precio de venta |
 | `costPrice` | Decimal(14,2) | Precio de costo |
 | `taxId` | UUID FK → LocalizationTax? | Impuesto por defecto |
-| `isService` | Boolean | Si es servicio, no maneja inventario |
+| `inventoryBehavior` | Enum `RESALE`/`INPUT`/`ELABORATED`/`SERVICE` | Define la política de inventario y de venta (ADR-0017) |
+| `blockOnNoStock` | Boolean | Solo aplica a `RESALE`; si `false`, avisa pero permite vender |
+| `isService` | Boolean | Deprecado; espejo derivado de `inventoryBehavior = SERVICE` |
 | `isActive` | Boolean | Soft-delete |
 | `createdAt` | DateTime | |
 | `updatedAt` | DateTime | |
@@ -62,7 +64,9 @@
 **Validaciones**:
 - `sku` único global (no solo por tenant)
 - `unitPrice >= 0`, `costPrice >= 0`
-- Si `isService`, no se crea registro en `stock`
+- Si `inventoryBehavior = SERVICE`, no se crea registro en `stock` y no se descuenta inventario
+- Si `inventoryBehavior = INPUT`, el consumo se registra con un `ProductionEntry` de tipo `CONSUMPTION`
+- Si `inventoryBehavior = ELABORATED`, la salida de tanda es opcional y el stock nunca baja de 0 (ADR-0017)
 
 ---
 

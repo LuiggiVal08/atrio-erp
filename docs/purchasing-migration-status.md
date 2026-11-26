@@ -8,7 +8,7 @@ Leyenda: `[ ]` Pendiente · `[~]` En Progreso · `[x]` Completado
 - [x] Crear rama `feat/purchasing-migration`
 
 ## Fase 0 — Saneamiento
-- [x] `VED` → `VES` en órdenes de compra (default + normalización en servicio + migración)
+- [x] `VED` → `VES` global (defaults Prisma/seed, helpers API/Web, normalización en servicios/UI y migración de datos)
 - [x] Unificar contrato de cambio de estado (`PATCH /orders/:id/status` → `transitionStatus`)
 - [x] Validar rangos de `taxRate` / `discountRate` y moneda en DTO
 - [x] Endurecer Zod en `apps/web/src/shared/validation/purchase-order.ts`
@@ -50,6 +50,21 @@ Leyenda: `[ ]` Pendiente · `[~]` En Progreso · `[x]` Completado
 - [x] `purchase_invoices` + líneas con auditoría
 - [x] Three-way match, crédito fiscal, retenciones
 - [x] `INVOICED` / `CLOSED`
+
+## Checklist P0/P1 — Migración de compras
+- [x] P0.1 Normalización global `VED` → `VES` (Fase 0)
+- [x] P0.2 `taxRate` canónico derivado de `taxes[].percentage` con IGTF excluido del campo
+- [x] P0.3 Persistencia de impuestos por línea cuando la OC nace desde documento preexistente
+- [x] P0.4 Guía de recepción en DTO, modal y metadata del evento
+- [x] P1.1 `tax_regime` estructurado en Partner/Vendor y consumido por el motor fiscal
+- [x] P1.2 UI de cabecera de OC para moneda/tasa/impuestos
+- [x] P1.3 IGTF en pago con `paymentMethod` y ajuste de ADR-0014
+
+## Checklist P2 — Consolidación posterior
+- [x] P2.1 Eliminar handler V2 huérfano (`purchasing.receiving.completed`) y contrato API obsoleto de `GoodsReceipt`
+- [ ] P2.2 Unificar motores fiscales de compras/ventas bajo estrategia por país sin lógica legal en el core
+- [ ] P2.3 Definir dominio de cuentas contables / asientos (requiere ADR)
+- [x] P2.4 Adaptadores bancarios para pago de facturas de compra (IGTF/`paymentMethod`, idempotencia)
 
 ## Fase 5 — Requisiciones (diferible)
 - [ ] `purchase_requisitions` con aprobación

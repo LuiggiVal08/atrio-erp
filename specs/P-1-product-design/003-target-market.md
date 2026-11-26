@@ -33,7 +33,7 @@
 
 ## Industrias que NO targeteamos V1
 
-- Manufactura pesada (MRP complejo, BOM multi-nivel)
+- Manufactura pesada (MRP complejo, BOM multi-nivel); la transformación ligera se cubre con consumo de insumos y salidas de tanda, sin recetas por unidad (ADR-0017)
 - Retail con decenas de tiendas físicas (POS multi-sucursal complejo)
 - Salud (historias clínicas, facturación aseguradoras)
 - Construcción (gestión de proyectos, avances de obra)
