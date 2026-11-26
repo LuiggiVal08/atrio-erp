@@ -99,6 +99,13 @@ const PERMISSIONS = [
   { code: 'cash-payments:bank-account:read', name: 'View bank accounts', module: 'cash-payments', action: 'read' },
   { code: 'cash-payments:bank-account:update', name: 'Edit bank account', module: 'cash-payments', action: 'update' },
   { code: 'cash-payments:bank-account:delete', name: 'Delete bank account', module: 'cash-payments', action: 'delete' },
+  { code: 'services:service:create', name: 'Create service', module: 'services', action: 'create' },
+  { code: 'services:service:read', name: 'View services', module: 'services', action: 'read' },
+  { code: 'services:service:update', name: 'Edit service', module: 'services', action: 'update' },
+  { code: 'services:service:delete', name: 'Delete service', module: 'services', action: 'delete' },
+  { code: 'services:bill:create', name: 'Create service bill', module: 'services', action: 'create' },
+  { code: 'services:bill:read', name: 'View service bills', module: 'services', action: 'read' },
+  { code: 'services:bill:pay', name: 'Pay service bills', module: 'services', action: 'update' },
   { code: 'employee:department:create', name: 'Create department', module: 'employee', action: 'create' },
   { code: 'employee:department:read', name: 'View departments', module: 'employee', action: 'read' },
   { code: 'employee:department:update', name: 'Edit department', module: 'employee', action: 'update' },
@@ -148,6 +155,7 @@ const PERMISSIONS = [
   { code: 'localization:tax:delete', name: 'Delete tax', module: 'localization', action: 'delete' },
   { code: 'localization:currency-rate:create', name: 'Create currency rate', module: 'localization', action: 'create' },
   { code: 'localization:currency-rate:read', name: 'View currency rates', module: 'localization', action: 'read' },
+  { code: 'localization:currency-rate:update', name: 'Edit currency rates and configuration', module: 'localization', action: 'update' },
   { code: 'purchasing:order:list', name: 'List purchase orders (v2)', module: 'purchasing', action: 'read' },
   { code: 'sales:invoice:fiscal', name: 'Manage fiscal data on invoices', module: 'sales', action: 'update' },
   { code: 'documents:create', name: 'Create document', module: 'documents', action: 'create' },
@@ -215,6 +223,8 @@ async function main() {
         'employees',
         'client-vendor',
         'payroll',
+        'audit',
+        'services',
       ],
     },
     create: {
@@ -232,6 +242,8 @@ async function main() {
         'employees',
         'client-vendor',
         'payroll',
+        'audit',
+        'services',
       ],
     },
   });
@@ -364,7 +376,7 @@ async function main() {
       tenantId_fromCurrency_toCurrency_date: {
         tenantId: DEMO_TENANT_ID,
         fromCurrency: 'USD',
-        toCurrency: 'VED',
+        toCurrency: 'VES',
         date: today,
       },
     },
@@ -372,7 +384,7 @@ async function main() {
     create: {
       tenantId: DEMO_TENANT_ID,
       fromCurrency: 'USD',
-      toCurrency: 'VED',
+      toCurrency: 'VES',
       rate: 54.5,
       date: today,
     },
@@ -383,7 +395,7 @@ async function main() {
       tenantId_fromCurrency_toCurrency_date: {
         tenantId: DEMO_TENANT_ID,
         fromCurrency: 'EUR',
-        toCurrency: 'VED',
+        toCurrency: 'VES',
         date: today,
       },
     },
@@ -391,12 +403,12 @@ async function main() {
     create: {
       tenantId: DEMO_TENANT_ID,
       fromCurrency: 'EUR',
-      toCurrency: 'VED',
+      toCurrency: 'VES',
       rate: 58.2,
       date: today,
     },
   });
-  console.log('✓ Seeded currency rates (USD/VED, EUR/VED)');
+  console.log('✓ Seeded currency rates (USD/VES, EUR/VES)');
 
   // 5. Inventory: Branches & Warehouses
   const branchesData = [
@@ -1008,6 +1020,7 @@ async function main() {
           taxIdCountry: 'VE',
           taxIdType: c.identificationType,
           paymentTerms: c.paymentTerms,
+          taxRegime: c.contributorType.toUpperCase() as any,
           status: PartnerStatus.ACTIVE,
           metadataSource: 'seed',
           metadataNotes: `Contributor: ${c.contributorType}`,
@@ -1423,6 +1436,7 @@ async function main() {
         supplierSku: p.supplierSku ?? null,
         taxId: defaultTax.id,
         isService: !!p.isService,
+        inventoryBehavior: p.isService ? 'SERVICE' : 'RESALE',
         isActive: true,
       },
       create: {
@@ -1443,6 +1457,7 @@ async function main() {
         supplierSku: p.supplierSku ?? null,
         taxId: defaultTax.id,
         isService: !!p.isService,
+        inventoryBehavior: p.isService ? 'SERVICE' : 'RESALE',
         isActive: true,
       },
     });
@@ -1654,8 +1669,8 @@ async function main() {
 
   // 9. Cash & Payments: Cash Registers, Payment Methods, Bank Accounts
   const registersData = [
-    { name: 'Caja Principal 01', location: 'Mostrador Principal', currency: 'USD', balance: 250.0 },
-    { name: 'Caja Rápida 02', location: 'Pasillo 2', currency: 'USD', balance: 100.0 },
+    { name: 'Caja Principal 01', code: 'CAJA-01', location: 'Mostrador Principal', currency: 'USD', balance: 250.0 },
+    { name: 'Caja Rápida 02', code: 'CAJA-02', location: 'Pasillo 2', currency: 'USD', balance: 100.0 },
   ];
 
   const registers: Record<string, any> = {};
@@ -1667,6 +1682,8 @@ async function main() {
       reg = await prisma.cashRegister.create({
         data: {
           tenantId: DEMO_TENANT_ID,
+          branchId: branches['SEDE-CCS'].id,
+          code: r.code,
           name: r.name,
           location: r.location,
           currency: r.currency,
@@ -1702,9 +1719,9 @@ async function main() {
 
   const paymentMethodsData = [
     { name: 'Efectivo USD', type: 'cash', currency: 'USD', commissionRate: 0.0 },
-    { name: 'Efectivo VED', type: 'cash', currency: 'VED', commissionRate: 0.0 },
-    { name: 'Punto de Venta / Débito', type: 'card', currency: 'VED', commissionRate: 1.5 },
-    { name: 'Pago Móvil Interbancario', type: 'mobile_payment', currency: 'VED', commissionRate: 0.3 },
+    { name: 'Efectivo VES', type: 'cash', currency: 'VES', commissionRate: 0.0 },
+    { name: 'Punto de Venta / Débito', type: 'card', currency: 'VES', commissionRate: 1.5 },
+    { name: 'Pago Móvil Interbancario', type: 'mobile_payment', currency: 'VES', commissionRate: 0.3 },
     { name: 'Transferencia Bancaria USD', type: 'bank_transfer', currency: 'USD', commissionRate: 0.0 },
   ];
 
@@ -1730,7 +1747,7 @@ async function main() {
       bankName: 'Banesco',
       accountNumber: '0134-0123-45-0001234567',
       accountType: 'checking',
-      currency: 'VED',
+      currency: 'VES',
       balance: 45000.0,
     },
     {
@@ -1738,7 +1755,7 @@ async function main() {
       bankName: 'Mercantil',
       accountNumber: '0105-0987-65-0007654321',
       accountType: 'checking',
-      currency: 'VED',
+      currency: 'VES',
       balance: 32000.0,
     },
   ];
@@ -1984,6 +2001,99 @@ async function main() {
       }
     }
     console.log('✓ Seeded purchasing price list');
+
+    await prisma.loginHistory.deleteMany({ where: { tenantId: DEMO_TENANT_ID } });
+    await prisma.loginHistory.createMany({
+      data: [
+        {
+          tenantId: DEMO_TENANT_ID,
+          userId: adminUser.id,
+          email: 'admin@demo.com',
+          status: 'SUCCESS',
+          ipAddress: '192.168.1.20',
+          userAgent: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64)',
+          createdAt: new Date(Date.now() - 2 * 60 * 60 * 1000),
+        },
+        {
+          tenantId: DEMO_TENANT_ID,
+          userId: adminUser.id,
+          email: 'admin@demo.com',
+          status: 'FAILED',
+          failureReason: 'INVALID_PASSWORD',
+          ipAddress: '203.0.113.44',
+          userAgent: 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)',
+          createdAt: new Date(Date.now() - 26 * 60 * 60 * 1000),
+        },
+        {
+          tenantId: DEMO_TENANT_ID,
+          email: 'unknown@demo.com',
+          status: 'LOCKED',
+          failureReason: 'ACCOUNT_LOCKED',
+          ipAddress: '198.51.100.8',
+          createdAt: new Date(Date.now() - 52 * 60 * 60 * 1000),
+        },
+      ],
+    });
+
+    await prisma.systemEvent.deleteMany({ where: { tenantId: DEMO_TENANT_ID } });
+    await prisma.systemEvent.createMany({
+      data: [
+        {
+          tenantId: DEMO_TENANT_ID,
+          severity: 'INFO',
+          source: 'system',
+          type: 'SERVICE_STARTED',
+          message: 'Application services started successfully',
+          metadata: { version: '1.0.0' },
+          createdAt: new Date(Date.now() - 4 * 60 * 60 * 1000),
+        },
+        {
+          tenantId: DEMO_TENANT_ID,
+          severity: 'WARN',
+          source: 'auth',
+          type: 'ACCOUNT_LOCKED',
+          message: 'Account locked after repeated failed login attempts',
+          createdAt: new Date(Date.now() - 26 * 60 * 60 * 1000),
+        },
+        {
+          tenantId: DEMO_TENANT_ID,
+          severity: 'ERROR',
+          source: 'integration',
+          type: 'SYNC_FAILED',
+          message: 'Exchange rate synchronization failed; retrying on next schedule',
+          createdAt: new Date(Date.now() - 48 * 60 * 60 * 1000),
+        },
+      ],
+    });
+
+    await prisma.auditLog.deleteMany({ where: { tenantId: DEMO_TENANT_ID, resource: 'seed-audit-demo' } });
+    await prisma.auditLog.createMany({
+      data: [
+        {
+          tenantId: DEMO_TENANT_ID,
+          userId: adminUser.id,
+          entityType: 'Product',
+          entityId: null,
+          resource: 'seed-audit-demo',
+          action: 'CREATE',
+          after: { name: 'Producto demo', sku: 'DEMO-001' },
+          ipAddress: '192.168.1.20',
+          createdAt: new Date(Date.now() - 60 * 60 * 1000),
+        },
+        {
+          tenantId: DEMO_TENANT_ID,
+          userId: adminUser.id,
+          entityType: 'CashRegister',
+          entityId: null,
+          resource: 'seed-audit-demo',
+          action: 'UPDATE',
+          before: { name: 'Caja principal' },
+          after: { name: 'Caja principal (actualizada)' },
+          createdAt: new Date(Date.now() - 5 * 60 * 60 * 1000),
+        },
+      ],
+    });
+    console.log('✓ Seeded audit monitoring data');
 
   }
 
