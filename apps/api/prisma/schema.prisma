@@ -18,11 +18,49 @@ enum ProductInventoryBehavior {
 enum ProductionEntryKind {
   CONSUMPTION
   OUTPUT
+  SHRINKAGE
 }
 
 enum ProductionEntryStatus {
   DRAFT
   POSTED
+  CANCELLED
+}
+
+enum TaxLiability {
+  GRAVADO
+  EXENTO
+  NO_SUJETO
+}
+
+enum TaxCalculationBase {
+  LINE_NET
+  SUBTOTAL
+  CURRENCY_PAYMENT
+}
+
+enum ProductPricingMode {
+  FIJO
+  POR_HORA
+  POR_UNIDAD
+}
+
+enum ProductionCostEstimateSource {
+  CONSUMPTION_WEIGHTED
+  PRODUCT_COST
+  MANUAL_ESTIMATE
+}
+
+enum AdvancePaymentStatus {
+  PENDING
+  APPLIED
+  CANCELLED
+}
+
+enum ReceivableStatus {
+  OPEN
+  PARTIAL
+  PAID
   CANCELLED
 }
 
@@ -218,15 +256,20 @@ model Document {
   status              DocumentStatus       @default(draft)
   documentNumber      String               @map("document_number")
   originalDocumentId  String?              @map("original_document_id") @db.Uuid
+  sourceOrderId       String?              @map("source_order_id") @db.Uuid
   counterDocumentType CounterDocumentType? @map("counter_document_type")
   currency            String               @default("VES")
   exchangeRate        Decimal?             @map("exchange_rate") @db.Decimal(15, 6)
   subtotal            Decimal              @db.Decimal(15, 2)
+  exemptTotal         Decimal              @default(0) @map("exempt_total") @db.Decimal(15, 2)
+  nonTaxableTotal     Decimal              @default(0) @map("non_taxable_total") @db.Decimal(15, 2)
   taxTotal            Decimal              @map("tax_total") @db.Decimal(15, 2)
   discountTotal       Decimal              @map("discount_total") @db.Decimal(15, 2)
   surchargeTotal      Decimal              @default(0) @map("surcharge_total") @db.Decimal(15, 2)
   transactionTaxTotal Decimal              @default(0) @map("transaction_tax_total") @db.Decimal(15, 2)
   roundingAdjustment  Decimal              @default(0) @map("rounding_adjustment") @db.Decimal(15, 2)
+  advanceAppliedTotal Decimal              @default(0) @map("advance_applied_total") @db.Decimal(15, 2)
+  receivableTotal     Decimal              @default(0) @map("receivable_total") @db.Decimal(15, 2)
   grandTotal          Decimal              @map("grand_total") @db.Decimal(15, 2)
   notes               String?
   rejectionReason     String?              @map("rejection_reason")
@@ -263,15 +306,25 @@ model DocumentLine {
   lineNumber       Int      @map("line_number")
   description      String
   quantity         Decimal  @db.Decimal(15, 4)
-  unitPrice        Decimal  @map("unit_price") @db.Decimal(15, 4)
-  taxRate          Decimal  @map("tax_rate") @db.Decimal(5, 2)
-  isIncludedInPrice Boolean  @default(false) @map("is_included_in_price")
-  taxAmount        Decimal  @map("tax_amount") @db.Decimal(15, 2)
-  discountRate     Decimal? @map("discount_rate") @db.Decimal(5, 2)
-  discountAmount   Decimal  @map("discount_amount") @db.Decimal(15, 2)
-  lineTotal        Decimal  @map("line_total") @db.Decimal(15, 2)
-  productId        String?  @map("product_id") @db.Uuid
-  warehouseId      String?  @map("warehouse_id") @db.Uuid
+  unitPrice          Decimal       @map("unit_price") @db.Decimal(15, 4)
+  unitPriceSnapshot  Decimal?      @map("unit_price_snapshot") @db.Decimal(15, 4)
+  priceCurrency      String?       @map("price_currency") @db.Char(3)
+  priceListId        String?       @map("price_list_id") @db.Uuid
+  exchangeRateSnapshot Decimal?    @map("exchange_rate_snapshot") @db.Decimal(15, 6)
+  taxRate            Decimal       @map("tax_rate") @db.Decimal(5, 2)
+  taxLiability       TaxLiability? @map("tax_liability")
+  isIncludedInPrice  Boolean       @default(false) @map("is_included_in_price")
+  taxAmount          Decimal       @map("tax_amount") @db.Decimal(15, 2)
+  discountRate       Decimal?      @map("discount_rate") @db.Decimal(5, 2)
+  discountAmount     Decimal       @map("discount_amount") @db.Decimal(15, 2)
+  lineTotal          Decimal       @map("line_total") @db.Decimal(15, 2)
+  priceOverrideReason String?      @map("price_override_reason")
+  approvedByUserId   String?       @map("approved_by_user_id") @db.Uuid
+  minMarginPercent   Decimal?      @map("min_margin_percent") @db.Decimal(5, 2)
+  costSnapshot       Decimal?      @map("cost_snapshot") @db.Decimal(15, 4)
+  marginCheckPassed  Boolean       @default(false) @map("margin_check_passed")
+  productId          String?       @map("product_id") @db.Uuid
+  warehouseId        String?       @map("warehouse_id") @db.Uuid
   receivedQuantity Decimal? @map("received_quantity") @db.Decimal(15, 4)
   damagedQuantity  Decimal? @default(0) @map("damaged_quantity") @db.Decimal(15, 4)
   unitOfMeasure    String?  @map("unit_of_measure")
@@ -279,6 +332,7 @@ model DocumentLine {
   createdAt        DateTime @default(now()) @map("created_at")
 
   document            Document               @relation(fields: [documentId], references: [id], onDelete: Cascade)
+  priceList           SalesPriceList?        @relation(fields: [priceListId], references: [id])
   taxes               PurchaseOrderLineTax[]
   invoiceLines        PurchaseInvoiceLine[]  @relation("PurchaseInvoiceLineDocumentLine")
   matchedInvoiceLines PurchaseInvoiceLine[]  @relation("PurchaseInvoiceLineOrderLine")
@@ -516,6 +570,11 @@ model Tenant {
   clients                  Client[]
   vendors                  Vendor[]
   localizationTaxes        LocalizationTax[]
+  taxRegimes               TaxRegime[]
+  salesPriceLists          SalesPriceList[]
+  salesPriceListItems      SalesPriceListItem[]
+  advancePayments          AdvancePayment[]
+  receivables              Receivable[]
   currencyRates            CurrencyRate[]
   currencyConfigs          TenantCurrency[]
   currencyBaseChanges      CurrencyBaseChange[]
@@ -673,17 +732,20 @@ model UserSecurityQuestion {
 model ProductCategory {
   id          String   @id @default(uuid()) @db.Uuid
   tenantId    String   @map("tenant_id") @db.Uuid
-  name        String
-  parentId    String?  @map("parent_id") @db.Uuid
-  imageFileId String?  @map("image_file_id") @db.Uuid
-  createdAt   DateTime @default(now()) @map("created_at")
+  name              String
+  parentId          String?  @map("parent_id") @db.Uuid
+  imageFileId       String?  @map("image_file_id") @db.Uuid
+  defaultTaxId      String?  @map("default_tax_id") @db.Uuid
+  minMarginPercent  Float?   @map("min_margin_percent")
+  createdAt         DateTime @default(now()) @map("created_at")
 
-  tenant    Tenant            @relation(fields: [tenantId], references: [id])
-  parent    ProductCategory?  @relation("CategoryHierarchy", fields: [parentId], references: [id])
-  children  ProductCategory[] @relation("CategoryHierarchy")
-  imageFile File?             @relation(fields: [tenantId, imageFileId], references: [tenantId, id], onDelete: Restrict)
-  products  Product[]
-  partners  PartnerCategory[]
+  tenant     Tenant            @relation(fields: [tenantId], references: [id])
+  parent     ProductCategory?  @relation("CategoryHierarchy", fields: [parentId], references: [id])
+  children   ProductCategory[] @relation("CategoryHierarchy")
+  imageFile  File?             @relation(fields: [tenantId, imageFileId], references: [tenantId, id], onDelete: Restrict)
+  defaultTax LocalizationTax?  @relation(fields: [defaultTaxId], references: [id])
+  products   Product[]
+  partners   PartnerCategory[]
 
   @@unique([tenantId, name])
   @@unique([tenantId, imageFileId])
@@ -710,6 +772,9 @@ model Product {
   primarySupplierId String?   @map("primary_supplier_id") @db.Uuid
   supplierSku       String?   @map("supplier_sku")
   taxId             String?   @map("tax_id") @db.Uuid
+  minMarginPercent  Float?    @map("min_margin_percent")
+  pricingMode       ProductPricingMode @default(FIJO) @map("pricing_mode")
+  rate              Float?
   isService         Boolean   @default(false) @map("is_service")
   inventoryBehavior ProductInventoryBehavior @default(RESALE) @map("inventory_behavior")
   blockOnNoStock    Boolean   @default(true) @map("block_on_no_stock")
@@ -728,6 +793,7 @@ model Product {
   reorderPoints ReorderPoint[]
   supplierLinks ProductSupplier[]
   costHistory   ProductCostHistory[]
+  salesPrices   SalesPriceListItem[]
   lots          StockLot[]
   fileLinks     ProductFile[]
   productionEntryLines ProductionEntryLine[]
@@ -905,10 +971,14 @@ model Branch {
   state             String?
   phone             String?
   managerEmployeeId String?  @map("manager_employee_id") @db.Uuid
+  taxRegimeId       String?  @map("tax_regime_id") @db.Uuid
+  timezone          String?
+  fiscalCutoffTime  String?  @map("fiscal_cutoff_time") @db.Char(5)
   isActive          Boolean  @default(true) @map("is_active")
   createdAt         DateTime @default(now()) @map("created_at")
 
   tenant            Tenant             @relation(fields: [tenantId], references: [id])
+  taxRegime         TaxRegime?         @relation(fields: [taxRegimeId], references: [id])
   warehouses        Warehouse[]
   cashRegisters     CashRegister[]
   currencyOverrides BranchCurrency[]
@@ -1036,20 +1106,54 @@ model Vendor {
 }
 
 model LocalizationTax {
-  id        String   @id @default(uuid()) @db.Uuid
-  tenantId  String   @map("tenant_id") @db.Uuid
-  name      String
-  rate      Float    @default(0)
-  type      String
-  country   String   @default("VE")
-  isActive  Boolean  @default(true) @map("is_active")
-  createdAt DateTime @default(now()) @map("created_at")
-  updatedAt DateTime @updatedAt @map("updated_at")
+  id              String             @id @default(uuid()) @db.Uuid
+  tenantId        String             @map("tenant_id") @db.Uuid
+  code            String?
+  name            String
+  rate            Float              @default(0)
+  type            String
+  country         String             @default("VE")
+  liability       TaxLiability       @default(GRAVADO)
+  exemptReason    String?            @map("exempt_reason")
+  calculationBase TaxCalculationBase @default(LINE_NET) @map("calculation_base")
+  validFrom       DateTime           @default(now()) @map("valid_from")
+  validTo         DateTime?          @map("valid_to")
+  isActive        Boolean            @default(true) @map("is_active")
+  taxRegimeId     String?            @map("tax_regime_id") @db.Uuid
+  supersededById  String?            @map("superseded_by_id") @db.Uuid
+  createdAt       DateTime           @default(now()) @map("created_at")
+  updatedAt       DateTime           @updatedAt @map("updated_at")
 
-  tenant   Tenant    @relation(fields: [tenantId], references: [id])
-  products Product[]
+  tenant        Tenant            @relation(fields: [tenantId], references: [id])
+  products      Product[]
+  categories    ProductCategory[]
+  taxRegime     TaxRegime?        @relation("TaxBelongsToRegime", fields: [taxRegimeId], references: [id])
+  regimes       TaxRegime[]       @relation("TaxRegimeDefaultTax")
+  supersededBy  LocalizationTax?  @relation("TaxVersions", fields: [supersededById], references: [id])
+  supersedes    LocalizationTax[] @relation("TaxVersions")
 
+  @@index([tenantId, code, validFrom])
+  @@index([tenantId, country, isActive, validFrom])
   @@map("localization_taxes")
+}
+
+model TaxRegime {
+  id            String   @id @default(uuid()) @db.Uuid
+  tenantId      String   @map("tenant_id") @db.Uuid
+  code          String
+  countryCode   String   @map("country_code") @db.Char(2)
+  name          String
+  defaultTaxId  String?  @map("default_tax_id") @db.Uuid
+  isActive      Boolean  @default(true) @map("is_active")
+  createdAt     DateTime @default(now()) @map("created_at")
+
+  tenant      Tenant            @relation(fields: [tenantId], references: [id])
+  defaultTax  LocalizationTax?  @relation("TaxRegimeDefaultTax", fields: [defaultTaxId], references: [id])
+  taxes       LocalizationTax[] @relation("TaxBelongsToRegime")
+  branches    Branch[]
+
+  @@unique([tenantId, code])
+  @@map("tax_regimes")
 }
 
 model CurrencyRate {
@@ -1441,8 +1545,12 @@ model SalesOrder {
   subtotal             Float   @default(0)
   taxAmount            Float   @default(0) @map("tax_amount")
   total                Float   @default(0)
+  advanceAppliedTotal  Float   @default(0) @map("advance_applied_total")
+  receivableTotal      Float   @default(0) @map("receivable_total")
   currency             String  @default("VES")
   exchangeRate         Float?  @map("exchange_rate")
+  priceListId          String? @map("price_list_id") @db.Uuid
+  operationId          String? @map("operation_id")
   notes                String?
   type                 String  @default("order")
   deliveredWarehouseId String? @map("delivered_warehouse_id") @db.Uuid
@@ -1457,9 +1565,13 @@ model SalesOrder {
   createdAt DateTime @default(now()) @map("created_at")
   updatedAt DateTime @updatedAt @map("updated_at")
 
-  document Document?        @relation(fields: [documentId], references: [id])
-  lines    SalesOrderLine[]
+  document        Document?         @relation(fields: [documentId], references: [id])
+  priceList       SalesPriceList?   @relation(fields: [priceListId], references: [id])
+  lines           SalesOrderLine[]
+  advancePayments AdvancePayment[]
+  receivables     Receivable[]
 
+  @@unique([tenantId, operationId])
   @@map("sales_orders")
 }
 
@@ -1470,15 +1582,110 @@ model SalesOrderLine {
   productId    String   @map("product_id") @db.Uuid
   productName  String   @map("product_name")
   productSku   String?  @map("product_sku")
-  quantity     Float    @default(1)
-  unitPrice    Float    @map("unit_price")
-  lineTotal    Float    @map("line_total")
-  createdAt    DateTime @default(now()) @map("created_at")
+  quantity           Float        @default(1)
+  unitPrice          Float        @map("unit_price")
+  unitPriceSnapshot  Float?       @map("unit_price_snapshot")
+  priceCurrency      String?      @map("price_currency") @db.Char(3)
+  priceListId        String?      @map("price_list_id") @db.Uuid
+  exchangeRateSnapshot Decimal?   @map("exchange_rate_snapshot") @db.Decimal(15, 6)
+  costSnapshot       Float?       @map("cost_snapshot")
+  minMarginPercent   Float?       @map("min_margin_percent")
+  priceOverrideReason String?     @map("price_override_reason")
+  approvedByUserId   String?      @map("approved_by_user_id") @db.Uuid
+  marginCheckPassed  Boolean      @default(false) @map("margin_check_passed")
+  lineTotal          Float        @map("line_total")
+  createdAt          DateTime     @default(now()) @map("created_at")
 
   salesOrder SalesOrder @relation(fields: [salesOrderId], references: [id], onDelete: Cascade)
+  priceList  SalesPriceList? @relation(fields: [priceListId], references: [id])
 
   @@index([salesOrderId])
   @@map("sales_order_lines")
+}
+
+model SalesPriceList {
+  id         String    @id @default(uuid()) @db.Uuid
+  tenantId   String    @map("tenant_id") @db.Uuid
+  name       String
+  currency   String    @db.Char(3)
+  branchId   String?   @map("branch_id") @db.Uuid
+  validFrom  DateTime? @map("valid_from")
+  validTo    DateTime? @map("valid_to")
+  isDefault  Boolean   @default(false) @map("is_default")
+  isActive   Boolean   @default(true) @map("is_active")
+  createdAt  DateTime  @default(now()) @map("created_at")
+
+  tenant    Tenant              @relation(fields: [tenantId], references: [id])
+  items     SalesPriceListItem[]
+  orders    SalesOrder[]
+  lines     SalesOrderLine[]
+  documents DocumentLine[]
+
+  @@unique([tenantId, name])
+  @@index([tenantId, isActive, validFrom])
+  @@map("sales_price_lists")
+}
+
+model SalesPriceListItem {
+  id           String    @id @default(uuid()) @db.Uuid
+  tenantId     String    @map("tenant_id") @db.Uuid
+  priceListId  String    @map("price_list_id") @db.Uuid
+  productId    String    @map("product_id") @db.Uuid
+  price        Float     @map("price")
+  minQuantity  Float?    @map("min_quantity")
+  validFrom    DateTime? @map("valid_from")
+  validTo      DateTime? @map("valid_to")
+  createdAt    DateTime  @default(now()) @map("created_at")
+
+  tenant    Tenant        @relation(fields: [tenantId], references: [id])
+  priceList SalesPriceList @relation(fields: [priceListId], references: [id], onDelete: Cascade)
+  product   Product       @relation(fields: [productId], references: [id])
+
+  @@unique([priceListId, productId, minQuantity])
+  @@map("sales_price_list_items")
+}
+
+model AdvancePayment {
+  id                  String              @id @default(uuid()) @db.Uuid
+  tenantId            String              @map("tenant_id") @db.Uuid
+  salesOrderId        String              @map("sales_order_id") @db.Uuid
+  paymentMethodId     String?             @map("payment_method_id") @db.Uuid
+  currency            String              @db.Char(3)
+  amount              Float
+  exchangeRateApplied Float?              @map("exchange_rate_applied")
+  paidAt              DateTime            @default(now()) @map("paid_at")
+  operationId         String?             @map("operation_id")
+  status              AdvancePaymentStatus @default(PENDING)
+  appliedToDocumentId String?             @map("applied_to_document_id") @db.Uuid
+  createdAt           DateTime            @default(now()) @map("created_at")
+
+  tenant     Tenant     @relation(fields: [tenantId], references: [id])
+  salesOrder SalesOrder @relation(fields: [salesOrderId], references: [id], onDelete: Cascade)
+
+  @@unique([tenantId, operationId])
+  @@index([salesOrderId, status])
+  @@map("advance_payments")
+}
+
+model Receivable {
+  id            String          @id @default(uuid()) @db.Uuid
+  tenantId      String          @map("tenant_id") @db.Uuid
+  customerId    String          @map("customer_id") @db.Uuid
+  documentId    String          @map("document_id") @db.Uuid
+  salesOrderId  String?         @map("sales_order_id") @db.Uuid
+  originalAmount Float         @map("original_amount")
+  balance       Float
+  currency      String          @db.Char(3)
+  dueDate       DateTime?       @map("due_date")
+  status        ReceivableStatus @default(OPEN)
+  createdAt     DateTime        @default(now()) @map("created_at")
+
+  tenant     Tenant      @relation(fields: [tenantId], references: [id])
+  salesOrder SalesOrder? @relation(fields: [salesOrderId], references: [id])
+
+  @@unique([tenantId, documentId])
+  @@index([tenantId, customerId, status])
+  @@map("receivables")
 }
 
 model SalesInvoice {
@@ -2235,6 +2442,8 @@ model ProductionEntry {
   kind         ProductionEntryKind
   status       ProductionEntryStatus @default(DRAFT)
   notes        String?
+  batchCode    String?              @map("batch_code")
+  reasonNote   String?              @map("reason_note")
   operationKey String?              @map("operation_key")
   postedAt     DateTime?            @map("posted_at")
   postedById   String?              @map("posted_by_id") @db.Uuid
@@ -2255,10 +2464,13 @@ model ProductionEntryLine {
   id          String   @id @default(uuid()) @db.Uuid
   tenantId    String   @map("tenant_id") @db.Uuid
   entryId     String   @map("entry_id") @db.Uuid
-  productId   String   @map("product_id") @db.Uuid
-  quantity    Float
-  unitCost    Float    @default(0) @map("unit_cost")
-  createdAt   DateTime @default(now()) @map("created_at")
+  productId          String                     @map("product_id") @db.Uuid
+  quantity           Float
+  unitCost           Float                      @default(0) @map("unit_cost")
+  batchCode          String?                    @map("batch_code")
+  costEstimateSource ProductionCostEstimateSource? @map("cost_estimate_source")
+  approvedByUserId   String?                    @map("approved_by_user_id") @db.Uuid
+  createdAt          DateTime                   @default(now()) @map("created_at")
 
   tenant  Tenant          @relation(fields: [tenantId], references: [id])
   entry   ProductionEntry @relation(fields: [entryId], references: [id], onDelete: Cascade)
