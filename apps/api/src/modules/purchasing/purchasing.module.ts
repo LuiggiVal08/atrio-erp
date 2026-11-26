@@ -3,6 +3,7 @@ import { BullModule, InjectQueue } from '@nestjs/bullmq';
 import { Queue } from 'bullmq';
 import { DocumentModule } from '@/modules/document-engine/infrastructure/document.module';
 import { AuditModule } from '@/common/audit/audit.module';
+import { OperationIdempotencyService } from '@/common/idempotency/operation-idempotency.service';
 import { LocalizationModule } from '@/modules/localization/localization.module';
 import { InventoryModule } from '@/modules/inventory/inventory.module';
 import { CashPaymentsModule } from '@/modules/cash-payments/cash-payments.module';
@@ -20,6 +21,7 @@ import { PurchasingOutboxProcessor } from './application/purchasing-outbox.proce
 import { PriceListService } from './application/price-list.service';
 import { PurchasingMetricsService } from './application/purchasing-metrics.service';
 import { PurchaseInvoiceService } from './application/purchase-invoice.service';
+import { SupplierPaymentPolicyService } from './application/supplier-payment-policy.service';
 import { ThreeWayMatchService } from './application/three-way-match.service';
 
 @Module({
@@ -43,6 +45,8 @@ import { ThreeWayMatchService } from './application/three-way-match.service';
     PurchasingMetricsService,
     ThreeWayMatchService,
     PurchaseInvoiceService,
+    OperationIdempotencyService,
+    SupplierPaymentPolicyService,
     { provide: PURCHASING_REPOSITORY, useClass: PrismaPurchasingRepository },
     { provide: 'PriceListRepository', useClass: PrismaPriceListRepository },
   ],

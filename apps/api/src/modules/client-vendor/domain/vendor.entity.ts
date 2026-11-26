@@ -1,3 +1,5 @@
+import type { PartnerTaxRegime } from '@/core/business-partners/domain/partner.entity';
+
 export class Vendor {
   constructor(
     public readonly id: string,
@@ -39,6 +41,7 @@ export class Vendor {
     public readonly brandIds: string[] = [],
     public readonly brands: { id: string; name: string }[] = [],
     public readonly fiscalCondition: string | null = null,
+    public readonly taxRegime: PartnerTaxRegime | null = null,
   ) {}
 }
 

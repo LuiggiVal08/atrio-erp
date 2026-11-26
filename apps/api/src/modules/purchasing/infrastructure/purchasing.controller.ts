@@ -1,4 +1,4 @@
-import { Controller, Get, Post, Patch, Delete, Param, Body, Query, UseGuards } from '@nestjs/common';
+import { Controller, Get, Post, Patch, Put, Delete, Param, Body, Query, UseGuards } from '@nestjs/common';
 import { ApiTags, ApiOperation } from '@nestjs/swagger';
 import { JwtAuthGuard } from '@/common/auth/jwt-auth.guard';
 import { RbacGuard } from '@/common/auth/rbac.guard';
@@ -10,11 +10,12 @@ import { PurchaseOrderService } from '../application/purchase-order.service';
 import { PurchaseReturnService } from '../application/purchase-return.service';
 import { PurchasingMetricsService } from '../application/purchasing-metrics.service';
 import { PurchaseInvoiceService } from '../application/purchase-invoice.service';
+import { SupplierPaymentPolicyService } from '../application/supplier-payment-policy.service';
 import {
   CreatePurchaseOrderDto, UpdatePurchaseOrderDto, UpdatePurchaseOrderStatusDto,
   CreatePurchaseReturnDto, UpdatePurchaseReturnStatusDto, ReceiveOrderDto, CompleteReceiveOrderDto,
   CreatePurchaseInvoiceDto, ApprovePurchaseInvoiceDto, PayPurchaseInvoiceDto,
-  CreditPurchaseInvoiceDto, CancelPurchaseInvoiceDto,
+  CreditPurchaseInvoiceDto, CancelPurchaseInvoiceDto, UpsertPartnerPaymentCurrencyDto,
 } from './dto/purchasing.dto';
 
 @ApiTags('Purchasing')
@@ -27,6 +28,7 @@ export class PurchasingController {
     private readonly returnService: PurchaseReturnService,
     private readonly metricsService: PurchasingMetricsService,
     private readonly invoiceService: PurchaseInvoiceService,
+    private readonly supplierPolicies: SupplierPaymentPolicyService,
   ) {}
 
   private invoiceActor(user: any) {
@@ -41,7 +43,7 @@ export class PurchasingController {
   @RequirePermission('purchasing:order:create')
   @ApiOperation({ summary: 'Create purchase order' })
   async createOrder(@Body() dto: CreatePurchaseOrderDto, @CurrentUser() user: any) {
-    return this.orderService.create({ tenantId: user.effectiveTenantId, createdById: user.id, ...dto });
+    return this.orderService.create({ tenantId: user.effectiveTenantId, createdById: user.id, ...dto, supplierTaxRegime: dto.supplierTaxRegime as any });
   }
 
   @Get('orders')
@@ -242,5 +244,35 @@ export class PurchasingController {
   @ApiOperation({ summary: 'Delete purchase return' })
   async deleteReturn(@Param('id') id: string, @CurrentUser() user: any) {
     return this.returnService.delete(id, user.effectiveTenantId);
+  }
+
+  @Get('partners/:partnerId/payment-currencies')
+  @RequirePermission('purchasing:vendor:read')
+  @ApiOperation({ summary: 'List supplier payment currency policies' })
+  async listPartnerPaymentCurrencies(@Param('partnerId') partnerId: string, @CurrentUser() user: any) {
+    return this.supplierPolicies.list(user.effectiveTenantId, partnerId);
+  }
+
+  @Put('partners/:partnerId/payment-currencies/:currency')
+  @RequirePermission('purchasing:vendor:update')
+  @ApiOperation({ summary: 'Create or update a supplier payment currency policy' })
+  async upsertPartnerPaymentCurrency(
+    @Param('partnerId') partnerId: string,
+    @Param('currency') currency: string,
+    @Body() dto: UpsertPartnerPaymentCurrencyDto,
+    @CurrentUser() user: any,
+  ) {
+    return this.supplierPolicies.upsert(user.effectiveTenantId, partnerId, { ...dto, currency });
+  }
+
+  @Delete('partners/:partnerId/payment-currencies/:currency')
+  @RequirePermission('purchasing:vendor:update')
+  @ApiOperation({ summary: 'Remove a supplier payment currency policy' })
+  async deletePartnerPaymentCurrency(
+    @Param('partnerId') partnerId: string,
+    @Param('currency') currency: string,
+    @CurrentUser() user: any,
+  ) {
+    return this.supplierPolicies.remove(user.effectiveTenantId, partnerId, currency);
   }
 }

@@ -8,13 +8,21 @@ export interface ReceiptLine {
   lineId: string; quantity: number; productId?: string; warehouseId?: string;
   damagedQuantity?: number; unitCost?: number;
 }
-export interface ReceiptRequest { operationId: string; lines?: ReceiptLine[]; complete?: boolean }
+export interface ReceiptGuide {
+  type: string;
+  number: string;
+  country?: string | null;
+  issuedAt?: string | null;
+  note?: string | null;
+}
+export interface ReceiptRequest { operationId: string; lines?: ReceiptLine[]; complete?: boolean; dispatchGuide?: ReceiptGuide }
 export interface ReceiptEvent {
   eventType: 'document.received'; tenantId: string; documentId: string;
   documentType: 'purchase_order'; timestamp: string; triggeredBy: string;
   metadata: {
     operationId: string;
     lines: Array<Required<ReceiptLine> & { netQuantity: number; unitCost: number }>;
+    dispatchGuide?: ReceiptGuide;
   };
 }
 

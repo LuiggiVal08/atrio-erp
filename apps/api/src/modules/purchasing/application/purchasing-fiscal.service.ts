@@ -1,5 +1,7 @@
 import { BadRequestException, Injectable } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
+import { normalizeCurrency } from '@/common/utils/currency';
+import type { PartnerTaxRegime } from '@/core/business-partners/domain/partner.entity';
 import { PrismaService } from '@/infrastructure/database/prisma.service';
 
 export type PurchasingTaxType = string;
@@ -25,6 +27,7 @@ export interface PurchasingFiscalInput {
   lines: PurchasingFiscalLineInput[];
   withholdingsEnabled?: boolean;
   supplierContributorType?: string;
+  supplierTaxRegime?: PartnerTaxRegime;
   globalDiscountRate?: number;
 }
 
@@ -106,7 +109,28 @@ export class PurchasingFiscalService {
     const vatRate = Number(
       purchasingSettings.vatRates?.[country] ?? DEFAULT_VAT_RATE[country] ?? 0,
     );
-    const withholdingRates = purchasingSettings.withholdingRates ?? {};
+    const resolvedWithholdingRates = { ...(purchasingSettings.withholdingRates ?? {}) };
+    if (resolvedWithholdingRates.IGTF == null) {
+      const igftTax = await this.prisma.localizationTax?.findFirst({
+        where: {
+          tenantId: input.tenantId,
+          country,
+          isActive: true,
+          OR: [
+            { type: { contains: 'IGTF', mode: 'insensitive' } },
+            { name: { contains: 'IGTF', mode: 'insensitive' } },
+          ],
+        },
+        orderBy: { createdAt: 'desc' },
+      });
+      const configured = Number(igftTax?.rate);
+      resolvedWithholdingRates.IGTF = Number.isFinite(configured) && configured > 0
+        ? (configured > 1 ? configured : configured * 100)
+        : 0;
+    }
+    const supplierContributorType = input.supplierTaxRegime
+      ? input.supplierTaxRegime.toLowerCase()
+      : input.supplierContributorType;
 
     const lines = input.lines.map((line, lineIndex) => this.calculateLine({
       line,
@@ -114,9 +138,9 @@ export class PurchasingFiscalService {
       country,
       currency: input.currency,
       defaultVatRate: vatRate,
-      withholdingRates,
+      withholdingRates: resolvedWithholdingRates,
       withholdingsEnabled: input.withholdingsEnabled,
-      supplierContributorType: input.supplierContributorType,
+      supplierContributorType,
     }));
 
     const sum = (pick: (line: PurchasingFiscalLineResult) => number) => round2(
@@ -245,10 +269,11 @@ export class PurchasingFiscalService {
     switch (args.country) {
       case 'VE': {
         const taxes: PurchasingTaxInput[] = [];
-        if (args.currency !== 'VES' && args.currency !== 'VED') {
+        const igftPercentage = override('IGTF', 0);
+        if (normalizeCurrency(args.currency) !== 'VES' && igftPercentage > 0) {
           taxes.push({
             taxType: 'IGTF',
-            percentage: override('IGTF', 3),
+            percentage: igftPercentage,
             isWithholding: true,
           });
         }

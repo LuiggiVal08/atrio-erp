@@ -1,5 +1,16 @@
-import { IsString, IsNumber, IsOptional, IsDateString, Min, Max, IsArray, ValidateNested, ArrayMinSize, IsUUID, IsPositive, IsIn, Matches, Length, IsBoolean } from 'class-validator';
+import { IsString, IsNumber, IsOptional, IsDateString, Min, Max, IsArray, ValidateNested, ArrayMinSize, IsUUID, IsPositive, IsIn, Matches, Length, IsBoolean, ValidateIf } from 'class-validator';
 import { Type } from 'class-transformer';
+import { PARTNER_TAX_REGIMES } from '@/core/business-partners/domain/partner.entity';
+
+const PURCHASE_INVOICE_PAYMENT_METHODS = [
+  'cash',
+  'card',
+  'transfer',
+  'mobile_payment',
+  'digital',
+  'point',
+  'other',
+];
 
 export class CreatePurchaseOrderLineTaxDto {
   @IsIn(['IVA_DEBIT', 'IGTF', 'RETE_IVA', 'RETE_FUENTE', 'RETE_ICA', 'IRPF', 'ISR', 'GANANCIAS', 'RETENCION'])
@@ -37,6 +48,7 @@ export class CreatePurchaseOrderDto {
   @IsOptional() @IsString() rateReason?: string;
   @IsOptional() @IsBoolean() withholdingsEnabled?: boolean;
   @IsOptional() @IsString() supplierContributorType?: string;
+  @IsOptional() @IsIn(PARTNER_TAX_REGIMES as unknown as string[]) supplierTaxRegime?: string;
   @IsOptional() @IsString() supplierTaxIdValue?: string;
   @IsOptional() @IsString() @Length(2, 2) @Matches(/^[A-Z]{2}$/) supplierTaxIdCountry?: string;
   @IsOptional() @IsString() supplierTaxIdType?: string;
@@ -92,8 +104,17 @@ export class ReceiveLineDto {
   @IsOptional() @IsNumber({ maxDecimalPlaces: 4 }) @IsPositive() unitCost?: number;
 }
 
+export class DispatchGuideDto {
+  @IsIn(['guide', 'invoice', 'remission', 'waybill']) type!: string;
+  @IsString() @Length(1, 40) @Matches(/^[A-Za-z0-9\-/.]+$/) number!: string;
+  @IsOptional() @IsString() @Length(2, 2) @Matches(/^[A-Z]{2}$/) country?: string;
+  @IsOptional() @IsDateString() issuedAt?: string;
+  @IsOptional() @IsString() @Length(0, 140) note?: string;
+}
+
 export class CompleteReceiveOrderDto {
   @IsOptional() @IsUUID() operationId?: string;
+  @IsOptional() @ValidateNested() @Type(() => DispatchGuideDto) dispatchGuide?: DispatchGuideDto;
 }
 
 export class ReceiveOrderDto extends CompleteReceiveOrderDto {
@@ -134,8 +155,6 @@ export class CreatePurchaseInvoiceDto {
   @IsDateString() issueDate!: string;
   @IsOptional() @IsDateString() dueDate?: string;
   @IsString() @Length(3, 3) @Matches(/^[A-Z]{3}$/) currency!: string;
-  @IsOptional() @IsNumber({ maxDecimalPlaces: 6 }) @Min(0.000001) manualRate?: number;
-  @IsOptional() @IsString() rateReason?: string;
   @IsOptional() @IsString() @Length(3, 3) @Matches(/^[A-Z]{3}$/) baseCurrency?: string;
   @IsNumber() @Min(0) subtotal!: number;
   @IsNumber() @Min(0) taxAmount!: number;
@@ -149,6 +168,7 @@ export class CreatePurchaseInvoiceDto {
   @IsOptional() @IsString() paymentTerms?: string;
   @IsOptional() @IsString() notes?: string;
   @IsOptional() @IsString() varianceReason?: string;
+  @IsOptional() @IsString() operationId?: string;
   @IsArray() @ValidateNested({ each: true }) @ArrayMinSize(1) @Type(() => CreatePurchaseInvoiceLineDto)
   lines!: CreatePurchaseInvoiceLineDto[];
 }
@@ -158,10 +178,26 @@ export class ApprovePurchaseInvoiceDto {
 }
 
 export class PayPurchaseInvoiceDto {
-  @IsUUID() cashRegisterId!: string;
+  @ValidateIf((payment) => !payment.bankAccountId)
+  @IsUUID() cashRegisterId?: string;
+  @IsOptional() @IsUUID() cashSessionId?: string;
+  @IsOptional() @IsUUID() bankAccountId?: string;
   @IsNumber() @IsPositive() amount!: number;
   @IsString() @Length(3, 3) @Matches(/^[A-Z]{3}$/) currency!: string;
   @IsString() paymentReference!: string;
+  @IsIn(PURCHASE_INVOICE_PAYMENT_METHODS) paymentMethod!: string;
+  @IsOptional() @IsNumber({ maxDecimalPlaces: 6 }) @Min(0.000001) exchangeRate?: number;
+  @IsOptional() @IsUUID() currencyRateId?: string;
+  @IsOptional() @IsString() rateReason?: string;
+}
+
+export class UpsertPartnerPaymentCurrencyDto {
+  @IsString() @Length(3, 3) @Matches(/^[A-Z]{3}$/) currency!: string;
+  @IsIn(['SAME_AS_INVOICE', 'BASE_CURRENCY', 'ALTERNATE_CURRENCY']) settlementMode!: 'SAME_AS_INVOICE' | 'BASE_CURRENCY' | 'ALTERNATE_CURRENCY';
+  @IsIn(['INVOICE_RATE', 'OFFICIAL_AT_PAYMENT']) rateBasis!: 'INVOICE_RATE' | 'OFFICIAL_AT_PAYMENT';
+  @IsOptional() @IsBoolean() isEnabled?: boolean;
+  @IsOptional() @IsBoolean() appliesIgtf?: boolean;
+  @IsOptional() @IsBoolean() requiresRateReason?: boolean;
 }
 
 export class CreditPurchaseInvoiceDto {

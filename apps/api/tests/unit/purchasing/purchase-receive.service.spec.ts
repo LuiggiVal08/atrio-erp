@@ -171,6 +171,44 @@ describe('Atomic purchase receipts (service + actual repository)', () => {
     expect(lineIndex).toBeLessThan(stockIndex);
   });
 
+  it('persists the dispatch guide in receipt event and outbox metadata', async () => {
+    const h = harness();
+    const dispatchGuide = { type: 'guide', number: 'G-001', country: 'VE', issuedAt: '2026-01-15T00:00:00.000Z', note: 'Entrega parcial' };
+    const dto = { operationId: op1, lines: [{ lineId: 'l1', quantity: 3 }], dispatchGuide } as any;
+    await h.service.receive('po-1', dto, context);
+
+    expect(h.events().get(op1).payload.event.metadata.dispatchGuide).toEqual(dispatchGuide);
+    expect(h.outbox().get(`purchase-receipt:${op1}`).payload.event.metadata.dispatchGuide).toEqual(dispatchGuide);
+
+    await h.service.receive('po-1', dto, context);
+    expect(h.events().size).toBe(1);
+    expect(h.outbox().size).toBe(1);
+  });
+
+  it('rejects replaying an operation with a different dispatch guide', async () => {
+    const h = harness();
+    await h.service.receive('po-1', {
+      operationId: op1,
+      lines: [{ lineId: 'l1', quantity: 3 }],
+      dispatchGuide: { type: 'guide', number: 'G-001' },
+    } as any, context);
+    await expect(h.service.receive('po-1', {
+      operationId: op1,
+      lines: [{ lineId: 'l1', quantity: 3 }],
+      dispatchGuide: { type: 'guide', number: 'G-002' },
+    } as any, context)).rejects.toThrow('different receipt');
+  });
+
+  it('persists the dispatch guide when completing a partial receipt', async () => {
+    const h = harness();
+    h.order().status = 'partial';
+    const dispatchGuide = { type: 'invoice', number: 'F-002', country: 'VE' };
+    await h.service.completeReceive('po-1', { operationId: op2, dispatchGuide } as any, context);
+    expect(h.events().get(op2).payload.event.metadata.dispatchGuide).toEqual({
+      type: 'invoice', number: 'F-002', country: 'VE', issuedAt: null, note: null,
+    });
+  });
+
   it('replays a persisted operation without incrementing or republishing', async () => {
     const h = harness();
     const dto = { operationId: op1, lines: [{ lineId: 'l1', quantity: 5 }, { lineId: 'l2', quantity: 4 }] };

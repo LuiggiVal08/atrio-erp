@@ -49,7 +49,11 @@ const buildInvoice = (overrides: Record<string, unknown> = {}) => ({
   ...overrides,
 });
 
-const buildHarness = () => {
+const buildHarness = (paymentServices: {
+  rates?: any;
+  supplierPolicies?: any;
+  currencies?: any;
+} = {}) => {
   const tx = { $queryRaw: jest.fn().mockResolvedValue([]) };
   const repo = {
     findOrderById: jest.fn().mockResolvedValue({ id: 'po-1', tenantId: 'tenant-1', vendorId: 'vendor-1', status: 'received' }),
@@ -82,8 +86,16 @@ const buildHarness = () => {
       lines: [],
     }),
   };
-  const cashMovements = { registerPurchaseInvoiceOutflow: jest.fn() };
+  const cashMovements = {
+    registerPurchaseInvoiceOutflow: jest.fn(),
+    registerPurchaseInvoiceBankOutflow: jest.fn(),
+  };
+  const paymentLines = { record: jest.fn().mockResolvedValue(1) };
   const audit = { log: jest.fn() };
+  const idempotency = {
+    claim: jest.fn().mockResolvedValue({ replay: false, resultRef: null }),
+    complete: jest.fn().mockResolvedValue(undefined),
+  };
   const service = new PurchaseInvoiceService(
     repo as any,
     createDocument as any,
@@ -91,9 +103,14 @@ const buildHarness = () => {
     fx as any,
     match as any,
     cashMovements as any,
+    paymentLines as any,
     audit as any,
+    paymentServices.rates,
+    paymentServices.supplierPolicies,
+    paymentServices.currencies,
+    idempotency as any,
   );
-  return { service, repo, prisma, createDocument, fx, match, cashMovements, audit, tx };
+  return { service, repo, prisma, createDocument, fx, match, cashMovements, paymentLines, audit, idempotency, tx };
 };
 
 const createInput = {
@@ -132,6 +149,51 @@ describe('PurchaseInvoiceService', () => {
     }), expect.anything());
   });
 
+  it('records the operationId and replays a completed purchase invoice', async () => {
+    const { service, repo, createDocument, idempotency } = buildHarness();
+    await service.create({ ...createInput, operationId: 'op-1' }, actor);
+
+    expect(idempotency.claim).toHaveBeenCalledWith(expect.objectContaining({
+      tenantId: 'tenant-1',
+      operationType: 'purchase_invoice.create',
+      operationId: 'op-1',
+    }));
+    expect(idempotency.complete).toHaveBeenCalledWith(expect.any(Object), 'invoice-1');
+
+    idempotency.claim.mockResolvedValueOnce({ replay: true, resultRef: 'invoice-1' });
+    repo.findInvoiceById.mockResolvedValueOnce(buildInvoice());
+    const replayed = await service.create({ ...createInput, operationId: 'op-1' }, actor);
+
+    expect(replayed.id).toBe('invoice-1');
+    expect(createDocument.execute).toHaveBeenCalledTimes(1);
+  });
+
+  it('rejects manual rates on supplier invoices', async () => {
+    const { service, repo } = buildHarness();
+
+    await expect(service.create({ ...createInput, manualRate: 40 } as any, actor)).rejects.toThrow(
+      'manualRate is not allowed on supplier invoices',
+    );
+    expect(repo.createInvoice).not.toHaveBeenCalled();
+  });
+
+  it('derives canonical taxRate from explicit IVA taxes for the document and invoice line', async () => {
+    const { service, createDocument, repo } = buildHarness();
+
+    await service.create({
+      ...createInput,
+      lines: [{ ...createInput.lines[0], taxRate: 19 }],
+    }, actor);
+
+    expect(createDocument.execute).toHaveBeenCalledWith(expect.objectContaining({
+      lines: [expect.objectContaining({
+        taxRate: 16,
+        taxes: [expect.objectContaining({ taxType: 'IVA_DEBIT', percentage: 16 })],
+      })],
+    }), expect.anything());
+    expect(repo.createInvoice.mock.calls[0][0].lines[0].taxRate).toBe(16);
+  });
+
   it('approves a matched invoice and records an audit entry', async () => {
     const { service, repo, audit } = buildHarness();
     repo.findInvoiceById.mockResolvedValue(buildInvoice({ status: 'pending', matchStatus: 'blocked' }));
@@ -159,18 +221,162 @@ describe('PurchaseInvoiceService', () => {
       amount: 400,
       currency: 'VES',
       paymentReference: 'PAY-1',
+      paymentMethod: 'transfer',
     }, actor);
 
     expect(cashMovements.registerPurchaseInvoiceOutflow).toHaveBeenCalledWith(expect.objectContaining({
       invoiceId: 'invoice-1',
       amount: 400,
       paymentReference: 'PAY-1',
+      paymentMethod: 'transfer',
     }), expect.any(Function));
     expect(repo.transitionInvoiceStatus).toHaveBeenCalledWith(
       'invoice-1', 'tenant-1', 'matched', 'partially_paid', expect.objectContaining({ paidAmount: 400 }), expect.anything(),
     );
+    expect(repo.appendOutboxEvent).toHaveBeenCalledWith(expect.objectContaining({
+      eventType: 'purchase.invoice.payment-recorded',
+      payload: expect.objectContaining({
+        event: expect.objectContaining({
+          paymentMethod: 'transfer',
+          paymentReference: 'PAY-1',
+        }),
+      }),
+    }), expect.anything());
     expect(audit.log).toHaveBeenCalledWith(expect.objectContaining({ action: 'PURCHASE_INVOICE_PAYMENT' }));
     expect(result.status).toBe('partially_paid');
+  });
+
+  it('records a bank-backed payment through the bank movement adapter', async () => {
+    const { service, repo, cashMovements, tx } = buildHarness();
+    repo.findInvoiceById
+      .mockResolvedValueOnce(buildInvoice({ status: 'matched' }))
+      .mockResolvedValueOnce(buildInvoice({ status: 'matched' }))
+      .mockResolvedValueOnce(buildInvoice({ status: 'partially_paid', paidAmount: 400, balance: 600 }));
+    repo.transitionInvoiceStatus.mockResolvedValue(buildInvoice({ status: 'partially_paid', paidAmount: 400, balance: 600 }));
+    cashMovements.registerPurchaseInvoiceBankOutflow.mockImplementation(async (_data: any, finalize: any) => finalize(tx));
+
+    await service.recordPayment('invoice-1', {
+      bankAccountId: 'bank-1',
+      amount: 400,
+      currency: 'VES',
+      paymentReference: 'PAY-BANK-1',
+      paymentMethod: 'transfer',
+    } as any, actor);
+
+    expect(cashMovements.registerPurchaseInvoiceBankOutflow).toHaveBeenCalledWith(expect.objectContaining({
+      invoiceId: 'invoice-1',
+      bankAccountId: 'bank-1',
+      paymentMethod: 'transfer',
+    }), expect.any(Function));
+    expect(cashMovements.registerPurchaseInvoiceOutflow).not.toHaveBeenCalled();
+    expect(repo.appendOutboxEvent).toHaveBeenCalledWith(expect.objectContaining({
+      payload: expect.objectContaining({
+        event: expect.objectContaining({
+          bankAccountId: 'bank-1',
+          paymentMethod: 'transfer',
+        }),
+      }),
+    }), expect.anything());
+  });
+
+  it('uses the official rate at payment and records IGTF in the payment currency', async () => {
+    const rates = {
+      resolve: jest.fn().mockResolvedValue({
+        exchangeRate: 45,
+        currencyRateId: 'rate-eur-ves',
+        baseAmount: 4500,
+        appliedDocumentAmount: 0,
+        baseCurrency: 'VES',
+        documentToBaseRate: 40,
+        igtfRate: 0.03,
+        igtfAmount: 3,
+        igtfBaseAmount: 135,
+      }),
+      convert: jest.fn(),
+    };
+    const supplierPolicies = {
+      resolve: jest.fn().mockResolvedValue({
+        currency: 'EUR',
+        settlementMode: 'ALTERNATE_CURRENCY',
+        rateBasis: 'OFFICIAL_AT_PAYMENT',
+        appliesIgtf: true,
+        requiresRateReason: false,
+        isDefault: false,
+      }),
+    };
+    const currencies = { assertCurrencyEnabled: jest.fn().mockResolvedValue('EUR') };
+    const { service, repo, cashMovements, paymentLines, tx } = buildHarness({ rates, supplierPolicies, currencies });
+    const invoice = buildInvoice({
+      status: 'matched',
+      currency: 'USD',
+      baseCurrency: 'VES',
+      exchangeRate: 40,
+      total: 1000,
+      balance: 1000,
+    });
+    repo.findInvoiceById
+      .mockResolvedValueOnce(invoice)
+      .mockResolvedValueOnce(invoice)
+      .mockResolvedValueOnce(buildInvoice({
+        ...invoice,
+        status: 'partially_paid',
+        paidAmount: 112.5,
+        balance: 887.5,
+      }));
+    repo.transitionInvoiceStatus.mockResolvedValue(buildInvoice({
+      ...invoice,
+      status: 'partially_paid',
+      paidAmount: 112.5,
+    }));
+    cashMovements.registerPurchaseInvoiceOutflow.mockImplementation(async (_data: any, finalize: any) => finalize(tx));
+
+    await service.recordPayment('invoice-1', {
+      cashRegisterId: 'register-1',
+      amount: 100,
+      currency: 'EUR',
+      paymentReference: 'PAY-EUR-1',
+      paymentMethod: 'transfer',
+    }, actor);
+
+    expect(rates.resolve).toHaveBeenCalledWith(expect.objectContaining({
+      currency: 'EUR',
+      documentCurrency: 'USD',
+    }));
+    expect(cashMovements.registerPurchaseInvoiceOutflow).toHaveBeenCalledWith(expect.objectContaining({
+      currency: 'EUR',
+      resolvedRate: expect.objectContaining({
+        currencyRateId: 'rate-eur-ves',
+        igtfAmount: 3,
+        igtfBaseAmount: 135,
+        appliedDocumentAmount: 112.5,
+      }),
+    }), expect.any(Function));
+    expect(paymentLines.record).toHaveBeenCalledWith(expect.objectContaining({
+      lines: [expect.objectContaining({
+        currency: 'EUR',
+        currencyRateId: 'rate-eur-ves',
+        igtfAmount: 3,
+        igtfBaseAmount: 135,
+        appliedDocumentAmount: 112.5,
+      })],
+    }));
+  });
+
+  it('rejects payments with both a cash register and a bank account', async () => {
+    const { service, repo, cashMovements } = buildHarness();
+    repo.findInvoiceById.mockResolvedValue(buildInvoice({ status: 'matched' }));
+
+    await expect(service.recordPayment('invoice-1', {
+      cashRegisterId: 'cash-1',
+      bankAccountId: 'bank-1',
+      amount: 100,
+      currency: 'VES',
+      paymentReference: 'PAY-BOTH-1',
+      paymentMethod: 'transfer',
+    } as any, actor)).rejects.toThrow(/exactly one/i);
+
+    expect(cashMovements.registerPurchaseInvoiceOutflow).not.toHaveBeenCalled();
+    expect(cashMovements.registerPurchaseInvoiceBankOutflow).not.toHaveBeenCalled();
   });
 
   it('closes a paid invoice and closes the purchase order when no invoices remain open', async () => {

@@ -67,7 +67,7 @@ export class ClientVendorController {
   @RequirePermission('client-vendor:vendor:create')
   @ApiOperation({ summary: 'Create vendor' })
   async createVendor(@Body() dto: CreateVendorDto, @CurrentUser() user: any) {
-    return this.vendorService.create({ tenantId: user.effectiveTenantId, createdById: user.id, ...dto });
+    return this.vendorService.create({ tenantId: user.effectiveTenantId, createdById: user.id, ...dto, taxRegime: dto.taxRegime as any });
   }
 
   @Get('vendors')
@@ -113,7 +113,7 @@ export class ClientVendorController {
   @RequirePermission('client-vendor:vendor:update')
   @ApiOperation({ summary: 'Update vendor' })
   async updateVendor(@Param('id') id: string, @Body() dto: UpdateVendorDto, @CurrentUser() user: any) {
-    return this.vendorService.update(id, { ...dto, tenantId: user.effectiveTenantId, updatedById: user.id });
+    return this.vendorService.update(id, { ...dto, tenantId: user.effectiveTenantId, updatedById: user.id, taxRegime: dto.taxRegime as any });
   }
 
   @Delete('vendors/:id')

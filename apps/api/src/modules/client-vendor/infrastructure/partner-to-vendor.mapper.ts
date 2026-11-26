@@ -82,6 +82,7 @@ export class PartnerToVendorMapper {
       p.brands?.map((b) => b.brandId) ?? [],
       p.brands?.map((b) => ({ id: b.brandId, name: b.name })) ?? [],
       p.fiscalCondition ?? null,
+      p.taxRegime ?? null,
     );
   }
 

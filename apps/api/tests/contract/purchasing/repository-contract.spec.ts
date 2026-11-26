@@ -1,6 +1,7 @@
 import 'reflect-metadata';
 import { existsSync } from 'node:fs';
 import { resolve } from 'node:path';
+import { InventoryModule } from '../../../src/modules/inventory/inventory.module';
 import { PurchasingModule } from '../../../src/modules/purchasing/purchasing.module';
 import { PURCHASING_REPOSITORY } from '../../../src/modules/purchasing/domain/purchasing.repository.interface';
 
@@ -33,5 +34,18 @@ describe('Purchasing repository contract', () => {
     for (const file of removed) {
       expect(existsSync(resolve(srcRoot, file))).toBe(false);
     }
+  });
+
+  it('does not register the removed V2 receiving listener', () => {
+    const providers = Reflect.getMetadata('providers', InventoryModule) as Array<any>;
+    const providerNames = providers.filter((provider) => typeof provider === 'function').map((provider) => provider.name);
+
+    expect(providerNames).not.toContain('PurchasingEventHandler');
+  });
+
+  it('does not ship the removed V2 receiving listener file', () => {
+    const listenerPath = resolve(__dirname, '../../../src/modules/inventory/application/purchasing-event-handler.ts');
+
+    expect(existsSync(listenerPath)).toBe(false);
   });
 });

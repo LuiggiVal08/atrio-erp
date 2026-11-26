@@ -1,15 +1,24 @@
-import { BadRequestException, ConflictException, Inject, Injectable, NotFoundException } from '@nestjs/common';
+import { BadRequestException, ConflictException, Inject, Injectable, NotFoundException, Optional } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { IPurchasingRepository, PURCHASING_REPOSITORY } from '../domain/purchasing.repository.interface';
 import { PurchaseInvoice, PurchaseInvoiceStatus } from '../domain/purchase-invoice.entity';
 import { purchaseInvoiceStateMachine } from '../domain/purchase-invoice-state-machine';
 import { CreateDocumentUseCase } from '@/modules/document-engine/application/create-document.use-case';
-import { DocumentType } from '@/modules/document-engine/domain/document.entity';
+import { DocumentType, canonicalDocumentLineTaxRate } from '@/modules/document-engine/domain/document.entity';
 import { PrismaService } from '@/infrastructure/database/prisma.service';
 import { AuditService } from '@/common/audit/audit.service';
+import { OperationIdempotencyService } from '@/common/idempotency/operation-idempotency.service';
+import { normalizeCurrency } from '@/common/utils/currency';
 import { CashMovementService } from '@/modules/cash-payments/application/cash-movement.service';
+import { PaymentLineService } from '@/modules/cash-payments/application/payment-line.service';
+import { PaymentRateService, type ResolvedPaymentRate } from '@/modules/cash-payments/application/payment-rate.service';
+import { CurrencyConfigService } from '@/modules/localization/application/currency-config.service';
 import { PurchasingFxService } from './purchasing-fx.service';
 import { ThreeWayMatchService, type InvoiceLineForMatch } from './three-way-match.service';
+import {
+  SupplierPaymentPolicyService,
+  type ResolvedSupplierPaymentPolicy,
+} from './supplier-payment-policy.service';
 
 export interface CreatePurchaseInvoiceLineTaxInput {
   taxType: string;
@@ -52,6 +61,7 @@ export interface CreatePurchaseInvoiceInput {
   supplierFiscalCondition?: string;
   paymentTerms?: string;
   notes?: string;
+  operationId?: string;
   lines: CreatePurchaseInvoiceLineInput[];
 }
 
@@ -63,10 +73,28 @@ export interface InvoiceActorContext {
 }
 
 export interface PayPurchaseInvoiceInput {
-  cashRegisterId: string;
+  cashRegisterId?: string;
+  cashSessionId?: string;
+  bankAccountId?: string;
   amount: number;
   currency: string;
   paymentReference: string;
+  paymentMethod: string;
+  exchangeRate?: number;
+  currencyRateId?: string;
+  rateReason?: string;
+}
+
+interface ResolvedPurchasePaymentRate {
+  exchangeRate: number;
+  exchangeRateForDestination: number;
+  baseAmount: number;
+  baseCurrency: string;
+  appliedDocumentAmount: number;
+  currencyRateId: string | null;
+  rateReason: string | null;
+  igtfAmount: number;
+  igtfBaseAmount: number;
 }
 
 export interface CreditPurchaseInvoiceInput {
@@ -83,12 +111,13 @@ export class PurchaseInvoiceService {
     private readonly fx: PurchasingFxService,
     private readonly match: ThreeWayMatchService,
     private readonly cashMovements: CashMovementService,
+    private readonly paymentLines: PaymentLineService,
     private readonly audit: AuditService,
+    @Optional() private readonly rates?: PaymentRateService,
+    @Optional() private readonly supplierPolicies?: SupplierPaymentPolicyService,
+    @Optional() private readonly currencyConfig?: CurrencyConfigService,
+    @Optional() private readonly idempotency?: OperationIdempotencyService,
   ) {}
-
-  private normalizeCurrency(currency?: string): string {
-    return !currency || currency === 'VED' ? 'VES' : currency.toUpperCase();
-  }
 
   private round(value: number, places = 2): number {
     const factor = 10 ** places;
@@ -135,17 +164,41 @@ export class PurchaseInvoiceService {
   }
 
   async create(data: CreatePurchaseInvoiceInput, actor: InvoiceActorContext) {
+    if (data.manualRate != null) {
+      throw new BadRequestException('manualRate is not allowed on supplier invoices; use the official exchange rate');
+    }
+    const { operationId, ...payload } = data;
+    const claim = operationId && this.idempotency
+      ? {
+          tenantId: actor.tenantId,
+          operationType: 'purchase_invoice.create',
+          operationId,
+          payloadHash: OperationIdempotencyService.hashPayload(payload),
+        }
+      : null;
+    if (claim) {
+      const { replay, resultRef } = await this.idempotency!.claim(claim);
+      if (replay) {
+        if (!resultRef) throw new ConflictException('operationId is still being processed');
+        const cached = OperationIdempotencyService.parseResult<any>(resultRef);
+        if (cached) return cached;
+        const replayed = await this.repo.findInvoiceById(resultRef);
+        if (replayed?.tenantId === actor.tenantId) return replayed;
+        throw new ConflictException('operationId was already used for a different result');
+      }
+    }
+
     const order = await this.repo.findOrderById(data.purchaseOrderId);
     if (!order || order.tenantId !== actor.tenantId) throw new NotFoundException('Purchase order not found');
 
-    const currency = this.normalizeCurrency(data.currency);
+    const currency = normalizeCurrency(data.currency);
     const fx = await this.fx.resolve({
       tenantId: actor.tenantId,
       currency,
       manualRate: data.manualRate,
       rateReason: data.rateReason,
     });
-    const baseCurrency = this.normalizeCurrency(fx.baseCurrency ?? data.baseCurrency);
+    const baseCurrency = normalizeCurrency(fx.baseCurrency ?? data.baseCurrency);
     const baseTotal = this.round(new Prisma.Decimal(data.total).mul(new Prisma.Decimal(fx.exchangeRate.toString())).toNumber());
 
     const document = await this.createDocument.execute({
@@ -153,12 +206,17 @@ export class PurchaseInvoiceService {
       currency,
       notes: data.notes,
       lines: data.lines.map((line, index) => {
-        const nonWithholdingTax = line.taxes?.find((tax) => !tax.isWithholding && tax.taxType === 'IVA_DEBIT');
+        const taxes = (line.taxes ?? []).map((tax) => ({
+          taxType: tax.taxType,
+          percentage: Number(tax.percentage),
+          isWithholding: Boolean(tax.isWithholding),
+        }));
         return {
           description: line.description ?? `Purchase invoice line ${index + 1}`,
           quantity: line.quantity,
           unitPrice: line.unitPrice,
-          taxRate: line.taxRate ?? Number(nonWithholdingTax?.percentage ?? 0),
+          taxRate: canonicalDocumentLineTaxRate(line.taxRate, taxes),
+          taxes,
           discountRate: line.discountRate,
           productId: line.productId,
           warehouseId: line.warehouseId,
@@ -168,7 +226,7 @@ export class PurchaseInvoiceService {
       }),
     }, { tenantId: actor.tenantId, userId: actor.userId });
 
-    return this.prisma.$transaction(async (tx) => {
+    const invoice = await this.prisma.$transaction(async (tx) => {
       await tx.$queryRaw`SELECT id FROM purchase_orders WHERE id = ${order.id}::uuid AND tenant_id = ${actor.tenantId}::uuid FOR UPDATE`;
       const match = await this.match.evaluate({
         tenantId: actor.tenantId,
@@ -219,7 +277,11 @@ export class PurchaseInvoiceService {
             description: line.description ?? orderLine?.description ?? `Purchase invoice line ${index + 1}`,
             quantity: line.quantity,
             unitPrice: line.unitPrice,
-            taxRate: line.taxRate ?? Number(line.taxes?.find((tax) => !tax.isWithholding)?.percentage ?? 0),
+            taxRate: canonicalDocumentLineTaxRate(line.taxRate, (line.taxes ?? []).map((tax) => ({
+              taxType: tax.taxType,
+              percentage: Number(tax.percentage),
+              isWithholding: Boolean(tax.isWithholding),
+            }))),
             discountRate: line.discountRate ?? null,
             discountAmount: line.discountAmount ?? 0,
             lineTotal: line.lineTotal,
@@ -249,6 +311,8 @@ export class PurchaseInvoiceService {
       }, tx);
       return invoice;
     }, { isolationLevel: 'Serializable' });
+    if (claim) await this.idempotency!.complete(claim, invoice.id);
+    return invoice;
   }
 
   async findAll(tenantId: string) {
@@ -311,29 +375,44 @@ export class PurchaseInvoiceService {
   }
 
   async recordPayment(id: string, data: PayPurchaseInvoiceInput, actor: InvoiceActorContext) {
+    if (Boolean(data.bankAccountId) === Boolean(data.cashRegisterId)) {
+      throw new BadRequestException('Purchase invoice payments require exactly one destination: cash register or bank account');
+    }
     const invoice = await this.getInvoice(id, actor.tenantId);
     this.assertTransition(invoice.status, 'partially_paid');
-    const currency = this.normalizeCurrency(data.currency);
-    if (currency !== this.normalizeCurrency(invoice.currency)) {
-      throw new BadRequestException('Payment currency must match the purchase invoice currency');
+    const currency = normalizeCurrency(data.currency);
+    const branchId = await this.resolvePaymentBranchId(data, actor.tenantId);
+    if (this.currencyConfig) {
+      await this.currencyConfig.assertCurrencyEnabled(actor.tenantId, currency, branchId);
     }
+    const policy = await this.resolvePaymentPolicy(actor.tenantId, invoice.vendorId, currency, branchId);
+    this.assertPolicyAllowsPayment(policy, invoice, currency, data);
     if (invoice.balance <= 0) throw new BadRequestException('Purchase invoice has no outstanding balance');
-    if (data.amount > invoice.balance) throw new BadRequestException('Payment exceeds the purchase invoice balance');
 
-    await this.cashMovements.registerPurchaseInvoiceOutflow({
-      tenantId: actor.tenantId,
-      cashRegisterId: data.cashRegisterId,
-      invoiceId: invoice.id,
-      userId: actor.userId,
-      currency,
-      amount: data.amount,
-      paymentReference: data.paymentReference,
-    }, async (tx) => {
+    const rate = await this.resolvePurchasePaymentRate(invoice, data, policy, branchId);
+    if (rate.appliedDocumentAmount <= 0) {
+      throw new BadRequestException('The payment does not cover any invoice amount');
+    }
+    if (rate.appliedDocumentAmount > invoice.balance + 0.01) {
+      throw new BadRequestException('Payment exceeds the purchase invoice balance');
+    }
+    const destination = await this.resolveDestinationCurrencyAndAmount(actor.tenantId, data, rate);
+    const resolvedRate = {
+      exchangeRate: rate.exchangeRateForDestination,
+      destinationAmount: destination.amount,
+      currencyRateId: rate.currencyRateId,
+      rateReason: rate.rateReason,
+      igtfAmount: rate.igtfAmount,
+      igtfBaseAmount: rate.igtfBaseAmount,
+      appliedDocumentAmount: rate.appliedDocumentAmount,
+    };
+
+    const finalize = async (tx: Prisma.TransactionClient) => {
       await tx.$queryRaw`SELECT id FROM purchase_invoices WHERE id = ${invoice.id}::uuid AND tenant_id = ${actor.tenantId}::uuid FOR UPDATE`;
       const current = await this.repo.findInvoiceById(invoice.id, tx);
       if (!current || current.status === 'paid' || current.status === 'closed') return;
-      const paidAmount = this.round(current.paidAmount + data.amount);
-      const settled = paidAmount >= this.round(current.total - current.creditedAmount);
+      const paidAmount = this.round(current.paidAmount + rate.appliedDocumentAmount);
+      const settled = paidAmount >= this.round(current.total - current.creditedAmount) - 0.01;
       const status: PurchaseInvoiceStatus = settled ? 'paid' : 'partially_paid';
       this.assertTransition(current.status, status);
       const updated = await this.repo.transitionInvoiceStatus(invoice.id, actor.tenantId, current.status, status, {
@@ -344,10 +423,43 @@ export class PurchaseInvoiceService {
       if (!updated) throw new ConflictException('Purchase invoice status changed; reload and retry');
       await this.appendEvent(settled ? 'purchase.invoice.paid' : 'purchase.invoice.payment-recorded', updated, actor, {
         amount: data.amount,
+        currency,
+        exchangeRate: rate.exchangeRate,
+        igtfAmount: rate.igtfAmount,
+        appliedDocumentAmount: rate.appliedDocumentAmount,
         paidAmount,
         balance: updated.balance,
         paymentReference: data.paymentReference,
+        paymentMethod: data.paymentMethod,
+        bankAccountId: data.bankAccountId,
+        settlementMode: policy.settlementMode,
+        rateBasis: policy.rateBasis,
       }, tx);
+      await this.paymentLines.record({
+        tenantId: actor.tenantId,
+        documentType: 'purchase_invoice',
+        documentId: invoice.id,
+        cashSessionId: data.cashSessionId ?? null,
+        cashRegisterId: data.cashRegisterId ?? null,
+        tx,
+        lines: [
+          {
+            method: data.paymentMethod,
+            destinationType: data.bankAccountId ? 'BANK_ACCOUNT' : 'CASH_DRAWER',
+            destinationId: data.bankAccountId ?? data.cashRegisterId ?? null,
+            currency,
+            amount: data.amount,
+            exchangeRate: rate.exchangeRate,
+            baseAmount: rate.baseAmount,
+            appliedDocumentAmount: rate.appliedDocumentAmount,
+            currencyRateId: rate.currencyRateId,
+            rateReason: rate.rateReason,
+            igtfAmount: rate.igtfAmount,
+            igtfBaseAmount: rate.igtfBaseAmount,
+            paymentReference: data.paymentReference,
+          },
+        ],
+      });
       await this.audit.log({
         tenantId: actor.tenantId,
         userId: actor.userId,
@@ -356,12 +468,230 @@ export class PurchaseInvoiceService {
         entityId: updated.id,
         resource: 'purchasing/invoices',
         before: { paidAmount: current.paidAmount, status: current.status },
-        after: { paidAmount, status: updated.status },
+        after: {
+          paidAmount,
+          status: updated.status,
+          paymentCurrency: currency,
+          exchangeRate: rate.exchangeRate,
+          appliedDocumentAmount: rate.appliedDocumentAmount,
+          igtfAmount: rate.igtfAmount,
+        },
         tx,
       });
-    });
+    };
+
+    if (data.bankAccountId) {
+      await this.cashMovements.registerPurchaseInvoiceBankOutflow({
+        tenantId: actor.tenantId,
+        bankAccountId: data.bankAccountId,
+        invoiceId: invoice.id,
+        userId: actor.userId,
+        currency,
+        amount: data.amount,
+        paymentReference: data.paymentReference,
+        paymentMethod: data.paymentMethod,
+        resolvedRate,
+      }, finalize);
+    } else {
+      await this.cashMovements.registerPurchaseInvoiceOutflow({
+        tenantId: actor.tenantId,
+        cashRegisterId: data.cashRegisterId!,
+        cashSessionId: data.cashSessionId,
+        invoiceId: invoice.id,
+        userId: actor.userId,
+        currency,
+        amount: data.amount,
+        paymentReference: data.paymentReference,
+        paymentMethod: data.paymentMethod,
+        resolvedRate,
+      }, finalize);
+    }
 
     return this.getInvoice(id, actor.tenantId);
+  }
+
+  private defaultPaymentPolicy(
+    currency: string,
+    invoiceBaseCurrency: string,
+  ): ResolvedSupplierPaymentPolicy {
+    return {
+      currency,
+      settlementMode: 'SAME_AS_INVOICE',
+      rateBasis: 'INVOICE_RATE',
+      appliesIgtf: currency !== invoiceBaseCurrency,
+      requiresRateReason: false,
+      isDefault: true,
+    };
+  }
+
+  private async resolvePaymentPolicy(
+    tenantId: string,
+    partnerId: string,
+    currency: string,
+    branchId: string | null,
+  ): Promise<ResolvedSupplierPaymentPolicy> {
+    if (!this.supplierPolicies) return this.defaultPaymentPolicy(currency, 'VES');
+    return this.supplierPolicies.resolve(tenantId, partnerId, currency, branchId);
+  }
+
+  private async resolvePaymentBranchId(data: PayPurchaseInvoiceInput, tenantId: string) {
+    if (!data.cashRegisterId || !this.prisma.cashRegister) return null;
+    const register = await this.prisma.cashRegister.findFirst({
+      where: { id: data.cashRegisterId, tenantId },
+      select: { branchId: true },
+    });
+    if (!register) throw new NotFoundException('Cash register not found');
+    return register.branchId;
+  }
+
+  private assertPolicyAllowsPayment(
+    policy: ResolvedSupplierPaymentPolicy,
+    invoice: PurchaseInvoice,
+    currency: string,
+    data: PayPurchaseInvoiceInput,
+  ) {
+    const invoiceCurrency = normalizeCurrency(invoice.currency);
+    if (policy.settlementMode === 'SAME_AS_INVOICE' && currency !== invoiceCurrency) {
+      throw new BadRequestException('This supplier only accepts payment in the invoice currency');
+    }
+    if (policy.settlementMode === 'BASE_CURRENCY' && currency !== normalizeCurrency(invoice.baseCurrency)) {
+      throw new BadRequestException('This supplier only accepts payment in the invoice base currency');
+    }
+    if (policy.rateBasis === 'INVOICE_RATE' && data.exchangeRate != null) {
+      throw new BadRequestException('A custom exchange rate is not allowed for this supplier payment policy');
+    }
+    if (policy.requiresRateReason && data.exchangeRate != null && !data.rateReason?.trim()) {
+      throw new BadRequestException('rateReason is required for this supplier payment policy');
+    }
+  }
+
+  private async resolvePurchasePaymentRate(
+    invoice: PurchaseInvoice,
+    data: PayPurchaseInvoiceInput,
+    policy: ResolvedSupplierPaymentPolicy,
+    branchId?: string | null,
+  ): Promise<ResolvedPurchasePaymentRate> {
+    const currency = normalizeCurrency(data.currency);
+    const invoiceCurrency = normalizeCurrency(invoice.currency);
+    const invoiceBaseCurrency = normalizeCurrency(invoice.baseCurrency);
+    const invoiceRate = Number(invoice.exchangeRate);
+    if (!Number.isFinite(invoiceRate) || invoiceRate <= 0) {
+      throw new BadRequestException('Purchase invoice has an invalid exchange rate');
+    }
+    const amount = this.round(data.amount);
+    const manual = data.exchangeRate != null;
+
+    if (!this.rates) {
+      if (currency !== invoiceCurrency) {
+        throw new BadRequestException('Payment currency must match the purchase invoice currency');
+      }
+      const baseAmount = this.round(amount * invoiceRate);
+      return {
+        exchangeRate: invoiceRate,
+        exchangeRateForDestination: invoiceRate,
+        baseAmount,
+        baseCurrency: invoiceBaseCurrency,
+        appliedDocumentAmount: amount,
+        currencyRateId: null,
+        rateReason: null,
+        igtfAmount: 0,
+        igtfBaseAmount: 0,
+      };
+    }
+
+    if (policy.rateBasis === 'INVOICE_RATE' && currency === invoiceCurrency && !manual) {
+      let igtfRate = 0;
+      try {
+        const probe: ResolvedPaymentRate = await this.rates.resolve({
+          tenantId: invoice.tenantId,
+          amount,
+          currency,
+          documentCurrency: invoiceCurrency,
+          branchId,
+        });
+        igtfRate = probe.igtfRate;
+      } catch (error) {
+        if (!(error instanceof NotFoundException) && !(error instanceof BadRequestException)) throw error;
+      }
+      const igtfAmount = policy.appliesIgtf && currency !== invoiceBaseCurrency
+        ? this.round(amount * igtfRate)
+        : 0;
+      const baseAmount = this.round(amount * invoiceRate);
+      return {
+        exchangeRate: invoiceRate,
+        exchangeRateForDestination: invoiceRate,
+        baseAmount,
+        baseCurrency: invoiceBaseCurrency,
+        appliedDocumentAmount: amount,
+        currencyRateId: null,
+        rateReason: null,
+        igtfAmount,
+        igtfBaseAmount: this.round(igtfAmount * invoiceRate),
+      };
+    }
+
+    const resolved: ResolvedPaymentRate = await this.rates.resolve({
+      tenantId: invoice.tenantId,
+      amount,
+      currency,
+      documentCurrency: invoiceCurrency,
+      branchId,
+      exchangeRate: data.exchangeRate,
+      currencyRateId: data.currencyRateId,
+      rateReason: data.rateReason,
+    });
+    const invoiceBaseAmount = await this.convertAmount(
+      invoice.tenantId,
+      resolved.baseAmount,
+      resolved.baseCurrency,
+      invoiceBaseCurrency,
+    );
+    return {
+      exchangeRate: resolved.exchangeRate,
+      exchangeRateForDestination: resolved.exchangeRate,
+      baseAmount: resolved.baseAmount,
+      baseCurrency: resolved.baseCurrency,
+      appliedDocumentAmount: this.round(invoiceBaseAmount / invoiceRate),
+      currencyRateId: manual ? null : resolved.currencyRateId,
+      rateReason: resolved.rateReason ?? null,
+      igtfAmount: policy.appliesIgtf ? resolved.igtfAmount : 0,
+      igtfBaseAmount: policy.appliesIgtf ? resolved.igtfBaseAmount : 0,
+    };
+  }
+
+  private async convertAmount(
+    tenantId: string,
+    amount: number,
+    fromCurrency: string,
+    toCurrency: string,
+  ) {
+    if (fromCurrency === toCurrency || !this.rates) return this.round(amount);
+    const converted = await this.rates.convert({ tenantId, amount, fromCurrency, toCurrency });
+    return this.round(converted.amount);
+  }
+
+  private async resolveDestinationCurrencyAndAmount(
+    tenantId: string,
+    data: PayPurchaseInvoiceInput,
+    rate: ResolvedPurchasePaymentRate,
+  ) {
+    let destinationCurrency = rate.baseCurrency;
+    if (data.bankAccountId && this.prisma.bankAccount) {
+      const account = await this.prisma.bankAccount.findFirst({
+        where: { id: data.bankAccountId, tenantId },
+        select: { currency: true },
+      });
+      if (account) destinationCurrency = normalizeCurrency(account.currency);
+    } else if (!data.bankAccountId && this.prisma.tenant) {
+      const tenant = await this.prisma.tenant.findUnique({
+        where: { id: tenantId },
+        select: { baseCurrency: true },
+      });
+      if (tenant) destinationCurrency = normalizeCurrency(tenant.baseCurrency);
+    }
+    const amount = await this.convertAmount(tenantId, rate.baseAmount, rate.baseCurrency, destinationCurrency);
+    rate.exchangeRateForDestination = amount > 0 ? this.round(amount / this.round(data.amount), 6) : rate.exchangeRate;
+    return { currency: destinationCurrency, amount };
   }
 
   async applyCredit(id: string, data: CreditPurchaseInvoiceInput, actor: InvoiceActorContext) {

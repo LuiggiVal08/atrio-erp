@@ -39,8 +39,13 @@ describe('PurchaseOrderService', () => {
   const mockEventEmitter = { emit: jest.fn(), emitAsync: jest.fn().mockResolvedValue([]) };
   const mockCreateDocument = { execute: jest.fn() };
   const mockTaxCreateMany = jest.fn();
+  const mockTaxDeleteMany = jest.fn();
+  const mockDocumentLineFindMany = jest.fn();
   const mockPrisma = {
-    $transaction: jest.fn(async (callback: any) => callback({ purchaseOrderLineTax: { createMany: mockTaxCreateMany } })),
+    $transaction: jest.fn(async (callback: any) => callback({
+      documentLine: { findMany: mockDocumentLineFindMany },
+      purchaseOrderLineTax: { createMany: mockTaxCreateMany, deleteMany: mockTaxDeleteMany },
+    })),
   };
   const mockFx = {
     resolve: jest.fn().mockResolvedValue({
@@ -105,6 +110,8 @@ describe('PurchaseOrderService', () => {
     jest.clearAllMocks();
     (mockRepo.findVendorDeliveryDays as jest.Mock).mockResolvedValue(null);
     mockCreateDocument.execute.mockResolvedValue({ id: 'doc-new' });
+    mockDocumentLineFindMany.mockResolvedValue([{ id: 'dl-1' }, { id: 'dl-2' }]);
+    mockTaxDeleteMany.mockResolvedValue({ count: 0 });
   });
 
   const dateIn = (days: number) => {
@@ -231,16 +238,39 @@ describe('PurchaseOrderService', () => {
       await service.create({ ...baseInput, lines });
 
       expect(mockRepo.validateOrderLines).toHaveBeenCalledWith('t1', 'v1', lines);
-      expect(mockCreateDocument.execute).toHaveBeenCalledWith({
+      expect(mockCreateDocument.execute).toHaveBeenCalledWith(expect.objectContaining({
         documentType: 'purchase_order',
         currency: 'VES',
-        notes: undefined,
         lines: [
-          { description: 'Purchase order line', quantity: 2, unitPrice: 10.5, taxRate: 16, productId, warehouseId },
-          { description: 'Extra', quantity: 1, unitPrice: 5, taxRate: 16, productId, warehouseId },
+          expect.objectContaining({ description: 'Purchase order line', quantity: 2, unitPrice: 10.5, taxRate: 16, productId, warehouseId }),
+          expect.objectContaining({ description: 'Extra', quantity: 1, unitPrice: 5, taxRate: 16, productId, warehouseId }),
         ],
-      }, { tenantId: 't1', userId: 'u1' });
+      }), { tenantId: 't1', userId: 'u1' });
       expect(mockRepo.createOrder).toHaveBeenCalledWith(expect.objectContaining({ subtotal: 26, taxAmount: 4.16, total: 30.16 }));
+    });
+
+    it('forwards explicit taxes to the document with canonical IVA taxRate', async () => {
+      (mockRepo.createOrder as jest.Mock).mockResolvedValue({ id: 'po-1' });
+      const taxedLines = [{
+        ...lines[0],
+        taxRate: 19,
+        taxes: [
+          { taxType: 'IVA_DEBIT', percentage: 16, isWithholding: false },
+          { taxType: 'IGTF', percentage: 3, isWithholding: false },
+        ],
+      }];
+
+      await service.create({ ...baseInput, lines: taxedLines });
+
+      expect(mockCreateDocument.execute).toHaveBeenCalledWith(expect.objectContaining({
+        lines: [expect.objectContaining({
+          taxRate: 16,
+          taxes: [
+            expect.objectContaining({ taxType: 'IVA_DEBIT', percentage: 16 }),
+            expect.objectContaining({ taxType: 'IGTF', percentage: 3 }),
+          ],
+        })],
+      }), expect.anything());
     });
 
     it('persists line tax details inside the order transaction', async () => {
@@ -274,6 +304,40 @@ describe('PurchaseOrderService', () => {
           },
         ],
       });
+    });
+
+    it('persists line tax details when a pre-existing documentId is supplied', async () => {
+      (mockRepo.createOrder as jest.Mock).mockResolvedValue({ id: 'po-existing-doc' });
+      mockDocumentLineFindMany.mockResolvedValueOnce([{ id: 'dl-existing-1' }]);
+
+      await service.create({ ...baseInput, documentId: 'doc-existing', lines: [lines[0]] });
+
+      expect(mockDocumentLineFindMany).toHaveBeenCalledWith({
+        where: { documentId: 'doc-existing', document: { tenantId: 't1' } },
+        orderBy: { lineNumber: 'asc' },
+        select: { id: true },
+      });
+      expect(mockCreateDocument.execute).not.toHaveBeenCalled();
+      expect(mockTaxCreateMany).toHaveBeenCalledWith({
+        data: [{
+          tenantId: 't1',
+          lineId: 'dl-existing-1',
+          taxType: 'IVA_DEBIT',
+          baseImponible: 21,
+          percentage: 16,
+          amount: 3.36,
+          isWithholding: false,
+        }],
+      });
+    });
+
+    it('does not insert taxes when the pre-existing document has no lines', async () => {
+      (mockRepo.createOrder as jest.Mock).mockResolvedValue({ id: 'po-empty-doc' });
+      mockDocumentLineFindMany.mockResolvedValueOnce([]);
+
+      await service.create({ ...baseInput, documentId: 'doc-empty', lines: [lines[0]] });
+
+      expect(mockTaxCreateMany).not.toHaveBeenCalled();
     });
 
     it('rounds derived totals to two decimals like the order form', async () => {

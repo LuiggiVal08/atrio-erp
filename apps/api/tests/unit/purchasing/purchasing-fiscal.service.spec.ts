@@ -3,9 +3,12 @@ import { PurchasingFiscalService } from '../../../src/modules/purchasing/applica
 describe('PurchasingFiscalService', () => {
   const line = { quantity: 2, unitCost: 50, taxRate: 16 };
 
-  function service(country: string, settings: any = {}) {
+  function service(country: string, settings: any = {}, igftRate: number | null = null) {
     const prisma = {
       tenant: { findUnique: jest.fn().mockResolvedValue({ country, settings }) },
+      localizationTax: {
+        findFirst: jest.fn().mockResolvedValue(igftRate === null ? null : { rate: igftRate }),
+      },
     };
     return new PurchasingFiscalService(prisma as any);
   }
@@ -59,7 +62,7 @@ describe('PurchasingFiscalService', () => {
   });
 
   it('adds IGTF and special-contributor VAT retention in Venezuela', async () => {
-    const result = await service('VE').calculate({
+    const result = await service('VE', { purchasing: { withholdingRates: { IGTF: 3 } } }).calculate({
       tenantId: 't1',
       currency: 'USD',
       lines: [{ quantity: 1, unitCost: 100 }],
@@ -69,6 +72,19 @@ describe('PurchasingFiscalService', () => {
     expect(result.taxAmount).toBe(16);
     expect(result.withholdingAmount).toBe(15);
     expect(result.total).toBe(101);
+    expect(result.lines[0].taxes.map(tax => tax.taxType)).toEqual(['IVA_DEBIT', 'IGTF', 'RETE_IVA']);
+  });
+
+  it('derives Venezuelan withholdings from the partner tax regime', async () => {
+    const result = await service('VE', { purchasing: { withholdingRates: { IGTF: 3 } } }).calculate({
+      tenantId: 't1',
+      currency: 'USD',
+      lines: [{ quantity: 1, unitCost: 100 }],
+      supplierTaxRegime: 'PUBLIC',
+    });
+
+    expect(result.withholdingAmount).toBe(19);
+    expect(result.total).toBe(97);
     expect(result.lines[0].taxes.map(tax => tax.taxType)).toEqual(['IVA_DEBIT', 'IGTF', 'RETE_IVA']);
   });
 
@@ -105,6 +121,28 @@ describe('PurchasingFiscalService', () => {
 
     expect(result.taxAmount).toBe(8);
     expect(result.total).toBe(108);
+  });
+
+  it('uses the country IGTF configuration when tenant settings have no override', async () => {
+    const result = await service('VE', {}, 5).calculate({
+      tenantId: 't1',
+      currency: 'USD',
+      lines: [{ quantity: 1, unitCost: 100 }],
+    });
+
+    expect(result.withholdingAmount).toBe(5);
+    expect(result.lines[0].taxes.map(tax => tax.taxType)).toContain('IGTF');
+  });
+
+  it('does not apply IGTF when the country has no configured tax', async () => {
+    const result = await service('VE').calculate({
+      tenantId: 't1',
+      currency: 'USD',
+      lines: [{ quantity: 1, unitCost: 100 }],
+    });
+
+    expect(result.withholdingAmount).toBe(0);
+    expect(result.lines[0].taxes.map(tax => tax.taxType)).not.toContain('IGTF');
   });
 
   it('reads VAT and withholding overrides from tenant settings', async () => {

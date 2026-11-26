@@ -1,6 +1,7 @@
-import { IsString, IsNotEmpty, IsOptional, IsEmail, IsEnum, IsArray, IsInt, IsBoolean, IsIn, Min, Max, ValidateNested } from 'class-validator';
+import { IsString, IsNotEmpty, IsOptional, IsEmail, IsEnum, IsArray, IsInt, IsBoolean, IsIn, Matches, Min, Max, ValidateNested } from 'class-validator';
 import { Transform, Type } from 'class-transformer';
 import { IdentificationType } from '@prisma/client';
+import { PARTNER_TAX_REGIMES } from '@/core/business-partners/domain/partner.entity';
 
 const emptyToUndefined = ({ value }: { value: unknown }) =>
   typeof value === 'string' && value.trim() === '' ? undefined : value;
@@ -85,11 +86,12 @@ export class CreateVendorDto {
   @IsOptional() @IsString() metadataNotes?: string;
   @IsOptional() @IsString() paymentTerms?: string;
   @IsOptional() @IsString() fiscalCondition?: string;
+  @IsOptional() @IsIn(PARTNER_TAX_REGIMES as unknown as string[]) taxRegime?: string;
   @IsOptional() @Transform(({ value }) => value == null ? value : Number(value)) @IsInt() @Min(0) deliveryDays?: number;
   @IsOptional() @IsArray() @IsString({ each: true }) categoryTags?: string[];
   @IsOptional() @IsArray() @IsString({ each: true }) categoryIds?: string[];
   @IsOptional() @IsArray() @IsString({ each: true }) brandIds?: string[];
-  @IsOptional() @Transform(emptyToUndefined) @IsIn(['USD', 'VES', 'EUR']) defaultCurrency?: string;
+  @IsOptional() @Transform(emptyToUndefined) @Matches(/^[A-Z]{3}$/) defaultCurrency?: string;
   @IsOptional() @IsArray() @ValidateNested({ each: true }) @Type(() => VendorContactDto) contacts?: VendorContactDto[];
   @IsOptional() @IsString() contactFirstName?: string;
   @IsOptional() @IsString() contactMiddleName?: string;
@@ -120,11 +122,12 @@ export class UpdateVendorDto {
   @IsOptional() @IsString() metadataNotes?: string;
   @IsOptional() @IsString() paymentTerms?: string;
   @IsOptional() @IsString() fiscalCondition?: string;
+  @IsOptional() @IsIn(PARTNER_TAX_REGIMES as unknown as string[]) taxRegime?: string;
   @IsOptional() @Transform(({ value }) => value == null ? value : Number(value)) @IsInt() @Min(0) deliveryDays?: number;
   @IsOptional() @IsArray() @IsString({ each: true }) categoryTags?: string[];
   @IsOptional() @IsArray() @IsString({ each: true }) categoryIds?: string[];
   @IsOptional() @IsArray() @IsString({ each: true }) brandIds?: string[];
-  @IsOptional() @Transform(emptyToUndefined) @IsIn(['USD', 'VES', 'EUR']) defaultCurrency?: string;
+  @IsOptional() @Transform(emptyToUndefined) @Matches(/^[A-Z]{3}$/) defaultCurrency?: string;
   @IsOptional() @IsArray() @ValidateNested({ each: true }) @Type(() => VendorContactDto) contacts?: VendorContactDto[];
   @IsOptional() @IsString() contactFirstName?: string;
   @IsOptional() @IsString() contactMiddleName?: string;

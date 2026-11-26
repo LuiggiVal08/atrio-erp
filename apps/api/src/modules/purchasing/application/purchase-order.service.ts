@@ -2,11 +2,13 @@ import { Injectable, Inject, NotFoundException, BadRequestException } from '@nes
 import { EventEmitter2 } from '@nestjs/event-emitter';
 import { Prisma } from '@prisma/client';
 import { randomUUID } from 'node:crypto';
-import { IPurchasingRepository, PURCHASING_REPOSITORY, ReceiptContext, ReceiptLine } from '../domain/purchasing.repository.interface';
+import { IPurchasingRepository, PURCHASING_REPOSITORY, ReceiptContext, ReceiptGuide, ReceiptLine } from '../domain/purchasing.repository.interface';
 import { CreateDocumentUseCase } from '@/modules/document-engine/application/create-document.use-case';
 import { DocumentType } from '@/modules/document-engine/domain/document.entity';
+import type { PartnerTaxRegime } from '@/core/business-partners/domain/partner.entity';
 import { PrismaService } from '@/infrastructure/database/prisma.service';
 import { AuditService } from '@/common/audit/audit.service';
+import { normalizeCurrency } from '@/common/utils/currency';
 import { PurchasingFxService } from './purchasing-fx.service';
 import { PurchasingFiscalService, type PurchasingFiscalResult, type PurchasingTaxInput } from './purchasing-fiscal.service';
 import { purchaseOrderStateMachine, type PurchaseOrderLifecycleStatus } from '../domain/purchase-order-state-machine';
@@ -33,6 +35,7 @@ export interface CreatePurchaseOrderInput {
   rateReason?: string;
   withholdingsEnabled?: boolean;
   supplierContributorType?: string;
+  supplierTaxRegime?: PartnerTaxRegime;
   supplierTaxIdValue?: string;
   supplierTaxIdCountry?: string;
   supplierTaxIdType?: string;
@@ -61,15 +64,11 @@ export class PurchaseOrderService {
     private readonly audit: AuditService,
   ) {}
 
-  private normalizeCurrency(currency?: string): string {
-    return !currency || currency === 'VED' ? 'VES' : currency;
-  }
-
   async create(data: CreatePurchaseOrderInput) {
     const lines = data.lines?.length ? data.lines : undefined;
     if (lines) await this.repo.validateOrderLines(data.tenantId, data.vendorId, lines);
 
-    const currency = this.normalizeCurrency(data.currency);
+    const currency = normalizeCurrency(data.currency);
     const fiscal = lines
       ? await this.fiscal.calculate({
           tenantId: data.tenantId,
@@ -77,6 +76,7 @@ export class PurchaseOrderService {
           lines,
           withholdingsEnabled: data.withholdingsEnabled,
           supplierContributorType: data.supplierContributorType,
+          supplierTaxRegime: data.supplierTaxRegime,
           globalDiscountRate: data.globalDiscountRate,
         })
       : null;
@@ -105,7 +105,7 @@ export class PurchaseOrderService {
       manualRate: data.manualRate,
       rateReason: data.rateReason,
     });
-    const baseCurrency = this.normalizeCurrency(fx.baseCurrency ?? data.baseCurrency);
+    const baseCurrency = normalizeCurrency(fx.baseCurrency ?? data.baseCurrency);
     const baseTotal = new Prisma.Decimal(totals.total)
       .mul(new Prisma.Decimal(fx.exchangeRate.toString()))
       .toDecimalPlaces(2, Prisma.Decimal.ROUND_HALF_UP)
@@ -161,19 +161,29 @@ export class PurchaseOrderService {
         tx,
       });
 
-      if (document?.lines?.length && fiscal) {
-        const taxData = document.lines.flatMap((line, index) =>
-          (fiscal.lines[index]?.taxes ?? []).map(tax => ({
-            tenantId: data.tenantId,
-            lineId: line.id,
-            taxType: tax.taxType,
-            baseImponible: tax.baseImponible,
-            percentage: tax.percentage,
-            amount: tax.amount,
-            isWithholding: tax.isWithholding,
-          })),
-        );
-        if (taxData.length) await tx.purchaseOrderLineTax.createMany({ data: taxData });
+      if (fiscal) {
+        const documentLines = await tx.documentLine.findMany({
+          where: { documentId, document: { tenantId: data.tenantId } },
+          orderBy: { lineNumber: 'asc' },
+          select: { id: true },
+        });
+        if (documentLines.length) {
+          await tx.purchaseOrderLineTax.deleteMany({
+            where: { tenantId: data.tenantId, lineId: { in: documentLines.map(line => line.id) } },
+          });
+          const taxData = documentLines.flatMap((line, index) =>
+            (fiscal.lines[index]?.taxes ?? []).map(tax => ({
+              tenantId: data.tenantId,
+              lineId: line.id,
+              taxType: tax.taxType,
+              baseImponible: tax.baseImponible,
+              percentage: tax.percentage,
+              amount: tax.amount,
+              isWithholding: tax.isWithholding,
+            })),
+          );
+          if (taxData.length) await tx.purchaseOrderLineTax.createMany({ data: taxData });
+        }
       }
 
       if (fx.requiresAudit) {
@@ -213,13 +223,18 @@ export class PurchaseOrderService {
     const taxRate = data.subtotal > 0 ? (data.taxAmount / data.subtotal) * 100 : 0;
     const lines = data.lines?.length
       ? data.lines.map((line, index) => {
-          const vatTax = line.taxes?.find(tax => tax.taxType === 'IVA_DEBIT' && !tax.isWithholding)
-            ?? data.fiscal?.lines[index]?.taxes.find(tax => tax.taxType === 'IVA_DEBIT' && !tax.isWithholding);
+          const lineTaxes = line.taxes?.length ? line.taxes : data.fiscal?.lines[index]?.taxes;
+          const vatTax = lineTaxes?.find(tax => tax.taxType === 'IVA_DEBIT' && !tax.isWithholding);
           return {
             description: line.description ?? 'Purchase order line',
             quantity: line.quantity,
             unitPrice: line.unitCost,
             taxRate: vatTax ? Number(vatTax.percentage) : line.taxRate ?? 0,
+            taxes: lineTaxes?.map(tax => ({
+              taxType: tax.taxType,
+              percentage: Number(tax.percentage),
+              isWithholding: Boolean(tax.isWithholding),
+            })),
             discountRate: line.discountRate,
             productId: line.productId,
             warehouseId: line.warehouseId,
@@ -268,8 +283,8 @@ export class PurchaseOrderService {
     if (tenantId && order.tenantId !== tenantId) throw new NotFoundException('Purchase order not found');
     if (data.status && data.status !== order.status) throw new BadRequestException('Use purchase order lifecycle actions to change status');
     const updateData: any = { ...data };
-    if (data.currency) updateData.currency = this.normalizeCurrency(data.currency);
-    if (data.baseCurrency) updateData.baseCurrency = this.normalizeCurrency(data.baseCurrency);
+    if (data.currency) updateData.currency = normalizeCurrency(data.currency);
+    if (data.baseCurrency) updateData.baseCurrency = normalizeCurrency(data.baseCurrency);
     if (data.expectedDate) updateData.expectedDate = new Date(data.expectedDate);
     if (data.issueDate) updateData.issueDate = new Date(data.issueDate);
 
@@ -338,7 +353,7 @@ export class PurchaseOrderService {
     return ret;
   }
 
-  async receive(id: string, dto?: { operationId?: string; lines: ReceiptLine[] }, context?: ReceiptContext) {
+  async receive(id: string, dto?: { operationId?: string; lines: ReceiptLine[]; dispatchGuide?: ReceiptGuide }, context?: ReceiptContext) {
     if (!dto?.lines?.length) throw new BadRequestException('At least one received line is required');
     const seen = new Set<string>();
     for (const line of dto.lines) {
@@ -352,13 +367,21 @@ export class PurchaseOrderService {
       seen.add(line.lineId);
     }
     if (!context) throw new BadRequestException('Receipt tenant and actor are required');
-    const result = await this.repo.receiveOrder(id, { operationId: dto.operationId ?? randomUUID(), lines: dto.lines }, context);
+    const result = await this.repo.receiveOrder(id, {
+      operationId: dto.operationId ?? randomUUID(),
+      lines: dto.lines,
+      dispatchGuide: dto.dispatchGuide,
+    }, context);
     return result.order;
   }
 
-  async completeReceive(id: string, dto: { operationId?: string } = {}, context?: ReceiptContext) {
+  async completeReceive(id: string, dto: { operationId?: string; dispatchGuide?: ReceiptGuide } = {}, context?: ReceiptContext) {
     if (!context) throw new BadRequestException('Receipt tenant and actor are required');
-    const result = await this.repo.receiveOrder(id, { operationId: dto.operationId ?? randomUUID(), complete: true }, context);
+    const result = await this.repo.receiveOrder(id, {
+      operationId: dto.operationId ?? randomUUID(),
+      complete: true,
+      dispatchGuide: dto.dispatchGuide,
+    }, context);
     return result.order;
   }
 }

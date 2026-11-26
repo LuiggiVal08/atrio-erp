@@ -11,7 +11,7 @@ export class PurchaseReceiveEventHandler {
     documentType: string;
     metadata?: any;
   }) {
-    // Stock increment is handled by StockEventHandler listening to document.status-changed
+    // Stock is adjusted transactionally by PrismaPurchasingRepository.receiveOrder.
     // This handler is reserved for future purchase-specific logic (e.g., vendor payment)
   }
 }

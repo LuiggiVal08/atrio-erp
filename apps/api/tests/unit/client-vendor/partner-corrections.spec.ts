@@ -77,6 +77,24 @@ describe('Partner corrections', () => {
     expect(vendor.contacts[0]).toMatchObject({ mobile: '456', identificationNumber: 'V123' });
   });
 
+  it('maps the partner tax regime into the legacy vendor adapter', () => {
+    const mapper = new PartnerToVendorMapper();
+    const vendor = mapper.toVendor({ ...partner, taxRegime: 'SPECIAL' } as any);
+    expect(vendor.taxRegime).toBe('SPECIAL');
+  });
+
+  it('persists and updates the tax regime through the partner adapter', async () => {
+    const { adapter, service, repo } = setup();
+    await adapter.createVendor({
+      tenantId: 't1', createdById: 'actor', documentId: 'V1', legalName: 'Supplier',
+      taxId: 'J123', taxRegime: 'PUBLIC',
+    } as any);
+    expect(service.createPartner).toHaveBeenCalledWith(expect.objectContaining({ taxRegime: 'PUBLIC' }));
+
+    await adapter.updateVendor('p1', { tenantId: 't1', updatedById: 'actor', taxRegime: 'SPECIAL' } as any);
+    expect(repo.update).toHaveBeenCalledWith('p1', expect.objectContaining({ taxRegime: 'SPECIAL' }));
+  });
+
   it('returns server pagination and total rather than a first-100 subset', async () => {
     const { repo } = setup();
     const service = new PartnerService({} as any, repo);

@@ -6,6 +6,7 @@ import {
   IPurchasingRepository,
   OrderLineInfo,
   ReceiptLine,
+  ReceiptGuide,
   ReceiptRequest,
   ReceiptContext,
   ReceiptEvent,
@@ -295,6 +296,17 @@ export class PrismaPurchasingRepository implements IPurchasingRepository {
     }));
   }
 
+  private normalizeDispatchGuide(guide?: ReceiptGuide): ReceiptGuide | null {
+    if (!guide) return null;
+    return {
+      type: guide.type,
+      number: guide.number.trim(),
+      country: guide.country?.toUpperCase() ?? null,
+      issuedAt: guide.issuedAt ? new Date(guide.issuedAt).toISOString() : null,
+      note: guide.note?.trim() || null,
+    };
+  }
+
   async receiveOrder(id: string, request: ReceiptRequest, context: ReceiptContext): Promise<{ order: PurchaseOrder; event: ReceiptEvent }> {
     return this.prisma.$transaction(async tx => {
       const locked = await tx.$queryRaw<Array<{ id: string }>>`
@@ -302,7 +314,8 @@ export class PrismaPurchasingRepository implements IPurchasingRepository {
       if (!locked.length) throw new NotFoundException('Purchase order not found');
       const order = await tx.purchaseOrder.findUniqueOrThrow({ where: { id } });
       await tx.$queryRaw`SELECT id FROM document_lines WHERE document_id = ${order.documentId}::uuid ORDER BY line_number FOR UPDATE`;
-      const canonical = JSON.stringify({ complete: !!request.complete, lines: (request.lines ?? []).map(l => ({
+      const dispatchGuide = this.normalizeDispatchGuide(request.dispatchGuide);
+      const canonical = JSON.stringify({ complete: !!request.complete, dispatchGuide, lines: (request.lines ?? []).map(l => ({
         lineId: l.lineId, quantity: l.quantity, productId: l.productId ?? null, warehouseId: l.warehouseId ?? null,
         damagedQuantity: l.damagedQuantity ?? 0, unitCost: l.unitCost ?? null,
       })).sort((a, b) => a.lineId.localeCompare(b.lineId)) });
@@ -393,7 +406,11 @@ export class PrismaPurchasingRepository implements IPurchasingRepository {
       const updated = await tx.purchaseOrder.update({ where: { id }, data: { status, receivedAt: status === 'received' ? new Date() : null } });
       const event: ReceiptEvent = { eventType: 'document.received', tenantId: context.tenantId, documentId: id,
         documentType: 'purchase_order', timestamp: new Date().toISOString(), triggeredBy: context.userId,
-        metadata: { operationId: request.operationId, lines: eventLines } };
+        metadata: {
+          operationId: request.operationId,
+          lines: eventLines,
+          ...(dispatchGuide ? { dispatchGuide } : {}),
+        } };
       await tx.documentEvent.create({ data: { id: request.operationId, tenantId: context.tenantId, documentId: order.documentId,
         eventType: 'document.received', createdById: context.userId, payload: { request: canonical, event } as unknown as Prisma.InputJsonValue } });
       await tx.outboxEvent.create({ data: {

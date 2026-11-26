@@ -1,3 +1,4 @@
+import type { PartnerTaxRegime } from '@/core/business-partners/domain/partner.entity';
 import { Client } from './client.entity';
 import { Vendor } from './vendor.entity';
 
@@ -106,6 +107,7 @@ export interface CreateVendorData {
   metadataNotes?: string;
   paymentTerms?: string;
   fiscalCondition?: string;
+  taxRegime?: PartnerTaxRegime;
   deliveryDays?: number;
   categoryTags?: string[];
   categoryIds?: string[];
