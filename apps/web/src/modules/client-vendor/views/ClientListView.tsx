@@ -1,4 +1,4 @@
-import { useDeferredValue, useState } from 'react';
+import { useDeferredValue, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useForm } from '@tanstack/react-form';
 import { useTranslation } from '@/shared/hooks/useTranslation';
@@ -34,7 +34,6 @@ const defaultValues: ClientFormValues = {
   secondLastName: '',
   identificationType: '',
   documentId: '',
-  taxId: '',
   email: '',
   phone: '',
   address: {
@@ -61,6 +60,9 @@ export function ClientListView() {
   const totalPages = Math.max(1, Math.ceil(total / pageSize));
   const createClient = useCreateClient();
 
+  const legalNameEditedManually = useRef(false);
+  const lastAutofilledLegalName = useRef('');
+
   const form = useForm({
     defaultValues,
     validators: { onSubmit: clientFormSchema },
@@ -75,12 +77,14 @@ export function ClientListView() {
           middleName: value.middleName.trim() || undefined,
           lastName: value.lastName.trim() || undefined,
           secondLastName: value.secondLastName.trim() || undefined,
-          taxId: value.taxId.trim() || value.documentId.trim(),
+          taxId: value.documentId.trim(),
           email: value.email.trim() || undefined,
           phone: value.phone || undefined,
           addressId: undefined,
         });
         form.reset();
+        legalNameEditedManually.current = false;
+        lastAutofilledLegalName.current = '';
         setShowForm(false);
       } catch (error) {
         const result = applyServerErrors(form, error);
@@ -89,9 +93,37 @@ export function ClientListView() {
     },
   });
 
+  const autofillLegalName = () => {
+    if (legalNameEditedManually.current) return;
+    const values = form.state.values;
+    const fullName = [values.firstName, values.middleName, values.lastName, values.secondLastName]
+      .map((name) => name.trim())
+      .filter(Boolean)
+      .join(' ');
+    if (values.legalName.trim() && values.legalName !== lastAutofilledLegalName.current) {
+      legalNameEditedManually.current = true;
+      return;
+    }
+    if (values.legalName !== fullName) {
+      lastAutofilledLegalName.current = fullName;
+      form.setFieldValue('legalName', fullName);
+    }
+  };
+
+  const handleLegalNameChange = (value: string) => {
+    if (!value.trim()) {
+      legalNameEditedManually.current = false;
+      lastAutofilledLegalName.current = '';
+    } else if (value !== lastAutofilledLegalName.current) {
+      legalNameEditedManually.current = true;
+    }
+  };
+
   const openForm = () => {
     clearServerErrors(form);
     setServerError('');
+    legalNameEditedManually.current = false;
+    lastAutofilledLegalName.current = '';
     setShowForm(true);
   };
 
@@ -119,11 +151,12 @@ export function ClientListView() {
           label={t('clients.legalName')}
           required
           className="col-span-2"
+          onValueChange={handleLegalNameChange}
         />
-        <FormInput form={form} name="firstName" label={t('clients.firstName')} />
-        <FormInput form={form} name="middleName" label={t('clients.middleName')} />
-        <FormInput form={form} name="lastName" label={t('clients.lastName')} />
-        <FormInput form={form} name="secondLastName" label={t('clients.secondLastName')} />
+        <FormInput form={form} name="firstName" label={t('clients.firstName')} onValueChange={autofillLegalName} />
+        <FormInput form={form} name="middleName" label={t('clients.middleName')} onValueChange={autofillLegalName} />
+        <FormInput form={form} name="lastName" label={t('clients.lastName')} onValueChange={autofillLegalName} />
+        <FormInput form={form} name="secondLastName" label={t('clients.secondLastName')} onValueChange={autofillLegalName} />
         <FormDocumentInput
           form={form}
           name="documentId"
@@ -132,7 +165,6 @@ export function ClientListView() {
           className="col-span-2"
           required
         />
-        <FormInput form={form} name="taxId" label={t('settings.company.taxId')} />
         <FormInput form={form} name="email" label="Email" type="email" />
         <FormPhoneInput form={form} name="phone" label={t('crm.ficha.phone')} defaultCountry="VE" />
         <FormAddressInput

@@ -10,6 +10,7 @@ vi.mock('@/modules/client-vendor/hooks/useCreateVendor', () => ({
   useCreateVendor: () => ({ mutateAsync, isPending: false }),
 }));
 vi.mock('@/shared/hooks/useVendors', () => ({
+  useVendors: () => ({ data: [], isPending: false, isFetching: false }),
   useVendorsPage: () => ({ data: { data: [], total: 0 }, isLoading: false, isFetching: false, refetch: vi.fn() }),
 }));
 vi.mock('@/shared/hooks/useCategories', () => ({ useCategories: () => ({ data: [] }) }));
@@ -69,12 +70,14 @@ describe('vendor commercial fields', () => {
     );
     expect(screen.getByText('Marcas que distribuye')).toBeTruthy();
     expect(screen.getByLabelText('Moneda por defecto')).toBeTruthy();
+    expect(screen.getByLabelText('Régimen fiscal')).toBeTruthy();
 
     fireEvent.change(screen.getByLabelText(/Razón Social/), { target: { value: 'Suministros Ana' } });
     fireEvent.change(screen.getAllByLabelText('Documento')[0], { target: { value: 'J123' } });
     fireEvent.change(screen.getByLabelText('Nombre comercial'), { target: { value: 'Suministros Ana C.A.' } });
     fireEvent.change(screen.getByLabelText('Marcas que distribuye-selector'), { target: { value: 'brand-1' } });
     fireEvent.change(screen.getByLabelText('Moneda por defecto'), { target: { value: 'USD' } });
+    fireEvent.change(screen.getByLabelText('Régimen fiscal'), { target: { value: 'SPECIAL' } });
     fireEvent.click(screen.getByRole('button', { name: 'Guardar' }));
 
     await waitFor(() => expect(mutateAsync).toHaveBeenCalledTimes(1));
@@ -83,6 +86,7 @@ describe('vendor commercial fields', () => {
       commercialName: 'Suministros Ana C.A.',
       brandIds: ['brand-1'],
       defaultCurrency: 'USD',
+      taxRegime: 'SPECIAL',
     }));
   });
 });

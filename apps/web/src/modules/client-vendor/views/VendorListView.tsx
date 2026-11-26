@@ -1,8 +1,11 @@
-import { useDeferredValue, useState } from 'react';
+import { useDeferredValue, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useForm, useStore } from '@tanstack/react-form';
+import { Switch } from '@heroui/react';
+import { Cell, Pie, PieChart, ResponsiveContainer, Tooltip } from 'recharts';
 import { useTranslation } from '@/shared/hooks/useTranslation';
-import { useVendorsPage } from '@/shared/hooks/useVendors';
+import { getCurrencyOptions } from '@/shared/lib/currency';
+import { useVendors, useVendorsPage } from '@/shared/hooks/useVendors';
 import { useCategories } from '@/shared/hooks/useCategories';
 import { useBrands } from '@/modules/inventory/hooks/useBrands';
 import { useCreateVendor } from '@/modules/client-vendor/hooks/useCreateVendor';
@@ -61,6 +64,7 @@ const defaultValues: VendorFormValues = {
   categoryIds: [],
   brandIds: [],
   defaultCurrency: '',
+  taxRegime: '',
   deliveryDays: undefined,
 };
 
@@ -98,17 +102,36 @@ const sectionTitleClass = 'text-sm font-semibold text-text-primary';
 const sectionHintClass = 'mt-0.5 text-xs text-text-secondary';
 
 export function VendorListView() {
-  const { t } = useTranslation();
+  const { t, locale } = useTranslation();
   const navigate = useNavigate();
+  const currencyOptions = useMemo(() => getCurrencyOptions(locale || 'es'), [locale]);
   const [search, setSearch] = useState('');
   const deferredSearch = useDeferredValue(search);
   const [showForm, setShowForm] = useState(false);
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(25);
   const { data: vendorPage, isLoading, refetch, isFetching } = useVendorsPage(deferredSearch || undefined, page, pageSize);
+  const { data: allVendors, isPending: metricsPending } = useVendors();
   const vendors = vendorPage?.data ?? [];
   const total = vendorPage?.total ?? 0;
   const totalPages = Math.max(1, Math.ceil(total / pageSize));
+  const metrics = useMemo(() => {
+    const list = allVendors ?? [];
+    const active = list.filter((vendor) => vendor.isActive !== false).length;
+    return { total: list.length, active, inactive: list.length - active };
+  }, [allVendors]);
+  const distribution = useMemo(
+    () => [
+      { name: t('vendors.metricsActive'), value: metrics.active },
+      { name: t('vendors.metricsInactive'), value: metrics.inactive },
+    ],
+    [metrics.active, metrics.inactive, t],
+  );
+  const hasMetrics = metrics.total > 0;
+  const chartData = useMemo(
+    () => (hasMetrics ? distribution : [{ name: 'empty', value: 1 }]),
+    [distribution, hasMetrics],
+  );
   const { data: categories } = useCategories();
   const { data: brands } = useBrands();
   const createVendor = useCreateVendor();
@@ -159,6 +182,7 @@ export function VendorListView() {
           categoryIds: value.categoryIds.length ? value.categoryIds : undefined,
           brandIds: value.brandIds.length ? value.brandIds : undefined,
           defaultCurrency: value.defaultCurrency || undefined,
+          taxRegime: value.taxRegime || undefined,
           contacts: contacts
             .filter((contact) => contact.fullName.trim())
             .map((contact) => ({
@@ -333,29 +357,34 @@ export function VendorListView() {
             label="Teléfono del dueño"
             defaultCountry="VE"
           />
-          <label className="flex items-start gap-2 border-t border-border pt-3 sm:col-span-2">
-            <input
-              type="checkbox"
-              checked={ownerIsEffectivePrimary}
-              disabled={!hasOwnerData || contacts.length === 0}
-              onChange={(e) => setOwnerPrimary(e.target.checked)}
-              className="mt-0.5 disabled:opacity-50"
-            />
-            <span>
-              <span className="block text-xs font-medium text-text-primary">
-                ¿El dueño es el contacto principal?
-              </span>
-              <span className="mt-0.5 block text-[11px] text-text-secondary">
-                {!hasOwnerData
-                  ? 'Completa los datos del dueño para marcarlo como principal.'
-                  : contacts.length === 0
-                    ? 'Es el único contacto del proveedor, por eso queda como principal.'
-                    : ownerIsEffectivePrimary
-                      ? 'Desmárcalo si el contacto principal es un responsable de la lista.'
-                      : 'El responsable marcado abajo será el contacto principal.'}
-              </span>
-            </span>
-          </label>
+          <div className="border-t border-border pt-3 sm:col-span-2">
+            <Switch
+              isSelected={ownerIsEffectivePrimary}
+              isDisabled={!hasOwnerData || contacts.length === 0}
+              onChange={setOwnerPrimary}
+              className="w-full"
+            >
+              <Switch.Content className="flex cursor-pointer items-start gap-2">
+                <Switch.Control className="mt-0.5">
+                  <Switch.Thumb />
+                </Switch.Control>
+                <span>
+                  <span className="block text-xs font-medium text-text-primary">
+                    ¿El dueño es el contacto principal?
+                  </span>
+                  <span className="mt-0.5 block text-[11px] text-text-secondary">
+                    {!hasOwnerData
+                      ? 'Completa los datos del dueño para marcarlo como principal.'
+                      : contacts.length === 0
+                        ? 'Es el único contacto del proveedor, por eso queda como principal.'
+                        : ownerIsEffectivePrimary
+                          ? 'Desmárcalo si el contacto principal es un responsable de la lista.'
+                          : 'El responsable marcado abajo será el contacto principal.'}
+                  </span>
+                </span>
+              </Switch.Content>
+            </Switch>
+          </div>
         </div>
       </section>
 
@@ -420,10 +449,18 @@ export function VendorListView() {
             name="defaultCurrency"
             label="Moneda por defecto"
             placeholder="Seleccionar..."
+            options={currencyOptions}
+          />
+          <FormSelect
+            form={form}
+            name="taxRegime"
+            label="Régimen fiscal"
+            placeholder="Seleccionar..."
             options={[
-              { value: 'USD', label: 'USD — Dólar' },
-              { value: 'VES', label: 'VES — Bolívar' },
-              { value: 'EUR', label: 'EUR — Euro' },
+              { value: 'FORMAL', label: 'Formal' },
+              { value: 'ORDINARY', label: 'Ordinario' },
+              { value: 'SPECIAL', label: 'Especial' },
+              { value: 'PUBLIC', label: 'Público' },
             ]}
           />
           <FormInput
@@ -625,6 +662,80 @@ export function VendorListView() {
           </>
         }
       >
+        <div className="mb-4 grid shrink-0 grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
+          <div className="rounded-xl border border-border bg-surface p-4">
+            <p className="text-[11px] font-medium uppercase tracking-wide text-text-secondary">
+              {t('vendors.metricsDistribution')}
+            </p>
+            <div className="mt-2 flex h-24 items-center gap-3">
+              <div className="h-24 w-24 shrink-0">
+                {metricsPending ? (
+                  <div className="h-full w-full animate-pulse rounded-full bg-surface-hover" />
+                ) : (
+                  <ResponsiveContainer width="100%" height="100%">
+                    <PieChart>
+                      <Pie
+                        data={chartData}
+                        dataKey="value"
+                        nameKey="name"
+                        innerRadius={28}
+                        outerRadius={44}
+                        paddingAngle={hasMetrics ? 2 : 0}
+                        stroke="none"
+                        isAnimationActive={false}
+                      >
+                        {hasMetrics ? (
+                          <>
+                            <Cell style={{ fill: 'var(--status-success)' }} />
+                            <Cell style={{ fill: 'var(--status-error)' }} />
+                          </>
+                        ) : (
+                          <Cell style={{ fill: 'var(--bg-surface-hover)' }} />
+                        )}
+                      </Pie>
+                      {hasMetrics && (
+                        <Tooltip
+                          contentStyle={{
+                            backgroundColor: 'var(--bg-surface)',
+                            border: '1px solid var(--border-thin)',
+                            borderRadius: '8px',
+                            fontSize: '12px',
+                          }}
+                          formatter={(value) => [String(value), '']}
+                        />
+                      )}
+                    </PieChart>
+                  </ResponsiveContainer>
+                )}
+              </div>
+              <ul className="space-y-1.5 text-xs">
+                <li className="flex items-center gap-1.5 text-text-secondary">
+                  <span className="h-2 w-2 rounded-full bg-success" aria-hidden="true" />
+                  {t('vendors.metricsActive')}
+                  <span className="font-mono font-semibold text-text-primary">{metrics.active}</span>
+                </li>
+                <li className="flex items-center gap-1.5 text-text-secondary">
+                  <span className="h-2 w-2 rounded-full bg-error" aria-hidden="true" />
+                  {t('vendors.metricsInactive')}
+                  <span className="font-mono font-semibold text-text-primary">{metrics.inactive}</span>
+                </li>
+              </ul>
+            </div>
+          </div>
+          <MetricCard label={t('vendors.metricsTotal')} value={metrics.total} loading={metricsPending} />
+          <MetricCard
+            label={t('vendors.metricsInactive')}
+            value={metrics.inactive}
+            color="var(--status-error)"
+            loading={metricsPending}
+          />
+          <MetricCard
+            label={t('vendors.metricsActive')}
+            value={metrics.active}
+            color="var(--status-success)"
+            loading={metricsPending}
+          />
+        </div>
         <VirtualGrid
           data={rows}
           columns={columns}
@@ -659,5 +770,29 @@ export function VendorListView() {
         </Drawer.Backdrop>
       </Drawer.Root>
     </>
+  );
+}
+
+function MetricCard({
+  label,
+  value,
+  color,
+  loading,
+}: {
+  label: string;
+  value: number;
+  color?: string;
+  loading: boolean;
+}) {
+  return (
+    <div className="rounded-xl border border-border bg-surface p-4">
+      <p className="text-[11px] font-medium uppercase tracking-wide text-text-secondary">{label}</p>
+      <p className="mt-3 flex items-center gap-2 text-2xl font-bold text-text-primary">
+        {color && (
+          <span className="h-2 w-2 rounded-full" style={{ backgroundColor: color }} aria-hidden="true" />
+        )}
+        {loading ? '—' : value}
+      </p>
+    </div>
   );
 }

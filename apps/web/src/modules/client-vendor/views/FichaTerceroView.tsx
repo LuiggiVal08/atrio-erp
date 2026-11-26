@@ -1,7 +1,8 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useForm } from '@tanstack/react-form';
 import { useTranslation } from '@/shared/hooks/useTranslation';
+import { getCurrencyOptions } from '@/shared/lib/currency';
 import { useCategories } from '@/shared/hooks/useCategories';
 import { useBrands } from '@/modules/inventory/hooks/useBrands';
 import { useUpdateVendor } from '@/modules/client-vendor/hooks/useUpdateVendor';
@@ -10,6 +11,14 @@ import { MultiSelect } from '@/shared/ui/MultiSelect';
 import { applyServerErrors, clearServerErrors, FormDocumentInput, FormInput, FormSelect, resolveServerErrorMessage } from '@/shared/form';
 import { fichaTerceroFormSchema, type FichaTerceroFormValues } from '@/shared/validation/ficha-tercero';
 import { useFichaTercero, type ThirdPartyKind } from '@/modules/client-vendor/hooks/useFichaTercero';
+import {
+  usePartnerPaymentCurrencies,
+  useUpsertPartnerPaymentCurrency,
+  useDeletePartnerPaymentCurrency,
+  type SettlementMode,
+  type RateBasis,
+} from '@/modules/purchases/hooks/usePartnerPaymentCurrencies';
+import { useTenantCurrencies } from '@/modules/localization/hooks/useCurrencyConfig';
 import { ModuleSkeleton } from '@/core/components/ModuleSkeleton';
 import { ReadErrorAlert } from '@/core/components/ReadErrorAlert';
 
@@ -63,9 +72,143 @@ const newContactKey = () =>
 
 const isOwnerContact = (contact: ContactDraft) => contact.position === 'Dueño';
 
-export function FichaTerceroView({ id, kind }: FichaTerceroViewProps) {
+const rateBasisForMode = (mode: SettlementMode): RateBasis =>
+  mode === 'SAME_AS_INVOICE' ? 'INVOICE_RATE' : 'OFFICIAL_AT_PAYMENT';
+
+function PartnerPaymentCurrenciesSection({ partnerId }: { partnerId: string }) {
   const { t } = useTranslation();
+  const { data: policies = [], isPending } = usePartnerPaymentCurrencies(partnerId);
+  const { data: tenantCurrencies = [] } = useTenantCurrencies();
+  const upsert = useUpsertPartnerPaymentCurrency(partnerId);
+  const remove = useDeletePartnerPaymentCurrency(partnerId);
+  const [currency, setCurrency] = useState('');
+  const [mode, setMode] = useState<SettlementMode>('SAME_AS_INVOICE');
+
+  const availableCurrencies = tenantCurrencies.filter((item) => item.isEnabled);
+  const modeOptions: SettlementMode[] = ['SAME_AS_INVOICE', 'BASE_CURRENCY', 'ALTERNATE_CURRENCY'];
+  const basisOptions: RateBasis[] = ['INVOICE_RATE', 'OFFICIAL_AT_PAYMENT'];
+
+  return (
+    <section className="rounded-lg border border-border bg-surface p-6">
+      <h2 className="mb-1 text-sm font-bold text-text-primary">{t('crm.ficha.paymentCurrencies.title')}</h2>
+      <p className="mb-4 text-xs text-text-muted">{t('crm.ficha.paymentCurrencies.subtitle')}</p>
+
+      <div className="grid gap-3 sm:grid-cols-[1fr_1fr_auto]">
+        <label className="text-xs text-text-secondary">
+          {t('crm.ficha.paymentCurrencies.currency')}
+          <select value={currency} onChange={(event) => setCurrency(event.target.value)} className={inputClass}>
+            <option value="">—</option>
+            {availableCurrencies.map((item) => (
+              <option key={item.currency} value={item.currency}>
+                {item.currency}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label className="text-xs text-text-secondary">
+          {t('crm.ficha.paymentCurrencies.settlementMode')}
+          <select
+            value={mode}
+            onChange={(event) => setMode(event.target.value as SettlementMode)}
+            className={inputClass}
+          >
+            {modeOptions.map((option) => (
+              <option key={option} value={option}>
+                {t(`crm.ficha.paymentCurrencies.modes.${option}`)}
+              </option>
+            ))}
+          </select>
+        </label>
+        <button
+          type="button"
+          disabled={!currency || upsert.isPending}
+          onClick={() =>
+            upsert.mutate(
+              { currency, settlementMode: mode, rateBasis: rateBasisForMode(mode) },
+              { onSuccess: () => setCurrency('') },
+            )
+          }
+          className="self-end rounded-lg bg-accent px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-accent/90 disabled:opacity-50"
+        >
+          {t('crm.ficha.paymentCurrencies.add')}
+        </button>
+      </div>
+
+      <div className="mt-4 space-y-2">
+        {isPending && <p className="text-sm text-text-secondary">{t('common.loading')}</p>}
+        {!isPending && policies.length === 0 && (
+          <p className="rounded-lg border border-dashed border-border px-4 py-5 text-center text-sm text-text-secondary">
+            {t('crm.ficha.paymentCurrencies.empty')}
+          </p>
+        )}
+        {policies.map((policy) => (
+          <div key={policy.id} className="grid gap-3 rounded-lg border border-border bg-canvas p-3 sm:grid-cols-[80px_1fr_1fr_auto]">
+            <span className="self-center text-sm font-medium text-text-primary">{policy.currency}</span>
+            <select
+              value={policy.settlementMode}
+              onChange={(event) => {
+                const nextMode = event.target.value as SettlementMode;
+                upsert.mutate({
+                  currency: policy.currency,
+                  settlementMode: nextMode,
+                  rateBasis: rateBasisForMode(nextMode),
+                  isEnabled: policy.isEnabled,
+                  appliesIgtf: policy.appliesIgtf,
+                  requiresRateReason: policy.requiresRateReason,
+                });
+              }}
+              className={inputClass}
+            >
+              {modeOptions.map((option) => (
+                <option key={option} value={option}>
+                  {t(`crm.ficha.paymentCurrencies.modes.${option}`)}
+                </option>
+              ))}
+            </select>
+            <select
+              value={policy.rateBasis}
+              disabled={policy.settlementMode === 'SAME_AS_INVOICE'}
+              onChange={(event) =>
+                upsert.mutate({
+                  currency: policy.currency,
+                  settlementMode: policy.settlementMode,
+                  rateBasis: event.target.value as RateBasis,
+                  isEnabled: policy.isEnabled,
+                  appliesIgtf: policy.appliesIgtf,
+                  requiresRateReason: policy.requiresRateReason,
+                })
+              }
+              className={inputClass}
+            >
+              {basisOptions
+                .filter((basis) =>
+                  policy.settlementMode === 'SAME_AS_INVOICE' ? basis === 'INVOICE_RATE' : basis === 'OFFICIAL_AT_PAYMENT',
+                )
+                .map((basis) => (
+                  <option key={basis} value={basis}>
+                    {t(`crm.ficha.paymentCurrencies.bases.${basis}`)}
+                  </option>
+                ))}
+            </select>
+            <button
+              type="button"
+              onClick={() => remove.mutate(policy.currency)}
+              disabled={remove.isPending}
+              className="self-center rounded-lg border border-border px-3 py-2 text-xs font-medium text-error hover:bg-error/10 disabled:opacity-50"
+            >
+              {t('crm.ficha.paymentCurrencies.remove')}
+            </button>
+          </div>
+        ))}
+      </div>
+    </section>
+  );
+}
+
+export function FichaTerceroView({ id, kind }: FichaTerceroViewProps) {
+  const { t, locale } = useTranslation();
   const navigate = useNavigate();
+  const currencyOptions = useMemo(() => getCurrencyOptions(locale || 'es'), [locale]);
   const { data: ficha, isLoading, isError, error, refetch, isFetching } = useFichaTercero(id, kind);
   const { data: categories } = useCategories();
   const { data: brands } = useBrands();
@@ -147,7 +290,7 @@ export function FichaTerceroView({ id, kind }: FichaTerceroViewProps) {
     return (
       <div className="flex h-full flex-col items-center justify-center gap-3">
         <ReadErrorAlert error={error} onRetry={() => void refetch()} retrying={isFetching} />
-        <button type="button" onClick={goBack} className="rounded-lg border border-border px-3 py-1.5 text-xs hover:text-text-primary">
+        <button type="button" onClick={goBack} className="rounded-lg border border-border min-h-10 px-5 py-2.5 text-sm hover:text-text-primary">
           {t('crm.ficha.back')}
         </button>
       </div>
@@ -157,7 +300,7 @@ export function FichaTerceroView({ id, kind }: FichaTerceroViewProps) {
     return (
       <div className="flex h-full flex-col items-center justify-center gap-3 text-text-secondary">
         <p>{t('common.notFound')}</p>
-        <button type="button" onClick={goBack} className="rounded-lg border border-border px-3 py-1.5 text-xs hover:text-text-primary">
+        <button type="button" onClick={goBack} className="rounded-lg border border-border min-h-10 px-5 py-2.5 text-sm hover:text-text-primary">
           {t('crm.ficha.back')}
         </button>
       </div>
@@ -273,20 +416,20 @@ export function FichaTerceroView({ id, kind }: FichaTerceroViewProps) {
           </span>
           {isVendor && (editing ? (
             <>
-              <button type="button" onClick={cancelEdit} className="rounded-lg border border-border px-3 py-1.5 text-xs text-text-secondary hover:text-text-primary">
+              <button type="button" onClick={cancelEdit} className="rounded-lg border border-border min-h-10 px-5 py-2.5 text-sm text-text-secondary hover:text-text-primary">
                 {t('common.cancel')}
               </button>
               <button
                 type="button"
                 onClick={() => void form.handleSubmit()}
                 disabled={updateVendor.isPending}
-                className="rounded-lg bg-accent px-3 py-1.5 text-xs font-semibold text-white hover:bg-accent-hover disabled:opacity-50"
+                className="rounded-lg bg-accent min-h-10 px-5 py-2.5 text-sm font-semibold text-white hover:bg-accent-hover disabled:opacity-50"
               >
                 {t('common.save')}
               </button>
             </>
           ) : (
-            <button type="button" onClick={startEdit} className="rounded-lg bg-accent px-3 py-1.5 text-xs font-semibold text-white hover:bg-accent-hover">
+            <button type="button" onClick={startEdit} className="rounded-lg bg-accent min-h-10 px-5 py-2.5 text-sm font-semibold text-white hover:bg-accent-hover">
               {t('common.edit')}
             </button>
           ))}
@@ -323,11 +466,7 @@ export function FichaTerceroView({ id, kind }: FichaTerceroViewProps) {
                 name="defaultCurrency"
                 label="Moneda por defecto"
                 placeholder="—"
-                options={[
-                  { value: 'USD', label: 'USD — Dólar' },
-                  { value: 'VES', label: 'VES — Bolívar' },
-                  { value: 'EUR', label: 'EUR — Euro' },
-                ]}
+                options={currencyOptions}
               />
               <FormSelect
                 form={form}
@@ -395,6 +534,8 @@ export function FichaTerceroView({ id, kind }: FichaTerceroViewProps) {
           )}
         </section>
 
+        {isVendor && <PartnerPaymentCurrenciesSection partnerId={id} />}
+
         {isVendor && (
           <section className="rounded-lg border border-border bg-surface p-6">
             <h2 className="mb-3 text-sm font-bold text-text-primary">{t('crm.ficha.categories')}</h2>
@@ -415,7 +556,7 @@ export function FichaTerceroView({ id, kind }: FichaTerceroViewProps) {
             ) : fichaCategories.length > 0 ? (
               <div className="flex flex-wrap gap-2">
                 {fichaCategories.map((category) => (
-                  <span key={category.id} className="rounded-full bg-surface-hover px-2.5 py-1 text-xs text-text-primary">
+                  <span key={category.id} className="rounded-full bg-accent-secondary-alpha px-2.5 py-1 text-xs font-medium text-accent-secondary">
                     {category.name}
                   </span>
                 ))}
@@ -446,7 +587,7 @@ export function FichaTerceroView({ id, kind }: FichaTerceroViewProps) {
             ) : fichaBrands.length > 0 ? (
               <div className="flex flex-wrap gap-2">
                 {fichaBrands.map((brand) => (
-                  <span key={brand.id} className="rounded-full bg-surface-hover px-2.5 py-1 text-xs text-text-primary">
+                  <span key={brand.id} className="rounded-full bg-accent-secondary-alpha px-2.5 py-1 text-xs font-medium text-accent-secondary">
                     {brand.name}
                   </span>
                 ))}
@@ -465,7 +606,7 @@ export function FichaTerceroView({ id, kind }: FichaTerceroViewProps) {
                 <p className="mt-0.5 text-xs text-text-secondary">{t('crm.ficha.contactsHint')}</p>
               </div>
               {editing && (
-                <button type="button" onClick={addContact} className="rounded-lg border border-border px-3 py-1.5 text-xs font-medium text-text-secondary hover:bg-surface-hover hover:text-text-primary">
+                <button type="button" onClick={addContact} className="rounded-lg border border-border min-h-10 px-5 py-2.5 text-sm font-medium text-text-secondary hover:bg-surface-hover hover:text-text-primary">
                   + {t('crm.ficha.addContact')}
                 </button>
               )}
