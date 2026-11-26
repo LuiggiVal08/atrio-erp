@@ -39,8 +39,8 @@ it('rejects product belonging to a different tenant', async () => {
 });
 
 it('rejects a category cycle and accepts null to detach its parent', async () => {
-  const repo: any = { findAllCategories: jest.fn().mockResolvedValue([{ id: 'c1', parentId: null }, { id: 'c2', parentId: 'c1' }]), updateCategory: jest.fn() };
-  const service = new ProductCategoryService(repo);
+  const repo: any = { findAllCategories: jest.fn().mockResolvedValue([{ id: 'c1', parentId: null }, { id: 'c2', parentId: 'c1' }]), updateCategory: jest.fn().mockImplementation((_id: string, data: any) => ({ id: 'c2', tenantId: 't1', name: 'C2', parentId: data.parentId ?? null, imageFileId: null, createdAt: new Date() })) };
+  const service = new ProductCategoryService(repo, { file: { findMany: jest.fn().mockResolvedValue([]) } } as any, { getSignedUrl: jest.fn() } as any);
   await expect(service.update('t1', 'c1', { parentId: 'c2' })).rejects.toBeInstanceOf(BadRequestException);
   await service.update('t1', 'c2', { parentId: null });
   expect(repo.updateCategory).toHaveBeenCalledWith('c2', { parentId: null }, 't1');

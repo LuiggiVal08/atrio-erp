@@ -1,14 +1,19 @@
 import { Type } from 'class-transformer';
 import { IsString, IsNumber, IsBoolean, IsOptional, IsUUID, Min, Max, IsInt, IsIn, MaxLength, Matches, IsPositive, IsDateString, ValidateIf } from 'class-validator';
+import { ProductInventoryBehavior } from '../../domain/product.entity';
+
+export const PRODUCT_INVENTORY_BEHAVIORS: ProductInventoryBehavior[] = ['RESALE', 'INPUT', 'ELABORATED', 'SERVICE'];
 
 export class CreateProductCategoryDto {
   @IsString() name!: string;
   @IsOptional() @IsString() parentId?: string | null;
+  @IsOptional() @IsUUID() imageFileId?: string | null;
 }
 
 export class UpdateProductCategoryDto {
   @IsOptional() @IsString() name?: string;
   @IsOptional() @IsString() parentId?: string | null;
+  @IsOptional() @IsUUID() imageFileId?: string | null;
 }
 
 export class CreateProductBrandDto {
@@ -31,7 +36,9 @@ export class CreateProductDto {
   @IsNumber() @Min(0) unitPrice!: number;
   @IsNumber() @Min(0) costPrice!: number;
   @IsOptional() @IsString() taxId?: string;
-  @IsBoolean() isService!: boolean;
+  @IsOptional() @IsBoolean() isService?: boolean;
+  @IsOptional() @IsIn(PRODUCT_INVENTORY_BEHAVIORS) inventoryBehavior?: ProductInventoryBehavior;
+  @IsOptional() @IsBoolean() blockOnNoStock?: boolean;
   @IsOptional() @IsString() brandId?: string;
   @IsOptional() @IsString() baseUnit?: string;
   @IsOptional() @IsString() purchaseUnit?: string;
@@ -53,6 +60,8 @@ export class UpdateProductDto {
   @IsOptional() @IsNumber() @Min(0) costPrice?: number;
   @IsOptional() @IsString() taxId?: string;
   @IsOptional() @IsBoolean() isService?: boolean;
+  @IsOptional() @IsIn(PRODUCT_INVENTORY_BEHAVIORS) inventoryBehavior?: ProductInventoryBehavior;
+  @IsOptional() @IsBoolean() blockOnNoStock?: boolean;
   @IsOptional() @IsString() imageUrl?: string;
   @IsOptional() @IsBoolean() isActive?: boolean;
   @IsOptional() @IsString() brandId?: string | null;

@@ -1,23 +1,62 @@
 import { Injectable, Inject, NotFoundException, ConflictException, BadRequestException } from '@nestjs/common';
 import { InventoryRepository } from '../domain/inventory.repository.interface';
+import { MinioStorageService } from '../../reports/infrastructure/minio-storage.service';
+import { PrismaService } from '@/infrastructure/database/prisma.service';
 
 @Injectable()
 export class ProductCategoryService {
-  constructor(@Inject('InventoryRepository') private readonly repo: InventoryRepository) {}
+  constructor(
+    @Inject('InventoryRepository') private readonly repo: InventoryRepository,
+    private readonly prisma: PrismaService,
+    private readonly storage: MinioStorageService,
+  ) {}
 
-  async create(data: { tenantId: string; name: string; parentId?: string | null }) {
+  async create(data: { tenantId: string; name: string; parentId?: string | null; imageFileId?: string | null }) {
     await this.assertParent(data.tenantId, undefined, data.parentId);
-    return this.repo.createCategory(data);
+    return this.withImageUrl(data.tenantId, await this.repo.createCategory(data));
   }
 
   async findAll(tenantId: string) {
     if (!tenantId) throw new BadRequestException('Tenant context is required');
-    return this.repo.findAllCategories(tenantId);
+    return this.withImageUrls(tenantId, await this.repo.findAllCategories(tenantId));
   }
 
-  async update(tenantId: string, id: string, data: { name?: string; parentId?: string | null }) {
+  async findById(tenantId: string, id: string) {
+    if (!tenantId) throw new BadRequestException('Tenant context is required');
+    const category = await this.repo.findCategoryById(id, tenantId);
+    if (!category) throw new NotFoundException('Category not found');
+    return this.withImageUrl(tenantId, category);
+  }
+
+  async getDetail(tenantId: string, id: string) {
+    const [category, categories] = await Promise.all([this.repo.findCategoryById(id, tenantId), this.repo.findAllCategories(tenantId)]);
+    if (!category) throw new NotFoundException('Category not found');
+    const childIds = categories.filter((c) => c.parentId === id).map((c) => c.id);
+    const counts = await this.repo.countProductsByCategoryIds([id, ...childIds]);
+    const enriched = await this.withImageUrls(tenantId, categories);
+    const enrichedCategory = enriched.find((c) => c.id === id)!;
+    const children = enriched
+      .filter((c) => c.parentId === id)
+      .map((c) => ({ ...c, productCount: counts[c.id] ?? 0 }))
+      .sort((a, b) => a.name.localeCompare(b.name));
+    const parent = category.parentId ? enriched.find((c) => c.id === category.parentId) ?? null : null;
+    return {
+      ...enrichedCategory,
+      productCount: counts[id] ?? 0,
+      parent,
+      children,
+    };
+  }
+
+  async listWithCounts(tenantId: string) {
+    const categories = await this.repo.findAllCategories(tenantId);
+    const counts = await this.repo.countProductsByCategoryIds(categories.map((c) => c.id));
+    return (await this.withImageUrls(tenantId, categories)).map((category) => ({ ...category, productCount: counts[category.id] ?? 0 }));
+  }
+
+  async update(tenantId: string, id: string, data: { name?: string; parentId?: string | null; imageFileId?: string | null }) {
     await this.assertParent(tenantId, id, data.parentId);
-    return this.repo.updateCategory(id, data, tenantId);
+    return this.withImageUrl(tenantId, await this.repo.updateCategory(id, data, tenantId));
   }
 
   async delete(tenantId: string, id: string) {
@@ -30,7 +69,7 @@ export class ProductCategoryService {
   }
 
   private async assertParent(tenantId: string, id: string | undefined, parentId: string | null | undefined) {
-    const categories = await this.findAll(tenantId);
+    const categories = await this.repo.findAllCategories(tenantId);
     if (id && !categories.some(c => c.id === id)) throw new NotFoundException('Category not found');
     const visited = new Set<string>(id ? [id] : []);
     let current = parentId;
@@ -41,5 +80,27 @@ export class ProductCategoryService {
       if (!parent) throw new BadRequestException('Parent category must belong to tenant');
       current = parent.parentId;
     }
+  }
+
+  private async withImageUrls<T extends { id: string; imageFileId: string | null }>(tenantId: string, categories: T[]) {
+    const ids = categories.map((c) => c.imageFileId).filter((id): id is string => !!id);
+    if (ids.length === 0) return categories.map((c) => ({ ...c, imageUrl: null as string | null }));
+    const files = await this.prisma.file.findMany({
+      where: { tenantId, id: { in: ids }, deletedAt: null },
+      select: { id: true, storageKey: true },
+    });
+    const byId = new Map(files.map((f) => [f.id, f]));
+    return Promise.all(categories.map(async (category) => {
+      const file = category.imageFileId ? byId.get(category.imageFileId) : null;
+      return {
+        ...category,
+        imageUrl: file ? await this.storage.getSignedUrl(tenantId, file.storageKey) : null,
+      };
+    }));
+  }
+
+  private async withImageUrl<T extends { imageFileId: string | null }>(tenantId: string, category: T) {
+    const [enriched] = await this.withImageUrls(tenantId, [category as T & { id: string }]);
+    return enriched as T & { imageUrl: string | null };
   }
 }

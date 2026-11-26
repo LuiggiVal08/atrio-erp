@@ -1,6 +1,6 @@
 import type { Prisma } from '@prisma/client';
 import { ProductCategory } from './product-category.entity';
-import { Product } from './product.entity';
+import { Product, ProductInventoryBehavior } from './product.entity';
 import { Warehouse } from './warehouse.entity';
 import { StorageLocation, StorageLocationType } from './storage-location.entity';
 import { Branch } from './branch.entity';
@@ -33,24 +33,26 @@ export interface MovementFilter {
 
 export interface InventoryRepository {
   // Categories
-  createCategory(data: { tenantId: string; name: string; parentId?: string | null }): Promise<ProductCategory>;
+  createCategory(data: { tenantId: string; name: string; parentId?: string | null; imageFileId?: string | null }): Promise<ProductCategory>;
   findAllCategories(tenantId: string): Promise<ProductCategory[]>;
-  updateCategory(id: string, data: { name?: string; parentId?: string | null }, tenantId: string): Promise<ProductCategory>;
+  findCategoryById(id: string, tenantId: string): Promise<ProductCategory | null>;
+  updateCategory(id: string, data: { name?: string; parentId?: string | null; imageFileId?: string | null }, tenantId: string): Promise<ProductCategory>;
   deleteCategory(id: string, tenantId: string): Promise<void>;
   countProductsByCategory(categoryId: string): Promise<number>;
+  countProductsByCategoryIds(categoryIds: string[]): Promise<Record<string, number>>;
   countChildCategories(categoryId: string): Promise<number>;
 
   // Products
   createProduct(data: {
     tenantId: string; sku: string; barcode?: string; name: string; description?: string;
     categoryId?: string; unitPrice: number; costPrice: number;
-    taxId?: string; isService: boolean;
+    taxId?: string; isService?: boolean; inventoryBehavior?: ProductInventoryBehavior; blockOnNoStock?: boolean;
     brandId?: string; baseUnit?: string; purchaseUnit?: string; conversionFactor?: number;
     minStock?: number; maxStock?: number; reorderPoint?: number;
     primarySupplierId?: string; supplierSku?: string;
   }): Promise<Product>;
   findAllProducts(tenantId: string, filter?: {
-    categoryId?: string; isActive?: boolean; search?: string; supplierId?: string;
+    categoryId?: string; isActive?: boolean; search?: string; supplierId?: string; sellableOnly?: boolean;
     page?: number; pageSize?: number; sortBy?: string; sortDir?: 'asc' | 'desc';
   }): Promise<{ items: Product[]; total: number }>;
   findProductById(id: string, tenantId: string): Promise<Product | null>;

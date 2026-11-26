@@ -17,6 +17,7 @@ describe('WarehouseService', () => {
   const mockRepo: InventoryRepository = {
     createCategory: jest.fn(),
     findAllCategories: jest.fn(),
+    findCategoryById: jest.fn(),
     updateCategory: jest.fn(),
     deleteCategory: jest.fn(),
     createProduct: jest.fn(),
@@ -69,6 +70,7 @@ describe('WarehouseService', () => {
     updateReorderPoint: jest.fn(),
     deleteReorderPoint: jest.fn(),
     countProductsByCategory: jest.fn(),
+    countProductsByCategoryIds: jest.fn(),
     countChildCategories: jest.fn(),
     findLowStock: jest.fn(),
   };

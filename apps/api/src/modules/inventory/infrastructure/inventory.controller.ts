@@ -94,7 +94,14 @@ export class InventoryController {
   @RequirePermission('inventory:category:read')
   @ApiOperation({ summary: 'List product categories' })
   async listCategories(@CurrentUser() user: any) {
-    return this.categoryService.findAll(this.tenantId(user));
+    return this.categoryService.listWithCounts(this.tenantId(user));
+  }
+
+  @Get('categories/:id')
+  @RequirePermission('inventory:category:read')
+  @ApiOperation({ summary: 'Get product category detail' })
+  async getCategory(@Param('id') id: string, @CurrentUser() user: any) {
+    return this.categoryService.getDetail(this.tenantId(user), id);
   }
 
   @Patch('categories/:id')
@@ -128,6 +135,7 @@ export class InventoryController {
     @Query('isActive') isActive?: string,
     @Query('search') search?: string,
     @Query('supplierId') supplierId?: string,
+    @Query('sellableOnly') sellableOnly?: string,
     @Query('page') page?: string,
     @Query('pageSize') pageSize?: string,
     @Query('sortBy') sortBy?: string,
@@ -138,6 +146,7 @@ export class InventoryController {
       isActive: isActive !== undefined ? isActive === 'true' : undefined,
       search,
       supplierId,
+      sellableOnly: sellableOnly === 'true',
       page: page ? parseInt(page, 10) : undefined,
       pageSize: pageSize ? parseInt(pageSize, 10) : undefined,
       sortBy,

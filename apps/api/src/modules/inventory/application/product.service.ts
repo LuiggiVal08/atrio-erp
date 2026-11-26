@@ -1,5 +1,8 @@
 import { Injectable, Inject, NotFoundException, BadRequestException, ConflictException } from '@nestjs/common';
 import { InventoryRepository } from '../domain/inventory.repository.interface';
+import { ProductInventoryBehavior } from '../domain/product.entity';
+
+const BEHAVIORS: ProductInventoryBehavior[] = ['RESALE', 'INPUT', 'ELABORATED', 'SERVICE'];
 
 @Injectable()
 export class ProductService {
@@ -8,12 +11,13 @@ export class ProductService {
   async create(data: {
     tenantId: string; sku: string; barcode?: string; name: string; description?: string;
     categoryId?: string; unitPrice: number; costPrice: number;
-    taxId?: string; isService: boolean;
+    taxId?: string; isService?: boolean; inventoryBehavior?: ProductInventoryBehavior; blockOnNoStock?: boolean;
     brandId?: string; baseUnit?: string; purchaseUnit?: string; conversionFactor?: number;
     minStock?: number; maxStock?: number; reorderPoint?: number;
     primarySupplierId?: string; supplierSku?: string;
   }) {
     if (!data.tenantId) throw new BadRequestException('Tenant context is required');
+    this.normalizeBehavior(data);
     this.validateValues(data);
     try {
       return await this.repo.createProduct(data);
@@ -24,7 +28,7 @@ export class ProductService {
   }
 
   async findAll(tenantId: string, filter?: {
-    categoryId?: string; isActive?: boolean; search?: string; supplierId?: string;
+    categoryId?: string; isActive?: boolean; search?: string; supplierId?: string; sellableOnly?: boolean;
     page?: number; pageSize?: number; sortBy?: string; sortDir?: 'asc' | 'desc';
   }) {
     if (!tenantId) throw new BadRequestException('Tenant context is required');
@@ -40,6 +44,7 @@ export class ProductService {
 
   async update(tenantId: string, id: string, data: any, userId?: string) {
     const existing = await this.findById(tenantId, id);
+    this.normalizeBehavior(data, existing.inventoryBehavior);
     this.validateValues({ ...existing, ...data });
     try {
       return await this.repo.updateProduct(id, data, tenantId, userId);
@@ -63,7 +68,15 @@ export class ProductService {
     return this.repo.softDeleteProduct(id, tenantId);
   }
 
+  private normalizeBehavior(data: any, fallback: ProductInventoryBehavior = 'RESALE') {
+    if (data.inventoryBehavior !== undefined && !BEHAVIORS.includes(data.inventoryBehavior)) throw new BadRequestException('Invalid inventory behavior');
+    const behavior = data.inventoryBehavior ?? (data.isService !== undefined ? (data.isService ? 'SERVICE' : 'RESALE') : fallback);
+    data.inventoryBehavior = behavior;
+    data.isService = behavior === 'SERVICE';
+  }
+
   private validateValues(data: any) {
+    if (data.blockOnNoStock !== undefined && typeof data.blockOnNoStock !== 'boolean') throw new BadRequestException('blockOnNoStock must be a boolean');
     for (const field of ['unitPrice', 'costPrice', 'minStock', 'reorderPoint']) {
       if (data[field] !== undefined && (!Number.isFinite(data[field]) || data[field] < 0)) throw new BadRequestException(`${field} must be >= 0 and finite`);
     }

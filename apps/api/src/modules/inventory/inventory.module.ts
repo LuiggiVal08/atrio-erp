@@ -2,6 +2,7 @@ import { Module } from '@nestjs/common';
 import { InventoryController } from './infrastructure/inventory.controller';
 import { ProductImageController } from './infrastructure/product-image.controller';
 import { ProductBrandImageController } from './infrastructure/product-brand-image.controller';
+import { ProductCategoryImageController } from './infrastructure/product-category-image.controller';
 import { MinioStorageService } from '../reports/infrastructure/minio-storage.service';
 import { PrismaInventoryRepository } from './infrastructure/prisma-inventory.repository';
 import { ProductCategoryService } from './application/product-category.service';
@@ -11,7 +12,6 @@ import { StorageLocationService } from './application/storage-location.service';
 import { BranchService } from './application/branch.service';
 import { StockService } from './application/stock.service';
 import { StockEventHandler } from './application/stock-event-handler';
-import { PurchasingEventHandler } from './application/purchasing-event-handler';
 import { TransferService } from './application/transfer.service';
 import { ReorderPointService } from './application/reorder-point.service';
 import { InventorySummaryService } from './application/inventory-summary.service';
@@ -23,7 +23,7 @@ import { PRODUCT_SUPPLIER_REPOSITORY } from './domain/product-supplier.repositor
 
 @Module({
   imports: [],
-  controllers: [InventoryController, ProductImageController, ProductBrandImageController, ProductSupplierController],
+  controllers: [InventoryController, ProductImageController, ProductBrandImageController, ProductCategoryImageController, ProductSupplierController],
   providers: [
     ProductCategoryService,
     ProductService,
@@ -32,7 +32,6 @@ import { PRODUCT_SUPPLIER_REPOSITORY } from './domain/product-supplier.repositor
     BranchService,
     StockService,
     StockEventHandler,
-    PurchasingEventHandler,
     TransferService,
     ReorderPointService,
     InventorySummaryService,

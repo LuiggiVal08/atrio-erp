@@ -1,0 +1,54 @@
+import { ProductionEntryService } from '../../../src/modules/production/application/production-entry.service';
+import { ProductionEntryKind } from '../../../src/modules/production/domain/production-entry.entity';
+import { ProductionRepository } from '../../../src/modules/production/domain/production.repository.interface';
+
+describe('ProductionEntryService', () => {
+  let repo: jest.Mocked<ProductionRepository>;
+  let service: ProductionEntryService;
+
+  beforeEach(() => {
+    repo = {
+      create: jest.fn(),
+      findAll: jest.fn(),
+      findById: jest.fn(),
+      findByOperationKey: jest.fn(),
+      post: jest.fn(),
+      cancel: jest.fn(),
+    };
+    service = new ProductionEntryService(repo);
+  });
+
+  it('creates a draft entry with generated ids and snapshots the input cost', async () => {
+    repo.create.mockImplementation(async (entry) => entry);
+
+    const result = await service.create({
+      tenantId: 'tenant-1',
+      warehouseId: 'warehouse-1',
+      kind: ProductionEntryKind.CONSUMPTION,
+      lines: [{ productId: 'product-1', quantity: 3, unitCost: 7 }],
+    });
+
+    expect(result.status).toBe('DRAFT');
+    expect(result.lines[0]).toMatchObject({ productId: 'product-1', quantity: 3, unitCost: 7 });
+    expect(result.lines[0].id).toEqual(expect.any(String));
+    expect(repo.create).toHaveBeenCalled();
+  });
+
+  it('defaults the unit cost to zero when not provided', async () => {
+    repo.create.mockImplementation(async (entry) => entry);
+    await service.create({
+      tenantId: 'tenant-1',
+      warehouseId: 'warehouse-1',
+      kind: ProductionEntryKind.OUTPUT,
+      lines: [{ productId: 'product-2', quantity: 1 }],
+    });
+    expect(repo.create.mock.calls[0][0].lines[0].unitCost).toBe(0);
+  });
+
+  it('delegates post and cancel to the repository', async () => {
+    await service.post('tenant-1', 'entry-1', 'user-1');
+    await service.cancel('tenant-1', 'entry-1');
+    expect(repo.post).toHaveBeenCalledWith('tenant-1', 'entry-1', 'user-1');
+    expect(repo.cancel).toHaveBeenCalledWith('tenant-1', 'entry-1');
+  });
+});

@@ -6,6 +6,7 @@ describe('ProductService', () => {
   const mockRepo: InventoryRepository = {
     createCategory: jest.fn(),
     findAllCategories: jest.fn(),
+    findCategoryById: jest.fn(),
     updateCategory: jest.fn(),
     deleteCategory: jest.fn(),
     createProduct: jest.fn(),
@@ -58,6 +59,7 @@ describe('ProductService', () => {
     updateReorderPoint: jest.fn(),
     deleteReorderPoint: jest.fn(),
     countProductsByCategory: jest.fn(),
+    countProductsByCategoryIds: jest.fn(),
     countChildCategories: jest.fn(),
     findLowStock: jest.fn(),
   };
@@ -76,7 +78,27 @@ describe('ProductService', () => {
     (mockRepo.createProduct as jest.Mock).mockImplementation(async (data) => ({ id: 'prod-1', ...data }));
     const result = await service.create(validProduct);
     expect(result).toHaveProperty('id', 'prod-1');
-    expect(mockRepo.createProduct).toHaveBeenCalledWith(validProduct);
+    expect(mockRepo.createProduct).toHaveBeenCalledWith(expect.objectContaining(validProduct));
+  });
+
+  it('derives inventory behavior from legacy isService', async () => {
+    (mockRepo.createProduct as jest.Mock).mockImplementation(async (data) => ({ id: 'prod-1', ...data }));
+    await service.create({
+      tenantId: 'tenant-1', sku: 'SERVICE-001', name: 'Test Service',
+      unitPrice: 100, costPrice: 0, isService: true,
+    });
+    expect(mockRepo.createProduct).toHaveBeenCalledWith(expect.objectContaining({
+      isService: true, inventoryBehavior: 'SERVICE',
+    }));
+  });
+
+  it('uses inventory behavior as the source of truth and rejects invalid values', async () => {
+    (mockRepo.createProduct as jest.Mock).mockImplementation(async (data) => ({ id: 'prod-1', ...data }));
+    await service.create({ ...validProduct, isService: false, inventoryBehavior: 'ELABORATED', blockOnNoStock: false });
+    expect(mockRepo.createProduct).toHaveBeenCalledWith(expect.objectContaining({
+      isService: false, inventoryBehavior: 'ELABORATED', blockOnNoStock: false,
+    }));
+    await expect(service.create({ ...validProduct, inventoryBehavior: 'INVALID' as any })).rejects.toThrow('Invalid inventory behavior');
   });
 
   it('should keep provided barcode when creating a product', async () => {

@@ -1,3 +1,5 @@
+export type ProductInventoryBehavior = 'RESALE' | 'INPUT' | 'ELABORATED' | 'SERVICE';
+
 export class Product {
   constructor(
     public readonly id: string,
@@ -15,5 +17,7 @@ export class Product {
     public readonly updatedAt: Date,
     public readonly deletedAt: Date | null,
     public readonly barcode: string | null = null,
+    public readonly inventoryBehavior: ProductInventoryBehavior = 'RESALE',
+    public readonly blockOnNoStock: boolean = true,
   ) {}
 }

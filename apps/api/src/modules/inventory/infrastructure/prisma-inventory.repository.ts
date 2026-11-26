@@ -3,7 +3,7 @@ import { Prisma } from '@prisma/client';
 import { PrismaService } from '@/infrastructure/database/prisma.service';
 import { InventoryRepository, WarehouseSummary, StockAdjustmentInput, MovementFilter } from '../domain/inventory.repository.interface';
 import { ProductCategory } from '../domain/product-category.entity';
-import { Product } from '../domain/product.entity';
+import { Product, ProductInventoryBehavior } from '../domain/product.entity';
 import { Warehouse } from '../domain/warehouse.entity';
 import { StorageLocation, StorageLocationType } from '../domain/storage-location.entity';
 import { Branch } from '../domain/branch.entity';
@@ -12,6 +12,7 @@ import { StockMovement } from '../domain/stock-movement.entity';
 import { StockTransfer } from '../domain/stock-transfer.entity';
 import { ReorderPoint } from '../domain/reorder-point.entity';
 import { buildInternalEan13 } from '../domain/internal-barcode';
+import { normalizeCurrency } from '@/common/utils/currency';
 
 const productInclude = {
   brand: { select: { name: true } },
@@ -25,21 +26,36 @@ type ProductRecord = Prisma.ProductGetPayload<{ include: typeof productInclude }
 export class PrismaInventoryRepository implements InventoryRepository {
   constructor(private readonly prisma: PrismaService) {}
 
-  async createCategory(data: { tenantId: string; name: string; parentId?: string | null }): Promise<ProductCategory> {
+  async createCategory(data: { tenantId: string; name: string; parentId?: string | null; imageFileId?: string | null }): Promise<ProductCategory> {
     this.requireTenant(data.tenantId);
     const record = await this.serialTransaction(async tx => {
       if (data.parentId && !await tx.productCategory.findFirst({ where: { id: data.parentId, tenantId: data.tenantId } })) throw new BadRequestException('Parent category must belong to tenant');
-      return tx.productCategory.create({ data: { tenantId: data.tenantId, name: data.name, parentId: data.parentId ?? null } });
+      if (data.imageFileId !== undefined) await this.assertCategoryImageFile(tx, data.tenantId, data.imageFileId);
+      return tx.productCategory.create({
+        data: {
+          tenantId: data.tenantId,
+          name: data.name,
+          parentId: data.parentId ?? null,
+          ...(data.imageFileId !== undefined ? { imageFileId: data.imageFileId } : {}),
+        },
+      });
     });
-    return new ProductCategory(record.id, record.tenantId, record.name, record.parentId, record.createdAt);
+    return new ProductCategory(record.id, record.tenantId, record.name, record.parentId, record.imageFileId ?? null, record.createdAt);
   }
 
   async findAllCategories(tenantId: string): Promise<ProductCategory[]> {
-    const records = await this.prisma.productCategory.findMany({ where: { tenantId } });
-    return records.map(r => new ProductCategory(r.id, r.tenantId, r.name, r.parentId, r.createdAt));
+    const records = await this.prisma.productCategory.findMany({ where: { tenantId }, orderBy: [{ name: 'asc' }] });
+    return records.map(r => new ProductCategory(r.id, r.tenantId, r.name, r.parentId, r.imageFileId ?? null, r.createdAt));
   }
 
-  async updateCategory(id: string, data: { name?: string; parentId?: string | null }, tenantId: string): Promise<ProductCategory> {
+  async findCategoryById(id: string, tenantId: string): Promise<ProductCategory | null> {
+    this.requireTenant(tenantId);
+    const record = await this.prisma.productCategory.findFirst({ where: { id, tenantId } });
+    if (!record) return null;
+    return new ProductCategory(record.id, record.tenantId, record.name, record.parentId, record.imageFileId ?? null, record.createdAt);
+  }
+
+  async updateCategory(id: string, data: { name?: string; parentId?: string | null; imageFileId?: string | null }, tenantId: string): Promise<ProductCategory> {
     this.requireTenant(tenantId);
     const record = await this.serialTransaction(async tx => {
       const categories = await tx.productCategory.findMany({ where: { tenantId } });
@@ -53,9 +69,10 @@ export class PrismaInventoryRepository implements InventoryRepository {
         if (!parent) throw new BadRequestException('Parent category must belong to tenant');
         parentId = parent.parentId;
       }
+      if (data.imageFileId !== undefined) await this.assertCategoryImageFile(tx, tenantId, data.imageFileId);
       return tx.productCategory.update({ where: { id, tenantId }, data });
     });
-    return new ProductCategory(record.id, record.tenantId, record.name, record.parentId, record.createdAt);
+    return new ProductCategory(record.id, record.tenantId, record.name, record.parentId, record.imageFileId ?? null, record.createdAt);
   }
 
   async deleteCategory(id: string, tenantId: string): Promise<void> {
@@ -67,14 +84,31 @@ export class PrismaInventoryRepository implements InventoryRepository {
     return this.prisma.product.count({ where: { categoryId } });
   }
 
+  async countProductsByCategoryIds(categoryIds: string[]): Promise<Record<string, number>> {
+    if (categoryIds.length === 0) return {};
+    const rows = await this.prisma.product.groupBy({
+      by: ['categoryId'],
+      where: { categoryId: { in: categoryIds }, deletedAt: null },
+      _count: { _all: true },
+    });
+    return Object.fromEntries(rows.map((row) => [row.categoryId as string, row._count._all]));
+  }
+
   async countChildCategories(categoryId: string): Promise<number> {
     return this.prisma.productCategory.count({ where: { parentId: categoryId } });
+  }
+
+  private async assertCategoryImageFile(tx: Prisma.TransactionClient, tenantId: string, imageFileId?: string | null) {
+    if (!imageFileId) return;
+    const file = await tx.file.findFirst({ where: { id: imageFileId, tenantId, deletedAt: null }, select: { mimeType: true } });
+    if (!file) throw new NotFoundException('Image file not found');
+    if (!file.mimeType.startsWith('image/')) throw new ConflictException('Category image must be an image');
   }
 
   async createProduct(data: {
     tenantId: string; sku: string; barcode?: string; name: string; description?: string;
     categoryId?: string; unitPrice: number; costPrice: number;
-    taxId?: string; isService: boolean;
+    taxId?: string; isService?: boolean; inventoryBehavior?: ProductInventoryBehavior; blockOnNoStock?: boolean;
     brandId?: string; baseUnit?: string; purchaseUnit?: string; conversionFactor?: number;
     minStock?: number; maxStock?: number; reorderPoint?: number;
     primarySupplierId?: string; supplierSku?: string;
@@ -90,7 +124,10 @@ export class PrismaInventoryRepository implements InventoryRepository {
             tenantId: data.tenantId, sku: data.sku, barcode: barcode || await this.nextInternalBarcode(), name: data.name,
             description: data.description ?? null, categoryId: data.categoryId ?? null,
             unitPrice: data.unitPrice, costPrice: data.costPrice,
-            taxId: data.taxId ?? null, isService: data.isService,
+            taxId: data.taxId ?? null,
+            isService: data.inventoryBehavior ? data.inventoryBehavior === 'SERVICE' : !!data.isService,
+            inventoryBehavior: data.inventoryBehavior ?? (data.isService ? 'SERVICE' : 'RESALE'),
+            blockOnNoStock: data.blockOnNoStock ?? true,
             brandId: data.brandId ?? null, baseUnit: data.baseUnit ?? 'unidad',
             purchaseUnit: data.purchaseUnit ?? null, conversionFactor: data.conversionFactor ?? 1,
             minStock: data.minStock ?? 0, maxStock: data.maxStock ?? null,
@@ -110,16 +147,17 @@ export class PrismaInventoryRepository implements InventoryRepository {
         if (barcode || !barcodeConflict || attempt >= 9) throw error;
       }
     }
-    return new Product(record.id, record.tenantId, record.sku, record.name, record.description, record.categoryId, record.unitPrice, record.costPrice, record.taxId, record.isService, record.isActive, record.createdAt, record.updatedAt, record.deletedAt, record.barcode);
+    return new Product(record.id, record.tenantId, record.sku, record.name, record.description, record.categoryId, record.unitPrice, record.costPrice, record.taxId, record.isService, record.isActive, record.createdAt, record.updatedAt, record.deletedAt, record.barcode, record.inventoryBehavior, record.blockOnNoStock);
   }
 
   async findAllProducts(tenantId: string, filter?: {
-    categoryId?: string; isActive?: boolean; search?: string; supplierId?: string;
+    categoryId?: string; isActive?: boolean; search?: string; supplierId?: string; sellableOnly?: boolean;
     page?: number; pageSize?: number; sortBy?: string; sortDir?: 'asc' | 'desc';
   }): Promise<{ items: Product[]; total: number }> {
     const where: any = { tenantId, deletedAt: null };
     if (filter?.categoryId) where.categoryId = filter.categoryId;
     if (filter?.isActive !== undefined) where.isActive = filter.isActive;
+    if (filter?.sellableOnly) where.inventoryBehavior = { not: 'INPUT' };
     if (filter?.search) {
       where.OR = [
         { name: { contains: filter.search, mode: 'insensitive' } },
@@ -177,7 +215,7 @@ export class PrismaInventoryRepository implements InventoryRepository {
     const items = records.map(r => {
       const stockQty = r.stock?.reduce?.((sum, s) => sum + s.quantity, 0) ?? 0;
       const supplierLink = (r as any).supplierLinks?.[0];
-      return Object.assign(new Product(r.id, r.tenantId, r.sku, r.name, r.description, r.categoryId, r.unitPrice, r.costPrice, r.taxId, r.isService, r.isActive, r.createdAt, r.updatedAt, r.deletedAt, r.barcode), {
+      return Object.assign(new Product(r.id, r.tenantId, r.sku, r.name, r.description, r.categoryId, r.unitPrice, r.costPrice, r.taxId, r.isService, r.isActive, r.createdAt, r.updatedAt, r.deletedAt, r.barcode, r.inventoryBehavior, r.blockOnNoStock), {
         brandId: r.brandId,
         brand: r.brand?.name ?? '',
         category: r.category?.name ?? '',
@@ -265,7 +303,7 @@ export class PrismaInventoryRepository implements InventoryRepository {
   }
 
   private toProduct(record: ProductRecord): Product {
-    return Object.assign(new Product(record.id, record.tenantId, record.sku, record.name, record.description, record.categoryId, record.unitPrice, record.costPrice, record.taxId, record.isService, record.isActive, record.createdAt, record.updatedAt, record.deletedAt, record.barcode), {
+    return Object.assign(new Product(record.id, record.tenantId, record.sku, record.name, record.description, record.categoryId, record.unitPrice, record.costPrice, record.taxId, record.isService, record.isActive, record.createdAt, record.updatedAt, record.deletedAt, record.barcode, record.inventoryBehavior, record.blockOnNoStock), {
       brandId: record.brandId,
       brand: record.brand?.name ?? '',
       category: record.category?.name ?? '',
@@ -335,7 +373,7 @@ export class PrismaInventoryRepository implements InventoryRepository {
   async getWarehouseSummary(tenantId: string, warehouseId: string): Promise<WarehouseSummary> {
     const [warehouse, tenant, products] = await Promise.all([
       this.prisma.warehouse.findFirst({ where: { id: warehouseId, tenantId }, select: { id: true } }),
-      this.prisma.tenant.findUniqueOrThrow({ where: { id: tenantId }, select: { baseCurrency: true } }),
+      this.prisma.tenant.findUniqueOrThrow({ where: { id: tenantId }, select: { baseCurrency: true, referenceCurrency: true } }),
       this.prisma.product.findMany({
         where: { tenantId, deletedAt: null, isActive: true, isService: false },
         select: {
@@ -395,7 +433,7 @@ export class PrismaInventoryRepository implements InventoryRepository {
       skuCount,
       totalUnits,
       totalValue: round2(totalValue),
-      currency: tenant.baseCurrency,
+      currency: normalizeCurrency(tenant.referenceCurrency, tenant.baseCurrency),
       health,
       categories: Array.from(categoryMap.values())
         .map((c) => ({ ...c, value: round2(c.value) }))
