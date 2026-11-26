@@ -22,6 +22,7 @@ import {
   calculateDocumentTotals,
   calculateLineTotals,
 } from '@/modules/document-engine/domain/document.entity';
+import { SalesPriceListService } from '@/modules/sales/application/sales-price-list.service';
 import { PosRepository } from '../domain/pos.repository.interface';
 
 interface PaymentAllocation {
@@ -111,6 +112,7 @@ export class QuickSaleService {
     private readonly currencyConfig: CurrencyConfigService,
     @Optional() private readonly idempotency?: OperationIdempotencyService,
     @Optional() private readonly taxPolicy?: TaxPolicyService,
+    @Optional() private readonly priceLists?: SalesPriceListService,
   ) {}
 
   async execute(data: {
@@ -121,6 +123,7 @@ export class QuickSaleService {
     items: Array<{ productId: string; warehouseId?: string; quantity: number; unitPrice: number }>;
     userId: string;
     operationId?: string;
+    priceListId?: string;
   }) {
     if (!data.tenantId) throw new BadRequestException('Tenant context is required');
     const { operationId, ...payload } = data;
@@ -159,6 +162,8 @@ export class QuickSaleService {
       data.items,
       pricing,
       register?.branch?.taxRegimeId ?? undefined,
+      register?.branchId ?? undefined,
+      data.priceListId,
     );
     const catalogTotals = calculateDocumentTotals(pricedItems);
     const { allocations, paid, change, surchargeTotal, transactionTaxTotal } = await this.resolveAllocations({
@@ -581,6 +586,8 @@ export class QuickSaleService {
     }>,
     pricing: PricingCurrency,
     taxRegimeId?: string | null,
+    branchId?: string | null,
+    priceListId?: string,
   ): Promise<PricedItem[]> {
     const catalogRate = pricing.currency === pricing.baseCurrency
       ? 1
@@ -598,6 +605,8 @@ export class QuickSaleService {
         name: true,
         sku: true,
         unitPrice: true,
+        pricingMode: true,
+        rate: true,
         costPrice: true,
         minMarginPercent: true,
         baseUnit: true,
@@ -618,7 +627,21 @@ export class QuickSaleService {
       if (!product) throw new BadRequestException(`Producto no encontrado: ${item.productId}`);
 
       const hasPriceOverride = Boolean(item.priceOverrideReason || item.approvedByUserId);
-      const catalogUnitPrice = hasPriceOverride ? Number(item.unitPrice) : Number(product.unitPrice);
+      const resolvedPrice = !hasPriceOverride && this.priceLists
+        ? await this.priceLists.resolvePrice({
+          tenantId,
+          productId: item.productId,
+          quantity: item.quantity,
+          priceListId,
+          branchId: branchId ?? undefined,
+          currency: pricing.currency,
+        })
+        : null;
+      const catalogUnitPrice = hasPriceOverride
+        ? Number(item.unitPrice)
+        : product.pricingMode === 'POR_HORA'
+          ? Number(product.rate ?? 0)
+          : resolvedPrice?.unitPrice ?? Number(product.unitPrice);
       assertPriceMargin({
         unitPrice: catalogUnitPrice,
         costPrice: Number(product.costPrice ?? 0),

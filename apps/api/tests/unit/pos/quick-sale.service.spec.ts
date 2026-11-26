@@ -28,6 +28,7 @@ describe('QuickSaleService', () => {
   let paymentLines: { record: jest.Mock };
   let currencyConfig: { resolveReferenceCurrency: jest.Mock };
   let idempotency: { claim: jest.Mock; complete: jest.Mock };
+  let priceLists: { resolvePrice: jest.Mock };
 
   const makeInput = (overrides: Record<string, unknown> = {}) => ({
     tenantId: 'tenant-1',
@@ -132,6 +133,7 @@ describe('QuickSaleService', () => {
       claim: jest.fn().mockResolvedValue({ replay: false, resultRef: null }),
       complete: jest.fn().mockResolvedValue(undefined),
     };
+    priceLists = { resolvePrice: jest.fn().mockResolvedValue(null) };
     service = new QuickSaleService(
       posRepo as any,
       prisma as any,
@@ -142,6 +144,8 @@ describe('QuickSaleService', () => {
       paymentLines as any,
       currencyConfig as any,
       idempotency as any,
+      undefined as any,
+      priceLists as any,
     );
   });
 
@@ -727,6 +731,38 @@ describe('QuickSaleService', () => {
     expect(prisma.stockMovement.create).toHaveBeenCalledWith({
       data: expect.objectContaining({ reason: 'SALE_INPUT', referenceType: 'sales_order' }),
     });
+  });
+
+  it('uses the active sales price list when invoicing', async () => {
+    priceLists.resolvePrice.mockResolvedValueOnce({
+      unitPrice: 80, unitPriceSnapshot: 80, priceListId: 'list-1',
+      priceCurrency: 'VED', exchangeRate: 1, rateSource: 'SAME_CURRENCY',
+    });
+
+    await service.execute(makeInput({ priceListId: 'list-1' }));
+
+    expect(priceLists.resolvePrice).toHaveBeenCalledWith(expect.objectContaining({
+      tenantId: 'tenant-1', productId: 'product-1', quantity: 1, priceListId: 'list-1',
+    }));
+    expect(prisma.document.create).toHaveBeenCalledWith(expect.objectContaining({
+      data: expect.objectContaining({
+        lines: { create: expect.arrayContaining([expect.objectContaining({ unitPrice: 80 })]) },
+      }),
+    }));
+  });
+
+  it('uses the hourly rate as the unit price and keeps hours as quantity', async () => {
+    prisma.product.findMany.mockResolvedValueOnce([
+      catalogProduct({ pricingMode: 'POR_HORA', rate: 50, tax: { rate: 0, isActive: true, type: 'IVA' } }),
+    ]);
+
+    await service.execute(makeInput({ items: [{ productId: 'product-1', warehouseId: 'warehouse-1', quantity: 2, unitPrice: 0 }] }));
+
+    expect(prisma.document.create).toHaveBeenCalledWith(expect.objectContaining({
+      data: expect.objectContaining({
+        lines: { create: expect.arrayContaining([expect.objectContaining({ quantity: 2, unitPrice: 50 })]) },
+      }),
+    }));
   });
 
   it('rejects sale-only consumption inputs', async () => {

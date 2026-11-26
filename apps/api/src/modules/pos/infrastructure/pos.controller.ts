@@ -82,6 +82,7 @@ export class PosController {
       items: dto.items,
       userId: user.id,
       operationId: dto.operationId,
+      priceListId: dto.priceListId,
     });
   }
 }

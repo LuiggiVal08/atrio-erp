@@ -79,6 +79,7 @@ export class QuickSaleDto {
   @IsOptional() @IsString() changeCurrency?: string;
   @IsOptional() @IsString() notes?: string;
   @IsOptional() @IsString() operationId?: string;
+  @IsOptional() @IsString() priceListId?: string;
   @IsIn(PAYMENT_METHOD_VALUES) paymentMethod!: string;
   @IsOptional() @IsArray() @ValidateNested({ each: true }) @Type(() => QuickSalePaymentAllocationDto)
   paymentAllocations?: QuickSalePaymentAllocationDto[];
