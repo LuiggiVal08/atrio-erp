@@ -1,5 +1,7 @@
 import { useRef, useEffect, useCallback, useState } from 'react';
 import { useTranslation } from '@/shared/hooks/useTranslation';
+import { formatMoney } from '@/shared/lib/format';
+import { useReferenceCurrency } from '@/shared/hooks/useReferenceCurrency';
 import { usePOSStore, type ProductSearchResult } from '@/modules/sales/store/pos-store';
 import { useProductSearch } from '@/modules/sales/hooks/useProductSearch';
 
@@ -9,6 +11,7 @@ interface ProductSearchProps {
 
 export function ProductSearch({ onSelect }: ProductSearchProps) {
   const { t } = useTranslation();
+  const referenceCurrency = useReferenceCurrency();
   const { searchQuery, setSearchQuery, searchFocused, setSearchFocused } = usePOSStore();
   const inputRef = useRef<HTMLInputElement>(null);
   const [debouncedQuery, setDebouncedQuery] = useState('');
@@ -102,7 +105,7 @@ export function ProductSearch({ onSelect }: ProductSearchProps) {
                 <p className="text-xs text-text-secondary">{product.sku}</p>
               </div>
               <span className="text-sm font-semibold text-accent">
-                {product.price.toLocaleString('es-VE', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                {formatMoney(product.price, referenceCurrency)}
               </span>
             </button>
           ))}

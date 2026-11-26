@@ -1,9 +1,12 @@
 import { useTranslation } from '@/shared/hooks/useTranslation';
+import { formatMoney } from '@/shared/lib/format';
+import { useReferenceCurrency } from '@/shared/hooks/useReferenceCurrency';
 import { usePOSStore } from '@/modules/sales/store/pos-store';
 import { DocumentStateBadge } from '@/core/components/DocumentStateBadge';
 
 export function CartView() {
   const { t } = useTranslation();
+  const referenceCurrency = useReferenceCurrency();
   const { items, total, discountTotal, removeItem, updateQuantity } = usePOSStore();
 
   if (items.length === 0) {
@@ -49,10 +52,10 @@ export function CartView() {
                   <p className="text-xs text-text-secondary">{item.sku}</p>
                 </td>
                 <td className="px-3 py-2 text-right text-sm text-text-primary">
-                  {item.unitPrice.toLocaleString('es-VE', { minimumFractionDigits: 2 })}
+                  {formatMoney(item.unitPrice, referenceCurrency)}
                 </td>
                 <td className="px-3 py-2 text-right text-sm font-medium text-text-primary">
-                  {item.subtotal.toLocaleString('es-VE', { minimumFractionDigits: 2 })}
+                  {formatMoney(item.subtotal, referenceCurrency)}
                 </td>
                 <td className="px-3 py-2">
                   <button
@@ -73,12 +76,12 @@ export function CartView() {
         {discountTotal > 0 && (
           <div className="mb-1 flex justify-between text-sm">
             <span className="text-text-secondary">{t('sales.pos.discount')}</span>
-            <span className="text-red-400">-{discountTotal.toLocaleString('es-VE', { minimumFractionDigits: 2 })}</span>
+            <span className="text-red-400">-{formatMoney(discountTotal, referenceCurrency)}</span>
           </div>
         )}
         <div className="flex justify-between text-base font-bold">
           <span className="text-text-primary">{t('sales.pos.total')}</span>
-          <span className="text-text-primary">{total.toLocaleString('es-VE', { minimumFractionDigits: 2 })}</span>
+          <span className="text-text-primary">{formatMoney(total, referenceCurrency)}</span>
         </div>
         <div className="mt-3">
           <DocumentStateBadge

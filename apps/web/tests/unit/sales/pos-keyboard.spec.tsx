@@ -7,6 +7,9 @@ vi.mock('@/shared/hooks/useTranslation', () => ({
   useTranslation: () => ({ t: (key: string) => key, locale: 'es' }),
 }));
 
+vi.mock('@/shared/hooks/useBaseCurrency', () => ({ useBaseCurrency: () => 'VES' }));
+vi.mock('@/shared/hooks/useReferenceCurrency', () => ({ useReferenceCurrency: () => 'USD' }));
+
 vi.mock('@/core/auth/store', () => ({
   useAuthStore: () => ({ user: { locale: 'es' } }),
 }));

@@ -1,10 +1,13 @@
 import { useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { useForm, useStore } from '@tanstack/react-form';
-import { RotateCcw, Plus, CheckCircle2, RotateCw } from 'lucide-react';
+import { RotateCcw, Plus, CheckCircle2, RotateCw, ArrowLeft } from 'lucide-react';
 import { Modal } from '@/core/components/Modal';
 import { VirtualGrid, type GridColumn } from '@/core/components/VirtualGrid';
 import { ListPagination } from '@/core/components/ListPagination';
 import { usePagination } from '@/shared/hooks/usePagination';
+import { formatMoney } from '@/shared/lib/format';
+import { useBaseCurrency } from '@/shared/hooks/useBaseCurrency';
 import { toastService } from '@/core/services/toast-service';
 import { useSalesInvoices } from '../hooks/useSalesInvoices';
 import {
@@ -19,6 +22,8 @@ import { FormInput, FormSelect } from '@/shared/form';
 import { salesReturnSchema, type SalesReturnValues } from '@/shared/validation/sales-return';
 
 export function SalesReturnListView() {
+  const baseCurrency = useBaseCurrency();
+  const navigate = useNavigate();
   const { data: returns = [], isLoading, refetch, isFetching } = useSalesReturns();
   const { data: invoices = [] } = useSalesInvoices();
   const { data: warehouses = [] } = useWarehouses();
@@ -135,7 +140,7 @@ export function SalesReturnListView() {
       label: 'Total',
       width: 120,
       align: 'right',
-      render: (value) => Number(value).toLocaleString('es-VE', { minimumFractionDigits: 2 }),
+      render: (value) => formatMoney(Number(value), baseCurrency),
     },
     { key: 'status', label: 'Estado', width: 120 },
     {
@@ -172,6 +177,13 @@ export function SalesReturnListView() {
           </div>
         </div>
         <div className="flex items-center gap-2">
+          <button
+            type="button"
+            onClick={() => navigate('/pos')}
+            className="inline-flex items-center gap-1.5 rounded-lg border border-border px-3 py-2 text-sm font-medium text-text-secondary transition-colors hover:text-text-primary"
+          >
+            <ArrowLeft className="h-4 w-4" /> Volver a ventas
+          </button>
           <button
             type="button"
             onClick={() => void refetch()}

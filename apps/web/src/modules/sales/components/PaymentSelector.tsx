@@ -1,7 +1,10 @@
 import { useTranslation } from '@/shared/hooks/useTranslation';
+import { getCurrencyOptions } from '@/shared/lib/currency';
+import { formatMoney } from '@/shared/lib/format';
+import { useBaseCurrency } from '@/shared/hooks/useBaseCurrency';
 import { usePOSStore, type PaymentMethod, type PaymentAllocation } from '@/modules/sales/store/pos-store';
 import { Banknote, CreditCard, Smartphone, CircleEllipsis, Plus, Trash2 } from 'lucide-react';
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 
 interface PaymentSelectorProps {
   onConfirm: () => void;
@@ -27,8 +30,10 @@ interface PaymentRow {
 }
 
 export function PaymentSelector({ onConfirm, onClose }: PaymentSelectorProps) {
-  const { t } = useTranslation();
+  const { t, locale } = useTranslation();
+  const baseCurrency = useBaseCurrency();
   const { paymentMethod, setPaymentMethod, setPaymentAllocations, total } = usePOSStore();
+  const currencyOptions = useMemo(() => getCurrencyOptions(locale || 'es'), [locale]);
   const [payments, setPayments] = useState<PaymentRow[]>([]);
 
   const addPayment = () => {
@@ -39,7 +44,7 @@ export function PaymentSelector({ onConfirm, onClose }: PaymentSelectorProps) {
         id: crypto.randomUUID(),
         method: paymentMethod,
         amount: '',
-        currency: 'VED',
+        currency: baseCurrency,
         exchangeRate: '1',
         bankName: '',
         reference: '',
@@ -86,7 +91,7 @@ export function PaymentSelector({ onConfirm, onClose }: PaymentSelectorProps) {
         <div className="mb-6 text-center">
           <p className="text-xs text-text-secondary">{t('sales.pos.total')}</p>
           <p className="text-3xl font-bold text-text-primary">
-            {total.toLocaleString('es-VE', { minimumFractionDigits: 2 })}
+            {formatMoney(total, baseCurrency)}
           </p>
         </div>
 
@@ -132,9 +137,9 @@ export function PaymentSelector({ onConfirm, onClose }: PaymentSelectorProps) {
                 </label>
                 <label className="grid gap-1 text-[11px] font-medium text-text-secondary">Moneda
                   <select value={payment.currency} onChange={(e) => updatePayment(payment.id, { currency: e.target.value })} className="rounded-lg border border-border bg-bg px-2 py-2 text-sm text-text-primary">
-                    <option value="VED">VES</option>
-                    <option value="USD">USD</option>
-                    <option value="EUR">EUR</option>
+                    {currencyOptions.map((option) => (
+                      <option key={option.value} value={option.value}>{option.label}</option>
+                    ))}
                   </select>
                 </label>
                 <label className="grid gap-1 text-[11px] font-medium text-text-secondary">Tasa
@@ -157,9 +162,9 @@ export function PaymentSelector({ onConfirm, onClose }: PaymentSelectorProps) {
         {payments.length > 0 && (
           <div className="mt-3 flex items-center justify-between rounded-lg bg-surface-hover px-3 py-2 text-xs">
             <span className={paymentsValid ? 'text-emerald-400' : 'text-red-400'}>
-              Pagado: {paidTotal.toLocaleString('es-VE', { minimumFractionDigits: 2 })}
+              Pagado: {formatMoney(paidTotal, baseCurrency)}
             </span>
-            <span className="text-text-secondary">Total: {total.toLocaleString('es-VE', { minimumFractionDigits: 2 })}</span>
+            <span className="text-text-secondary">Total: {formatMoney(total, baseCurrency)}</span>
           </div>
         )}
 
