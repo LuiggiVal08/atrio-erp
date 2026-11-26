@@ -77,7 +77,11 @@ export class SalesController {
   @RequirePermission('sales:invoice:create')
   @ApiOperation({ summary: 'Create sales invoice' })
   async createInvoice(@Body() dto: CreateSalesInvoiceDto, @CurrentUser() user: any) {
-    return this.invoiceService.create({ tenantId: user.effectiveTenantId, ...dto });
+    return this.invoiceService.create({
+      tenantId: user.effectiveTenantId,
+      ...dto,
+      dueDate: dto.dueDate ? new Date(dto.dueDate) : undefined,
+    });
   }
 
   @Get('invoices')

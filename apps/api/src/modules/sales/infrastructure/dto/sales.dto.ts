@@ -1,4 +1,4 @@
-import { IsString, IsNumber, IsOptional, Min, IsUUID } from 'class-validator';
+import { IsString, IsNumber, IsOptional, Min, IsUUID, IsDateString } from 'class-validator';
 
 export class CreateSalesOrderDto {
   @IsString() documentId!: string;
@@ -35,6 +35,7 @@ export class CreateSalesInvoiceDto {
   @IsOptional() @IsString() notes?: string;
   @IsOptional() @IsUUID() salespersonId?: string;
   @IsOptional() @IsNumber() commissionRate?: number;
+  @IsOptional() @IsDateString() dueDate?: string;
 }
 
 export class UpdateSalesInvoiceDto {

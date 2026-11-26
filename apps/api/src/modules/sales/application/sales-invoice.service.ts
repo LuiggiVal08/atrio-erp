@@ -8,6 +8,7 @@ import {
 import { PaymentLineService } from '@/modules/cash-payments/application/payment-line.service';
 import { SalesRepository } from '../domain/sales.repository.interface';
 import { CommissionService } from './commission.service';
+import { AdvancePaymentService } from './advance-payment.service';
 
 @Injectable()
 export class SalesInvoiceService {
@@ -17,14 +18,45 @@ export class SalesInvoiceService {
     @Optional() private readonly paymentLines?: PaymentLineService,
     @Optional() private readonly destinations?: PaymentDestinationService,
     @Optional() private readonly prisma?: PrismaService,
+    @Optional() private readonly advances?: AdvancePaymentService,
   ) {}
 
   async create(data: {
     tenantId: string; documentId: string; salesOrderId?: string;
     clientId: string; subtotal: number; taxAmount: number; total: number;
     currency: string; currencyRate?: number; notes?: string;
+    dueDate?: Date;
   }) {
-    return this.repo.createInvoice(data);
+    const advanceAppliedTotal = data.salesOrderId && this.advances
+      ? await this.advances.applyAdvanceDiscount({
+        tenantId: data.tenantId,
+        salesOrderId: data.salesOrderId,
+        documentId: data.documentId,
+        total: data.total,
+        currency: data.currency,
+      })
+      : 0;
+    const receivableTotal = data.dueDate
+      ? Math.round((data.total - advanceAppliedTotal + Number.EPSILON) * 100) / 100
+      : 0;
+    const invoice = await this.repo.createInvoice({
+      ...data,
+      advanceAppliedTotal,
+      receivableTotal,
+      creditDueDate: data.dueDate ?? null,
+    });
+    if (receivableTotal > 0 && this.advances) {
+      await this.advances.openReceivable({
+        tenantId: data.tenantId,
+        customerId: data.clientId,
+        documentId: data.documentId,
+        salesOrderId: data.salesOrderId,
+        amount: receivableTotal,
+        currency: data.currency,
+        dueDate: data.dueDate,
+      });
+    }
+    return invoice;
   }
 
   async findAll(tenantId: string) {

@@ -1786,8 +1786,11 @@ model SalesInvoice {
   notes           String?
   paidAt          DateTime? @map("paid_at")
   paymentMethodId String?   @map("payment_method_id") @db.Uuid
-  salespersonId   String?   @map("salesperson_id") @db.Uuid
-  commissionRate  Float?    @map("commission_rate")
+  salespersonId       String?   @map("salesperson_id") @db.Uuid
+  commissionRate      Float?    @map("commission_rate")
+  advanceAppliedTotal Float     @default(0) @map("advance_applied_total")
+  receivableTotal     Float     @default(0) @map("receivable_total")
+  creditDueDate       DateTime? @map("credit_due_date")
 
   // --- Fiscal Engine Fields ---
   fiscalStatus   String?   @map("fiscal_status") // null | 'pending' | 'posted' | 'voided'

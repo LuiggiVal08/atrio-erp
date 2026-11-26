@@ -3,11 +3,16 @@ import { AdvancePaymentService } from '../../../src/modules/sales/application/ad
 
 describe('AdvancePaymentService', () => {
   const prisma: any = {
-    advancePayment: { create: jest.fn(), findFirst: jest.fn(), update: jest.fn() },
+    advancePayment: { create: jest.fn(), findFirst: jest.fn(), update: jest.fn(), findMany: jest.fn(), updateMany: jest.fn() },
     receivable: { upsert: jest.fn() },
+    salesOrder: { findFirst: jest.fn(), update: jest.fn() },
   };
 
-  beforeEach(() => jest.clearAllMocks());
+  beforeEach(() => {
+    jest.clearAllMocks();
+    prisma.salesOrder.findFirst.mockResolvedValue({ id: 'order-1', total: 100, currency: 'VES' });
+    prisma.advancePayment.findMany.mockResolvedValue([]);
+  });
 
   it('records an advance with an idempotency key', async () => {
     prisma.advancePayment.create.mockResolvedValue({ id: 'advance-1', status: 'PENDING' });
@@ -26,6 +31,32 @@ describe('AdvancePaymentService', () => {
     await expect(service.createAdvance({
       tenantId: 'tenant-1', salesOrderId: 'order-1', amount: 0, currency: 'USD',
     })).rejects.toBeInstanceOf(BadRequestException);
+  });
+
+  it('rejects advances above the pending order balance', async () => {
+    prisma.advancePayment.findMany.mockResolvedValue([{ id: 'advance-1', amount: 60, currency: 'VES' }]);
+    const service = new AdvancePaymentService(prisma);
+
+    await expect(service.createAdvance({
+      tenantId: 'tenant-1', salesOrderId: 'order-1', amount: 50, currency: 'VES',
+    })).rejects.toBeInstanceOf(BadRequestException);
+  });
+
+  it('applies pending advances as a discount and marks them used', async () => {
+    prisma.advancePayment.findMany.mockResolvedValue([
+      { id: 'advance-1', amount: 30, currency: 'VES' },
+      { id: 'advance-2', amount: 20, currency: 'VES' },
+    ]);
+    prisma.advancePayment.updateMany.mockResolvedValue({ count: 2 });
+    const service = new AdvancePaymentService(prisma);
+
+    await expect(service.applyAdvanceDiscount({
+      tenantId: 'tenant-1', salesOrderId: 'order-1', documentId: 'doc-1', total: 100, currency: 'VES',
+    })).resolves.toBe(50);
+    expect(prisma.advancePayment.updateMany).toHaveBeenCalledWith(expect.objectContaining({
+      where: expect.objectContaining({ id: { in: ['advance-1', 'advance-2'] }, status: 'PENDING' }),
+      data: { status: 'APPLIED', appliedToDocumentId: 'doc-1' },
+    }));
   });
 
   it('applies a pending advance to a document only once', async () => {
