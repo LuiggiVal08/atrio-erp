@@ -27,7 +27,7 @@ export function useTaxes() {
 export function useCreateTax() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: async (data: { name: string; rate: number; type: 'percentage' | 'fixed' }) => {
+    mutationFn: async (data: { name: string; rate: number; type: 'percentage' | 'fixed'; country?: string }) => {
       const res = await api.post('/localization/taxes', data);
       return res.data;
     },

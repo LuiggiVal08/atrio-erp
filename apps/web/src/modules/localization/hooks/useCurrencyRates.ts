@@ -39,18 +39,33 @@ export function useCreateCurrencyRate() {
   });
 }
 
+export interface CurrencyRatePreview {
+  provider: string;
+  providerName: string;
+  fromCurrency: string;
+  toCurrency: string;
+  rate: number;
+  date: string;
+  ageDays: number;
+  maxAgeDays: number;
+  attempts: string[];
+}
+
+export function usePreviewCurrencyRate() {
+  return useMutation({
+    mutationFn: async (data: { fromCurrency: string; toCurrency: string; providerIds?: string[] }) => {
+      const res = await api.post('/localization/currency-rates/preview', data);
+      return res.data as CurrencyRatePreview;
+    },
+  });
+}
+
 export function useSyncCurrencyRate() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: async (data: { fromCurrency: string; toCurrency: string; providerIds?: string[] }) => {
       const res = await api.post('/localization/currency-rates/sync', data);
-      return res.data as {
-        provider: string;
-        fromCurrency: string;
-        toCurrency: string;
-        rate: number;
-        date: string;
-      };
+      return res.data as CurrencyRatePreview;
     },
     onSuccess: () => qc.invalidateQueries({ queryKey: ['currency-rates'] }),
   });

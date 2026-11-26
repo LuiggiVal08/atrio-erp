@@ -21,6 +21,7 @@ export function FiscalConfigView() {
       name: '',
       rate: '',
       type: 'percentage',
+      country: 'VE',
     } as TaxFormValues,
     validators: { onSubmit: taxFormSchema },
     onSubmit: async ({ value }) => {
@@ -31,6 +32,7 @@ export function FiscalConfigView() {
           name: value.name.trim(),
           rate: value.type === 'percentage' ? rate / 100 : rate,
           type: value.type,
+          country: value.country.toUpperCase(),
         });
         clearServerErrors(form);
         form.reset();
@@ -50,6 +52,7 @@ export function FiscalConfigView() {
         : `${(Number(v) * 100).toFixed(2)}%`,
     },
     { key: 'type', label: 'Tipo', width: 120 },
+    { key: 'country', label: t('localization.tax.country'), width: 90 },
     {
       key: 'isActive', label: 'Activo', width: 80,
       render: (v) => (v ? '✓' : '—'),
@@ -76,7 +79,7 @@ export function FiscalConfigView() {
             event.preventDefault();
             void form.handleSubmit();
           }}
-          className="grid grid-cols-4 items-start gap-3"
+          className="grid grid-cols-5 items-start gap-3"
         >
           <FormInput
             form={form}
@@ -91,6 +94,13 @@ export function FiscalConfigView() {
             ariaLabel={t('localization.tax.rate')}
             placeholder={t('localization.tax.rate')}
             inputMode="decimal"
+            required
+          />
+          <FormInput
+            form={form}
+            name="country"
+            ariaLabel={t('localization.tax.country')}
+            placeholder="VE"
             required
           />
           <FormSelect
