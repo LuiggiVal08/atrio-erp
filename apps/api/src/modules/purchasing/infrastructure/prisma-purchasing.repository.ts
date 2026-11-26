@@ -16,6 +16,7 @@ import {
 import { PurchaseOrder } from '../domain/purchase-order.entity';
 import { PurchaseReturn } from '../domain/purchase-return.entity';
 import { PurchaseInvoice, PurchaseInvoiceLineData, PurchaseInvoiceStatus } from '../domain/purchase-invoice.entity';
+import { toBaseUnitCost } from '../domain/unit-cost';
 
 const FRACTIONAL_PRODUCT_UNITS = new Set([
   'm', 'cm', 'mm', 'metro', 'metros', 'centimetro', 'centimetros', 'milimetro', 'milimetros',
@@ -439,13 +440,17 @@ export class PrismaPurchasingRepository implements IPurchasingRepository {
       WHERE s.product_id = ${productId}::uuid AND w.tenant_id = ${tenantId}::uuid
       FOR UPDATE OF s`;
     await tx.$queryRaw`SELECT id FROM products WHERE id = ${productId}::uuid AND tenant_id = ${tenantId}::uuid FOR UPDATE`;
-    const product = await tx.product.findUniqueOrThrow({ where: { id: productId }, select: { costPrice: true } });
+    const product = await tx.product.findUniqueOrThrow({
+      where: { id: productId },
+      select: { costPrice: true, conversionFactor: true },
+    });
+    const unitCostBase = toBaseUnitCost(unitCost, Number(product.conversionFactor ?? 1));
     const before = balances.reduce((sum, row) => sum.plus(row.quantity), new Prisma.Decimal(0));
     const after = before.plus(receivedQuantity);
     const currentCost = new Prisma.Decimal(product.costPrice ?? 0);
     const nextCost = after.isZero()
       ? currentCost
-      : currentCost.mul(before).plus(receivedQuantity.mul(unitCost)).div(after);
+      : currentCost.mul(before).plus(receivedQuantity.mul(unitCostBase)).div(after);
     await tx.product.update({ where: { id: productId }, data: { costPrice: nextCost.toNumber() } });
     await tx.productCostHistory.create({ data: {
       tenantId, productId, unitCost: nextCost.toNumber(), referenceId: operationId, createdById: userId,
