@@ -20,6 +20,9 @@ describe('BankAccountService', () => {
     findBankAccountById: jest.fn(),
     updateBankAccount: jest.fn(),
     deleteBankAccount: jest.fn(),
+    findActivePaymentMethodsByDefaultAccount: jest.fn(),
+    findActivePaymentMethodsByDefaultWallet: jest.fn(),
+    deactivatePaymentMethods: jest.fn(),
   };
 
   beforeEach(() => {

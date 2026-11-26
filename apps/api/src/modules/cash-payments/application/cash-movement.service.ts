@@ -1,7 +1,18 @@
 import { Injectable, Inject, NotFoundException, BadRequestException } from '@nestjs/common';
+import { normalizeCurrency, LEGACY_VES_CODES } from '@/common/utils/currency';
 import { CashPaymentsRepository } from '../domain/cash-payments.repository.interface';
 import { PrismaService } from '@/infrastructure/database/prisma.service';
 import { Prisma } from '@prisma/client';
+
+export interface PurchaseInvoicePaymentRate {
+  exchangeRate: number;
+  destinationAmount: number;
+  currencyRateId?: string | null;
+  rateReason?: string | null;
+  igtfAmount?: number | null;
+  igtfBaseAmount?: number | null;
+  appliedDocumentAmount?: number | null;
+}
 
 @Injectable()
 export class CashMovementService {
@@ -28,7 +39,7 @@ export class CashMovementService {
 
     const payments = Array.from(
       data.payments.reduce((totals, payment) => {
-        const currency = payment.currency === 'VED' ? 'VES' : payment.currency.toUpperCase();
+        const currency = normalizeCurrency(payment.currency);
         totals.set(currency, (totals.get(currency) ?? 0) + payment.amount);
         return totals;
       }, new Map<string, number>()),
@@ -75,8 +86,7 @@ export class CashMovementService {
         select: { baseCurrency: true },
       });
       if (!tenant) throw new NotFoundException('Tenant not found');
-      const normalize = (currency: string) => currency === 'VED' ? 'VES' : currency.toUpperCase();
-      const baseCurrency = normalize(tenant.baseCurrency || 'VES');
+      const baseCurrency = normalizeCurrency(tenant.baseCurrency || 'VES');
       const convertedPayments = [];
 
       for (const payment of payments) {
@@ -85,16 +95,16 @@ export class CashMovementService {
           const direct = await tx.currencyRate.findFirst({
             where: {
               tenantId: data.tenantId,
-              fromCurrency: { in: payment.currency === 'VES' ? ['VES', 'VED'] : [payment.currency] },
-              toCurrency: { in: baseCurrency === 'VES' ? ['VES', 'VED'] : [baseCurrency] },
+              fromCurrency: { in: payment.currency === 'VES' ? [...LEGACY_VES_CODES] : [payment.currency] },
+              toCurrency: { in: baseCurrency === 'VES' ? [...LEGACY_VES_CODES] : [baseCurrency] },
             },
             orderBy: { date: 'desc' },
           });
           const inverse = direct ? null : await tx.currencyRate.findFirst({
             where: {
               tenantId: data.tenantId,
-              fromCurrency: { in: baseCurrency === 'VES' ? ['VES', 'VED'] : [baseCurrency] },
-              toCurrency: { in: payment.currency === 'VES' ? ['VES', 'VED'] : [payment.currency] },
+              fromCurrency: { in: baseCurrency === 'VES' ? [...LEGACY_VES_CODES] : [baseCurrency] },
+              toCurrency: { in: payment.currency === 'VES' ? [...LEGACY_VES_CODES] : [payment.currency] },
             },
             orderBy: { date: 'desc' },
           });
@@ -152,20 +162,22 @@ export class CashMovementService {
     data: {
       tenantId: string;
       cashRegisterId: string;
+      cashSessionId?: string;
       invoiceId: string;
       userId: string;
       currency: string;
       amount: number;
       paymentReference: string;
+      paymentMethod: string;
+      resolvedRate?: PurchaseInvoicePaymentRate;
     },
     finalize?: (tx: Prisma.TransactionClient) => Promise<void>,
   ) {
-    if (!Number.isFinite(data.amount) || data.amount <= 0 || !data.currency.trim() || !data.paymentReference.trim()) {
-      throw new BadRequestException('Purchase invoice payments require an amount, currency and reference');
+    if (!Number.isFinite(data.amount) || data.amount <= 0 || !data.currency.trim() || !data.paymentReference.trim() || !data.paymentMethod.trim()) {
+      throw new BadRequestException('Purchase invoice payments require an amount, currency, reference and payment method');
     }
 
-    const normalize = (currency: string) => currency === 'VED' ? 'VES' : currency.toUpperCase();
-    const currency = normalize(data.currency);
+    const currency = normalizeCurrency(data.currency);
     const amount = Math.round((data.amount + Number.EPSILON) * 100) / 100;
     const idempotencyKey = `purchase-invoice-payment:${data.invoiceId}:${data.paymentReference}`;
 
@@ -175,6 +187,7 @@ export class CashMovementService {
         const matches = existing.registerId === data.cashRegisterId &&
           existing.referenceId === data.invoiceId &&
           existing.currency === currency &&
+          existing.paymentMethod === data.paymentMethod &&
           Math.abs(Number(existing.amount) - amount) < 0.005;
         if (!matches) throw new BadRequestException('Purchase invoice payment already exists with different details');
         await finalize?.(tx);
@@ -186,46 +199,65 @@ export class CashMovementService {
       });
       if (!register) throw new NotFoundException('Active cash register not found for this tenant');
 
-      const session = await tx.posSession.findFirst({
-        where: {
-          tenantId: data.tenantId,
-          cashRegisterId: data.cashRegisterId,
-          userId: data.userId,
-          status: 'open',
-        },
-        orderBy: { openedAt: 'desc' },
-      });
+      const session = data.cashSessionId
+        ? await tx.posSession.findFirst({
+            where: {
+              id: data.cashSessionId,
+              tenantId: data.tenantId,
+              cashRegisterId: data.cashRegisterId,
+              status: 'open',
+            },
+          })
+        : await tx.posSession.findFirst({
+            where: {
+              tenantId: data.tenantId,
+              cashRegisterId: data.cashRegisterId,
+              userId: data.userId,
+              status: 'open',
+            },
+            orderBy: { openedAt: 'desc' },
+          });
       if (!session) throw new BadRequestException('Open this cash register before paying a purchase invoice');
 
-      const tenant = await tx.tenant.findUnique({
-        where: { id: data.tenantId },
-        select: { baseCurrency: true },
-      });
-      if (!tenant) throw new NotFoundException('Tenant not found');
-      const baseCurrency = normalize(tenant.baseCurrency || 'VES');
       let exchangeRate = 1;
-      if (currency !== baseCurrency) {
-        const direct = await tx.currencyRate.findFirst({
-          where: {
-            tenantId: data.tenantId,
-            fromCurrency: { in: currency === 'VES' ? ['VES', 'VED'] : [currency] },
-            toCurrency: { in: baseCurrency === 'VES' ? ['VES', 'VED'] : [baseCurrency] },
-          },
-          orderBy: { date: 'desc' },
+      let baseAmount = amount;
+      const resolved = data.resolvedRate;
+      if (resolved) {
+        exchangeRate = resolved.exchangeRate;
+        baseAmount = resolved.destinationAmount;
+        if (!Number.isFinite(exchangeRate) || exchangeRate <= 0 || !Number.isFinite(baseAmount) || baseAmount <= 0) {
+          throw new BadRequestException('Invalid resolved payment rate');
+        }
+      } else {
+        const tenant = await tx.tenant.findUnique({
+          where: { id: data.tenantId },
+          select: { baseCurrency: true },
         });
-        const inverse = direct ? null : await tx.currencyRate.findFirst({
-          where: {
-            tenantId: data.tenantId,
-            fromCurrency: { in: baseCurrency === 'VES' ? ['VES', 'VED'] : [baseCurrency] },
-            toCurrency: { in: currency === 'VES' ? ['VES', 'VED'] : [currency] },
-          },
-          orderBy: { date: 'desc' },
-        });
-        if (direct?.rate) exchangeRate = Number(direct.rate);
-        else if (inverse?.rate) exchangeRate = 1 / Number(inverse.rate);
-        else throw new BadRequestException(`No registered exchange rate for ${currency} → ${baseCurrency}`);
+        if (!tenant) throw new NotFoundException('Tenant not found');
+        const baseCurrency = normalizeCurrency(tenant.baseCurrency || 'VES');
+        if (currency !== baseCurrency) {
+          const direct = await tx.currencyRate.findFirst({
+            where: {
+              tenantId: data.tenantId,
+              fromCurrency: { in: currency === 'VES' ? [...LEGACY_VES_CODES] : [currency] },
+              toCurrency: { in: baseCurrency === 'VES' ? [...LEGACY_VES_CODES] : [baseCurrency] },
+            },
+            orderBy: { date: 'desc' },
+          });
+          const inverse = direct ? null : await tx.currencyRate.findFirst({
+            where: {
+              tenantId: data.tenantId,
+              fromCurrency: { in: baseCurrency === 'VES' ? [...LEGACY_VES_CODES] : [baseCurrency] },
+              toCurrency: { in: currency === 'VES' ? [...LEGACY_VES_CODES] : [currency] },
+            },
+            orderBy: { date: 'desc' },
+          });
+          if (direct?.rate) exchangeRate = Number(direct.rate);
+          else if (inverse?.rate) exchangeRate = 1 / Number(inverse.rate);
+          else throw new BadRequestException(`No registered exchange rate for ${currency} → ${baseCurrency}`);
+        }
+        baseAmount = Math.round((amount * exchangeRate + Number.EPSILON) * 100) / 100;
       }
-      const baseAmount = Math.round((amount * exchangeRate + Number.EPSILON) * 100) / 100;
 
       const debited = await tx.cashRegister.updateMany({
         where: {
@@ -238,6 +270,30 @@ export class CashMovementService {
       });
       if (debited.count !== 1) throw new BadRequestException('Insufficient cash register balance');
 
+      await tx.cashRegisterBalance.upsert({
+        where: {
+          registerId_currency: { registerId: register.id, currency },
+        },
+        create: {
+          tenantId: data.tenantId,
+          registerId: register.id,
+          currency,
+          balance: 0,
+        },
+        update: {},
+      });
+      const debitedCurrency = await tx.cashRegisterBalance.updateMany({
+        where: {
+          registerId: register.id,
+          currency,
+          balance: { gte: amount },
+        },
+        data: { balance: { decrement: amount } },
+      });
+      if (debitedCurrency.count !== 1) {
+        throw new BadRequestException(`Insufficient ${currency} cash register balance`);
+      }
+
       const movement = await tx.cashMovement.create({
         data: {
           registerId: register.id,
@@ -246,13 +302,127 @@ export class CashMovementService {
           currency,
           exchangeRate,
           baseAmount,
-          paymentMethod: 'cash',
+          currencyRateId: resolved?.currencyRateId ?? null,
+          rateReason: resolved?.rateReason ?? null,
+          appliedDocumentAmount: resolved?.appliedDocumentAmount ?? null,
+          igtfAmount: resolved?.igtfAmount ?? null,
+          igtfBaseAmount: resolved?.igtfBaseAmount ?? null,
+          paymentMethod: data.paymentMethod,
           sessionId: session.id,
           referenceType: 'purchase-invoice',
           referenceId: data.invoiceId,
           idempotencyKey,
           category: 'purchase-invoice',
           description: `Purchase invoice payment ${data.paymentReference}`,
+          userId: data.userId,
+        },
+      });
+      await finalize?.(tx);
+      return [movement];
+    }, { isolationLevel: 'Serializable' });
+  }
+
+  async registerPurchaseInvoiceBankOutflow(
+    data: {
+      tenantId: string;
+      bankAccountId: string;
+      invoiceId: string;
+      userId: string;
+      currency: string;
+      amount: number;
+      paymentReference: string;
+      paymentMethod: string;
+      resolvedRate?: PurchaseInvoicePaymentRate;
+    },
+    finalize?: (tx: Prisma.TransactionClient) => Promise<void>,
+  ) {
+    if (!Number.isFinite(data.amount) || data.amount <= 0 || !data.currency.trim() || !data.paymentReference.trim() || !data.paymentMethod.trim()) {
+      throw new BadRequestException('Purchase invoice bank payments require an amount, currency, reference and payment method');
+    }
+
+    const currency = normalizeCurrency(data.currency);
+    const amount = Math.round((data.amount + Number.EPSILON) * 100) / 100;
+    const idempotencyKey = `purchase-invoice-bank-payment:${data.invoiceId}:${data.bankAccountId}:${data.paymentReference}`;
+
+    return this.prisma.$transaction(async (tx) => {
+      const existing = await tx.bankMovement.findFirst({ where: { idempotencyKey } });
+      if (existing) {
+        const matches = existing.tenantId === data.tenantId &&
+          existing.bankAccountId === data.bankAccountId &&
+          existing.referenceId === data.invoiceId &&
+          existing.currency === currency &&
+          existing.paymentMethod === data.paymentMethod &&
+          Math.abs(Number(existing.amount) - amount) < 0.005;
+        if (!matches) throw new BadRequestException('Purchase invoice bank payment already exists with different details');
+        await finalize?.(tx);
+        return [existing];
+      }
+
+      const account = await tx.bankAccount.findFirst({
+        where: { id: data.bankAccountId, tenantId: data.tenantId, isActive: true },
+      });
+      if (!account) throw new NotFoundException('Active bank account not found for this tenant');
+
+      let exchangeRate = 1;
+      let accountAmount = amount;
+      const resolved = data.resolvedRate;
+      if (resolved) {
+        exchangeRate = resolved.exchangeRate;
+        accountAmount = resolved.destinationAmount;
+        if (!Number.isFinite(exchangeRate) || exchangeRate <= 0 || !Number.isFinite(accountAmount) || accountAmount <= 0) {
+          throw new BadRequestException('Invalid resolved payment rate');
+        }
+      } else {
+        const accountCurrency = normalizeCurrency(account.currency);
+        if (currency !== accountCurrency) {
+          const direct = await tx.currencyRate.findFirst({
+            where: {
+              tenantId: data.tenantId,
+              fromCurrency: { in: currency === 'VES' ? [...LEGACY_VES_CODES] : [currency] },
+              toCurrency: { in: accountCurrency === 'VES' ? [...LEGACY_VES_CODES] : [accountCurrency] },
+            },
+            orderBy: { date: 'desc' },
+          });
+          const inverse = direct ? null : await tx.currencyRate.findFirst({
+            where: {
+              tenantId: data.tenantId,
+              fromCurrency: { in: accountCurrency === 'VES' ? [...LEGACY_VES_CODES] : [accountCurrency] },
+              toCurrency: { in: currency === 'VES' ? [...LEGACY_VES_CODES] : [currency] },
+            },
+            orderBy: { date: 'desc' },
+          });
+          if (direct?.rate) exchangeRate = Number(direct.rate);
+          else if (inverse?.rate) exchangeRate = 1 / Number(inverse.rate);
+          else throw new BadRequestException(`No registered exchange rate for ${currency} → ${accountCurrency}`);
+        }
+        accountAmount = Math.round((amount * exchangeRate + Number.EPSILON) * 100) / 100;
+      }
+
+      const debited = await tx.bankAccount.updateMany({
+        where: {
+          id: account.id,
+          tenantId: data.tenantId,
+          isActive: true,
+          balance: { gte: accountAmount },
+        },
+        data: { balance: { decrement: accountAmount } },
+      });
+      if (debited.count !== 1) throw new BadRequestException('Insufficient bank account balance');
+
+      const movement = await tx.bankMovement.create({
+        data: {
+          tenantId: data.tenantId,
+          bankAccountId: account.id,
+          type: 'out',
+          amount,
+          currency,
+          exchangeRate,
+          accountAmount,
+          paymentMethod: data.paymentMethod,
+          referenceType: 'purchase-invoice',
+          referenceId: data.invoiceId,
+          idempotencyKey,
+          description: `Purchase invoice bank payment ${data.paymentReference}`,
           userId: data.userId,
         },
       });
@@ -277,10 +447,9 @@ export class CashMovementService {
       throw new BadRequestException('Payroll payments must contain positive amounts and currencies');
     }
 
-    const normalize = (currency: string) => currency === 'VED' ? 'VES' : currency.toUpperCase();
     const payments = Array.from(
       data.payments.reduce((totals, payment) => {
-        const currency = normalize(payment.currency);
+        const currency = normalizeCurrency(payment.currency);
         totals.set(currency, (totals.get(currency) ?? 0) + payment.amount);
         return totals;
       }, new Map<string, number>()),
@@ -313,7 +482,7 @@ export class CashMovementService {
       });
       if (!account) throw new NotFoundException('Active bank account not found for this tenant');
 
-      const accountCurrency = normalize(account.currency);
+      const accountCurrency = normalizeCurrency(account.currency);
       const convertedPayments = [];
       for (const payment of payments) {
         let exchangeRate = 1;
@@ -321,16 +490,16 @@ export class CashMovementService {
           const direct = await tx.currencyRate.findFirst({
             where: {
               tenantId: data.tenantId,
-              fromCurrency: { in: payment.currency === 'VES' ? ['VES', 'VED'] : [payment.currency] },
-              toCurrency: { in: accountCurrency === 'VES' ? ['VES', 'VED'] : [accountCurrency] },
+              fromCurrency: { in: payment.currency === 'VES' ? [...LEGACY_VES_CODES] : [payment.currency] },
+              toCurrency: { in: accountCurrency === 'VES' ? [...LEGACY_VES_CODES] : [accountCurrency] },
             },
             orderBy: { date: 'desc' },
           });
           const inverse = direct ? null : await tx.currencyRate.findFirst({
             where: {
               tenantId: data.tenantId,
-              fromCurrency: { in: accountCurrency === 'VES' ? ['VES', 'VED'] : [accountCurrency] },
-              toCurrency: { in: payment.currency === 'VES' ? ['VES', 'VED'] : [payment.currency] },
+              fromCurrency: { in: accountCurrency === 'VES' ? [...LEGACY_VES_CODES] : [accountCurrency] },
+              toCurrency: { in: payment.currency === 'VES' ? [...LEGACY_VES_CODES] : [payment.currency] },
             },
             orderBy: { date: 'desc' },
           });
@@ -383,38 +552,53 @@ export class CashMovementService {
 
   async register(data: {
     tenantId: string; cashRegisterId: string; type: 'in' | 'out'; amount: number;
-    currency?: string; exchangeRate?: number;
+    currency?: string; exchangeRate?: number; rateReason?: string;
     referenceType?: string; referenceId?: string; description?: string; userId: string;
     category?: string; receiptName?: string;
   }) {
     if (data.amount <= 0) throw new BadRequestException('Amount must be positive');
     const tenant = await this.prisma.tenant.findUnique({ where: { id: data.tenantId }, select: { baseCurrency: true } });
     if (!tenant) throw new NotFoundException('Tenant not found');
-    const normalize = (currency: string) => currency === 'VED' ? 'VES' : currency.toUpperCase();
-    const currency = normalize(data.currency ?? 'VES');
-    const baseCurrency = normalize(tenant.baseCurrency || 'VES');
+    const currency = normalizeCurrency(data.currency ?? 'VES');
+    const baseCurrency = normalizeCurrency(tenant.baseCurrency || 'VES');
     let resolvedExchangeRate = 1;
+    let registeredRateId: string | null = null;
 
     if (currency !== baseCurrency) {
       const direct = await this.prisma.currencyRate.findFirst({
         where: {
           tenantId: data.tenantId,
-          fromCurrency: { in: currency === 'VES' ? ['VES', 'VED'] : [currency] },
-          toCurrency: { in: baseCurrency === 'VES' ? ['VES', 'VED'] : [baseCurrency] },
+          fromCurrency: { in: currency === 'VES' ? [...LEGACY_VES_CODES] : [currency] },
+          toCurrency: { in: baseCurrency === 'VES' ? [...LEGACY_VES_CODES] : [baseCurrency] },
         },
         orderBy: { date: 'desc' },
       });
       const inverse = direct ? null : await this.prisma.currencyRate.findFirst({
         where: {
           tenantId: data.tenantId,
-          fromCurrency: { in: baseCurrency === 'VES' ? ['VES', 'VED'] : [baseCurrency] },
-          toCurrency: { in: currency === 'VES' ? ['VES', 'VED'] : [currency] },
+          fromCurrency: { in: baseCurrency === 'VES' ? [...LEGACY_VES_CODES] : [baseCurrency] },
+          toCurrency: { in: currency === 'VES' ? [...LEGACY_VES_CODES] : [currency] },
         },
         orderBy: { date: 'desc' },
       });
-      if (direct?.rate) resolvedExchangeRate = direct.rate;
-      else if (inverse?.rate) resolvedExchangeRate = 1 / inverse.rate;
-      else throw new BadRequestException(`No registered exchange rate for ${currency} → ${baseCurrency}`);
+      if (direct?.rate) {
+        resolvedExchangeRate = direct.rate;
+        registeredRateId = direct.id;
+      } else if (inverse?.rate) {
+        resolvedExchangeRate = 1 / inverse.rate;
+        registeredRateId = inverse.id;
+      } else throw new BadRequestException(`No registered exchange rate for ${currency} → ${baseCurrency}`);
+    }
+
+    if (
+      data.exchangeRate !== undefined
+      && Math.abs(data.exchangeRate - resolvedExchangeRate) > 0.000001
+      && !data.rateReason?.trim()
+    ) {
+      throw new BadRequestException('La tasa enviada difiere de la tasa registrada; indique el motivo del ajuste (rateReason)');
+    }
+    if (data.exchangeRate !== undefined && data.exchangeRate > 0) {
+      resolvedExchangeRate = data.exchangeRate;
     }
 
     const baseAmount = data.amount * resolvedExchangeRate;
@@ -443,9 +627,12 @@ export class CashMovementService {
       ...data,
       paymentMethod: 'cash',
       sessionId: session?.id,
-      currency: data.currency ?? 'VED',
+      currency: normalizeCurrency(data.currency),
       exchangeRate: resolvedExchangeRate,
       baseAmount,
+      currencyRateId: registeredRateId,
+      rateReason: data.rateReason,
+      appliedDocumentAmount: data.amount,
     });
   }
 
