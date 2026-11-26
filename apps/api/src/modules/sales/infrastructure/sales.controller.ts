@@ -10,7 +10,7 @@ import { SalesOrderService } from '../application/sales-order.service';
 import { SalesInvoiceService } from '../application/sales-invoice.service';
 import { CommissionService } from '../application/commission.service';
 import { SalesReturnService } from '../application/sales-return.service';
-import { CreateSalesOrderDto, UpdateSalesOrderDto, UpdateSalesOrderStatusDto, CreateSalesInvoiceDto, UpdateSalesInvoiceDto, PayInvoiceDto } from './dto/sales.dto';
+import { CreateSalesOrderDto, AddSalesOrderLineDto, UpdateSalesOrderDto, UpdateSalesOrderStatusDto, CreateSalesInvoiceDto, UpdateSalesInvoiceDto, PayInvoiceDto } from './dto/sales.dto';
 import { PayCommissionDto } from './dto/commission.dto';
 import { CreateSalesReturnDto, UpdateSalesReturnStatusDto } from './dto/sales-return.dto';
 
@@ -47,6 +47,13 @@ export class SalesController {
   @ApiOperation({ summary: 'Get sales order by ID' })
   async getOrder(@Param('id') id: string) {
     return this.orderService.findById(id);
+  }
+
+  @Post('orders/:id/lines')
+  @RequirePermission('sales:order:update')
+  @ApiOperation({ summary: 'Add a sales order line with margin validation' })
+  async addOrderLine(@Param('id') id: string, @Body() dto: AddSalesOrderLineDto) {
+    return this.orderService.addLine(id, dto);
   }
 
   @Patch('orders/:id')

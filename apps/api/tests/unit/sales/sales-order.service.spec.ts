@@ -3,6 +3,7 @@ import { SalesRepository } from '../../../src/modules/sales/domain/sales.reposit
 
 describe('SalesOrderService', () => {
   let service: SalesOrderService;
+  let prisma: any;
   const mockRepo: SalesRepository = {
     createOrder: jest.fn(),
     findOrdersByTenant: jest.fn(),
@@ -23,8 +24,18 @@ describe('SalesOrderService', () => {
   };
 
   beforeEach(() => {
-    service = new SalesOrderService(mockRepo);
+    prisma = {
+      product: { findFirst: jest.fn().mockResolvedValue({
+        id: 'p1', name: 'Product', sku: 'SKU-1', costPrice: 80,
+        minMarginPercent: 20, category: { minMarginPercent: null },
+      }) },
+    };
+    service = new SalesOrderService(mockRepo, prisma);
     jest.clearAllMocks();
+    prisma.product.findFirst.mockResolvedValue({
+      id: 'p1', name: 'Product', sku: 'SKU-1', costPrice: 80,
+      minMarginPercent: 20, category: { minMarginPercent: null },
+    });
   });
 
   it('should create an order', async () => {
@@ -46,6 +57,36 @@ describe('SalesOrderService', () => {
   it('should throw when order not found', async () => {
     (mockRepo.findOrderById as jest.Mock).mockResolvedValue(null);
     await expect(service.findById('missing')).rejects.toThrow('Sales order not found');
+  });
+
+  it('rejects an order line that breaches the minimum margin', async () => {
+    (mockRepo.findOrderById as jest.Mock).mockResolvedValue({ id: 'ord-1', tenantId: 't1', lines: [] });
+
+    await expect(service.addLine('ord-1', {
+      productId: 'p1', productName: 'Product', quantity: 1,
+      unitPrice: 90, lineTotal: 90,
+    })).rejects.toThrow('minimum margin');
+    expect(mockRepo.addLine).not.toHaveBeenCalled();
+  });
+
+  it('persists margin snapshots for an approved price override', async () => {
+    (mockRepo.findOrderById as jest.Mock).mockResolvedValue({ id: 'ord-1', tenantId: 't1', lines: [] });
+    (mockRepo.addLine as jest.Mock).mockResolvedValue({ id: 'ord-1', total: 90 });
+
+    await service.addLine('ord-1', {
+      productId: 'p1', productName: 'Product', quantity: 1,
+      unitPrice: 90, lineTotal: 90,
+      priceOverrideReason: 'customer match', approvedByUserId: 'user-1',
+    });
+
+    expect(mockRepo.addLine).toHaveBeenCalledWith('ord-1', expect.objectContaining({
+      unitPrice: 90,
+      costSnapshot: 80,
+      minMarginPercent: 20,
+      priceOverrideReason: 'customer match',
+      approvedByUserId: 'user-1',
+      marginCheckPassed: true,
+    }), 1);
   });
 
   describe('update', () => {

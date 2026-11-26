@@ -142,6 +142,11 @@ export class PrismaSalesRepository implements SalesRepository {
         productSku: line.productSku ?? null,
         quantity: line.quantity,
         unitPrice: line.unitPrice,
+        costSnapshot: line.costSnapshot ?? null,
+        minMarginPercent: line.minMarginPercent ?? null,
+        priceOverrideReason: line.priceOverrideReason ?? null,
+        approvedByUserId: line.approvedByUserId ?? null,
+        marginCheckPassed: line.marginCheckPassed ?? false,
         lineTotal: line.lineTotal,
       },
     });

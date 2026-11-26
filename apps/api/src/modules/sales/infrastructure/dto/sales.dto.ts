@@ -10,6 +10,18 @@ export class CreateSalesOrderDto {
   @IsOptional() @IsString() notes?: string;
 }
 
+export class AddSalesOrderLineDto {
+  @IsString() productId!: string;
+  @IsString() productName!: string;
+  @IsOptional() @IsString() productSku?: string;
+  @IsNumber() quantity!: number;
+  @IsNumber() unitPrice!: number;
+  @IsNumber() lineTotal!: number;
+  @IsOptional() @IsNumber() minMarginPercent?: number;
+  @IsOptional() @IsString() priceOverrideReason?: string;
+  @IsOptional() @IsUUID() approvedByUserId?: string;
+}
+
 export class UpdateSalesOrderDto {
   @IsOptional() @IsString() clientId?: string;
   @IsOptional() @IsNumber() @Min(0) subtotal?: number;

@@ -24,6 +24,11 @@ export interface CreateOrderLineData {
   quantity: number;
   unitPrice: number;
   lineTotal: number;
+  costSnapshot?: number | null;
+  minMarginPercent?: number | null;
+  priceOverrideReason?: string | null;
+  approvedByUserId?: string | null;
+  marginCheckPassed?: boolean;
 }
 
 export interface UpdateOrderData {

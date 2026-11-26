@@ -16,4 +16,11 @@ describe('assertPriceMargin', () => {
       unitPrice: 8, costPrice: 8, overrideReason: 'Promo', approvedByUserId: 'user-1',
     })).not.toThrow();
   });
+
+  it('allows an approved override below the minimum margin', () => {
+    expect(() => assertPriceMargin({
+      unitPrice: 90, costPrice: 80, minMarginPercent: 20,
+      overrideReason: 'Promo', approvedByUserId: 'user-1',
+    })).not.toThrow();
+  });
 });
