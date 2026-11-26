@@ -49,4 +49,6 @@ export class UpdateSalesInvoiceDto {
 
 export class PayInvoiceDto {
   @IsUUID() paymentMethodId!: string;
+  @IsOptional() @IsUUID() cashSessionId?: string;
+  @IsOptional() @IsUUID() cashRegisterId?: string;
 }

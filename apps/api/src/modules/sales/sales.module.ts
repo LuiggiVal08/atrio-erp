@@ -1,4 +1,5 @@
 import { Module } from '@nestjs/common';
+import { CashPaymentsModule } from '@/modules/cash-payments/cash-payments.module';
 import { SalesController } from './infrastructure/sales.controller';
 import { PrismaSalesRepository } from './infrastructure/prisma-sales.repository';
 import { PrismaCommissionRepository } from './infrastructure/prisma-commission.repository';
@@ -9,7 +10,7 @@ import { CommissionService } from './application/commission.service';
 import { SalesReturnService } from './application/sales-return.service';
 
 @Module({
-  imports: [],
+  imports: [CashPaymentsModule],
   controllers: [SalesController],
   providers: [
     SalesOrderService,

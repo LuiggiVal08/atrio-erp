@@ -1,4 +1,11 @@
-import { Injectable, Inject, NotFoundException, BadRequestException } from '@nestjs/common';
+import { Injectable, Inject, NotFoundException, BadRequestException, Optional } from '@nestjs/common';
+import { normalizeCurrency } from '@/common/utils/currency';
+import { PrismaService } from '@/infrastructure/database/prisma.service';
+import {
+  PaymentDestinationService,
+  type PaymentDestination,
+} from '@/modules/cash-payments/application/payment-destination.service';
+import { PaymentLineService } from '@/modules/cash-payments/application/payment-line.service';
 import { SalesRepository } from '../domain/sales.repository.interface';
 import { CommissionService } from './commission.service';
 
@@ -7,6 +14,9 @@ export class SalesInvoiceService {
   constructor(
     @Inject('SalesRepository') private readonly repo: SalesRepository,
     private readonly commissionService: CommissionService,
+    @Optional() private readonly paymentLines?: PaymentLineService,
+    @Optional() private readonly destinations?: PaymentDestinationService,
+    @Optional() private readonly prisma?: PrismaService,
   ) {}
 
   async create(data: {
@@ -47,12 +57,79 @@ export class SalesInvoiceService {
     await this.repo.deleteInvoice(id);
   }
 
-  async pay(id: string, paymentMethodId: string) {
+  async pay(
+    id: string,
+    paymentMethodId: string,
+    options?: { cashSessionId?: string; cashRegisterId?: string; userId?: string },
+  ) {
     const invoice = await this.repo.findInvoiceById(id);
     if (!invoice) throw new NotFoundException('Sales invoice not found');
     if (invoice.status === 'paid') throw new BadRequestException('Invoice is already paid');
     if (invoice.status === 'cancelled') throw new BadRequestException('Cannot pay a cancelled invoice');
+
+    let destination: PaymentDestination | null = null;
+    let registerId = options?.cashRegisterId;
+    if (options?.cashSessionId) {
+      if (!this.paymentLines || !this.destinations || !this.prisma) {
+        throw new BadRequestException('Cash session payments are not available in this context');
+      }
+      const session = await this.prisma.posSession.findFirst({
+        where: { id: options.cashSessionId, tenantId: invoice.tenantId, status: 'open' },
+      });
+      if (!session) throw new BadRequestException('Cash session not found or already closed');
+      registerId = session.cashRegisterId;
+      const method = await this.prisma.paymentMethod.findFirst({
+        where: { id: paymentMethodId, tenantId: invoice.tenantId },
+      });
+      destination = await this.destinations.resolve({
+        tenantId: invoice.tenantId,
+        method: method?.name ?? 'cash',
+        cashRegisterId: registerId,
+        currency: invoice.currency,
+        paymentMethodId,
+      });
+    }
+
     const paid = await this.repo.payInvoice(id, paymentMethodId);
+    if (destination && this.paymentLines && registerId) {
+      const currency = normalizeCurrency(invoice.currency);
+      if (destination.type === 'CASH_DRAWER') {
+        await this.paymentLines.recordCashEffect({
+          tenantId: invoice.tenantId,
+          registerId,
+          sessionId: options!.cashSessionId,
+          currency,
+          amount: invoice.total,
+          direction: 'in',
+          movementType: 'TOP_UP',
+          reason: `Cobro de factura ${invoice.documentId}`,
+          reference: invoice.documentId,
+          referenceType: 'sales_invoice',
+          referenceId: invoice.id,
+          description: `Sales invoice payment ${invoice.documentId}`,
+          userId: options!.userId ?? 'system',
+          paymentMethod: destination.type,
+        });
+      }
+      await this.paymentLines.record({
+        tenantId: invoice.tenantId,
+        documentType: 'sales_invoice',
+        documentId: invoice.id,
+        cashSessionId: options!.cashSessionId,
+        cashRegisterId: registerId,
+        lines: [
+          {
+            method: paymentMethodId,
+            destinationType: destination.type,
+            destinationId: destination.type === 'CASH_DRAWER' ? null : destination.id,
+            paymentMethodId,
+            currency,
+            amount: invoice.total,
+            paymentReference: invoice.documentId,
+          },
+        ],
+      });
+    }
     await this.commissionService.createFromInvoice(id);
     return paid;
   }

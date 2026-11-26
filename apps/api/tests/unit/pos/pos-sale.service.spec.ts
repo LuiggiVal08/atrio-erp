@@ -46,6 +46,7 @@ describe('PosSaleService', () => {
   let mockSubmitDoc: any;
   let mockApproveDoc: any;
   let mockTransitionDoc: any;
+  let mockIdempotency: any;
 
   beforeEach(() => {
     mockRepo = {
@@ -84,6 +85,10 @@ describe('PosSaleService', () => {
     mockSubmitDoc = { execute: jest.fn() };
     mockApproveDoc = { execute: jest.fn() };
     mockTransitionDoc = { execute: jest.fn() };
+    mockIdempotency = {
+      claim: jest.fn().mockResolvedValue({ replay: false, resultRef: null }),
+      complete: jest.fn().mockResolvedValue(undefined),
+    };
 
     service = new PosSaleService(
       mockRepo as any,
@@ -95,6 +100,7 @@ describe('PosSaleService', () => {
       mockApproveDoc,
       mockTransitionDoc,
       mockMetrics,
+      mockIdempotency,
     );
   });
 
@@ -309,6 +315,23 @@ describe('PosSaleService', () => {
       expect(mockAudit.log).toHaveBeenCalledWith(expect.objectContaining({ action: 'CHECKOUT' }));
     });
 
+    it('replays a completed checkout by operationId', async () => {
+      setupCheckoutMocks();
+      mockIdempotency.claim.mockResolvedValueOnce({
+        replay: true,
+        resultRef: JSON.stringify({ saleId: 'sale-1', documentId: 'doc-1', grandTotal: 232 }),
+      });
+
+      const result = await service.checkout('sale-1', 'u1', 't1', 'wh-1', 'op-1');
+
+      expect(result).toEqual({ saleId: 'sale-1', documentId: 'doc-1', grandTotal: 232 });
+      expect(mockCreateDoc.execute).not.toHaveBeenCalled();
+      expect(mockIdempotency.claim).toHaveBeenCalledWith(expect.objectContaining({
+        operationType: 'pos.checkout',
+        operationId: 'op-1',
+      }));
+    });
+
     it('should throw if sale not found', async () => {
       mockRepo.findOrderById.mockResolvedValue(null);
       await expect(service.checkout('missing', 'u1', 't1', 'wh-1')).rejects.toThrow('POS sale not found');
@@ -357,6 +380,11 @@ describe('PosSaleService', () => {
           update: jest.fn().mockResolvedValue({}),
         },
         documentEvent: { create: jest.fn().mockResolvedValue({}) },
+        product: {
+          findMany: jest.fn().mockResolvedValue([
+            { id: 'prod-1', inventoryBehavior: 'RESALE', isService: false, blockOnNoStock: true },
+          ]),
+        },
         stock: { update: jest.fn().mockResolvedValue({}) },
         stockMovement: { create: jest.fn().mockResolvedValue({}) },
         cashRegister: { update: jest.fn().mockResolvedValue({}) },
@@ -471,6 +499,19 @@ describe('PosSaleService', () => {
       mockPrisma.cashRegister = { findUnique: jest.fn().mockResolvedValue({ id: 'cr-1' }) };
       mockPrisma.posSession = { findFirst: jest.fn().mockResolvedValue(null) };
       await expect(service.pay('sale-1', 'u1', 't1', 'pm-1', 'cr-1')).rejects.toThrow('No open POS session for this cash register');
+    });
+
+    it('should not deduct stock for service lines', async () => {
+      const tx = makeTxMock();
+      tx.product.findMany.mockResolvedValueOnce([
+        { id: 'prod-1', inventoryBehavior: 'SERVICE', isService: true, blockOnNoStock: true },
+      ]);
+      setupPayMocks(tx);
+
+      await expect(service.pay('sale-1', 'u1', 't1', 'pm-1', 'cr-1')).resolves.toBeDefined();
+      expect(tx.$queryRawUnsafe).not.toHaveBeenCalledWith(expect.stringContaining('FOR UPDATE'), 'prod-1', 'wh-1');
+      expect(tx.stock.update).not.toHaveBeenCalled();
+      expect(tx.stockMovement.create).not.toHaveBeenCalled();
     });
 
     it('should throw if insufficient stock inside transaction', async () => {

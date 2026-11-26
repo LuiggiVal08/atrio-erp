@@ -13,12 +13,23 @@ import { Type } from 'class-transformer';
 
 const PAYMENT_METHOD_VALUES = [
   'cash',
+  'CASH',
   'card',
+  'CARD',
+  'card_pos',
+  'CARD_POS',
   'transfer',
+  'TRANSFER',
   'mobile_payment',
+  'MOBILE_PAYMENT',
   'digital',
+  'DIGITAL',
+  'wallet',
+  'WALLET',
   'point',
+  'POINT',
   'other',
+  'OTHER',
 ];
 
 export class OpenSessionDto {
@@ -36,7 +47,7 @@ export class CloseSessionDto {
 
 export class QuickSaleItemDto {
   @IsUUID() productId!: string;
-  @IsUUID() warehouseId!: string;
+  @IsOptional() @IsUUID() warehouseId?: string;
   @IsNumber() @Min(1) quantity!: number;
   @IsNumber() @Min(0) unitPrice!: number;
 }
@@ -45,7 +56,12 @@ export class QuickSalePaymentAllocationDto {
   @IsIn(PAYMENT_METHOD_VALUES) method!: string;
   @IsNumber() @Min(0) amount!: number;
   @IsString() currency!: string;
-  @IsNumber() @Min(0) exchangeRate!: number;
+  @IsOptional() @IsNumber() @Min(0) exchangeRate?: number;
+  @IsOptional() @IsString() currencyRateId?: string;
+  @IsOptional() @IsString() paymentMethodId?: string;
+  @IsOptional() @IsIn(['CASH_DRAWER', 'BANK_ACCOUNT', 'WALLET']) destinationType?: string;
+  @IsOptional() @IsString() destinationId?: string;
+  @IsOptional() @IsString() rateReason?: string;
   @IsOptional() @IsString() bankName?: string;
   @IsOptional() @IsString() reference?: string;
   @IsOptional() @IsString() details?: string;
@@ -58,7 +74,9 @@ export class QuickSaleDto {
   @IsNumber() @Min(0) taxAmount!: number;
   @IsNumber() @Min(0) total!: number;
   @IsOptional() @IsString() currency?: string;
+  @IsOptional() @IsString() changeCurrency?: string;
   @IsOptional() @IsString() notes?: string;
+  @IsOptional() @IsString() operationId?: string;
   @IsIn(PAYMENT_METHOD_VALUES) paymentMethod!: string;
   @IsOptional() @IsArray() @ValidateNested({ each: true }) @Type(() => QuickSalePaymentAllocationDto)
   paymentAllocations?: QuickSalePaymentAllocationDto[];

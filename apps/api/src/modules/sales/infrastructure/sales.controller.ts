@@ -119,8 +119,12 @@ export class SalesController {
   @Patch('invoices/:id/pay')
   @RequirePermission('sales:invoice:pay')
   @ApiOperation({ summary: 'Register payment for invoice' })
-  async payInvoice(@Param('id') id: string, @Body() dto: PayInvoiceDto) {
-    return this.invoiceService.pay(id, dto.paymentMethodId);
+  async payInvoice(@Param('id') id: string, @Body() dto: PayInvoiceDto, @CurrentUser() user: any) {
+    return this.invoiceService.pay(id, dto.paymentMethodId, {
+      cashSessionId: dto.cashSessionId,
+      cashRegisterId: dto.cashRegisterId,
+      userId: user.id,
+    });
   }
 
   // ---- COMMISSIONS ----
