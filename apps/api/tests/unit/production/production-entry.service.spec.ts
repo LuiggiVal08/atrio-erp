@@ -45,6 +45,29 @@ describe('ProductionEntryService', () => {
     expect(repo.create.mock.calls[0][0].lines[0].unitCost).toBe(0);
   });
 
+  it('computes the output unit cost from the batch consumption', async () => {
+    repo.create.mockImplementation(async (entry) => entry);
+    repo.findAll.mockResolvedValue([{
+      id: 'consumption-1', tenantId: 'tenant-1', warehouseId: 'warehouse-1',
+      kind: ProductionEntryKind.CONSUMPTION, status: 'POSTED', notes: null,
+      batchCode: 'LOTE-1', reasonNote: null, operationKey: null,
+      lines: [{ id: 'line-1', productId: 'flour', quantity: 12, unitCost: 2 }],
+    }] as any);
+
+    await service.create({
+      tenantId: 'tenant-1',
+      warehouseId: 'warehouse-1',
+      kind: ProductionEntryKind.OUTPUT,
+      batchCode: 'LOTE-1',
+      lines: [{ productId: 'bread', quantity: 10, unitCost: 0 }],
+    });
+
+    expect(repo.create.mock.calls[0][0].lines[0]).toMatchObject({
+      unitCost: 2.4,
+      costEstimateSource: 'CONSUMPTION_WEIGHTED',
+    });
+  });
+
   it('snapshots shrinkage reason and cost estimate source', async () => {
     repo.create.mockImplementation(async (entry) => entry);
     await service.create({

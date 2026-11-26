@@ -7,7 +7,7 @@ export enum ProductionEntryKind {
   SHRINKAGE = 'SHRINKAGE',
 }
 
-export type ProductionCostEstimateSource = 'PRODUCT_COST' | 'MANUAL_ESTIMATE';
+export type ProductionCostEstimateSource = 'CONSUMPTION_WEIGHTED' | 'PRODUCT_COST' | 'MANUAL_ESTIMATE';
 
 export interface ProductionEntryLineData {
   id: string;

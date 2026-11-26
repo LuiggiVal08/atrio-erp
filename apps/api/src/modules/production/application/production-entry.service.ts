@@ -6,6 +6,7 @@ import {
   ProductionEntry,
   ProductionEntryData,
   ProductionEntryKind,
+  calculateOutputUnitCost,
 } from '../domain/production-entry.entity';
 
 @Injectable()
@@ -30,6 +31,20 @@ export class ProductionEntryService {
       approvedByUserId?: string | null;
     }>;
   }) {
+    let weightedCost: number | null = null;
+    if (data.kind === ProductionEntryKind.OUTPUT && data.batchCode) {
+      const batchEntries = (await this.repo.findAll(data.tenantId)) ?? [];
+      const inputs = batchEntries
+        .filter((candidate) => candidate.batchCode === data.batchCode
+          && candidate.kind === ProductionEntryKind.CONSUMPTION
+          && candidate.status === 'POSTED')
+        .flatMap((candidate) => candidate.lines);
+      if (inputs.length) {
+        const outputQuantity = data.lines.reduce((sum, line) => sum + line.quantity, 0);
+        weightedCost = calculateOutputUnitCost(inputs, outputQuantity);
+      }
+    }
+
     const entry = ProductionEntry.create({
       id: randomUUID(),
       tenantId: data.tenantId,
@@ -44,8 +59,8 @@ export class ProductionEntryService {
         id: randomUUID(),
         productId: line.productId,
         quantity: line.quantity,
-        unitCost: line.unitCost ?? 0,
-        costEstimateSource: line.costEstimateSource ?? null,
+        unitCost: weightedCost ?? line.unitCost ?? 0,
+        costEstimateSource: weightedCost !== null ? 'CONSUMPTION_WEIGHTED' : (line.costEstimateSource ?? null),
         approvedByUserId: line.approvedByUserId ?? null,
       })),
     });

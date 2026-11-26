@@ -73,6 +73,37 @@ describe('PrismaProductionRepository', () => {
     await expect(repo.create(makeEntry())).rejects.toThrow('CONSUMPTION lines require INPUT products');
   });
 
+  it('snapshots the current product cost for shrinkage and accepts elaborated products', async () => {
+    prisma.product.findMany.mockResolvedValueOnce([
+      { id: 'product-1', inventoryBehavior: 'ELABORATED', isService: false, costPrice: 4 },
+    ]);
+    const entry = makeEntry({
+      kind: ProductionEntryKind.SHRINKAGE,
+      reasonNote: 'Descartado',
+      lines: [{ id: 'line-1', productId: 'product-1', quantity: 1, unitCost: 0 }],
+    });
+
+    await expect(repo.create(entry)).resolves.toMatchObject({
+      lines: [{ unitCost: 4, costEstimateSource: 'PRODUCT_COST' }],
+    });
+  });
+
+  it('posts shrinkage with the SHRINKAGE kardex reason', async () => {
+    prisma.productionEntry.findFirst.mockImplementation(async ({ where }: any) => {
+      if (where?.status) return null;
+      return makeRecord(makeEntry({ kind: ProductionEntryKind.SHRINKAGE, reasonNote: 'Descartado' }));
+    });
+    prisma.stock.findUnique
+      .mockResolvedValueOnce({ quantity: 10, committedQuantity: 0 })
+      .mockResolvedValueOnce({ quantity: 8 });
+
+    await repo.post('tenant-1', 'entry-1');
+
+    expect(prisma.stockMovement.create).toHaveBeenCalledWith(expect.objectContaining({
+      data: expect.objectContaining({ reason: 'SHRINKAGE', referenceType: 'production_shrinkage' }),
+    }));
+  });
+
   it('posts a consumption entry with an out movement and an outbox event', async () => {
     prisma.stock.findUnique
       .mockResolvedValueOnce({ quantity: 10, committedQuantity: 0 })

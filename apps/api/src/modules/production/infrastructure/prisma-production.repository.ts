@@ -3,6 +3,7 @@ import { Prisma } from '@prisma/client';
 import { PrismaService } from '@/infrastructure/database/prisma.service';
 import { ProductionRepository } from '../domain/production.repository.interface';
 import { ProductionEntry, ProductionEntryData, ProductionEntryKind } from '../domain/production-entry.entity';
+import { resolveStockMovementReason } from '@/modules/inventory/domain/stock-movement-reason';
 
 type ProductionEntryRecord = Prisma.ProductionEntryGetPayload<{ include: { lines: true } }>;
 
@@ -14,7 +15,7 @@ export class PrismaProductionRepository implements ProductionRepository {
     const expectedBehaviors = entry.kind === ProductionEntryKind.OUTPUT
       ? ['ELABORATED']
       : entry.kind === ProductionEntryKind.SHRINKAGE
-        ? ['INPUT', 'RESALE']
+        ? ['INPUT', 'RESALE', 'ELABORATED']
         : ['INPUT'];
     const [warehouse, products] = await Promise.all([
       this.prisma.warehouse.findFirst({
@@ -28,7 +29,7 @@ export class PrismaProductionRepository implements ProductionRepository {
           deletedAt: null,
           isActive: true,
         },
-        select: { id: true, inventoryBehavior: true, isService: true },
+        select: { id: true, inventoryBehavior: true, isService: true, costPrice: true },
       }),
     ]);
     if (!warehouse) throw new NotFoundException('Active warehouse not found');
@@ -39,6 +40,17 @@ export class PrismaProductionRepository implements ProductionRepository {
         throw new BadRequestException(`${entry.kind} lines require ${expectedBehaviors.join(' or ')} products`);
       }
     }
+
+    const productById = new Map(products.map((product) => [product.id, product]));
+    const lines = entry.lines.map((line) => {
+      if (entry.kind !== ProductionEntryKind.SHRINKAGE || line.unitCost > 0) return line;
+      const product = productById.get(line.productId);
+      return {
+        ...line,
+        unitCost: Number(product?.costPrice ?? 0),
+        costEstimateSource: line.costEstimateSource ?? 'PRODUCT_COST' as const,
+      };
+    });
 
     const record = await this.prisma.productionEntry.create({
       data: {
@@ -52,7 +64,7 @@ export class PrismaProductionRepository implements ProductionRepository {
         reasonNote: entry.reasonNote ?? null,
         operationKey: entry.operationKey,
         lines: {
-          create: entry.lines.map((line) => ({
+          create: lines.map((line) => ({
             tenantId: entry.tenantId,
             productId: line.productId,
             quantity: line.quantity,
@@ -164,6 +176,14 @@ export class PrismaProductionRepository implements ProductionRepository {
             warehouseId: entry.warehouseId,
             type: entry.kind === ProductionEntryKind.OUTPUT ? 'in' : 'out',
             quantity: line.quantity,
+            reason: resolveStockMovementReason(
+              entry.kind === ProductionEntryKind.CONSUMPTION
+                ? 'production_consumption'
+                : entry.kind === ProductionEntryKind.SHRINKAGE
+                  ? 'production_shrinkage'
+                  : 'production_output',
+              entry.kind === ProductionEntryKind.OUTPUT ? 'in' : 'out',
+            ),
             referenceType: entry.kind === ProductionEntryKind.CONSUMPTION
               ? 'production_consumption'
               : entry.kind === ProductionEntryKind.SHRINKAGE
