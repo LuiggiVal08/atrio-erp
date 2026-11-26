@@ -13,7 +13,6 @@ export const clientFormSchema = z.object({
   middleName: z.string(),
   lastName: z.string(),
   secondLastName: z.string(),
-  taxId: z.string(),
   email: optionalEmail,
   phone: z.string(),
   address: z.object({

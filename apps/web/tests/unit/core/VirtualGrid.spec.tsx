@@ -110,6 +110,19 @@ describe('VirtualGrid', () => {
     expect(onRowClick).not.toHaveBeenCalled();
   });
 
+  it('applies row-specific classes', () => {
+    const { container } = render(
+      <VirtualGrid
+        data={generateRows(2)}
+        columns={columns}
+        getRowClassName={(row) => (row.id === 1 ? 'audit-critical' : '')}
+      />,
+    );
+    const rows = container.querySelectorAll('tbody tr');
+    expect(rows[0].className).toContain('audit-critical');
+    expect(rows[1].className).not.toContain('audit-critical');
+  });
+
   it('renders sort icons on active sort column', () => {
     const data = generateRows(5);
     const { container } = render(

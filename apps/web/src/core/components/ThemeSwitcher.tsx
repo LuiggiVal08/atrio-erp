@@ -1,31 +1,49 @@
 import { useState } from 'react';
-import { Palette, Monitor } from 'lucide-react';
-import { useThemeStore, themeOptions, type ThemeMode } from '@/core/store/theme-store';
+import { Palette, Monitor, Moon, Sun, Check } from 'lucide-react';
+import { useThemeStore, accentOptions, type AccentId, type ThemeMode } from '@/core/store/theme-store';
 import { Tooltip } from '@heroui/react';
 
 interface ThemeSwitcherProps {
   compact?: boolean;
 }
 
+function Swatch({
+  color,
+  selected,
+  onClick,
+  label,
+}: {
+  color: string;
+  selected: boolean;
+  onClick: () => void;
+  label: string;
+}) {
+  return (
+    <button
+      type="button"
+      title={label}
+      aria-label={label}
+      aria-pressed={selected}
+      onClick={onClick}
+      className={`relative flex h-7 w-7 items-center justify-center rounded-full transition-transform hover:scale-110 ${
+        selected ? 'ring-2 ring-offset-2 ring-offset-overlay' : 'ring-1 ring-border'
+      }`}
+      style={{ backgroundColor: color, ['--tw-ring-color' as any]: selected ? color : undefined }}
+    >
+      {selected && <Check size={12} className="text-white drop-shadow-sm" aria-hidden="true" />}
+    </button>
+  );
+}
+
 export function ThemeSwitcher({ compact = false }: ThemeSwitcherProps) {
   const [open, setOpen] = useState(false);
-  const { mode, current, setTheme, setMode } = useThemeStore();
+  const { mode, primary, secondary, setMode, setPrimary, setSecondary } = useThemeStore();
 
-  const currentTheme = themeOptions.find((t) => t.id === current);
-
-  const groups = [
-    { label: 'Dark', key: 'dark' as const, themes: themeOptions.filter((t) => t.group === 'dark') },
-    { label: 'Light', key: 'light' as const, themes: themeOptions.filter((t) => t.group === 'light') },
+  const modes: { id: ThemeMode; label: string; icon: typeof Sun }[] = [
+    { id: 'light', label: 'Claro', icon: Sun },
+    { id: 'dark', label: 'Oscuro', icon: Moon },
+    { id: 'system', label: 'Sistema', icon: Monitor },
   ];
-
-  const handleModeClick = (newMode: ThemeMode, themeId?: string) => {
-    if (themeId) {
-      setTheme(themeId as any);
-    } else {
-      setMode(newMode);
-    }
-    setOpen(false);
-  };
 
   return (
     <div className="relative">
@@ -40,59 +58,88 @@ export function ThemeSwitcher({ compact = false }: ThemeSwitcherProps) {
             }
           >
             <Palette size={16} />
-            {!compact && currentTheme && <span className="hidden sm:inline">{currentTheme.label}</span>}
-            {!compact && mode === 'system' && <span className="hidden sm:inline text-text-muted">· Sist.</span>}
+            {!compact && <span className="hidden sm:inline">Personalizar</span>}
           </button>
         </Tooltip.Trigger>
         <Tooltip.Content showArrow offset={4}>
           <Tooltip.Arrow />
-          <span className="text-xs">Cambiar tema</span>
+          <span className="text-xs">Personalizar apariencia</span>
         </Tooltip.Content>
       </Tooltip>
       {open && (
         <>
           <div className="fixed inset-0 z-10" onClick={() => setOpen(false)} />
-          <div className="absolute right-0 top-full z-20 mt-1 w-52 rounded-xl border border-border bg-overlay py-2 shadow-2xl">
-            <button
-              onClick={() => handleModeClick('system')}
-              className={`flex w-full items-center gap-3 px-3 py-2 text-left text-sm transition-colors ${
-                mode === 'system'
-                  ? 'bg-accent-alpha text-accent'
-                  : 'text-text-secondary hover:bg-surface-hover hover:text-text-primary'
-              }`}
-            >
-              <Monitor size={16} className="shrink-0" />
-              <span>System</span>
-              {mode === 'system' && (
-                <span className="ml-auto text-[10px] uppercase tracking-wider text-accent">Activo</span>
-              )}
-            </button>
-            <div className="mx-3 my-1.5 border-t border-border" />
-            {groups.map((group) => (
-              <div key={group.key}>
-                <div className="px-3 py-1 text-[11px] font-semibold uppercase tracking-wider text-text-muted">
-                  {group.label}
-                </div>
-                {group.themes.map((t) => {
-                  const Icon = t.icon;
-                  const isActive = current === t.id && mode !== 'system';
+          <div className="absolute right-0 top-full z-20 mt-1 w-64 rounded-xl border border-border bg-overlay p-3 shadow-2xl">
+            <div className="mb-3">
+              <div className="mb-1.5 text-[11px] font-semibold uppercase tracking-wider text-text-muted">Modo</div>
+              <div className="grid grid-cols-3 gap-1 rounded-lg bg-surface p-1">
+                {modes.map((m) => {
+                  const Icon = m.icon;
+                  const active = mode === m.id;
                   return (
                     <button
-                      key={t.id}
-                      onClick={() => handleModeClick(group.key, t.id)}
-                      className={`flex w-full items-center gap-3 px-3 py-2 text-left text-sm transition-colors ${
-                        isActive
-                          ? 'bg-accent-alpha text-accent'
-                          : 'text-text-secondary hover:bg-surface-hover hover:text-text-primary'
+                      key={m.id}
+                      onClick={() => setMode(m.id)}
+                      className={`flex items-center justify-center gap-1.5 rounded-md px-2 py-1.5 text-xs font-medium transition-colors ${
+                        active
+                          ? 'bg-accent-alpha text-accent shadow-sm'
+                          : 'text-text-secondary hover:text-text-primary'
                       }`}
                     >
-                      <Icon size={16} className="shrink-0" />
-                      <span className="flex-1">{t.label}</span>
+                      <Icon size={13} />
+                      {m.label}
                     </button>
                   );
                 })}
               </div>
-            ))}
+            </div>
+
+            <div className="mb-3 border-t border-border pt-3">
+              <div className="mb-2 flex items-center justify-between">
+                <span className="text-[11px] font-semibold uppercase tracking-wider text-text-muted">Color principal</span>
+                <span
+                  className="h-2.5 w-2.5 rounded-full"
+                  style={{ backgroundColor: accentOptions.find((o) => o.id === primary)?.color }}
+                  aria-hidden="true"
+                />
+              </div>
+              <div className="flex flex-wrap gap-2">
+                {accentOptions.map((opt) => (
+                  <Swatch
+                    key={opt.id}
+                    color={opt.color}
+                    label={opt.label}
+                    selected={primary === opt.id}
+                    onClick={() => setPrimary(opt.id as AccentId)}
+                  />
+                ))}
+              </div>
+            </div>
+
+            <div className="border-t border-border pt-3">
+              <div className="mb-2 flex items-center justify-between">
+                <span className="text-[11px] font-semibold uppercase tracking-wider text-text-muted">Color secundario</span>
+                <span
+                  className="h-2.5 w-2.5 rounded-full"
+                  style={{ backgroundColor: accentOptions.find((o) => o.id === secondary)?.color }}
+                  aria-hidden="true"
+                />
+              </div>
+              <div className="flex flex-wrap gap-2">
+                {accentOptions.map((opt) => (
+                  <Swatch
+                    key={opt.id}
+                    color={opt.color}
+                    label={opt.label}
+                    selected={secondary === opt.id}
+                    onClick={() => setSecondary(opt.id as AccentId)}
+                  />
+                ))}
+              </div>
+              <p className="mt-2 text-[10px] leading-snug text-text-muted">
+                Para destacar elementos fuera de lo cotidiano (ej. la card más importante).
+              </p>
+            </div>
           </div>
         </>
       )}

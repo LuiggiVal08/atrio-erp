@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { PARTNER_TAX_REGIMES } from './vendor';
 
 const FRACTIONAL_PRODUCT_UNITS = new Set([
   'm', 'cm', 'mm', 'metro', 'metros', 'centimetro', 'centimetros', 'milimetro', 'milimetros',
@@ -65,6 +66,7 @@ export const purchaseOrderFormSchema = z.object({
   supplierTaxIdCountry: z.string().length(2).regex(/^[A-Z]{2}$/).optional(),
   supplierTaxIdType: z.string().optional(),
   supplierFiscalCondition: z.string().optional(),
+  supplierTaxRegime: z.enum(PARTNER_TAX_REGIMES).optional(),
   paymentTerms: z.string().optional(),
   issueDate: z.string().min(1).optional().or(z.literal('')),
   supplierQuoteReference: z.string().optional(),

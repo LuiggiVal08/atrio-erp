@@ -33,7 +33,7 @@ describe('StatusBar', () => {
   it('shows the latest USD to VES rate in a prominent status message', () => {
     render(<StatusBar />);
 
-    expect(screen.getByText('1 USD = 885,74 VES')).toBeTruthy();
+    expect(screen.getByText('1 US$ = 885,74 Bs.')).toBeTruthy();
     expect(screen.getByText('Conectado')).toBeTruthy();
   });
 });

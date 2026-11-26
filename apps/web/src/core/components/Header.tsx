@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import { useSidebarStore } from '@/core/store/sidebar-store';
 import { useTranslation } from '@/shared/hooks/useTranslation';
-import { Bell, Settings, User } from 'lucide-react';
+import { Bell, CircleHelp, Settings, User } from 'lucide-react';
 import { ThemeSwitcher } from './ThemeSwitcher';
 import { SearchModal } from './SearchModal';
 import { Logo } from './Logo';
@@ -9,6 +9,8 @@ import { NavLink, useLocation, useNavigate } from 'react-router-dom';
 import { useAuthStore } from '@/core/auth/store';
 import { UserCircle, LogOut } from 'lucide-react';
 import api from '@/shared/lib/api/client';
+import { useNotifications } from '@/core/hooks/useNotifications';
+import { NotificationsPopover } from './NotificationsPopover';
 
 
 export function Header() {
@@ -20,6 +22,8 @@ export function Header() {
   const { user, logout } = useAuthStore();
   const [searchOpen, setSearchOpen] = useState(false);
   const [profileOpen, setProfileOpen] = useState(false);
+  const [notificationsOpen, setNotificationsOpen] = useState(false);
+  const { data: notificationsData } = useNotifications({ limit: 50 });
   const primaryModuleIds = ['reports', 'pos', 'purchasing', 'inventory', 'clients', 'rbac', 'users'];
   const headerModules = modules
     .filter((mod) => primaryModuleIds.includes(mod.id))
@@ -74,10 +78,10 @@ export function Header() {
               key={mod.id}
               to={mod.route}
               onClick={() => setActiveModule(mod.id)}
-              className={`flex h-10 shrink-0 items-center gap-2 rounded-[14px] px-3 text-xs font-medium transition-colors ${
+              className={`flex h-10 shrink-0 items-center gap-2 rounded-[14px] border px-3 text-xs font-medium transition-colors ${
                 isActive
-                  ? 'bg-surface-active text-text-primary shadow-sm'
-                  : 'text-text-secondary hover:bg-surface-hover hover:text-text-primary'
+                  ? 'border-accent bg-surface-active text-text-primary shadow-sm'
+                  : 'border-transparent text-text-secondary hover:bg-surface-hover hover:text-text-primary'
               }`}
             >
               <Icon size={14} />
@@ -91,12 +95,26 @@ export function Header() {
     </header>
 
       <div className="col-start-3 row-start-1 z-40 flex h-14 items-center justify-end gap-2 pr-2">
-        <button
-          className="flex h-11 w-11 items-center justify-center rounded-full border border-border/80 bg-overlay/85 text-text-secondary shadow-[0_12px_40px_rgba(0,0,0,0.22)] backdrop-blur-xl hover:bg-surface-hover hover:text-text-primary"
-          aria-label="Notifications"
-        >
-          <Bell size={17} />
-        </button>
+        <div className="relative">
+          <button
+            onClick={() => { setNotificationsOpen((open) => !open); setProfileOpen(false); }}
+            className="relative flex h-11 w-11 items-center justify-center rounded-full border border-border/80 bg-overlay/85 text-text-secondary shadow-[0_12px_40px_rgba(0,0,0,0.22)] backdrop-blur-xl hover:bg-surface-hover hover:text-text-primary"
+            aria-label="Notifications"
+            aria-haspopup="dialog"
+            aria-expanded={notificationsOpen}
+          >
+            <Bell size={17} />
+            {(notificationsData?.unread ?? 0) > 0 && (
+              <span
+                data-testid="header-notifications-badge"
+                className="absolute -right-0.5 -top-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-warning px-1 text-[10px] font-bold text-on-warning"
+              >
+                {notificationsData?.unread}
+              </span>
+            )}
+          </button>
+          {notificationsOpen && <NotificationsPopover onClose={() => setNotificationsOpen(false)} />}
+        </div>
         <ThemeSwitcher compact />
         <div className="relative">
           <button
@@ -127,6 +145,9 @@ export function Header() {
                 </button>
                 <button onClick={() => { navigate('/settings'); setProfileOpen(false); }} className="flex w-full items-center gap-3 px-4 py-2.5 text-sm text-text-secondary hover:bg-surface-hover hover:text-text-primary">
                   <Settings size={16} />{t('sidebar.settings.label')}
+                </button>
+                <button onClick={() => { navigate('/help'); setProfileOpen(false); }} className="flex w-full items-center gap-3 px-4 py-2.5 text-sm text-text-secondary hover:bg-surface-hover hover:text-text-primary">
+                  <CircleHelp size={16} />{t('sidebar.help.label')}
                 </button>
                 <button onClick={handleLogout} className="flex w-full items-center gap-3 px-4 py-2.5 text-sm text-text-secondary hover:bg-surface-hover hover:text-error">
                   <LogOut size={16} />{t('auth.logout')}

@@ -95,15 +95,12 @@ export function Sidebar() {
               key={mod.id}
               to={mod.route}
               onClick={() => setActiveModule(mod.id)}
-              className={`group relative flex h-10 w-10 items-center justify-center rounded-[14px] text-sm transition-colors ${
+              className={`group relative flex h-10 w-10 items-center justify-center rounded-[14px] border text-sm transition-colors ${
                 isActive
-                  ? 'bg-accent-alpha text-accent'
-                  : 'text-text-secondary hover:bg-surface-hover hover:text-text-primary'
+                  ? 'border-accent bg-surface-active text-accent shadow-sm'
+                  : 'border-transparent text-text-secondary hover:bg-surface-hover hover:text-text-primary'
               }`}
             >
-              {isActive && (
-                <span className="absolute left-0 top-1/2 h-5 w-0.5 -translate-y-1/2 rounded-r-sm bg-accent" />
-              )}
               <Icon size={18} className="shrink-0" />
               {!isCollapsed && (
                 <>
@@ -114,9 +111,6 @@ export function Sidebar() {
                     </span>
                   )}
                 </>
-              )}
-              {isCollapsed && isActive && (
-                <span className="absolute inset-0 rounded-md ring-1 ring-accent/30" />
               )}
             </NavLink>
           );

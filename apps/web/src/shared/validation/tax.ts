@@ -12,6 +12,7 @@ export const taxFormSchema = z.object({
   name: z.string().trim().min(1, 'El nombre es obligatorio'),
   rate: positiveAmount,
   type: z.enum(['percentage', 'fixed']),
+  country: z.string().trim().min(2, 'El país es obligatorio').max(2),
 });
 
 export type TaxFormValues = z.infer<typeof taxFormSchema>;

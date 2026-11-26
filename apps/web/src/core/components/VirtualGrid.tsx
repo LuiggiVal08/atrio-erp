@@ -22,6 +22,7 @@ interface VirtualGridProps<T> {
   overscan?: number;
   maxHeight?: number | '100%';
   onRowClick?: (row: T) => void;
+  getRowClassName?: (row: T) => string;
   onSort?: (column: keyof T | string, direction: 'asc' | 'desc') => void;
   sortColumn?: keyof T | string;
   sortDirection?: 'asc' | 'desc';
@@ -40,6 +41,7 @@ export function VirtualGrid<T extends Record<string, any>>({
   overscan = 10,
   maxHeight = '100%',
   onRowClick,
+  getRowClassName,
   onSort,
   sortColumn,
   sortDirection,
@@ -189,7 +191,7 @@ export function VirtualGrid<T extends Record<string, any>>({
                         height: rowHeight,
                         transform: `translateY(${virtualRow.start}px)`,
                       }}
-                      className="group relative flex border-b border-border hover:bg-surface-hover cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+                      className={`group relative flex cursor-pointer border-b border-border hover:bg-surface-hover focus:outline-none focus-visible:ring-2 focus-visible:ring-accent ${getRowClassName?.(row) ?? ''}`}
                       onClick={() => onRowClick?.(row)}
                       onKeyDown={(e) => {
                         if (e.target === e.currentTarget && e.key === 'Enter') onRowClick?.(row);
@@ -227,7 +229,7 @@ export function VirtualGrid<T extends Record<string, any>>({
             data.map((row, i) => (
               <tr
                 key={i}
-                className="group relative border-b border-border cursor-pointer transition-all hover:bg-surface-hover hover:shadow-[inset_2px_0_0_0_var(--accent-main)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+                className={`group relative cursor-pointer border-b border-border transition-colors hover:bg-surface-hover hover:shadow-[inset_2px_0_0_0_var(--accent-main)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent ${getRowClassName?.(row) ?? ''}`}
                 onClick={() => onRowClick?.(row)}
                 onKeyDown={(e) => {
                   if (e.target === e.currentTarget && e.key === 'Enter') onRowClick?.(row);

@@ -3,6 +3,8 @@ import { useEffect, useState } from 'react';
 import { useCurrencyRates } from '@/modules/localization/hooks/useCurrencyRates';
 import { useTenantStore } from '@/core/tenant/store';
 import { useTenant } from '@/modules/settings/hooks/useTenant';
+import { LEGACY_VES_CODES, getCurrencyLocale, getCurrencySymbol, normalizeCurrency } from '@/shared/lib/currency';
+import { formatNumber } from '@/shared/lib/format';
 
 function useClock() {
   const [time, setTime] = useState(new Date());
@@ -22,10 +24,10 @@ export function StatusBar() {
   const foreignCurrency = typeof settings?.foreignCurrency === 'string'
     ? settings.foreignCurrency
     : 'USD';
-  const baseCurrency = tenant?.baseCurrency === 'VED' ? 'VES' : (tenant?.baseCurrency || 'VES');
+  const baseCurrency = normalizeCurrency(tenant?.baseCurrency);
   const { data: rates = [], isLoading } = useCurrencyRates(foreignCurrency);
-  const baseCurrencyCodes = baseCurrency === 'VES'
-    ? new Set(['VES', 'VED'])
+  const baseCurrencyCodes = LEGACY_VES_CODES.includes(baseCurrency as (typeof LEGACY_VES_CODES)[number])
+    ? new Set<string>(LEGACY_VES_CODES)
     : new Set([baseCurrency]);
   const matchingRates = rates.filter((item) =>
     item.fromCurrency === foreignCurrency && baseCurrencyCodes.has(item.toCurrency),
@@ -35,10 +37,7 @@ export function StatusBar() {
     undefined,
   );
   const formattedRate = latestRate
-    ? latestRate.rate.toLocaleString('es-VE', {
-        minimumFractionDigits: 2,
-        maximumFractionDigits: 2,
-      })
+    ? formatNumber(latestRate.rate, 2, getCurrencyLocale(baseCurrency))
     : null;
 
   return (
@@ -54,8 +53,8 @@ export function StatusBar() {
         <div className="absolute left-1/2 -translate-x-1/2 rounded-md px-2 text-center">
           <span className="font-semibold tabular-nums text-text-primary">
             {formattedRate
-              ? `1 ${foreignCurrency} = ${formattedRate} ${baseCurrency}`
-              : `Sin tasa ${foreignCurrency} registrada`}
+              ? `1 ${getCurrencySymbol(foreignCurrency)} = ${formattedRate} ${getCurrencySymbol(baseCurrency)}`
+              : `Sin tasa ${getCurrencySymbol(foreignCurrency)} registrada`}
           </span>
         </div>
       )}

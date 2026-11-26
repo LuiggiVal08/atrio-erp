@@ -10,6 +10,7 @@
     "edit": "Edit",
     "create": "Create",
     "search": "Search",
+    "viewAll": "View all",
     "refresh": "Refresh",
     "pagination": {
       "showing": "Showing {from}–{to} of {total}",
@@ -45,6 +46,118 @@
     "name": "Name",
     "locale": "Language"
   },
+  "profile": {
+    "tabsAria": "Profile sections",
+    "tabInfo": "Profile",
+    "tabSecurity": "Security",
+    "logoutHint": "Sign out to switch user or company",
+    "saved": "Changes saved",
+    "saveFailed": "Could not save the profile",
+    "photo": {
+      "title": "Profile photo",
+      "description": "This image identifies you across the app.",
+      "remove": "Remove photo",
+      "uploading": "Uploading...",
+      "invalidFile": "Use a JPG, PNG, WEBP or GIF image up to 5 MB",
+      "updated": "Photo updated",
+      "removed": "Photo removed",
+      "updateFailed": "Could not update the photo"
+    },
+    "info": {
+      "title": "Personal information",
+      "description": "Your contact details and preferences in this company.",
+      "phone": "Phone",
+      "phonePlaceholder": "+58 412 123 4567",
+      "employee": "Linked employee",
+      "noEmployee": "No employment link",
+      "id": "ID",
+      "tenant": "Company"
+    },
+    "security": {
+      "passwordTitle": "Change password",
+      "passwordDescription": "Use at least 8 characters and a password you have not used here before.",
+      "currentPassword": "Current password",
+      "newPassword": "New password",
+      "confirmPassword": "Confirm password",
+      "updatePassword": "Update password",
+      "passwordUpdated": "Password updated successfully",
+      "passwordFailed": "Could not change the password",
+      "questionsTitle": "Security questions",
+      "questionsDescription": "Set three private answers to recover access. Answers are stored encrypted.",
+      "verifyTitle": "Verify your identity",
+      "verifyDescription": "Confirm your current password before configuring security questions.",
+      "verifyPassword": "Current password (verification)",
+      "verifyAction": "Verify password",
+      "verifying": "Verifying...",
+      "verifiedHint": "Identity verified",
+      "changePassword": "Use another password",
+      "verifyFailed": "Could not verify the password",
+      "configured": "Configured",
+      "questionLabel": "Security question",
+      "answerLabel": "Security answer",
+      "selectQuestion": "Select a question",
+      "answerPlaceholder": "Private answer",
+      "showAnswers": "Show answers",
+      "hideAnswers": "Hide answers",
+      "saveQuestions": "Save questions",
+      "questionsUpdated": "Security questions updated",
+      "questionsFailed": "Could not save the security questions"
+    }
+  },
+  "help": {
+    "title": "Help Center",
+    "subtitle": "Quick answers, shortcuts, and support for your team.",
+    "contact": {
+      "title": "Need more help?",
+      "description": "If you cannot find what you need, contact support and include what you were trying to do.",
+      "email": "support@atrioerp.com",
+      "action": "Email support"
+    },
+    "quickLinks": {
+      "title": "Quick links",
+      "profile": {
+        "title": "Profile",
+        "description": "Update your personal information and security settings."
+      },
+      "settings": {
+        "title": "Settings",
+        "description": "Manage company, modules, and operational preferences."
+      },
+      "pos": {
+        "title": "POS shortcuts",
+        "description": "In POS, press ? to open keyboard shortcuts."
+      }
+    },
+    "shortcuts": {
+      "title": "POS shortcuts",
+      "description": "Common keys for the point of sale. Open the full overlay in POS with ?.",
+      "search": "Search products",
+      "customer": "Select customer",
+      "pay": "Charge payment",
+      "help": "Show shortcuts"
+    },
+    "faq": {
+      "title": "Frequently asked questions",
+      "items": {
+        "0": {
+          "q": "How do I change my password?",
+          "a": "Open your profile, go to Security, and update your password after verifying your current one."
+        },
+        "1": {
+          "q": "Where can I change company settings?",
+          "a": "Use Settings from the profile menu to configure company, modules, sales, inventory, and system preferences."
+        },
+        "2": {
+          "q": "Why can’t I see a module?",
+          "a": "The module may be disabled for your tenant or your role may not have permission. Check Settings and Roles & Permissions."
+        },
+        "3": {
+          "q": "How do I get help in POS?",
+          "a": "Press ? in the POS to open the keyboard shortcuts overlay. Use F2 to search, F4 for customer, and F8 to charge."
+        }
+      }
+    }
+  },
   "sidebar": {
     "inventory": {
       "label": "Inventory"
@@ -61,6 +174,9 @@
     "purchasing": {
       "label": "Purchasing"
     },
+    "services": {
+      "label": "Services"
+    },
     "cash": {
       "label": "Cash"
     },
@@ -76,6 +192,9 @@
     "employees": {
       "label": "Employees"
     },
+    "audit": {
+      "label": "Audit Logs"
+    },
     "switchTenant": "Switch company",
     "current": "Current",
     "reports": {
@@ -83,6 +202,9 @@
     },
     "settings": {
       "label": "Settings"
+    },
+    "help": {
+      "label": "Help Center"
     },
     "profile": {
       "label": "Profile"
@@ -139,6 +261,8 @@
     "products": "Products",
     "categories": "Categories",
     "warehouses": "Warehouses",
+    "warehouse": "Warehouse",
+    "quantity": "Quantity",
     "transfers": "Transfers",
     "reorderPoints": "Reorder points",
     "productsSubtitle": "Catalog, prices and stock by product",
@@ -344,6 +468,7 @@
       "valueTitle": "Value by Category",
       "valueSubtitle": "On hand at cost",
       "uncategorized": "Uncategorized",
+      "moreCategories": "{count} more",
       "emptyValuation": "No stock to value",
       "coverTitle": "Days of Cover",
       "coverSubtitle": "How long stock lasts at current sales",
@@ -367,7 +492,20 @@
       "updateError": "Could not update the category",
       "deleteError": "Could not delete the category",
       "deleteTitle": "Delete category",
-      "create": "New category"
+      "create": "New category",
+      "products": "Products",
+      "directProducts": "Direct products",
+      "subcategories": "Subcategories",
+      "noSubcategories": "No subcategories",
+      "productsTitle": "Products in this category",
+      "noProducts": "No products in this category",
+      "detailSubtitle": "Category detail, subcategories and associated products",
+      "detailsTitle": "Details",
+      "editTitle": "Edit category",
+      "changeImage": "Change category image",
+      "imageError": "Could not upload the category image",
+      "notFound": "Category not found",
+      "backToCategories": "Back to categories"
     },
     "warehouseView": {
       "subtitle": "Physical location that controls independent stock",
@@ -538,6 +676,14 @@
       "price": "Price",
       "cost": "Cost",
       "isService": "Service",
+      "inventoryBehavior": "Inventory behavior",
+      "behavior": {
+        "RESALE": "Resale (strict stock)",
+        "INPUT": "Input (consumed)",
+        "ELABORATED": "Elaborated (soft consumption)",
+        "SERVICE": "Service (no stock)"
+      },
+      "blockOnNoStock": "Block sale when out of stock",
       "isActive": "Active",
       "notFound": "Product not found",
       "groupIdentity": "Identification",
@@ -639,7 +785,11 @@
     "count": "{count} vendors",
     "create": "Register vendor",
     "documentId": "Tax ID",
-    "legalName": "Legal name"
+    "legalName": "Legal name",
+    "metricsDistribution": "Vendor distribution",
+    "metricsTotal": "Total vendors",
+    "metricsActive": "Active",
+    "metricsInactive": "Inactive"
   },
   "localization": {
     "title": "Localization",
@@ -650,6 +800,7 @@
       "create": "Create tax",
       "name": "Name",
       "rate": "Rate %",
+      "country": "Country",
       "category": "Category",
       "exempt": "Exempt"
     },
@@ -660,7 +811,50 @@
       "rate": "Rate",
       "date": "Date",
       "provider": "Provider",
-      "manual": "Manual"
+      "manual": "Manual",
+      "providerChain": "Provider and fallback order",
+      "automatic": "Automatic (includes configured providers)",
+      "openErFirst": "Open ER API first",
+      "frankfurterFirst": "Frankfurter first",
+      "manualOnly": "Manual entry only",
+      "autoTitle": "2. Automatic update",
+      "manualTitle": "3. Manual entry",
+      "historyTitle": "4. Rate history",
+      "previewAction": "Check providers",
+      "confirmSync": "Save synced rate",
+      "previewTitle": "Rate to be saved",
+      "previewPair": "Pair checked",
+      "previewProvider": "Responding provider",
+      "previewRate": "Exact rate",
+      "previewDate": "Quote date",
+      "previewAge": "Age",
+      "today": "today",
+      "yesterday": "yesterday",
+      "daysOld": "{{count}} days",
+      "maxAge": "Quotes older than {{days}} days are discarded",
+      "manualOnlyHint": "Manual mode is active. Use manual entry or change the provider.",
+      "latestTitle": "Latest saved rate",
+      "source": "Source",
+      "refreshWarning": "You confirmed the displayed data. If the provider changes the rate before saving, check it again.",
+      "saved": "Rate saved",
+      "fallbackTitle": "A fallback provider was used",
+      "fallbackHint": "The first providers did not return a valid quote for this pair.",
+      "configTitle": "1. Currency and rate settings",
+      "configSubtitle": "Set the foreign currency, source and providers used when checking or syncing rates.",
+      "providerOrder": "External provider order",
+      "customProviders": "Custom APIs",
+      "customProvidersHint": "URL with {from} and {to}; JSON rate path, for example rates.VES.",
+      "addCustomProvider": "Add API",
+      "noCustomProviders": "No custom providers configured.",
+      "providerName": "Name",
+      "providerId": "Internal ID",
+      "providerUrl": "URL",
+      "ratePath": "Rate path",
+      "datePath": "Date path (optional)",
+      "apiKeyHeader": "API key header (optional)",
+      "apiKey": "API key (optional)",
+      "providerEnabled": "Provider enabled",
+      "removeProvider": "Remove provider"
     }
   },
   "crm": {
@@ -715,7 +909,26 @@
       "noCategories": "No categories",
       "categoriesPlaceholder": "Select categories",
       "mobile": "Mobile",
-      "identificationNumber": "Identification"
+      "identificationNumber": "Identification",
+      "paymentCurrencies": {
+        "title": "Payment currencies",
+        "subtitle": "Define how this supplier can be paid and which rate basis applies.",
+        "currency": "Currency",
+        "settlementMode": "Settlement",
+        "rateBasis": "Rate basis",
+        "add": "Add",
+        "remove": "Remove",
+        "empty": "No payment policies configured.",
+        "modes": {
+          "SAME_AS_INVOICE": "Same as invoice",
+          "BASE_CURRENCY": "Base currency",
+          "ALTERNATE_CURRENCY": "Alternate currency"
+        },
+        "bases": {
+          "INVOICE_RATE": "Invoice rate",
+          "OFFICIAL_AT_PAYMENT": "Official rate at payment"
+        }
+      }
     }
   },
   "hr": {
@@ -803,6 +1016,10 @@
     "registersSubtitle": "Checkout points and cash shifts",
     "paymentMethods": "Payment methods",
     "paymentMethodsSubtitle": "Payment methods accepted at the point of sale",
+    "paymentMethodForm": {
+      "create": "New payment method",
+      "edit": "Edit payment method"
+    },
     "movements": "Movements",
     "register": {
       "create": "Create register",
@@ -825,6 +1042,23 @@
       "blocked": "POS blocked during audit",
       "noRegister": "Select a register to audit",
       "summary": "Movement summary",
+      "drawerTitle": "Audit shift",
+      "selectOpenSession": "Select the open shift",
+      "noOpenSession": "There is no open shift. Open a register from the Registers section.",
+      "myTurn": "My shift",
+      "otherCashier": "Another cashier",
+      "summaryNoData": "Select a register to see the shift summary.",
+      "expectedCashBase": "Expected cash",
+      "countedCashBase": "Counted cash",
+      "registeredDigital": "Registered digital",
+      "accumulatedBalance": "Accumulated register balance",
+      "accumulatedBalanceHint": "Register balance in base currency, accumulated across shifts. It does not represent the physical cash of this shift.",
+      "openingBalance": "Opening float",
+      "perCurrency": "Breakdown by currency",
+      "digitalByCurrency": "Digital by currency",
+      "missingRates": "No registered rate for these currencies; the base total uses 1:1 and may be incorrect",
+      "base": "Base",
+      "rate": "Rate",
       "status": {
         "open": "Open",
         "auditing": "Auditing",
@@ -832,8 +1066,10 @@
       }
     },
     "bankAccounts": {
-      "title": "Bank accounts",
-      "subtitle": "Accounts for reconciliation and payments",
+      "title": "Accounts & Wallets",
+      "subtitle": "Bank accounts and wallets for collections and reconciliation",
+      "create": "New account or wallet",
+      "edit": "Edit account or wallet",
       "name": "Name",
       "bank": "Bank",
       "accountNumber": "Account number",
@@ -851,6 +1087,45 @@
       "payment": "Payment",
       "expense": "Expense",
       "transfer": "Transfer"
+    },
+    "openSession": "Open session",
+    "manualMovement": "Manual movement",
+    "closeAndCount": "Close / Count",
+    "session": {
+      "header": "1. Session header",
+      "cash": "2. Physical cash by currency",
+      "digital": "3. Digital summary",
+      "cashier": "Cashier",
+      "openedAt": "Opened on",
+      "closedAt": "Closed on",
+      "statusOpen": "Session open",
+      "statusClosed": "Session closed",
+      "loading": "Loading session…",
+      "loadError": "Could not load the session.",
+      "currency": "Currency",
+      "opening": "Opening",
+      "netMovements": "Net movements",
+      "expected": "Available / Expected",
+      "counted": "Closing count",
+      "difference": "Difference",
+      "breakdown": "Breakdown",
+      "surplus": "Surplus",
+      "shortage": "Shortage",
+      "balanced": "Balanced",
+      "countRegistered": "Count registered",
+      "countPending": "Physical count pending",
+      "blindCloseHint": "Blind close: the expected amount is revealed once the count is submitted.",
+      "expectedAvailableHint": "The expected amount is available during the session.",
+      "submitCounts": "Submit count",
+      "justification": "Justification (required if there is a difference)",
+      "justificationPlaceholder": "Explain the source of the difference",
+      "close": "Close session",
+      "closeHint": "Submit the physical count before closing.",
+      "discrepancyHint": "There are differences outside tolerance. A justification is required and the closing will be flagged for review.",
+      "noDigital": "No digital payments in this session.",
+      "received": "Received",
+      "paid": "Paid",
+      "subtotal": "Subtotal"
     }
   },
   "reports": {
@@ -863,17 +1138,34 @@
       "topProducts": "Top Products",
       "lowStock": "Low Stock",
       "todaySales": "Today's Sales",
-      "monthSales": "Month's Sales",
+      "monthSales": "Monthly Revenue",
+      "ticketAverage": "Average Ticket",
+      "todayOrders": "Today's Orders",
       "activeClients": "Active Clients",
       "lowStockCount": "Low Stock",
       "cashMovements": "Cash Moves Today",
       "pendingOrders": "Pending Orders",
       "vsPrevious": "vs previous period",
+      "vsPreviousMonth": "vs. previous month",
+      "reportBannerTitle": "Generate your reports",
+      "reportBannerSubtitle": "Download the sales summary for the period",
+      "reportWeekly": "Weekly report",
+      "reportMonthly": "Monthly report",
+      "reportQueued": "Report queued for generation",
+      "reportError": "Could not generate the report",
+      "inventoryLow": "Low inventory",
+      "outOfStock": "Out of stock",
       "noData": "No data for selected period",
       "addWidget": "Widgets",
       "widgetMenuLabel": "Show or hide widgets",
       "widgetMenuHeading": "Show / Hide",
       "userFallback": "User",
+      "width": {
+        "full": "Full (1/1)",
+        "half": "Half (1/2)",
+        "third": "Third (1/3)",
+        "twoThirds": "Two thirds (2/3)"
+      },
       "greeting": {
         "morning": "Good morning",
         "afternoon": "Good afternoon",
@@ -948,6 +1240,8 @@
       "searchPlaceholder": "Search product by name or SKU...",
       "searchEmpty": "Type at least 2 characters",
       "noResults": "No results for",
+      "noStock": "No stock available for {name}",
+      "lowStock": "Low stock for {name}: {stock} left",
       "cart": "Cart",
       "emptyCart": "Add products to the cart",
       "quantity": "Qty",
@@ -972,6 +1266,108 @@
       "noOpenSession": "No open session"
     }
   },
+  "production": {
+    "title": "Production",
+    "subtitle": "Input consumption and finished-good output entries",
+    "new": "New entry",
+    "empty": "No production entries registered",
+    "lines": "lines",
+    "kindLabel": "Entry type",
+    "kind": {
+      "CONSUMPTION": "Input consumption",
+      "OUTPUT": "Finished-good output"
+    },
+    "status": {
+      "DRAFT": "Draft",
+      "POSTED": "Posted",
+      "CANCELLED": "Cancelled"
+    },
+    "operationKey": "Operation key",
+    "product": "Product",
+    "post": "Post",
+    "created": "Production entry created",
+    "createError": "Could not create the production entry"
+  },
+  "services": {
+    "title": "Services",
+    "bills": "Service bills",
+    "billsHint": "Register, review and pay service bills (full, partial or mixed).",
+    "catalog": "Service catalog",
+    "catalogHint": "Manage services and generate their bills.",
+    "quickPay": "Quick payment",
+    "quickPayHint": "Create a service and register its payment in one step.",
+    "status": "Status",
+    "all": "All",
+    "pending": "Pending",
+    "overdue": "Overdue",
+    "paid": "Paid",
+    "emptyBills": "No bills registered",
+    "service": "Service",
+    "period": "Period",
+    "dueDate": "Due date",
+    "amount": "Amount",
+    "serviceAmount": "Service amount",
+    "paymentAmount": "Payment amount",
+    "pay": "Pay",
+    "selectBill": "Select a bill to pay it",
+    "currency": "Currency",
+    "paymentMethod": "Payment method",
+    "destination": "Destination",
+    "reference": "Reference",
+    "cashRegister": "Cash register",
+    "bankAccount": "Bank account",
+    "wallet": "Wallet",
+    "externalHint": "Owner/manager payment: no cash, bank or wallet balance changes.",
+    "payError": "Payment could not be registered. Check the data and try again.",
+    "active": "Active",
+    "inactive": "Inactive",
+    "emptyServices": "No services registered",
+    "newService": "New service",
+    "name": "Name",
+    "periodicity": "Periodicity",
+    "defaultAmount": "Default amount",
+    "createService": "Create service",
+    "createServiceError": "Service could not be created.",
+    "newBill": "New bill",
+    "selectService": "Select service",
+    "notes": "Notes",
+    "createBill": "Create bill",
+    "createBillError": "Bill could not be created.",
+    "newServiceOption": "Create new service",
+    "overview": "Debt overview",
+    "overviewShort": "Debts",
+    "billsShort": "Bills",
+    "catalogShort": "Catalog",
+    "quickPayShort": "Pay",
+    "overviewHint": "Outstanding balance by branch and service, with the next charge date.",
+    "totalDebt": "Total debt",
+    "overdueAmount": "Overdue",
+    "nextCharge": "Next charge",
+    "servicesWithDebt": "services with balance",
+    "branchesWithDebt": "branches",
+    "branch": "Branch",
+    "companyWide": "Company (no branch)",
+    "allBranches": "All branches",
+    "searchService": "Search service",
+    "nextDue": "Next charge",
+    "remaining": "Balance",
+    "noDueDate": "No date",
+    "dueToday": "Today",
+    "dueInDays": "days",
+    "dueOverdue": "days overdue",
+    "viewBills": "View bills",
+    "noDebt": "No outstanding balances",
+    "noDebtHint": "Once you register a service bill, its balance will appear here.",
+    "amountLeft": "Remaining",
+    "billCount": "bills",
+    "periodicityValues": {
+      "MONTHLY": "Monthly",
+      "QUARTERLY": "Quarterly",
+      "SEMIANNUAL": "Semiannual",
+      "ANNUAL": "Annual",
+      "ONE_TIME": "One time"
+    }
+  },
   "purchasing": {
     "title": "Purchasing",
     "orders": "Purchase orders",
@@ -989,6 +1385,18 @@
     "receiptExcess": "Quantity cannot exceed the pending amount.",
     "damagedQuantity": "Damage",
     "receiptUnitCost": "Real cost",
+    "dispatchGuideTitle": "Dispatch guide / delivery note",
+    "dispatchGuideType": "Document type",
+    "dispatchGuideNumber": "Guide / note number",
+    "dispatchGuideCountry": "Country",
+    "dispatchGuideIssuedAt": "Document date",
+    "dispatchGuideNote": "Guide note",
+    "dispatchGuideTypes": {
+      "guide": "Dispatch guide",
+      "invoice": "Delivery note",
+      "remission": "Remission note",
+      "waybill": "Waybill"
+    },
     "markInTransit": "Mark in transit",
     "orderProgress": "Order progress",
     "steps": {
@@ -1024,6 +1432,10 @@
     "globalDiscountAmount": "Global discount",
     "withholdingAmount": "Withholdings",
     "onlyLowStock": "Low stock only",
+    "currency": "Currency",
+    "taxIva": "VAT",
+    "taxIgtf": "IGTF",
+    "taxOther": "Other",
     "taxDetails": "Line taxes and withholdings",
     "configureTaxes": "Configure taxes",
     "isWithholding": "Withholding",
@@ -1166,12 +1578,14 @@
     "saved": "Changes saved",
     "groups": {
       "general": "General",
+      "preferences": "General preferences",
+      "currencies": "Currencies",
       "modules": "Modules",
       "sales": "Sales",
       "inventory": "Inventory",
       "financial": "Financial",
       "system": "System",
-      "theme": "Themes"
+      "theme": "Appearance"
     },
     "tabs": {
       "company": "Company",
@@ -1180,9 +1594,10 @@
       "sales": "Sales",
       "fiscal": "Fiscal",
       "inventory": "Inventory",
+      "currencies": "Currencies",
       "financial": "Financial",
       "system": "System",
-      "theme": "Themes"
+      "theme": "Appearance"
     },
     "company": {
       "title": "Company information",
@@ -1203,7 +1618,8 @@
       "localization": "Localization",
       "clients": "Clients",
       "vendors": "Vendors",
-      "hr": "HR"
+      "hr": "HR",
+      "audit": "Audit"
     },
     "general": {
       "title": "General preferences",
@@ -1261,11 +1677,51 @@
         "special": "Special"
       }
     },
+    "currencies": {
+      "title": "Currency configuration",
+      "subtitle": "Enabled currencies and branch-level overrides",
+      "tenantTitle": "Tenant currencies",
+      "branchTitle": "Per-branch availability",
+      "baseCurrency": "Base",
+      "referenceCurrency": "Reference price",
+      "singleCurrencyHint": "Single currency: prices and invoices use {code}. The POS shows no equivalent.",
+      "referenceCurrencyHint": "Reference price: catalog prices use {code}; invoices always use {base}.",
+      "inheritCurrency": "Inherit",
+      "baseBadge": "Base",
+      "selectBranch": "Select branch",
+      "selectBranchHint": "Select a branch to review its available currencies.",
+      "branchHint": "A branch can accept additional currencies even if they are not enabled tenant-wide. The base currency is always available.",
+      "branchOnlyBadge": "Branch only",
+      "addCurrency": "Add currency",
+      "activeCurrencies": "Active currencies",
+      "showInactive": "Show inactive",
+      "hideInactive": "Hide inactive",
+      "noActiveCurrencies": "No active currencies for this selection.",
+      "empty": "No currencies configured.",
+      "saveError": "Could not update the currency configuration.",
+      "denominationsTitle": "Cash denominations",
+      "denominationsSubtitle": "Per-currency catalog for cash opening and closing.",
+      "denominationsBranchHint": "The catalog is stored per company; the branch only filters which currencies are shown.",
+      "denominationValue": "Value",
+      "addDenomination": "Add denomination",
+      "inactive": "Inactive",
+      "taxesLink": "Country taxes (IGTF)",
+      "baseChangeTitle": "Change base currency",
+      "baseChangeSubtitle": "Stored prices and costs denominated in the base currency will be converted with a fresh rate. Documents, payments and cash are not modified.",
+      "baseChangeRate": "Applied rate",
+      "baseChangeAffected": "Records to convert",
+      "baseChangePivot": "Rate derived via",
+      "baseChangeSample": "Price sample",
+      "baseChangeWarning": "If the reference is inherited from the new base, it will no longer be shown as the pricing currency in POS. Price lists with their own currency, fixed taxes and historical documents are unchanged.",
+      "baseChangeConfirmLabel": "Type {code} to confirm",
+      "baseChangeConfirm": "Convert and change base",
+      "baseChangeError": "Could not change the base currency."
+    },
     "financial": {
       "title": "Financial settings",
       "subtitle": "Currencies and exchange rates",
       "foreignCurrency": "Default foreign currency",
-      "multicurrency": "Enable multicurrency operations",
+      "ratesLinkHint": "Manual entry and automatic sync; rates are stored per currency and date.",
       "exchangeRateSource": "Exchange rate source",
       "rateSources": {
         "bcv": "BCV (Venezuela)",
@@ -1280,10 +1736,8 @@
       "enableAudit": "Enable audit logging"
     },
     "theme": {
-      "title": "Visual themes",
-      "subtitle": "Choose which theme is used by default in dark and light mode",
-      "primaryDark": "Primary dark theme",
-      "primaryLight": "Primary light theme"
+      "title": "Appearance",
+      "subtitle": "Customize interface mode and accent colors"
     }
   },
   "payroll": {
@@ -1410,5 +1864,152 @@
     "confirmGenerate": "Generate payslips?",
     "confirmPay": "Record the outflow from the selected source and mark the period as paid? Amounts may be converted to the account currency.",
     "confirmClose": "Close payroll period?"
+  },
+  "audit": {
+    "title": "System Audit Logs",
+    "subtitle": "Trace changes, access and system activity",
+    "tabs": {
+      "aria": "Audit sections",
+      "logs": "Audit Logs",
+      "activity": "Activity Feed",
+      "logins": "Login History",
+      "events": "System Events"
+    },
+    "filters": {
+      "from": "From date",
+      "to": "To date",
+      "action": "Action",
+      "allActions": "All actions",
+      "entityType": "Entity type",
+      "kind": "Source",
+      "allKinds": "All sources",
+      "search": "Search",
+      "email": "Email",
+      "status": "Status",
+      "allStatuses": "All statuses",
+      "severity": "Severity",
+      "allSeverities": "All severities",
+      "source": "Source",
+      "clear": "Clear filters"
+    },
+    "table": {
+      "timestamp": "Date",
+      "actor": "Actor",
+      "action": "Action",
+      "entity": "Entity",
+      "description": "Description",
+      "kind": "Source",
+      "status": "Status",
+      "severity": "Severity",
+      "source": "Source",
+      "event": "Event",
+      "ip": "IP address",
+      "email": "Email",
+      "reason": "Failure reason"
+    },
+    "badges": {
+      "action": {
+        "CREATE": "Create",
+        "UPDATE": "Update",
+        "DELETE": "Delete"
+      },
+      "kind": {
+        "AUDIT": "Audit",
+        "LOGIN": "Login",
+        "SYSTEM": "System"
+      },
+      "status": {
+        "SUCCESS": "Success",
+        "FAILED": "Failed",
+        "LOCKED": "Locked"
+      },
+      "severity": {
+        "INFO": "Info",
+        "WARN": "Warning",
+        "ERROR": "Error"
+      }
+    },
+    "detail": {
+      "title": "Record detail",
+      "timestamp": "Date",
+      "user": "User",
+      "email": "Email",
+      "actor": "Actor",
+      "entity": "Entity",
+      "entityId": "Entity ID",
+      "resource": "Resource",
+      "action": "Action",
+      "status": "Status",
+      "reason": "Failure reason",
+      "severity": "Severity",
+      "source": "Source",
+      "type": "Type",
+      "message": "Message",
+      "description": "Description",
+      "ip": "IP address",
+      "userAgent": "User agent",
+      "before": "Before",
+      "after": "After",
+      "metadata": "Metadata"
+    },
+    "errors": {
+      "load": "Could not load audit data"
+    },
+    "empty": {
+      "title": "No records found",
+      "description": "Try adjusting the filters."
+    }
+  },
+  "notifications": {
+    "title": "Notifications",
+    "markAllRead": "Mark all as read",
+    "markAsRead": "Mark as read",
+    "review": "Review",
+    "settings": "Notification settings",
+    "empty": "You have no pending alerts",
+    "emptyTab": "No notifications in this tab",
+    "error": "Could not load notifications.",
+    "retry": "Retry",
+    "tabs": {
+      "label": "Notification filters",
+      "all": "All",
+      "approvals": "Approvals",
+      "stock": "Stock",
+      "system": "System"
+    },
+    "groups": {
+      "today": "Today",
+      "earlier": "Earlier"
+    },
+    "categories": {
+      "approval": "Approvals",
+      "stock": "Inventory",
+      "system": "System"
+    },
+    "urgency": {
+      "title": "Pending approvals",
+      "subtitle": "waiting for your decision",
+      "breakdown": "Breakdown",
+      "today": "today",
+      "week": "this week"
+    },
+    "types": {
+      "approval": {
+        "purchaseOrder": "Purchase order {document} awaiting approval",
+        "purchaseInvoice": "Purchase invoice {document} awaiting approval",
+        "salesInvoice": "Sales invoice {document} awaiting approval"
+      },
+      "stock": {
+        "low": "Low stock: {product} in {warehouse}",
+        "out": "Out of stock: {product} in {warehouse}"
+      },
+      "cash": {
+        "requiresApproval": "Cash close requires approval ({difference})"
+      },
+      "system": {
+        "outboxFailed": "Event {eventType} failed to process",
+        "error": "System error: {message}"
+      }
+    }
   }
 }

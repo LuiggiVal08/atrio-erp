@@ -1,139 +1,134 @@
 import { create } from 'zustand';
-import type { LucideIcon } from 'lucide-react';
-import { Moon, Sun, Eclipse, Lamp } from 'lucide-react';
 
-export type ThemeId = 'premium-dark' | 'obsidian-emerald' | 'nordic-light' | 'warm-light';
 export type ThemeMode = 'dark' | 'light' | 'system';
+export type AccentId = 'blue' | 'emerald' | 'violet' | 'coral' | 'slate' | 'terracotta' | 'teal' | 'petrol';
 
-export interface ThemeConfig {
-  id: ThemeId;
+export interface AccentOption {
+  id: AccentId;
   label: string;
-  icon: LucideIcon;
-  group: 'dark' | 'light';
+  color: string;
 }
 
-export const themeOptions: ThemeConfig[] = [
-  { id: 'premium-dark', label: 'Atrium Dark', icon: Moon, group: 'dark' },
-  { id: 'obsidian-emerald', label: 'Obsidian Emerald', icon: Eclipse, group: 'dark' },
-  { id: 'nordic-light', label: 'Nordic Light', icon: Sun, group: 'light' },
-  { id: 'warm-light', label: 'Warm Light', icon: Lamp, group: 'light' },
+export const accentOptions: AccentOption[] = [
+  { id: 'blue', label: 'Azul', color: '#5B8FF7' },
+  { id: 'emerald', label: 'Esmeralda', color: '#10B981' },
+  { id: 'violet', label: 'Violeta', color: '#8B5CF6' },
+  { id: 'coral', label: 'Coral', color: '#E07A5F' },
+  { id: 'slate', label: 'Pizarra', color: '#334450' },
+  { id: 'terracotta', label: 'Terracota', color: '#B5573C' },
+  { id: 'teal', label: 'Teal', color: '#0F766E' },
+  { id: 'petrol', label: 'Petróleo', color: '#2F6F7E' },
 ];
 
-const DEFAULT_PRIMARY_DARK: ThemeId = 'premium-dark';
-const DEFAULT_PRIMARY_LIGHT: ThemeId = 'nordic-light';
+const ACCENT_IDS = new Set(accentOptions.map((o) => o.id));
 
-function getDeviceThemeGroup(): 'dark' | 'light' {
+function getDeviceBase(): 'dark' | 'light' {
   if (typeof window === 'undefined') return 'dark';
   return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
 }
 
-function resolveTheme(mode: ThemeMode, primaryDark: ThemeId, primaryLight: ThemeId): ThemeId {
-  if (mode === 'dark') return primaryDark;
-  if (mode === 'light') return primaryLight;
-  return getDeviceThemeGroup() === 'dark' ? primaryDark : primaryLight;
+function resolveBase(mode: ThemeMode): 'dark' | 'light' {
+  return mode === 'system' ? getDeviceBase() : mode;
 }
 
-function getStored<T>(key: string, fallback: T): T {
-  if (typeof window === 'undefined') return fallback;
+function getStoredRaw(key: string): string | null {
+  if (typeof window === 'undefined') return null;
   try {
     const val = localStorage.getItem(key);
-    return val ? (JSON.parse(val) as T) : fallback;
+    return val ? (JSON.parse(val) as string) : null;
   } catch {
-    return fallback;
+    return null;
   }
 }
 
-function getInitialMode(): ThemeMode {
-  return getStored<ThemeMode>('theme-mode', 'dark');
+function isAccentId(v: string | null): v is AccentId {
+  return !!v && ACCENT_IDS.has(v as AccentId);
 }
 
-function getInitialPrimaryDark(): ThemeId {
-  return getStored<ThemeId>('theme-primary-dark', DEFAULT_PRIMARY_DARK);
+function legacyThemeToPrefs(id: string | null): { mode: ThemeMode; primary: AccentId; secondary: AccentId } | null {
+  switch (id) {
+    case 'premium-dark':
+      return { mode: 'dark', primary: 'blue', secondary: 'coral' };
+    case 'obsidian-emerald':
+      return { mode: 'dark', primary: 'emerald', secondary: 'violet' };
+    case 'nordic-light':
+      return { mode: 'light', primary: 'slate', secondary: 'teal' };
+    case 'warm-light':
+      return { mode: 'light', primary: 'terracotta', secondary: 'petrol' };
+    default:
+      return null;
+  }
 }
 
-function getInitialPrimaryLight(): ThemeId {
-  return getStored<ThemeId>('theme-primary-light', DEFAULT_PRIMARY_LIGHT);
+function getInitialState(): { mode: ThemeMode; primary: AccentId; secondary: AccentId } {
+  const legacy = legacyThemeToPrefs(getStoredRaw('theme'));
+  const storedMode = getStoredRaw('theme-mode') as ThemeMode | null;
+  const storedPrimary = getStoredRaw('theme-primary-accent');
+  const storedSecondary = getStoredRaw('theme-secondary-accent');
+
+  const mode: ThemeMode =
+    storedMode === 'dark' || storedMode === 'light' || storedMode === 'system'
+      ? storedMode
+      : legacy?.mode ?? 'dark';
+  const primary = isAccentId(storedPrimary) ? storedPrimary : legacy?.primary ?? 'blue';
+  const secondary = isAccentId(storedSecondary) ? storedSecondary : legacy?.secondary ?? 'coral';
+  return { mode, primary, secondary };
 }
 
-function applyTheme(theme: ThemeId) {
-  const group = themeOptions.find((option) => option.id === theme)?.group ?? 'dark';
-  document.documentElement.setAttribute('data-theme', theme);
-  document.documentElement.classList.toggle('dark', group === 'dark');
+export function applyTheme(mode: ThemeMode, primary: AccentId, secondary: AccentId) {
+  const base = resolveBase(mode);
+  const root = document.documentElement;
+  root.setAttribute('data-base', base);
+  root.setAttribute('data-primary', primary);
+  root.setAttribute('data-secondary', secondary);
+  root.classList.toggle('dark', base === 'dark');
 }
 
 interface ThemeState {
   mode: ThemeMode;
-  current: ThemeId;
-  primaryDark: ThemeId;
-  primaryLight: ThemeId;
+  primary: AccentId;
+  secondary: AccentId;
   setMode: (mode: ThemeMode) => void;
-  setTheme: (theme: ThemeId) => void;
-  setPrimaryDark: (theme: ThemeId) => void;
-  setPrimaryLight: (theme: ThemeId) => void;
+  setPrimary: (color: AccentId) => void;
+  setSecondary: (color: AccentId) => void;
 }
 
-const initialMode = getInitialMode();
-const initialPrimaryDark = getInitialPrimaryDark();
-const initialPrimaryLight = getInitialPrimaryLight();
-
-applyTheme(resolveTheme(initialMode, initialPrimaryDark, initialPrimaryLight));
+const initial = getInitialState();
+applyTheme(initial.mode, initial.primary, initial.secondary);
 
 export const useThemeStore = create<ThemeState>((set, get) => ({
-  mode: initialMode,
-  current: resolveTheme(initialMode, initialPrimaryDark, initialPrimaryLight),
-  primaryDark: initialPrimaryDark,
-  primaryLight: initialPrimaryLight,
+  mode: initial.mode,
+  primary: initial.primary,
+  secondary: initial.secondary,
 
   setMode: (mode) => {
     localStorage.setItem('theme-mode', JSON.stringify(mode));
-    const { primaryDark, primaryLight } = get();
-    const theme = resolveTheme(mode, primaryDark, primaryLight);
-    applyTheme(theme);
-    set({ mode, current: theme });
+    const { primary, secondary } = get();
+    applyTheme(mode, primary, secondary);
+    set({ mode });
   },
 
-  setTheme: (theme) => {
-    const config = themeOptions.find((t) => t.id === theme);
-    if (!config) return;
-    localStorage.setItem('theme', theme);
-    const mode: ThemeMode = config.group === 'dark' ? 'dark' : 'light';
-    localStorage.setItem('theme-mode', JSON.stringify(mode));
-    applyTheme(theme);
-    set({ mode, current: theme });
+  setPrimary: (primary) => {
+    localStorage.setItem('theme-primary-accent', JSON.stringify(primary));
+    const { mode, secondary } = get();
+    applyTheme(mode, primary, secondary);
+    set({ primary });
   },
 
-  setPrimaryDark: (theme) => {
-    localStorage.setItem('theme-primary-dark', JSON.stringify(theme));
-    const state = get();
-    if (state.mode === 'dark' || state.mode === 'system') {
-      const resolved = resolveTheme(state.mode, theme, state.primaryLight);
-      applyTheme(resolved);
-      set({ primaryDark: theme, current: resolved });
-    } else {
-      set({ primaryDark: theme });
-    }
-  },
-
-  setPrimaryLight: (theme) => {
-    localStorage.setItem('theme-primary-light', JSON.stringify(theme));
-    const state = get();
-    if (state.mode === 'light' || state.mode === 'system') {
-      const resolved = resolveTheme(state.mode, state.primaryDark, theme);
-      applyTheme(resolved);
-      set({ primaryLight: theme, current: resolved });
-    } else {
-      set({ primaryLight: theme });
-    }
+  setSecondary: (secondary) => {
+    localStorage.setItem('theme-secondary-accent', JSON.stringify(secondary));
+    const { mode, primary } = get();
+    applyTheme(mode, primary, secondary);
+    set({ secondary });
   },
 }));
 
 if (typeof window !== 'undefined') {
   window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => {
-    const state = useThemeStore.getState();
-    if (state.mode === 'system') {
-      const theme = resolveTheme('system', state.primaryDark, state.primaryLight);
-      applyTheme(theme);
-      useThemeStore.setState({ current: theme });
+    const { mode, primary, secondary } = useThemeStore.getState();
+    if (mode === 'system') {
+      applyTheme('system', primary, secondary);
+      useThemeStore.setState({});
     }
   });
 }

@@ -20,7 +20,10 @@ export const fichaTerceroFormSchema = z
     notes: z.string(),
     categoryIds: z.array(z.string()),
     brandIds: z.array(z.string()),
-    defaultCurrency: z.union([z.literal(''), z.enum(['USD', 'VES', 'EUR'])]),
+    defaultCurrency: z.union([
+      z.literal(''),
+      z.string().trim().regex(/^[A-Z]{3}$/, 'Código de moneda inválido'),
+    ]),
     address: z.object({
       country: z.string(),
       state: z.string(),

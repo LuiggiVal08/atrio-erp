@@ -10,6 +10,7 @@
     "edit": "Editar",
     "create": "Crear",
     "search": "Buscar",
+    "viewAll": "Ver todo",
     "refresh": "Recargar",
     "pagination": {
       "showing": "Mostrando {from}–{to} de {total}",
@@ -45,6 +46,118 @@
     "name": "Nombre",
     "locale": "Idioma"
   },
+  "profile": {
+    "tabsAria": "Secciones del perfil",
+    "tabInfo": "Perfil",
+    "tabSecurity": "Seguridad",
+    "logoutHint": "Cierra sesión para cambiar de usuario o empresa",
+    "saved": "Cambios guardados",
+    "saveFailed": "No se pudo guardar el perfil",
+    "photo": {
+      "title": "Foto de perfil",
+      "description": "Esta imagen te identifica en la aplicación.",
+      "remove": "Eliminar foto",
+      "uploading": "Subiendo...",
+      "invalidFile": "Usa una imagen JPG, PNG, WEBP o GIF de hasta 5 MB",
+      "updated": "Foto actualizada",
+      "removed": "Foto eliminada",
+      "updateFailed": "No se pudo actualizar la foto"
+    },
+    "info": {
+      "title": "Información personal",
+      "description": "Tus datos de contacto y preferencias en la empresa.",
+      "phone": "Teléfono",
+      "phonePlaceholder": "+58 412 123 4567",
+      "employee": "Empleado vinculado",
+      "noEmployee": "Sin vínculo laboral",
+      "id": "ID",
+      "tenant": "Empresa"
+    },
+    "security": {
+      "passwordTitle": "Cambiar contraseña",
+      "passwordDescription": "Usa al menos 8 caracteres y una contraseña que no hayas usado antes aquí.",
+      "currentPassword": "Contraseña actual",
+      "newPassword": "Nueva contraseña",
+      "confirmPassword": "Confirmar contraseña",
+      "updatePassword": "Actualizar contraseña",
+      "passwordUpdated": "Contraseña actualizada correctamente",
+      "passwordFailed": "No se pudo cambiar la contraseña",
+      "questionsTitle": "Preguntas de seguridad",
+      "questionsDescription": "Configura tres respuestas privadas para recuperar el acceso. Las respuestas se almacenan cifradas.",
+      "verifyTitle": "Verifica tu identidad",
+      "verifyDescription": "Confirma tu contraseña actual antes de configurar las preguntas de seguridad.",
+      "verifyPassword": "Contraseña actual (verificación)",
+      "verifyAction": "Verificar contraseña",
+      "verifying": "Verificando...",
+      "verifiedHint": "Identidad verificada",
+      "changePassword": "Usar otra contraseña",
+      "verifyFailed": "No se pudo verificar la contraseña",
+      "configured": "Configuradas",
+      "questionLabel": "Pregunta de seguridad",
+      "answerLabel": "Respuesta de seguridad",
+      "selectQuestion": "Selecciona una pregunta",
+      "answerPlaceholder": "Respuesta privada",
+      "showAnswers": "Mostrar respuestas",
+      "hideAnswers": "Ocultar respuestas",
+      "saveQuestions": "Guardar preguntas",
+      "questionsUpdated": "Preguntas de seguridad actualizadas",
+      "questionsFailed": "No se pudieron guardar las preguntas"
+    }
+  },
+  "help": {
+    "title": "Centro de ayuda",
+    "subtitle": "Respuestas rápidas, atajos y soporte para tu equipo.",
+    "contact": {
+      "title": "¿Necesitas más ayuda?",
+      "description": "Si no encuentras lo que necesitas, contacta a soporte e incluye qué estabas intentando hacer.",
+      "email": "support@atrioerp.com",
+      "action": "Escribir a soporte"
+    },
+    "quickLinks": {
+      "title": "Accesos rápidos",
+      "profile": {
+        "title": "Perfil",
+        "description": "Actualiza tu información personal y configuración de seguridad."
+      },
+      "settings": {
+        "title": "Configuración",
+        "description": "Administra empresa, módulos y preferencias operativas."
+      },
+      "pos": {
+        "title": "Atajos del POS",
+        "description": "En el POS, presiona ? para abrir los atajos de teclado."
+      }
+    },
+    "shortcuts": {
+      "title": "Atajos del POS",
+      "description": "Teclas comunes del punto de venta. Abre la ayuda completa en el POS con ?.",
+      "search": "Buscar productos",
+      "customer": "Seleccionar cliente",
+      "pay": "Cobrar",
+      "help": "Ver atajos"
+    },
+    "faq": {
+      "title": "Preguntas frecuentes",
+      "items": {
+        "0": {
+          "q": "¿Cómo cambio mi contraseña?",
+          "a": "Abre tu perfil, entra a Seguridad y actualiza tu contraseña después de verificar la actual."
+        },
+        "1": {
+          "q": "¿Dónde cambio la configuración de la empresa?",
+          "a": "Usa Configuración desde el menú de perfil para ajustar empresa, módulos, ventas, inventario y sistema."
+        },
+        "2": {
+          "q": "¿Por qué no veo un módulo?",
+          "a": "El módulo puede estar desactivado para tu empresa o tu rol no tiene permiso. Revisa Configuración y Roles y Permisos."
+        },
+        "3": {
+          "q": "¿Cómo obtengo ayuda en el POS?",
+          "a": "Presiona ? en el POS para abrir los atajos de teclado. Usa F2 para buscar, F4 para cliente y F8 para cobrar."
+        }
+      }
+    }
+  },
   "sidebar": {
     "inventory": {
       "label": "Inventario"
@@ -61,6 +174,9 @@
     "purchasing": {
       "label": "Compras"
     },
+    "services": {
+      "label": "Servicios"
+    },
     "cash": {
       "label": "Caja"
     },
@@ -76,6 +192,9 @@
     "employees": {
       "label": "Empleados"
     },
+    "audit": {
+      "label": "Auditoría"
+    },
     "switchTenant": "Cambiar empresa",
     "current": "Actual",
     "reports": {
@@ -83,6 +202,9 @@
     },
     "settings": {
       "label": "Configuración"
+    },
+    "help": {
+      "label": "Centro de ayuda"
     },
     "profile": {
       "label": "Perfil"
@@ -139,6 +261,8 @@
     "products": "Productos",
     "categories": "Categorías",
     "warehouses": "Almacenes",
+    "warehouse": "Almacén",
+    "quantity": "Cantidad",
     "transfers": "Transferencias",
     "reorderPoints": "Puntos de reorden",
     "productsSubtitle": "Catálogo, precios y existencias por producto",
@@ -344,6 +468,7 @@
       "valueTitle": "Valor por categoría",
       "valueSubtitle": "Valor total a costo de compra",
       "uncategorized": "Sin categoría",
+      "moreCategories": "+{count} más",
       "emptyValuation": "Sin existencias para valorar",
       "coverTitle": "Días de cobertura",
       "coverSubtitle": "Cuánto dura el stock al ritmo de ventas actual",
@@ -367,7 +492,20 @@
       "updateError": "No se pudo actualizar la categoría",
       "deleteError": "No se pudo eliminar la categoría",
       "deleteTitle": "Eliminar categoría",
-      "create": "Nueva categoría"
+      "create": "Nueva categoría",
+      "products": "Productos",
+      "directProducts": "Productos directos",
+      "subcategories": "Subcategorías",
+      "noSubcategories": "Sin subcategorías",
+      "productsTitle": "Productos en esta categoría",
+      "noProducts": "No hay productos en esta categoría",
+      "detailSubtitle": "Detalle de categoría, subcategorías y productos asociados",
+      "detailsTitle": "Detalles",
+      "editTitle": "Editar categoría",
+      "changeImage": "Cambiar imagen de categoría",
+      "imageError": "No se pudo subir la imagen de la categoría",
+      "notFound": "Categoría no encontrada",
+      "backToCategories": "Volver a categorías"
     },
     "warehouseView": {
       "subtitle": "Ubicación física que controla existencias independientes",
@@ -538,6 +676,14 @@
       "price": "Precio",
       "cost": "Costo",
       "isService": "Servicio",
+      "inventoryBehavior": "Comportamiento de inventario",
+      "behavior": {
+        "RESALE": "Reventa (stock estricto)",
+        "INPUT": "Insumo (se consume)",
+        "ELABORATED": "Elaborado (consumo flexible)",
+        "SERVICE": "Servicio (sin stock)"
+      },
+      "blockOnNoStock": "Bloquear venta sin stock",
       "isActive": "Activo",
       "notFound": "No se encontró el producto",
       "groupIdentity": "Identificación",
@@ -639,7 +785,11 @@
     "count": "{count} proveedores",
     "create": "Registrar proveedor",
     "documentId": "RIF / NIT",
-    "legalName": "Razón social"
+    "legalName": "Razón social",
+    "metricsDistribution": "Distribución de proveedores",
+    "metricsTotal": "Proveedores totales",
+    "metricsActive": "Activos",
+    "metricsInactive": "Inactivos"
   },
   "localization": {
     "title": "Localización",
@@ -650,6 +800,7 @@
       "create": "Crear impuesto",
       "name": "Nombre",
       "rate": "Tasa %",
+      "country": "País",
       "category": "Categoría",
       "exempt": "Exento"
     },
@@ -660,7 +811,50 @@
       "rate": "Tasa",
       "date": "Fecha",
       "provider": "Proveedor",
-      "manual": "Manual"
+      "manual": "Manual",
+      "providerChain": "Proveedor y orden de respaldo",
+      "automatic": "Automático (incluye proveedores configurados)",
+      "openErFirst": "Open ER API primero",
+      "frankfurterFirst": "Frankfurter primero",
+      "manualOnly": "Solo registro manual",
+      "autoTitle": "2. Actualización automática",
+      "manualTitle": "3. Registro manual",
+      "historyTitle": "4. Historial de tasas",
+      "previewAction": "Consultar proveedores",
+      "confirmSync": "Guardar tasa sincronizada",
+      "previewTitle": "Tasa que se guardará",
+      "previewPair": "Par consultado",
+      "previewProvider": "Proveedor que respondió",
+      "previewRate": "Tasa exacta",
+      "previewDate": "Fecha de la cotización",
+      "previewAge": "Antigüedad",
+      "today": "hoy",
+      "yesterday": "ayer",
+      "daysOld": "{{count}} días",
+      "maxAge": "Se descartan cotizaciones de más de {{days}} días",
+      "manualOnlyHint": "El modo manual está activo. Usa el registro manual o cambia el proveedor.",
+      "latestTitle": "Última tasa registrada",
+      "source": "Origen",
+      "refreshWarning": "Confirmaste los datos mostrados; si el proveedor cambia la tasa antes de guardar, vuelve a consultar.",
+      "saved": "Tasa guardada",
+      "fallbackTitle": "Se usó un proveedor de respaldo",
+      "fallbackHint": "Los primeros proveedores no entregaron una cotización válida para este par.",
+      "configTitle": "1. Configuración de monedas y tasas",
+      "configSubtitle": "Define la moneda extranjera, la fuente y los proveedores usados al consultar o sincronizar tasas.",
+      "providerOrder": "Orden de proveedores externos",
+      "customProviders": "APIs personalizadas",
+      "customProvidersHint": "URL con {from} y {to}; ruta JSON de la tasa, por ejemplo rates.VES.",
+      "addCustomProvider": "Agregar API",
+      "noCustomProviders": "No hay proveedores personalizados configurados.",
+      "providerName": "Nombre",
+      "providerId": "ID interno",
+      "providerUrl": "URL",
+      "ratePath": "Ruta de la tasa",
+      "datePath": "Ruta de fecha (opcional)",
+      "apiKeyHeader": "Encabezado API key (opcional)",
+      "apiKey": "API key (opcional)",
+      "providerEnabled": "Proveedor habilitado",
+      "removeProvider": "Eliminar proveedor"
     }
   },
   "crm": {
@@ -715,7 +909,26 @@
       "noCategories": "Sin categorías",
       "categoriesPlaceholder": "Seleccionar categorías",
       "mobile": "Móvil",
-      "identificationNumber": "Identificación"
+      "identificationNumber": "Identificación",
+      "paymentCurrencies": {
+        "title": "Monedas de pago",
+        "subtitle": "Define cómo puede pagarse este proveedor y qué base de tasa aplica.",
+        "currency": "Moneda",
+        "settlementMode": "Liquidación",
+        "rateBasis": "Base de tasa",
+        "add": "Agregar",
+        "remove": "Eliminar",
+        "empty": "No hay políticas de pago configuradas.",
+        "modes": {
+          "SAME_AS_INVOICE": "Igual que la factura",
+          "BASE_CURRENCY": "Moneda base",
+          "ALTERNATE_CURRENCY": "Moneda alterna"
+        },
+        "bases": {
+          "INVOICE_RATE": "Tasa de la factura",
+          "OFFICIAL_AT_PAYMENT": "Tasa oficial al pagar"
+        }
+      }
     }
   },
   "hr": {
@@ -803,6 +1016,10 @@
     "registersSubtitle": "Puntos de cobro y turnos de caja",
     "paymentMethods": "Métodos de pago",
     "paymentMethodsSubtitle": "Formas de pago aceptadas en el punto de venta",
+    "paymentMethodForm": {
+      "create": "Nuevo método de pago",
+      "edit": "Editar método de pago"
+    },
     "movements": "Movimientos",
     "register": {
       "create": "Crear caja",
@@ -825,6 +1042,23 @@
       "blocked": "POS bloqueado durante auditoría",
       "noRegister": "Seleccione una caja para auditar",
       "summary": "Resumen de movimientos",
+      "drawerTitle": "Arquear turno",
+      "selectOpenSession": "Selecciona el turno abierto",
+      "noOpenSession": "No hay turno abierto. Abre una caja desde la sección Cajas.",
+      "myTurn": "Mi turno",
+      "otherCashier": "Otro cajero",
+      "summaryNoData": "Selecciona una caja para ver el resumen del turno.",
+      "expectedCashBase": "Efectivo esperado",
+      "countedCashBase": "Efectivo contado",
+      "registeredDigital": "Digital registrado",
+      "accumulatedBalance": "Saldo acumulado de caja",
+      "accumulatedBalanceHint": "Saldo de la caja en moneda base, acumulado entre turnos. No representa el efectivo físico del turno.",
+      "openingBalance": "Fondo inicial",
+      "perCurrency": "Detalle por moneda",
+      "digitalByCurrency": "Digital por moneda",
+      "missingRates": "Sin tasa registrada para estas monedas; el total base usa 1:1 y puede ser incorrecto",
+      "base": "Base",
+      "rate": "Tasa",
       "status": {
         "open": "Abierta",
         "auditing": "Auditando",
@@ -832,8 +1066,10 @@
       }
     },
     "bankAccounts": {
-      "title": "Cuentas bancarias",
-      "subtitle": "Cuentas para conciliación y pagos",
+      "title": "Cuentas y billeteras",
+      "subtitle": "Cuentas bancarias y billeteras para cobros y conciliación",
+      "create": "Nueva cuenta o billetera",
+      "edit": "Editar cuenta o billetera",
       "name": "Nombre",
       "bank": "Banco",
       "accountNumber": "Número de cuenta",
@@ -851,6 +1087,45 @@
       "payment": "Pago",
       "expense": "Gasto",
       "transfer": "Transferencia"
+    },
+    "openSession": "Abrir turno",
+    "manualMovement": "Movimiento manual",
+    "closeAndCount": "Cerrar / Arquear",
+    "session": {
+      "header": "1. Cabecera del turno",
+      "cash": "2. Efectivo físico por moneda",
+      "digital": "3. Resumen digital",
+      "cashier": "Cajero",
+      "openedAt": "Abierto el",
+      "closedAt": "Cerrado el",
+      "statusOpen": "Turno abierto",
+      "statusClosed": "Turno cerrado",
+      "loading": "Cargando turno…",
+      "loadError": "No se pudo cargar el turno.",
+      "currency": "Moneda",
+      "opening": "Apertura",
+      "netMovements": "Movimientos netos",
+      "expected": "Disponible / Esperado",
+      "counted": "Cierre contado",
+      "difference": "Diferencia",
+      "breakdown": "Desglose",
+      "surplus": "Sobrante",
+      "shortage": "Faltante",
+      "balanced": "Cuadrado",
+      "countRegistered": "Conteo registrado",
+      "countPending": "Conteo físico pendiente",
+      "blindCloseHint": "Cierre ciego: el monto esperado se revela al registrar el conteo.",
+      "expectedAvailableHint": "El monto esperado está disponible durante el turno.",
+      "submitCounts": "Registrar conteo",
+      "justification": "Justificación (obligatoria si hay diferencia)",
+      "justificationPlaceholder": "Explique el origen de la diferencia",
+      "close": "Cerrar turno",
+      "closeHint": "Registre el conteo físico antes de cerrar.",
+      "discrepancyHint": "Hay diferencias fuera de tolerancia. La justificación es obligatoria y el cierre quedará marcado para revisión.",
+      "noDigital": "No hay cobros digitales en este turno.",
+      "received": "Recibido",
+      "paid": "Pagado",
+      "subtotal": "Subtotal"
     }
   },
   "reports": {
@@ -863,17 +1138,34 @@
       "topProducts": "Top Productos",
       "lowStock": "Stock Bajo",
       "todaySales": "Ventas Hoy",
-      "monthSales": "Ventas del Mes",
+      "monthSales": "Facturación mensual",
+      "ticketAverage": "Ticket promedio",
+      "todayOrders": "Órdenes del día",
       "activeClients": "Clientes Activos",
       "lowStockCount": "Stock Bajo",
       "cashMovements": "Movs. Caja Hoy",
       "pendingOrders": "Órdenes Pendientes",
       "vsPrevious": "vs período anterior",
+      "vsPreviousMonth": "vs. mes anterior",
+      "reportBannerTitle": "Genera tus reportes",
+      "reportBannerSubtitle": "Descarga el resumen de ventas del período",
+      "reportWeekly": "Reporte semanal",
+      "reportMonthly": "Reporte mensual",
+      "reportQueued": "Reporte en generación",
+      "reportError": "No se pudo generar el reporte",
+      "inventoryLow": "Inventario bajo",
+      "outOfStock": "Agotados",
       "noData": "No hay datos para el período seleccionado",
       "addWidget": "Widgets",
       "widgetMenuLabel": "Mostrar u ocultar widgets",
       "widgetMenuHeading": "Mostrar / Ocultar",
       "userFallback": "Usuario",
+      "width": {
+        "full": "Completo (1/1)",
+        "half": "Mitad (1/2)",
+        "third": "Tercio (1/3)",
+        "twoThirds": "Dos tercios (2/3)"
+      },
       "greeting": {
         "morning": "Buenos días",
         "afternoon": "Buenas tardes",
@@ -948,6 +1240,8 @@
       "searchPlaceholder": "Buscar producto por nombre o SKU...",
       "searchEmpty": "Escribe al menos 2 caracteres",
       "noResults": "Sin resultados para",
+      "noStock": "Sin stock disponible para {name}",
+      "lowStock": "Stock bajo para {name}: quedan {stock}",
       "cart": "Carrito",
       "emptyCart": "Agrega productos al carrito",
       "quantity": "Cant",
@@ -972,6 +1266,108 @@
       "noOpenSession": "Sin turno abierto"
     }
   },
+  "production": {
+    "title": "Producción",
+    "subtitle": "Consumo de insumos y entradas de productos elaborados",
+    "new": "Nueva entrada",
+    "empty": "No hay entradas de producción registradas",
+    "lines": "líneas",
+    "kindLabel": "Tipo de entrada",
+    "kind": {
+      "CONSUMPTION": "Consumo de insumos",
+      "OUTPUT": "Entrada de elaborado"
+    },
+    "status": {
+      "DRAFT": "Borrador",
+      "POSTED": "Contabilizada",
+      "CANCELLED": "Cancelada"
+    },
+    "operationKey": "Clave de operación",
+    "product": "Producto",
+    "post": "Contabilizar",
+    "created": "Entrada de producción creada",
+    "createError": "No se pudo crear la entrada de producción"
+  },
+  "services": {
+    "title": "Servicios",
+    "bills": "Recibos de servicios",
+    "billsHint": "Registra, consulta y paga recibos de servicios (total, parcial o mixto).",
+    "catalog": "Catálogo de servicios",
+    "catalogHint": "Administra los servicios y genera sus recibos.",
+    "quickPay": "Pago rápido",
+    "quickPayHint": "Crea un servicio y registra su pago en un solo paso.",
+    "status": "Estado",
+    "all": "Todos",
+    "pending": "Pendiente",
+    "overdue": "Vencido",
+    "paid": "Pagado",
+    "emptyBills": "No hay recibos registrados",
+    "service": "Servicio",
+    "period": "Período",
+    "dueDate": "Vencimiento",
+    "amount": "Monto",
+    "serviceAmount": "Monto del servicio",
+    "paymentAmount": "Monto del pago",
+    "pay": "Pagar",
+    "selectBill": "Selecciona un recibo para pagarlo",
+    "currency": "Moneda",
+    "paymentMethod": "Método de pago",
+    "destination": "Destino",
+    "reference": "Referencia",
+    "cashRegister": "Caja",
+    "bankAccount": "Cuenta bancaria",
+    "wallet": "Billetera",
+    "externalHint": "Pago del dueño/encargado: no cambia saldos de caja, banco ni billetera.",
+    "payError": "No se pudo registrar el pago. Verifica los datos y vuelve a intentar.",
+    "active": "Activo",
+    "inactive": "Inactivo",
+    "emptyServices": "No hay servicios registrados",
+    "newService": "Nuevo servicio",
+    "name": "Nombre",
+    "periodicity": "Periodicidad",
+    "defaultAmount": "Monto por defecto",
+    "createService": "Crear servicio",
+    "createServiceError": "No se pudo crear el servicio.",
+    "newBill": "Nuevo recibo",
+    "selectService": "Seleccione servicio",
+    "notes": "Notas",
+    "createBill": "Crear recibo",
+    "createBillError": "No se pudo crear el recibo.",
+    "newServiceOption": "Crear servicio nuevo",
+    "overview": "Resumen de deudas",
+    "overviewShort": "Deudas",
+    "billsShort": "Recibos",
+    "catalogShort": "Catálogo",
+    "quickPayShort": "Pagar",
+    "overviewHint": "Saldo pendiente por sucursal y servicio, con próxima fecha de cobro.",
+    "totalDebt": "Deuda total",
+    "overdueAmount": "Vencido",
+    "nextCharge": "Próximo cobro",
+    "servicesWithDebt": "servicios con saldo",
+    "branchesWithDebt": "sucursales",
+    "branch": "Sucursal",
+    "companyWide": "Empresa (sin sucursal)",
+    "allBranches": "Todas las sucursales",
+    "searchService": "Buscar servicio",
+    "nextDue": "Próximo cobro",
+    "remaining": "Saldo",
+    "noDueDate": "Sin fecha",
+    "dueToday": "Hoy",
+    "dueInDays": "días",
+    "dueOverdue": "días vencido",
+    "viewBills": "Ver recibos",
+    "noDebt": "No hay saldos pendientes",
+    "noDebtHint": "Cuando registres un recibo de servicio, su deuda aparecerá aquí.",
+    "amountLeft": "Falta por pagar",
+    "billCount": "recibos",
+    "periodicityValues": {
+      "MONTHLY": "Mensual",
+      "QUARTERLY": "Trimestral",
+      "SEMIANNUAL": "Semestral",
+      "ANNUAL": "Anual",
+      "ONE_TIME": "Único"
+    }
+  },
   "purchasing": {
     "title": "Compras",
     "orders": "Órdenes de compra",
@@ -989,6 +1385,18 @@
     "receiptExcess": "La cantidad no puede superar lo pendiente.",
     "damagedQuantity": "Mermas",
     "receiptUnitCost": "Costo real",
+    "dispatchGuideTitle": "Guía de despacho / remito",
+    "dispatchGuideType": "Tipo de documento",
+    "dispatchGuideNumber": "N.º de guía/remito",
+    "dispatchGuideCountry": "País",
+    "dispatchGuideIssuedAt": "Fecha del documento",
+    "dispatchGuideNote": "Nota de la guía",
+    "dispatchGuideTypes": {
+      "guide": "Guía de despacho",
+      "invoice": "Remito",
+      "remission": "Remisión",
+      "waybill": "Albarán"
+    },
     "markInTransit": "Marcar en tránsito",
     "orderProgress": "Progreso de la orden",
     "steps": {
@@ -1024,6 +1432,10 @@
     "globalDiscountAmount": "Descuento global",
     "withholdingAmount": "Retenciones",
     "onlyLowStock": "Solo stock bajo",
+    "currency": "Moneda",
+    "taxIva": "IVA",
+    "taxIgtf": "IGTF",
+    "taxOther": "Otros",
     "taxDetails": "Impuestos y retenciones de la línea",
     "configureTaxes": "Configurar impuestos",
     "isWithholding": "Es retención",
@@ -1166,12 +1578,14 @@
     "saved": "Cambios guardados",
     "groups": {
       "general": "General",
+      "preferences": "Preferencias generales",
+      "currencies": "Monedas",
       "modules": "Módulos",
       "sales": "Ventas",
       "inventory": "Inventario",
       "financial": "Financiero",
       "system": "Sistema",
-      "theme": "Temas"
+      "theme": "Apariencia"
     },
     "tabs": {
       "company": "Empresa",
@@ -1180,9 +1594,10 @@
       "sales": "Ventas",
       "fiscal": "Fiscal",
       "inventory": "Inventario",
+      "currencies": "Monedas",
       "financial": "Financiero",
       "system": "Sistema",
-      "theme": "Temas"
+      "theme": "Apariencia"
     },
     "company": {
       "title": "Información de la empresa",
@@ -1203,7 +1618,8 @@
       "localization": "Localización",
       "clients": "Clientes",
       "vendors": "Proveedores",
-      "hr": "RRHH"
+      "hr": "RRHH",
+      "audit": "Auditoría"
     },
     "general": {
       "title": "Preferencias generales",
@@ -1261,11 +1677,51 @@
         "special": "Especial"
       }
     },
+    "currencies": {
+      "title": "Configuración de monedas",
+      "subtitle": "Monedas habilitadas y ajustes por sucursal",
+      "tenantTitle": "Monedas del tenant",
+      "branchTitle": "Disponibilidad por sucursal",
+      "baseCurrency": "Base",
+      "referenceCurrency": "Precio de referencia",
+      "singleCurrencyHint": "Una sola moneda: precios y facturas usan {code}. El POS no muestra equivalente.",
+      "referenceCurrencyHint": "Precio de referencia: los precios del catálogo usan {code}; las facturas siempre usan {base}.",
+      "inheritCurrency": "Heredar",
+      "baseBadge": "Base",
+      "selectBranch": "Seleccionar sucursal",
+      "selectBranchHint": "Selecciona una sucursal para revisar sus monedas disponibles.",
+      "branchHint": "La sucursal puede aceptar monedas adicionales aunque no estén habilitadas para todo el tenant. La moneda base siempre está disponible.",
+      "branchOnlyBadge": "Solo sucursal",
+      "addCurrency": "Agregar moneda",
+      "activeCurrencies": "Monedas activas",
+      "showInactive": "Mostrar inactivas",
+      "hideInactive": "Ocultar inactivas",
+      "noActiveCurrencies": "No hay monedas activas para esta selección.",
+      "empty": "No hay monedas configuradas.",
+      "saveError": "No se pudo actualizar la configuración de monedas.",
+      "denominationsTitle": "Denominaciones de efectivo",
+      "denominationsSubtitle": "Catálogo por moneda para apertura y cierre de caja.",
+      "denominationsBranchHint": "El catálogo se guarda por empresa; la sucursal solo filtra qué monedas se muestran.",
+      "denominationValue": "Valor",
+      "addDenomination": "Agregar denominación",
+      "inactive": "Inactiva",
+      "taxesLink": "Impuestos por país (IGTF)",
+      "baseChangeTitle": "Cambiar moneda base",
+      "baseChangeSubtitle": "Los precios y costos guardados en la moneda base se convertirán con una tasa vigente. Documentos, pagos y caja no se modifican.",
+      "baseChangeRate": "Tasa aplicada",
+      "baseChangeAffected": "Registros a convertir",
+      "baseChangePivot": "Tasa calculada vía",
+      "baseChangeSample": "Ejemplo de precio",
+      "baseChangeWarning": "Si la referencia se hereda de la nueva base, dejará de mostrarse como moneda de precios en el POS. Las listas de precios con moneda propia, impuestos fijos y documentos históricos no cambian.",
+      "baseChangeConfirmLabel": "Escribe {code} para confirmar",
+      "baseChangeConfirm": "Convertir y cambiar base",
+      "baseChangeError": "No se pudo cambiar la moneda base."
+    },
     "financial": {
       "title": "Configuración financiera",
       "subtitle": "Monedas y tasas de cambio",
       "foreignCurrency": "Moneda extranjera por defecto",
-      "multicurrency": "Activar operaciones en múltiples monedas",
+      "ratesLinkHint": "Registro manual y sincronización automática; las tasas se guardan por moneda y fecha.",
       "exchangeRateSource": "Fuente de tasa de cambio",
       "rateSources": {
         "bcv": "BCV (Venezuela)",
@@ -1280,10 +1736,8 @@
       "enableAudit": "Activar registro de auditoría"
     },
     "theme": {
-      "title": "Temas visuales",
-      "subtitle": "Define qué tema se usa por defecto en modo oscuro y claro",
-      "primaryDark": "Tema oscuro principal",
-      "primaryLight": "Tema claro principal"
+      "title": "Apariencia",
+      "subtitle": "Personaliza el modo y los colores de acento de la interfaz"
     }
   },
   "payroll": {
@@ -1410,5 +1864,152 @@
     "confirmGenerate": "¿Generar recibos de nómina?",
     "confirmPay": "¿Registrar el egreso en el origen seleccionado y marcar el período como pagado? Los montos pueden convertirse a la moneda de la cuenta.",
     "confirmClose": "¿Cerrar período de nómina?"
+  },
+  "audit": {
+    "title": "Registros de auditoría del sistema",
+    "subtitle": "Rastrea cambios, accesos y actividad del sistema",
+    "tabs": {
+      "aria": "Secciones de auditoría",
+      "logs": "Registros de auditoría",
+      "activity": "Actividad reciente",
+      "logins": "Historial de accesos",
+      "events": "Eventos del sistema"
+    },
+    "filters": {
+      "from": "Desde",
+      "to": "Hasta",
+      "action": "Acción",
+      "allActions": "Todas las acciones",
+      "entityType": "Tipo de entidad",
+      "kind": "Origen",
+      "allKinds": "Todos los orígenes",
+      "search": "Buscar",
+      "email": "Correo",
+      "status": "Estado",
+      "allStatuses": "Todos los estados",
+      "severity": "Severidad",
+      "allSeverities": "Todas las severidades",
+      "source": "Fuente",
+      "clear": "Limpiar filtros"
+    },
+    "table": {
+      "timestamp": "Fecha",
+      "actor": "Usuario",
+      "action": "Acción",
+      "entity": "Entidad",
+      "description": "Descripción",
+      "kind": "Origen",
+      "status": "Estado",
+      "severity": "Severidad",
+      "source": "Fuente",
+      "event": "Evento",
+      "ip": "Dirección IP",
+      "email": "Correo",
+      "reason": "Motivo de fallo"
+    },
+    "badges": {
+      "action": {
+        "CREATE": "Crear",
+        "UPDATE": "Actualizar",
+        "DELETE": "Eliminar"
+      },
+      "kind": {
+        "AUDIT": "Auditoría",
+        "LOGIN": "Acceso",
+        "SYSTEM": "Sistema"
+      },
+      "status": {
+        "SUCCESS": "Correcto",
+        "FAILED": "Fallido",
+        "LOCKED": "Bloqueado"
+      },
+      "severity": {
+        "INFO": "Información",
+        "WARN": "Aviso",
+        "ERROR": "Error"
+      }
+    },
+    "detail": {
+      "title": "Detalle del registro",
+      "timestamp": "Fecha",
+      "user": "Usuario",
+      "email": "Correo",
+      "actor": "Usuario",
+      "entity": "Entidad",
+      "entityId": "ID de entidad",
+      "resource": "Recurso",
+      "action": "Acción",
+      "status": "Estado",
+      "reason": "Motivo de fallo",
+      "severity": "Severidad",
+      "source": "Fuente",
+      "type": "Tipo",
+      "message": "Mensaje",
+      "description": "Descripción",
+      "ip": "Dirección IP",
+      "userAgent": "Agente de usuario",
+      "before": "Antes",
+      "after": "Después",
+      "metadata": "Metadatos"
+    },
+    "errors": {
+      "load": "No se pudieron cargar los datos de auditoría"
+    },
+    "empty": {
+      "title": "No hay registros",
+      "description": "Intenta ajustar los filtros."
+    }
+  },
+  "notifications": {
+    "title": "Notificaciones",
+    "markAllRead": "Marcar todo como leído",
+    "markAsRead": "Marcar como leído",
+    "review": "Revisar",
+    "settings": "Configuración de notificaciones",
+    "empty": "No tienes alertas pendientes",
+    "emptyTab": "No hay notificaciones en esta pestaña",
+    "error": "No se pudieron cargar las notificaciones.",
+    "retry": "Reintentar",
+    "tabs": {
+      "label": "Filtros de notificaciones",
+      "all": "Todas",
+      "approvals": "Aprobaciones",
+      "stock": "Stock",
+      "system": "Sistema"
+    },
+    "groups": {
+      "today": "Hoy",
+      "earlier": "Anteriores"
+    },
+    "categories": {
+      "approval": "Aprobaciones",
+      "stock": "Inventario",
+      "system": "Sistema"
+    },
+    "urgency": {
+      "title": "Aprobaciones pendientes",
+      "subtitle": "esperando tu decisión",
+      "breakdown": "Distribución",
+      "today": "hoy",
+      "week": "esta semana"
+    },
+    "types": {
+      "approval": {
+        "purchaseOrder": "Orden de compra {document} pendiente de aprobación",
+        "purchaseInvoice": "Factura de compra {document} pendiente de aprobación",
+        "salesInvoice": "Factura de venta {document} pendiente de aprobación"
+      },
+      "stock": {
+        "low": "Stock bajo: {product} en {warehouse}",
+        "out": "Producto agotado: {product} en {warehouse}"
+      },
+      "cash": {
+        "requiresApproval": "Cierre de caja requiere aprobación ({difference})"
+      },
+      "system": {
+        "outboxFailed": "Falló el evento {eventType}",
+        "error": "Error del sistema: {message}"
+      }
+    }
   }
 }

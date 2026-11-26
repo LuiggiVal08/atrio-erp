@@ -3,7 +3,7 @@ import { z } from 'zod';
 export const priceListFormSchema = z.object({
   name: z.string().trim().min(1, 'El nombre es obligatorio'),
   type: z.enum(['purchase', 'sale']),
-  currency: z.enum(['VED', 'USD', 'EUR']),
+  currency: z.string().trim().regex(/^[A-Z]{3}$/, 'Código de moneda inválido'),
 });
 
 export type PriceListFormValues = z.infer<typeof priceListFormSchema>;

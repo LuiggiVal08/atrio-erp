@@ -14,6 +14,8 @@ export const productFormSchema = z.object({
   unitPrice: z.number().min(0, 'El precio debe ser cero o positivo'),
   costPrice: z.number().min(0, 'El costo debe ser cero o positivo'),
   isService: z.boolean(),
+  inventoryBehavior: z.enum(['RESALE', 'INPUT', 'ELABORATED', 'SERVICE']),
+  blockOnNoStock: z.boolean(),
   isActive: z.boolean(),
   baseUnit: z.string().trim().min(1, 'La unidad base es obligatoria'),
   purchaseUnit: z.string(),
@@ -35,7 +37,7 @@ export const productFormSchema = z.object({
 export type ProductFormValues = z.input<typeof productFormSchema>;
 export const productDefaults: ProductFormValues = {
   sku: '', name: '', barcode: '', description: '', categoryId: '', brandId: '', taxId: '',
-  unitPrice: 0, costPrice: 0, isService: false, isActive: true, baseUnit: 'unidad',
+  unitPrice: 0, costPrice: 0, isService: false, inventoryBehavior: 'RESALE', blockOnNoStock: true, isActive: true, baseUnit: 'unidad',
   purchaseUnit: '', conversionFactor: 1, minStock: 0, maxStock: undefined, reorderPoint: 0,
   primarySupplierId: '', supplierSku: '',
 };
@@ -48,7 +50,10 @@ export function productPayload(value: ProductFormValues, editing = false, origin
     description: optional(parsed.description), categoryId: optional(parsed.categoryId),
     brandId: optional(parsed.brandId), taxId: optional(parsed.taxId), unitPrice: parsed.unitPrice,
     ...(!editing || parsed.costPrice !== Number(original?.costPrice) ? { costPrice: parsed.costPrice } : {}),
-    isService: parsed.isService, ...(editing ? { isActive: parsed.isActive } : {}),
+    isService: parsed.inventoryBehavior === 'SERVICE',
+    inventoryBehavior: parsed.inventoryBehavior,
+    blockOnNoStock: parsed.blockOnNoStock,
+    ...(editing ? { isActive: parsed.isActive } : {}),
     baseUnit: parsed.baseUnit, purchaseUnit: optional(parsed.purchaseUnit),
     conversionFactor: parsed.conversionFactor, minStock: parsed.minStock ?? 0,
     maxStock: parsed.maxStock ?? (editing ? null : undefined), reorderPoint: parsed.reorderPoint ?? 0,

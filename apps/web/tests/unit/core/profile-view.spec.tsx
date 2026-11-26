@@ -1,6 +1,9 @@
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { MemoryRouter } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import api from '@/shared/lib/api/client';
+import { toastService } from '@/core/services/toast-service';
 import { ProfileView } from '@/core/auth/ProfileView';
 
 const { setUser, user } = vi.hoisted(() => ({
@@ -23,10 +26,6 @@ vi.mock('@/core/auth/store', () => ({
   }),
 }));
 
-vi.mock('@/core/tenant/store', () => ({
-  useTenantStore: { getState: () => ({ activeTenantId: 't1' }) },
-}));
-
 vi.mock('@/shared/lib/api/client', () => ({
   default: {
     get: vi.fn(),
@@ -37,27 +36,65 @@ vi.mock('@/shared/lib/api/client', () => ({
   },
 }));
 
-const mockedApi = vi.mocked(api, true);
+vi.mock('@/core/services/toast-service', () => ({
+  toastService: {
+    success: vi.fn(),
+    error: vi.fn(),
+    loading: vi.fn(),
+    promise: vi.fn(),
+  },
+}));
 
-function mockProfileLoad() {
-  mockedApi.get.mockImplementation((url: string) => {
-    if (url === '/users/me') {
-      return Promise.resolve({
-        data: { name: 'Ana', locale: 'es', phone: '123', employeeId: null },
-      });
-    }
-    if (url === '/users/me/security-questions') {
-      return Promise.resolve({ data: { questions: [] } });
-    }
-    return Promise.resolve({ data: [] });
+const mockedApi = vi.mocked(api, true);
+const mockedToast = vi.mocked(toastService, true);
+
+function renderView() {
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  return render(
+    <QueryClientProvider client={client}>
+      <MemoryRouter>
+        <ProfileView />
+      </MemoryRouter>
+    </QueryClientProvider>,
+  );
+}
+
+async function waitForProfile() {
+  await waitFor(() => expect((screen.getByLabelText('Nombre') as HTMLInputElement).value).toBe('Ana'));
+}
+
+async function openSecurityTab() {
+  fireEvent.click(screen.getByRole('tab', { name: 'Seguridad' }));
+  await screen.findByText('Cambiar contraseña');
+}
+
+async function unlockSecurity() {
+  fireEvent.change(screen.getByLabelText('Contraseña actual (verificación)'), {
+    target: { value: 'secret123' },
   });
+  fireEvent.click(screen.getByRole('button', { name: 'Verificar contraseña' }));
+  await waitFor(() => expect(mockedApi.post).toHaveBeenCalledWith('/users/me/verify-password', {
+    password: 'secret123',
+  }));
+  expect(await screen.findByText('Preguntas de seguridad')).toBeTruthy();
 }
 
 describe('ProfileView', () => {
   beforeEach(() => {
-    mockProfileLoad();
+    mockedApi.get.mockImplementation((url: string) => {
+      if (url === '/users/me') {
+        return Promise.resolve({
+          data: { name: 'Ana', locale: 'es', phone: '123', employeeId: null },
+        });
+      }
+      if (url === '/users/me/security-questions') {
+        return Promise.resolve({ data: { questions: [] } });
+      }
+      return Promise.resolve({ data: [] });
+    });
+    mockedApi.post.mockResolvedValue({ data: { verified: true } });
     mockedApi.patch.mockResolvedValue({ data: { name: 'Ana Pérez', locale: 'es', phone: '555' } });
-    mockedApi.put.mockResolvedValue({ data: {} });
+    mockedApi.put.mockResolvedValue({ data: { configured: true } });
   });
 
   afterEach(() => {
@@ -66,11 +103,10 @@ describe('ProfileView', () => {
   });
 
   it('loads the profile and submits the general data', async () => {
-    render(<ProfileView />);
+    renderView();
+    await waitForProfile();
 
     const name = screen.getByLabelText('Nombre') as HTMLInputElement;
-    await waitFor(() => expect(name.value).toBe('Ana'));
-
     fireEvent.change(name, { target: { value: '  Ana Pérez  ' } });
     fireEvent.change(screen.getByLabelText('Teléfono'), { target: { value: '555' } });
     fireEvent.click(screen.getByRole('button', { name: 'Guardar' }));
@@ -85,8 +121,9 @@ describe('ProfileView', () => {
   });
 
   it('validates that the password confirmation matches', async () => {
-    render(<ProfileView />);
-    await waitFor(() => expect((screen.getByLabelText('Nombre') as HTMLInputElement).value).toBe('Ana'));
+    renderView();
+    await waitForProfile();
+    await openSecurityTab();
 
     fireEvent.change(screen.getByLabelText('Contraseña actual'), { target: { value: 'old-pass' } });
     fireEvent.change(screen.getByLabelText('Nueva contraseña'), { target: { value: 'new-password' } });
@@ -97,9 +134,30 @@ describe('ProfileView', () => {
     expect(mockedApi.patch).not.toHaveBeenCalledWith('/users/me/password', expect.anything());
   });
 
-  it('rejects duplicate security questions', async () => {
-    render(<ProfileView />);
-    await waitFor(() => expect((screen.getByLabelText('Nombre') as HTMLInputElement).value).toBe('Ana'));
+  it('does not expose the security questions until the password is verified', async () => {
+    mockedApi.post.mockRejectedValueOnce({
+      response: { data: { message: 'La contraseña actual no es correcta' } },
+    });
+    renderView();
+    await waitForProfile();
+    await openSecurityTab();
+
+    expect(screen.queryByLabelText('Pregunta de seguridad 1')).toBeNull();
+    fireEvent.change(screen.getByLabelText('Contraseña actual (verificación)'), {
+      target: { value: 'wrong' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Verificar contraseña' }));
+
+    await waitFor(() => expect(mockedToast.error).toHaveBeenCalled());
+    expect(screen.queryByLabelText('Pregunta de seguridad 1')).toBeNull();
+    expect(mockedApi.put).not.toHaveBeenCalled();
+  });
+
+  it('rejects duplicate security questions after verification', async () => {
+    renderView();
+    await waitForProfile();
+    await openSecurityTab();
+    await unlockSecurity();
 
     const question = '¿Cuál fue tu primera escuela?';
     fireEvent.change(screen.getByLabelText('Pregunta de seguridad 1'), { target: { value: question } });
@@ -119,9 +177,11 @@ describe('ProfileView', () => {
     expect(mockedApi.put).not.toHaveBeenCalled();
   });
 
-  it('saves security answers and clears them afterwards', async () => {
-    render(<ProfileView />);
-    await waitFor(() => expect((screen.getByLabelText('Nombre') as HTMLInputElement).value).toBe('Ana'));
+  it('sends the verified password with the security answers and locks again', async () => {
+    renderView();
+    await waitForProfile();
+    await openSecurityTab();
+    await unlockSecurity();
 
     fireEvent.change(screen.getByLabelText('Pregunta de seguridad 1'), {
       target: { value: '¿Cuál fue tu primera escuela?' },
@@ -142,30 +202,32 @@ describe('ProfileView', () => {
 
     await waitFor(() => expect(mockedApi.put).toHaveBeenCalledTimes(1));
     expect(mockedApi.put).toHaveBeenCalledWith('/users/me/security-questions', {
+      currentPassword: 'secret123',
       answers: [
         { position: 1, question: '¿Cuál fue tu primera escuela?', answer: 'respuesta' },
         { position: 2, question: '¿Cuál fue el nombre de tu primera mascota?', answer: 'respuesta' },
         { position: 3, question: '¿Cuál es el nombre de tu ciudad de nacimiento?', answer: 'respuesta' },
       ],
     });
-    expect((screen.getByLabelText('Respuesta de seguridad 1') as HTMLInputElement).value).toBe('');
+    expect(await screen.findByText('Verifica tu identidad')).toBeTruthy();
+    expect(screen.queryByLabelText('Respuesta de seguridad 1')).toBeNull();
   });
 
-  it('shows server errors without losing the entered data', async () => {
+  it('reports server errors without losing the entered data', async () => {
     mockedApi.patch.mockRejectedValueOnce({
       response: { data: { message: 'No se pudo guardar el perfil' } },
     });
-    render(<ProfileView />);
+    renderView();
+    await waitForProfile();
 
     const name = screen.getByLabelText('Nombre') as HTMLInputElement;
-    await waitFor(() => expect(name.value).toBe('Ana'));
     fireEvent.change(name, { target: { value: 'Ana Pérez' } });
     fireEvent.click(screen.getByRole('button', { name: 'Guardar' }));
 
-    expect(await screen.findByRole('alert')).toHaveProperty(
-      'textContent',
-      expect.stringContaining('No se pudo guardar el perfil'),
-    );
+    await waitFor(() => expect(mockedToast.error).toHaveBeenCalledWith(
+      'Error',
+      'No se pudo guardar el perfil',
+    ));
     expect(name.value).toBe('Ana Pérez');
   });
 });

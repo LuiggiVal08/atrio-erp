@@ -20,7 +20,6 @@ const optionalPercentage = z
 export const companySettingsSchema = z.object({
   legalName: z.string().trim().min(1, 'La razón social es obligatoria'),
   taxId: z.string(),
-  baseCurrency: z.string().min(1, 'Selecciona la moneda base'),
   timezone: z.string().min(1, 'Selecciona la zona horaria'),
 });
 
@@ -52,9 +51,7 @@ export const fiscalSettingsSchema = z.object({
 });
 
 export const financialSettingsSchema = z.object({
-  foreignCurrency: z.string().min(1),
-  multicurrency: z.boolean(),
-  exchangeRateSource: z.string().min(1),
+  foreignCurrency: z.string().trim().regex(/^[A-Z]{3}$/, 'Código de moneda inválido'),
   exchangeRateProviders: z.string().min(1),
 });
 
