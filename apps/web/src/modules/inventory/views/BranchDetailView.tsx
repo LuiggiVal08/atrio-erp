@@ -152,7 +152,7 @@ export function BranchDetailView() {
             <button
               type="button"
               onClick={() => setEditOpen(true)}
-              className="inline-flex items-center gap-1.5 rounded-lg bg-accent px-3 py-1.5 text-xs font-semibold text-white hover:bg-accent-hover"
+              className="inline-flex items-center gap-1.5 rounded-lg bg-accent min-h-10 px-5 py-2.5 text-sm font-semibold text-white hover:bg-accent-hover"
             >
               <Pencil size={13} aria-hidden="true" />
               {t('common.edit')}
@@ -163,7 +163,7 @@ export function BranchDetailView() {
               disabled={blockedDeactivation || updateBranch.isPending || editOpen}
               aria-busy={updateBranch.isPending}
               title={blockedDeactivation ? t('inventory.branchView.deleteBlocked') : undefined}
-              className="rounded-lg border border-border px-3 py-1.5 text-xs font-semibold text-text-primary hover:bg-surface-hover disabled:cursor-not-allowed disabled:opacity-40"
+              className="rounded-lg border border-border min-h-10 px-5 py-2.5 text-sm font-semibold text-text-primary hover:bg-surface-hover disabled:cursor-not-allowed disabled:opacity-40"
             >
               {branch.isActive
                 ? t('inventory.branchView.deactivate')
@@ -217,7 +217,7 @@ export function BranchDetailView() {
               </div>
               {branch.isActive && <Link
                 to={`/inventory/warehouses?branch=${branch.id}`}
-                className="inline-flex shrink-0 items-center gap-1.5 rounded-lg bg-accent px-3 py-1.5 text-xs font-semibold text-white hover:bg-accent-hover"
+                className="inline-flex shrink-0 items-center gap-1.5 rounded-lg bg-accent min-h-10 px-5 py-2.5 text-sm font-semibold text-white hover:bg-accent-hover"
               >
                 <Plus size={13} aria-hidden="true" />
                 {t('inventory.branchView.newWarehouse')}
@@ -425,7 +425,7 @@ function BranchEditModal({
             type="submit"
             disabled={updateBranch.isPending}
             aria-busy={updateBranch.isPending}
-            className="rounded-lg bg-accent px-3 py-2 text-xs font-semibold text-white disabled:opacity-50"
+            className="rounded-lg bg-accent min-h-10 px-5 py-2.5 text-sm font-semibold text-white disabled:opacity-50"
           >
             {t('common.save')}
           </button>

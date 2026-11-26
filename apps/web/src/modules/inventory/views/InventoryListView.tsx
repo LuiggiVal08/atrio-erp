@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { formatMoney } from '@/shared/lib/format';
 import { useForm, useStore } from '@tanstack/react-form';
 import { useQueryClient, useIsFetching } from '@tanstack/react-query';
 import { FormInput, FormSelect, FormCombobox, applyServerErrors, resolveServerErrorMessage } from '@/shared/form';
@@ -7,9 +8,7 @@ import { productFormSchema, productDefaults, productPayload } from '@/shared/val
 import { brandFormSchema } from '@/shared/validation/brand';
 import { categoryFormSchema } from '@/shared/validation/category';
 import { usePermission } from '@/core/auth/usePermission';
-import { useAuthStore } from '@/core/auth/store';
-import { useTenantStore } from '@/core/tenant/store';
-import { useTenant } from '@/modules/settings/hooks/useTenant';
+import { useReferenceCurrency } from '@/shared/hooks/useReferenceCurrency';
 import { useProductSuppliers } from '../hooks/useProduct';
 import { useInventoryStore, type InventoryProduct } from '../store/inventory-store';
 import { useInventoryList } from '../hooks/useInventoryList';
@@ -32,16 +31,13 @@ import { ChevronRight, Image as ImageIcon, Plus, Tags, X } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 
 export function InventoryListView() {
-  const { t, locale } = useTranslation();
+  const { t } = useTranslation();
   const client = useQueryClient();
   const refreshing = useIsFetching({ queryKey: ['inventory'] }) > 0;
   const canCreate = usePermission('inventory:product:create');
   const canCreateCategory = usePermission('inventory:category:create');
   const canCreateBrand = usePermission('inventory:brand:create');
-  const tenantId = useTenantStore((state) => state.activeTenantId);
-  const authTenantId = useAuthStore((state) => state.user?.tenantId);
-  const { data: tenant } = useTenant(tenantId ?? authTenantId ?? null);
-  const currency = tenant?.baseCurrency === 'VED' ? 'VES' : tenant?.baseCurrency;
+  const currency = useReferenceCurrency();
   const suppliers = useProductSuppliers();
   const {
     filter,
@@ -181,7 +177,7 @@ export function InventoryListView() {
       width: 120,
       align: 'right',
       sortable: true,
-      render: (value) => `${Number(value).toLocaleString(locale, { minimumFractionDigits: 2 })} ${currency ?? ''}`,
+      render: (value) => formatMoney(Number(value), currency),
     },
     {
       key: 'unitPrice',
@@ -189,7 +185,7 @@ export function InventoryListView() {
       width: 120,
       align: 'right',
       sortable: true,
-      render: (value) => `${Number(value).toLocaleString(locale, { minimumFractionDigits: 2 })} ${currency ?? ''}`,
+      render: (value) => formatMoney(Number(value), currency),
     },
     {
       key: 'isActive',
@@ -245,7 +241,17 @@ export function InventoryListView() {
           <FormInput form={form} name="costPrice" label={t('inventory.product.purchaseCost')} id="product-cost" type="number" min={0} step={0.01} required />
           <FormInput form={form} name="unitPrice" label={t('inventory.product.salePrice')} id="product-price" type="number" min={0} step={0.01} required />
           <FormSelect form={form} name="taxId" label={t('inventory.tax')} id="product-tax" placeholder={t('common.select')} options={(taxes ?? []).map((tax) => ({ value: tax.id, label: `${tax.name} (${tax.type === 'fixed' ? `${tax.rate} ${currency ?? '—'}` : `${tax.rate * 100}%`})` }))} />
-          <FormCheckbox form={form} name="isService" label={t('inventory.product.isService')} />
+          <FormSelect
+            form={form}
+            name="inventoryBehavior"
+            label={t('inventory.product.inventoryBehavior')}
+            id="product-inventory-behavior"
+            options={(['RESALE', 'INPUT', 'ELABORATED', 'SERVICE'] as const).map((behavior) => ({
+              value: behavior,
+              label: t(`inventory.product.behavior.${behavior}`),
+            }))}
+          />
+          <FormCheckbox form={form} name="blockOnNoStock" label={t('inventory.product.blockOnNoStock')} />
         </div>
       </fieldset>
       <fieldset disabled={submitting} className="space-y-4">

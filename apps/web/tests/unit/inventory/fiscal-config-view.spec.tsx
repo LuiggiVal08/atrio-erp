@@ -24,12 +24,14 @@ describe('FiscalConfigView', () => {
     fireEvent.change(screen.getByLabelText('Nombre'), { target: { value: 'Tasa municipal' } });
     fireEvent.change(screen.getByLabelText('Tasa %'), { target: { value: '50' } });
     fireEvent.change(screen.getByLabelText('Tipo'), { target: { value: 'fixed' } });
+    fireEvent.change(screen.getByLabelText('País'), { target: { value: 'CO' } });
     fireEvent.click(screen.getByRole('button', { name: 'Crear' }));
 
     await waitFor(() => expect(mutateAsync).toHaveBeenCalledWith({
       name: 'Tasa municipal',
       rate: 50,
       type: 'fixed',
+      country: 'CO',
     }));
   });
 
@@ -45,6 +47,7 @@ describe('FiscalConfigView', () => {
       name: 'IVA',
       rate: 0.16,
       type: 'percentage',
+      country: 'VE',
     }));
   });
 

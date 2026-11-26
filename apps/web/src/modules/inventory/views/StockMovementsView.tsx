@@ -2,6 +2,7 @@ import { useDeferredValue, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { useIsMutating } from '@tanstack/react-query';
 import { usePermission } from '@/core/auth/usePermission';
+import { formatMoney } from '@/shared/lib/format';
 import { useInventoryProducts } from '../hooks/useInventoryList';
 import { StockAdjustmentForm } from '../components/StockAdjustmentForm';
 import { ArrowDownLeft, ArrowUpRight, SlidersHorizontal, X } from 'lucide-react';
@@ -9,11 +10,12 @@ import { Drawer } from '@heroui/react';
 import { VirtualGrid, type GridColumn } from '@/core/components/VirtualGrid';
 import { ListPage } from '@/core/components/ListPage';
 import { ListPagination } from '@/core/components/ListPagination';
+import { Tabs } from '@/core/components/Tabs';
 import { usePagination } from '@/shared/hooks/usePagination';
 import { toastService } from '@/core/services/toast-service';
 import { useTranslation } from '@/shared/hooks/useTranslation';
 import { useTenantStore } from '@/core/tenant/store';
-import { useTenant } from '@/modules/settings/hooks/useTenant';
+import { useReferenceCurrency } from '@/shared/hooks/useReferenceCurrency';
 import { useBranches } from '../hooks/useBranches';
 import { useWarehouses } from '../hooks/useWarehouses';
 import {
@@ -42,12 +44,10 @@ export function StockMovementsView() {
 
   const tenantId = useTenantStore((state) => state.activeTenantId);
   const savingAdjustment = useIsMutating({ mutationKey: ['stock-adjustment', tenantId] }) > 0;
-  const { data: tenant } = useTenant(tenantId);
-  const currency = tenant?.baseCurrency === 'VED' ? 'VES' : tenant?.baseCurrency || 'VES';
-  const formatMoney = useMemo(
-    () => (value: number) =>
-      new Intl.NumberFormat(locale, { style: 'currency', currency }).format(value),
-    [currency, locale],
+  const currency = useReferenceCurrency();
+  const formatMoneyValue = useMemo(
+    () => (value: number) => formatMoney(value, currency),
+    [currency],
   );
   const formatNumber = useMemo(
     () => (value: number) => new Intl.NumberFormat(locale, { maximumFractionDigits: 20 }).format(value),
@@ -205,7 +205,7 @@ export function StockMovementsView() {
       align: 'right',
       render: (_v, row) => (
         <span className="font-mono tabular-nums">
-          {formatMoney(Number(row.quantity) * Number(row.product.costPrice ?? 0))}
+          {formatMoneyValue(Number(row.quantity) * Number(row.product.costPrice ?? 0))}
         </span>
       ),
     },
@@ -344,37 +344,16 @@ export function StockMovementsView() {
         )}
         toolbar={
           <>
-            <div
-              role="tablist"
-              aria-label={t('inventory.stockView.title')}
-              className="flex items-center gap-2 border-b border-border px-6"
-              onKeyDown={(event) => {
-                if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
-                event.preventDefault();
-                const next = tab === 'balances' ? 'movements' : 'balances';
-                setTab(next);
-                event.currentTarget.querySelectorAll<HTMLButtonElement>('[role="tab"]')[next === 'balances' ? 0 : 1].focus();
-              }}
-            >
-              <button
-                role="tab"
-                aria-selected={tab === 'balances'}
-                tabIndex={tab === 'balances' ? 0 : -1}
-                onClick={() => setTab('balances')}
-                className={`border-b-2 px-1 py-3 text-sm font-medium ${tab === 'balances' ? 'border-accent text-accent' : 'border-transparent text-text-secondary'}`}
-              >
-                {t('inventory.stockView.tabBalances')}
-              </button>
-              <button
-                role="tab"
-                aria-selected={tab === 'movements'}
-                tabIndex={tab === 'movements' ? 0 : -1}
-                onClick={() => setTab('movements')}
-                className={`border-b-2 px-1 py-3 text-sm font-medium ${tab === 'movements' ? 'border-accent text-accent' : 'border-transparent text-text-secondary'}`}
-              >
-                {t('inventory.stockView.tabMovements')}
-              </button>
-            </div>
+            <Tabs
+              items={[
+                { id: 'balances', label: t('inventory.stockView.tabBalances') },
+                { id: 'movements', label: t('inventory.stockView.tabMovements') },
+              ]}
+              value={tab}
+              onValueChange={setTab}
+              ariaLabel={t('inventory.stockView.title')}
+              className="px-6"
+            />
             <div className="flex flex-wrap items-center gap-3 border-b border-border bg-surface/40 px-6 py-3">
               <select
                 value={branchId}
@@ -464,7 +443,7 @@ export function StockMovementsView() {
                   <X size={18} aria-hidden="true" />
                 </Drawer.CloseTrigger>
               </Drawer.Header>
-              <Drawer.Body className="min-h-0 flex-1 overflow-y-auto px-6 py-4 text-sm text-text-secondary">
+              <Drawer.Body style={{ marginLeft: 0, width: '100%' }} className="min-h-0 flex-1 overflow-y-auto px-6 py-4 text-sm text-text-secondary">
                 {showAdjustment && <StockAdjustmentForm
                   key={`${tenantId}|${adjusting?.id ?? 'new'}`}
                   balance={adjusting}

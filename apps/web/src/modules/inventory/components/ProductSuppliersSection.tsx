@@ -3,6 +3,8 @@ import { useForm, useStore } from '@tanstack/react-form';
 import { Modal } from '@/core/components/Modal';
 import { Skeleton } from '@/core/components/Skeleton';
 import { toastService } from '@/core/services/toast-service';
+import { useReferenceCurrency } from '@/shared/hooks/useReferenceCurrency';
+import { formatMoney } from '@/shared/lib/format';
 import { FormCheckbox, FormInput, FormSelect, applyServerErrors } from '@/shared/form';
 import {
   productSupplierDefaults,
@@ -32,6 +34,7 @@ type Editing = ProductSupplierLink | 'new' | null;
 
 export function ProductSuppliersSection({ productId, supplierOptions, canEdit }: ProductSuppliersSectionProps) {
   const links = useProductSupplierLinks(productId);
+  const currency = useReferenceCurrency();
   const createLink = useCreateProductSupplierLink();
   const updateLink = useUpdateProductSupplierLink();
   const setPrimary = useSetPrimaryProductSupplierLink();
@@ -170,8 +173,8 @@ export function ProductSuppliersSection({ productId, supplierOptions, canEdit }:
                 <tr key={link.id}>
                   <td className={cellClass}>{link.supplierName ?? link.supplierId}</td>
                   <td className={cellClass}>{link.supplierSku ?? '—'}</td>
-                  <td className={cellClass}>{link.unitCost ?? '—'}</td>
-                  <td className={cellClass}>{link.lastCost ?? '—'}</td>
+                  <td className={cellClass}>{link.unitCost != null ? formatMoney(Number(link.unitCost), currency) : '—'}</td>
+                  <td className={cellClass}>{link.lastCost != null ? formatMoney(Number(link.lastCost), currency) : '—'}</td>
                   <td className={cellClass}>{link.leadTimeDays != null ? `${link.leadTimeDays} d` : '—'}</td>
                   <td className={cellClass}>
                     {link.isPrimary ? (

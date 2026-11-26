@@ -35,6 +35,16 @@ const linkedSupplier = {
   supplierName: 'Ferretería Central',
 };
 
+function mockGet(data: unknown) {
+  vi.mocked(api.get).mockImplementation((url: string) =>
+    Promise.resolve({
+      data: url === '/localization/pricing-currency'
+        ? { baseCurrency: 'VES', currency: 'USD', source: 'tenant' }
+        : data,
+    }),
+  );
+}
+
 function renderSection(canEdit = true) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } });
   return render(
@@ -51,7 +61,7 @@ function renderSection(canEdit = true) {
 afterEach(() => {
   cleanup();
   vi.clearAllMocks();
-  vi.mocked(api.get).mockResolvedValue({ data: [linkedSupplier] });
+  mockGet([linkedSupplier]);
   vi.mocked(api.post).mockResolvedValue({ data: linkedSupplier });
   vi.mocked(api.patch).mockResolvedValue({ data: [linkedSupplier] });
   vi.mocked(api.delete).mockResolvedValue({ data: {} });
@@ -59,7 +69,7 @@ afterEach(() => {
 
 describe('ProductSuppliersSection', () => {
   it('lists commercial terms and promotes a supplier to primary', async () => {
-    vi.mocked(api.get).mockResolvedValue({ data: [linkedSupplier] });
+    mockGet([linkedSupplier]);
     renderSection();
 
     expect(await screen.findByText('Ferretería Central')).toBeTruthy();
@@ -73,8 +83,16 @@ describe('ProductSuppliersSection', () => {
     ));
   });
 
+  it('formats supplier costs with the pricing currency symbol', async () => {
+    mockGet([linkedSupplier]);
+    renderSection();
+
+    expect(await screen.findByText('US$ 10.00')).toBeTruthy();
+    expect(screen.getByText('US$ 11.00')).toBeTruthy();
+  });
+
   it('creates a product-supplier relationship with commercial terms', async () => {
-    vi.mocked(api.get).mockResolvedValue({ data: [] });
+    mockGet([]);
     renderSection();
 
     fireEvent.click(await screen.findByRole('button', { name: '+ Agregar proveedor' }));
@@ -100,7 +118,7 @@ describe('ProductSuppliersSection', () => {
   });
 
   it('hides write actions from readers', async () => {
-    vi.mocked(api.get).mockResolvedValue({ data: [linkedSupplier] });
+    mockGet([linkedSupplier]);
     renderSection(false);
     await screen.findByText('Ferretería Central');
     expect(screen.queryByRole('button', { name: '+ Agregar proveedor' })).toBeNull();

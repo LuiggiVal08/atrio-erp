@@ -21,6 +21,9 @@ export interface InventoryProduct {
   purchaseUnit?: string | null;
   conversionFactor?: number;
   primarySupplierId?: string;
+  isService?: boolean;
+  inventoryBehavior?: 'RESALE' | 'INPUT' | 'ELABORATED' | 'SERVICE';
+  blockOnNoStock?: boolean;
   isActive: boolean;
   status: DocumentStatus;
 }

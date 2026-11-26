@@ -79,7 +79,7 @@ describe('unified quantity step', () => {
     expect(document.querySelector('#product-conversion')).toHaveAttribute('step', '0.01');
   });
 
-  it('uses a 0.01 step for the stock adjustment quantity', () => {
+  it('allows fractional precision for the stock adjustment quantity', () => {
     render(
       <StockAdjustmentForm
         balance={null}
@@ -92,6 +92,6 @@ describe('unified quantity step', () => {
       { wrapper },
     );
 
-    expect(screen.getByLabelText('Cantidad')).toHaveAttribute('step', '0.01');
+    expect(screen.getByLabelText('Cantidad')).toHaveAttribute('step', 'any');
   });
 });

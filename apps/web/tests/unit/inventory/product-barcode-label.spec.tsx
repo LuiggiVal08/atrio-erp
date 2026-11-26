@@ -20,9 +20,9 @@ function svgTexts(container: HTMLElement) {
 }
 
 describe('ProductBarcodeLabel', () => {
-  it('renders the price in the tenant base currency', () => {
+  it('renders the price with the currency symbol', () => {
     render(<ProductBarcodeLabel {...props} barcode="SKU-001" currency="USD" />);
-    expect(screen.getByText(/10,00\s*US\$/)).toBeTruthy();
+    expect(screen.getByText('US$ 10.00')).toBeTruthy();
   });
 
   it('reports unsupported characters without crashing the product', () => {

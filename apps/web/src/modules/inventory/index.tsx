@@ -1,4 +1,5 @@
-import { Routes, Route, Navigate, Outlet, NavLink } from 'react-router-dom';
+import { Routes, Route, Navigate, Outlet } from 'react-router-dom';
+import { Tabs } from '@/core/components/Tabs';
 import { useTranslation } from '@/shared/hooks/useTranslation';
 import { Package, Warehouse, Store, PackageSearch, ArrowRightLeft, BellRing, Tag, Tags } from 'lucide-react';
 import { InventoryListView } from './views/InventoryListView';
@@ -7,11 +8,13 @@ import { WarehouseDetailView } from './views/WarehouseDetailView';
 import { TransferListView } from './views/TransferListView';
 import { ReorderPointListView } from './views/ReorderPointListView';
 import { CategoryListView } from './views/CategoryListView';
+import { CategoryDetailView } from './views/CategoryDetailView';
 import { ProductDetailView } from './views/ProductDetailView';
 import { BranchListView } from './views/BranchListView';
 import { BranchDetailView } from './views/BranchDetailView';
 import { StockMovementsView } from './views/StockMovementsView';
 import { BrandListView } from './views/BrandListView';
+import { ProductionEntryListView } from '@/modules/production/views/ProductionEntryListView';
 
 export function InventoryModule() {
   return (
@@ -28,8 +31,10 @@ export function InventoryModule() {
         <Route path="branches/:id" element={<BranchDetailView />} />
         <Route path="stock" element={<StockMovementsView />} />
         <Route path="categories" element={<CategoryListView />} />
+        <Route path="categories/:id" element={<CategoryDetailView />} />
         <Route path="brands" element={<BrandListView />} />
         <Route path="transfers" element={<TransferListView />} />
+        <Route path="production" element={<ProductionEntryListView />} />
         <Route path="reorder-points" element={<ReorderPointListView />} />
       </Route>
       <Route path="*" element={<Navigate to="/inventory" replace />} />
@@ -40,36 +45,25 @@ export function InventoryModule() {
 function InventoryLayout() {
   const { t } = useTranslation();
   const sections = [
-    { to: '/inventory/stock', label: t('inventory.nav.stock'), icon: PackageSearch },
-    { to: '/inventory/transfers', label: t('inventory.nav.transfers'), icon: ArrowRightLeft },
-    { to: '/inventory/reorder-points', label: t('inventory.nav.reorderPoints'), icon: BellRing },
-    { to: '/inventory/warehouses', label: t('inventory.nav.warehouses'), icon: Warehouse },
-    { to: '/inventory/branches', label: t('inventory.nav.branches'), icon: Store },
-    { to: '/inventory/products', label: t('inventory.nav.products'), icon: Package },
-    { to: '/inventory/brands', label: t('inventory.nav.brands'), icon: Tag },
-    { to: '/inventory/categories', label: t('inventory.nav.categories'), icon: Tags },
+    { id: 'stock', to: '/inventory/stock', label: t('inventory.nav.stock'), icon: PackageSearch },
+    { id: 'transfers', to: '/inventory/transfers', label: t('inventory.nav.transfers'), icon: ArrowRightLeft },
+    { id: 'production', to: '/inventory/production', label: t('production.title'), icon: Package },
+    { id: 'reorder-points', to: '/inventory/reorder-points', label: t('inventory.nav.reorderPoints'), icon: BellRing },
+    { id: 'warehouses', to: '/inventory/warehouses', label: t('inventory.nav.warehouses'), icon: Warehouse },
+    { id: 'branches', to: '/inventory/branches', label: t('inventory.nav.branches'), icon: Store },
+    { id: 'products', to: '/inventory/products', label: t('inventory.nav.products'), icon: Package },
+    { id: 'brands', to: '/inventory/brands', label: t('inventory.nav.brands'), icon: Tag },
+    { id: 'categories', to: '/inventory/categories', label: t('inventory.nav.categories'), icon: Tags },
   ];
 
   return (
     <div className="flex h-full flex-col">
-      <nav className="flex shrink-0 items-center gap-1 overflow-x-auto border-b border-border px-6 py-2" aria-label={t('inventory.nav.aria')}>
-        {sections.map(({ to, label, icon: Icon }) => (
-          <NavLink
-            key={to}
-            to={to}
-            className={({ isActive }) =>
-              `inline-flex whitespace-nowrap items-center gap-2 rounded-lg px-3 py-1.5 text-xs font-medium transition-colors ${
-                isActive
-                  ? 'bg-accent-alpha text-accent'
-                  : 'text-text-secondary hover:bg-surface-hover hover:text-text-primary'
-              }`
-            }
-          >
-            <Icon className="h-3.5 w-3.5" aria-hidden="true" />
-            {label}
-          </NavLink>
-        ))}
-      </nav>
+      <Tabs
+        items={sections}
+        size="sm"
+        ariaLabel={t('inventory.nav.aria')}
+        className="shrink-0 px-6"
+      />
       <div className="min-h-0 flex-1 overflow-hidden">
         <Outlet />
       </div>

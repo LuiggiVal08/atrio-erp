@@ -86,7 +86,7 @@ export function StockAdjustmentForm({ balance, balances, products, warehouses, o
           const after = values.mode === 'count' ? values.quantity : before + (values.mode === 'in' ? values.quantity : -values.quantity);
           return (
             <>
-              <FormInput form={form} name="quantity" type="number" min={values.mode === 'count' ? 0 : 0.000001} step={0.01} label={t(values.mode === 'count' ? 'inventory.stockView.countedQuantity' : 'inventory.stockView.amount')} required disabled={mutation.isPending} />
+              <FormInput form={form} name="quantity" type="number" min={values.mode === 'count' ? 0 : 0.000001} step="any" label={t(values.mode === 'count' ? 'inventory.stockView.countedQuantity' : 'inventory.stockView.amount')} required disabled={mutation.isPending} />
               <p className={`text-xs ${after < 0 ? 'text-error' : 'text-text-secondary'}`} role={after < 0 ? 'alert' : 'status'}>
                 {t('inventory.stockView.newBalance')}: {number(before)} → {Number.isFinite(after) ? number(after) : '—'}
               </p>

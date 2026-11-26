@@ -5,6 +5,7 @@ import api from '@/shared/lib/api/client';
 import { useAuthStore } from '@/core/auth/store';
 import { InventorySummaryCards } from '@/modules/inventory/components/InventorySummaryCards';
 import type { InventorySummary } from '@/modules/inventory/hooks/useInventorySummary';
+import { formatMoney } from '@/shared/lib/format';
 
 vi.mock('@/shared/lib/api/client', () => ({ default: { get: vi.fn() } }));
 
@@ -67,6 +68,69 @@ describe('inventory summary cards', () => {
     expect((bars[0].firstElementChild as HTMLElement).style.width).toBe('100%');
     expect(parseFloat((bars[1].firstElementChild as HTMLElement).style.width)).toBeCloseTo(100 / 3);
     expect(within(card).getByTitle('Herramientas')).toBeTruthy();
+  });
+
+  it('limits category rows to five and reports the hidden ones', async () => {
+    const categories = Array.from({ length: 7 }, (_, i) => ({
+      categoryId: `cat-${i + 1}`,
+      name: `Categoría ${i + 1}`,
+      value: 1000 - i * 10,
+    }));
+    vi.mocked(api.get).mockResolvedValue({ data: {
+      ...summary,
+      valuation: {
+        currency: 'USD',
+        totalValue: categories.reduce((sum, c) => sum + c.value, 0),
+        categories,
+      },
+    } });
+    renderCards();
+    const card = await screen.findByRole('region', { name: 'Valor por categoría' });
+    const rows = within(card).getAllByRole('listitem');
+    expect(rows).toHaveLength(5);
+    expect(rows[0].textContent).toContain('Categoría 1');
+    expect(rows[4].textContent).toContain('Categoría 5');
+    expect(within(card).getByText('+2 más')).toBeTruthy();
+    expect(within(card).queryByText('Categoría 6')).toBeNull();
+    expect(within(card).getByText(formatMoney(6790, 'USD'))).toBeTruthy();
+  });
+
+  it('formats valuation values with the decimals of their currency', async () => {
+    vi.mocked(api.get).mockResolvedValue({ data: {
+      ...summary,
+      valuation: {
+        currency: 'VES',
+        totalValue: 11451.7,
+        categories: [{ categoryId: 'tools', name: 'Herramientas', value: 652.5 }],
+      },
+    } });
+    renderCards();
+    const card = await screen.findByRole('region', { name: 'Valor por categoría' });
+    expect(within(card).getByText('Bs. 11.451,70')).toBeTruthy();
+    expect(within(card).getByText('Bs. 652,50')).toBeTruthy();
+  });
+
+  it('omits categories with zero value from the valuation breakdown', async () => {
+    vi.mocked(api.get).mockResolvedValue({ data: {
+      ...summary,
+      valuation: {
+        currency: 'USD',
+        totalValue: 40000,
+        categories: [
+          { categoryId: 'tools', name: 'Herramientas', value: 30000 },
+          { categoryId: 'empty', name: 'Sin movimiento', value: 0 },
+          { categoryId: 'plumbing', name: 'Plomería', value: 10000 },
+        ],
+      },
+    } });
+    renderCards();
+    const card = await screen.findByRole('region', { name: 'Valor por categoría' });
+    const rows = within(card).getAllByRole('listitem');
+    expect(rows.map((row) => row.textContent)).toEqual([
+      expect.stringContaining('Herramientas'),
+      expect.stringContaining('Plomería'),
+    ]);
+    expect(within(card).queryByText('Sin movimiento')).toBeNull();
   });
 
   it('aligns category bars in one shared grid', async () => {

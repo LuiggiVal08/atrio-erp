@@ -53,7 +53,12 @@ describe('ClientListView form', () => {
     expect(mutateAsync).not.toHaveBeenCalled();
   });
 
-  it('submits the identity and falls back to the document for the tax id', async () => {
+  it('does not render a separate fiscal identifier field', () => {
+    renderView();
+    expect(screen.queryByLabelText('RIF / NIT')).toBeNull();
+  });
+
+  it('submits the identity using the document as the tax id', async () => {
     mutateAsync.mockResolvedValueOnce({ id: 'client-1' });
     renderView();
 
@@ -73,5 +78,66 @@ describe('ClientListView form', () => {
       }),
     );
     expect(screen.queryByRole('button', { name: 'Guardar' })).toBeNull();
+  });
+});
+
+describe('ClientListView legal name autofill', () => {
+  function typeField(label: string, value: string) {
+    fireEvent.change(screen.getByLabelText(label), { target: { value } });
+  }
+
+  it('builds the legal name from the four identity fields as they are typed', () => {
+    renderView();
+    const legalName = screen.getByLabelText(/Razón social/i) as HTMLInputElement;
+
+    typeField('Primer Nombre', 'Ana');
+    expect(legalName.value).toBe('Ana');
+    typeField('Otros Nombres', 'María');
+    expect(legalName.value).toBe('Ana María');
+    typeField('Primer Apellido', 'Pérez');
+    typeField('Segundo Apellido', 'García');
+
+    expect(legalName.value).toBe('Ana María Pérez García');
+  });
+
+  it('keeps a manually edited legal name when the identity fields change', () => {
+    renderView();
+    typeField('Primer Nombre', 'Ana');
+    const legalName = screen.getByLabelText(/Razón social/i) as HTMLInputElement;
+    expect(legalName.value).toBe('Ana');
+
+    fireEvent.change(legalName, { target: { value: 'Comercial ABC' } });
+    typeField('Primer Apellido', 'Pérez');
+
+    expect(legalName.value).toBe('Comercial ABC');
+  });
+
+  it('resumes autofill after the legal name is cleared', () => {
+    renderView();
+    typeField('Primer Nombre', 'Ana');
+    const legalName = screen.getByLabelText(/Razón social/i) as HTMLInputElement;
+
+    fireEvent.change(legalName, { target: { value: 'Comercial ABC' } });
+    fireEvent.change(legalName, { target: { value: '' } });
+    typeField('Primer Apellido', 'Pérez');
+
+    expect(legalName.value).toBe('Ana Pérez');
+  });
+
+  it('submits the autofilled legal name and resets it for the next client', async () => {
+    mutateAsync.mockResolvedValueOnce({ id: 'client-1' });
+    renderView();
+    typeField('Primer Nombre', 'Ana');
+    typeField('Primer Apellido', 'Pérez');
+    fillDocument('12345678');
+    fireEvent.click(screen.getByRole('button', { name: 'Guardar' }));
+
+    await waitFor(() => expect(mutateAsync).toHaveBeenCalledWith(
+      expect.objectContaining({ legalName: 'Ana Pérez', documentId: '12345678' }),
+    ));
+
+    fireEvent.click(screen.getByRole('button', { name: /crear/i }));
+    typeField('Primer Nombre', 'Luis');
+    expect((screen.getByLabelText(/Razón social/i) as HTMLInputElement).value).toBe('Luis');
   });
 });

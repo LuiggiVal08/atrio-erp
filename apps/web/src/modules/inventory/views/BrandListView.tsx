@@ -223,7 +223,7 @@ export function BrandListView() {
                 <button
                   type="submit"
                   disabled={!name.trim() || createBrand.isPending}
-                  className="inline-flex items-center gap-1.5 rounded-lg bg-accent px-3 py-2 text-xs font-semibold text-white hover:bg-accent-hover disabled:opacity-50"
+                  className="inline-flex items-center gap-1.5 rounded-lg bg-accent min-h-10 px-5 py-2.5 text-sm font-semibold text-white hover:bg-accent-hover disabled:opacity-50"
                 >
                   <Plus size={14} aria-hidden="true" /> {t('common.create')}
                 </button>

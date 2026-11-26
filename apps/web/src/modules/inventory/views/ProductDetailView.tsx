@@ -1,10 +1,9 @@
 import { useState } from 'react';
+import { formatMoney } from '@/shared/lib/format';
 import { useForm, useStore } from '@tanstack/react-form';
 import { isAxiosError } from 'axios';
 import { usePermission } from '@/core/auth/usePermission';
-import { useAuthStore } from '@/core/auth/store';
-import { useTenantStore } from '@/core/tenant/store';
-import { useTenant } from '@/modules/settings/hooks/useTenant';
+import { useReferenceCurrency } from '@/shared/hooks/useReferenceCurrency';
 import { FormInput, FormCombobox, FormSelect, applyServerErrors, resolveServerErrorMessage } from '@/shared/form';
 import { FormCheckbox } from '@/shared/form/form-checkbox';
 import { productDefaults, productFormSchema, productPayload } from '@/shared/validation/product';
@@ -78,10 +77,7 @@ export function ProductDetailView() {
   const generateBarcode = useGenerateProductBarcode();
   const balances = useProductBalances(id!);
   const suppliers = useProductSuppliers();
-  const tenantId = useTenantStore((state) => state.activeTenantId);
-  const authTenantId = useAuthStore((state) => state.user?.tenantId);
-  const { data: tenant } = useTenant(tenantId ?? authTenantId ?? null);
-  const currency = tenant?.baseCurrency === 'VED' ? 'VES' : tenant?.baseCurrency;
+  const currency = useReferenceCurrency();
   const { data: categories } = useCategories();
   const { data: brands } = useBrands();
   const { data: taxes } = useTaxes();
@@ -177,7 +173,10 @@ export function ProductDetailView() {
       sku: product.sku ?? '', name: product.name ?? '', description: product.description ?? '',
       categoryId: product.categoryId ?? '', brandId: product.brandId ?? '',
       unitPrice: Number(product.unitPrice ?? 0), costPrice: Number(product.costPrice ?? 0),
-      taxId: product.taxId ?? '', isService: product.isService ?? false, isActive: product.isActive ?? true,
+      taxId: product.taxId ?? '', isService: product.isService ?? false,
+      inventoryBehavior: product.inventoryBehavior ?? (product.isService ? 'SERVICE' : 'RESALE'),
+      blockOnNoStock: product.blockOnNoStock ?? true,
+      isActive: product.isActive ?? true,
       barcode: product.barcode ?? '', baseUnit: product.baseUnit ?? 'unidad', purchaseUnit: product.purchaseUnit ?? '',
       conversionFactor: Number(product.conversionFactor ?? 1), minStock: Number(product.minStock ?? 0),
       maxStock: product.maxStock == null ? undefined : Number(product.maxStock), reorderPoint: Number(product.reorderPoint ?? 0),
@@ -200,9 +199,7 @@ export function ProductDetailView() {
     value === null || value === undefined || value === ''
       ? '—'
       : new Intl.NumberFormat(locale, { maximumFractionDigits: decimals ?? 6, minimumFractionDigits: decimals }).format(Number(value));
-  const readMoney = (value: unknown) => currency
-    ? new Intl.NumberFormat(locale, { style: 'currency', currency }).format(Number(value ?? 0))
-    : readNumber(value, 2);
+  const readMoney = (value: unknown) => formatMoney(Number(value ?? 0), currency);
   const supplierOptions = (suppliers.data ?? []).map((supplier) => ({ id: supplier.id, name: supplier.legalName }));
 
   const categoryLabel =
@@ -360,11 +357,30 @@ export function ProductDetailView() {
                   <p className={readClass}>{readValue(categoryLabel)}</p>
                 )}
               </Field>
-              <Field label={t('inventory.product.isService')}>
+              <Field label={t('inventory.product.inventoryBehavior')}>
                 {editing ? (
-                  <FormCheckbox form={editor} name="isService" label={t('inventory.product.isService')} />
+                  <div className="mt-1">
+                    <FormSelect
+                      form={editor}
+                      name="inventoryBehavior"
+                      ariaLabel={t('inventory.product.inventoryBehavior')}
+                      options={(['RESALE', 'INPUT', 'ELABORATED', 'SERVICE'] as const).map((behavior) => ({
+                        value: behavior,
+                        label: t(`inventory.product.behavior.${behavior}`),
+                      }))}
+                    />
+                  </div>
                 ) : (
-                  <p className={readClass}>{product.isService ? t('common.yes') : t('common.no')}</p>
+                  <p className={readClass}>
+                    {t(`inventory.product.behavior.${product.inventoryBehavior ?? (product.isService ? 'SERVICE' : 'RESALE')}`)}
+                  </p>
+                )}
+              </Field>
+              <Field label={t('inventory.product.blockOnNoStock')}>
+                {editing ? (
+                  <FormCheckbox form={editor} name="blockOnNoStock" label={t('inventory.product.blockOnNoStock')} />
+                ) : (
+                  <p className={readClass}>{product.blockOnNoStock !== false ? t('common.yes') : t('common.no')}</p>
                 )}
               </Field>
               <Field label={t('inventory.product.isActive')}>
@@ -431,7 +447,7 @@ export function ProductDetailView() {
 
         <ProductSuppliersSection productId={id!} supplierOptions={supplierOptions} canEdit={canEdit} />
 
-        {canReadStock && !product.isService && <section className="rounded-lg border border-border bg-surface p-6">
+        {canReadStock && (product.inventoryBehavior ?? (product.isService ? 'SERVICE' : 'RESALE')) !== 'SERVICE' && <section className="rounded-lg border border-border bg-surface p-6">
           <h2 className="mb-4 text-sm font-bold text-text-primary">{t('inventory.product.stockByWarehouse')}</h2>
           {balances.isLoading ? <Skeleton variant="rect" height={80} /> : balances.isError ? (
             <div role="alert" className="text-sm text-error">{t('inventory.stockView.loadError')} <button type="button" onClick={() => void balances.refetch()} className="underline">{t('common.retry')}</button></div>

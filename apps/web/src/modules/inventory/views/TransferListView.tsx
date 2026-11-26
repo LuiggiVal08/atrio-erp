@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { useForm } from '@tanstack/react-form';
 import { useSearchParams } from 'react-router-dom';
 import { Plus, X } from 'lucide-react';
-import { Drawer } from '@heroui/react';
+import { Drawer, Switch } from '@heroui/react';
 import { useTranslation } from '@/shared/hooks/useTranslation';
 import { ReadErrorAlert } from '@/core/components/ReadErrorAlert';
 import {
@@ -610,15 +610,14 @@ export function TransferListView() {
               />
             </div>
             {Number(receiveQuantity) < pendingQuantity(confirm.transfer) && (
-              <label className="flex items-center gap-2 text-xs text-text-secondary">
-                <input
-                  type="checkbox"
-                  checked={closeShortage}
-                  onChange={(event) => setCloseShortage(event.target.checked)}
-                  className="h-4 w-4 rounded border-border"
-                />
-                {t('inventory.transfer.closeShortage')}
-              </label>
+              <Switch isSelected={closeShortage} onChange={setCloseShortage}>
+                <Switch.Content className="flex cursor-pointer items-center gap-2 text-xs text-text-secondary">
+                  <Switch.Control>
+                    <Switch.Thumb />
+                  </Switch.Control>
+                  <span>{t('inventory.transfer.closeShortage')}</span>
+                </Switch.Content>
+              </Switch>
             )}
             {confirmError && (
               <p role="alert" className="text-xs text-error">

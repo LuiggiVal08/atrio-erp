@@ -4,6 +4,7 @@ import { Link, useParams } from 'react-router-dom';
 import { ArrowLeft, Pencil, Star, Warehouse as WarehouseIcon } from 'lucide-react';
 import { useTranslation } from '@/shared/hooks/useTranslation';
 import { Skeleton } from '@/core/components/Skeleton';
+import { Tabs } from '@/core/components/Tabs';
 import { toastService } from '@/core/services/toast-service';
 import { applyServerErrors, resolveServerErrorMessage, FormInput, FormSelect } from '@/shared/form';
 import { warehouseFormSchema, type WarehouseFormValues } from '@/shared/validation/warehouse';
@@ -193,40 +194,18 @@ export function WarehouseDetailView() {
           </div>
         </div>
 
-        <div
-          role="tablist"
-          aria-label={t('inventory.warehouseView.tabsAria')}
-          className="mt-4 flex gap-1 overflow-x-auto"
-        >
-          {TABS.map((key) => (
-            <button
-              key={key}
-              id={`tab-${key}`}
-              role="tab"
-              aria-selected={tab === key}
-              aria-controls="warehouse-tabpanel"
-              tabIndex={tab === key ? 0 : -1}
-              onKeyDown={(event) => {
-                const index = TABS.indexOf(key);
-                const next = event.key === 'ArrowRight' ? TABS[(index + 1) % TABS.length]
-                  : event.key === 'ArrowLeft' ? TABS[(index + TABS.length - 1) % TABS.length]
-                    : event.key === 'Home' ? TABS[0] : event.key === 'End' ? TABS[TABS.length - 1] : null;
-                if (!next) return;
-                event.preventDefault();
-                setTab(next);
-                document.getElementById(`tab-${next}`)?.focus();
-              }}
-              onClick={() => setTab(key)}
-              className={`whitespace-nowrap rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors ${
-                tab === key
-                  ? 'bg-accent-alpha text-accent'
-                  : 'text-text-secondary hover:bg-surface-hover hover:text-text-primary'
-              }`}
-            >
-              {t(`inventory.warehouseView.tab${key[0].toUpperCase()}${key.slice(1)}`)}
-            </button>
-          ))}
-        </div>
+        <Tabs
+          items={TABS.map((key) => ({
+            id: key,
+            label: t(`inventory.warehouseView.tab${key[0].toUpperCase()}${key.slice(1)}`),
+          }))}
+          value={tab}
+          onValueChange={setTab}
+          ariaLabel={t('inventory.warehouseView.tabsAria')}
+          ariaControls="warehouse-tabpanel"
+          idPrefix="tab"
+          className="mt-4"
+        />
       </div>
 
       <div

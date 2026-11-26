@@ -3,6 +3,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import api from '@/shared/lib/api/client';
+import { useTenantStore } from '@/core/tenant/store';
 import { ProductDetailView } from '@/modules/inventory/views/ProductDetailView';
 
 const stored = vi.hoisted(() => ({
@@ -44,6 +45,12 @@ vi.mock('@/shared/lib/api/client', () => ({
             primarySupplierId: '11111111-1111-4111-8111-111111111111',
           },
         });
+      }
+      if (url === '/tenants/tenant-1') {
+        return Promise.resolve({ data: { baseCurrency: 'VES', referenceCurrency: 'USD' } });
+      }
+      if (url === '/localization/pricing-currency') {
+        return Promise.resolve({ data: { baseCurrency: 'VES', currency: 'USD', source: 'tenant' } });
       }
       if (url === '/inventory/categories') {
         return Promise.resolve({ data: [{ id: 'cat-1', name: 'Herramientas' }, { id: 'cat-2', name: 'Electricidad' }] });
@@ -95,6 +102,7 @@ function renderDetail(id = 'p-1') {
 afterEach(() => {
   cleanup();
   vi.clearAllMocks();
+  useTenantStore.setState({ activeTenantId: null });
 });
 
 describe('product detail and edit', () => {
@@ -105,6 +113,14 @@ describe('product detail and edit', () => {
     expect(screen.getByText('Herramientas')).toBeDefined();
     expect(screen.getByText('TR-500')).toBeDefined();
     expect(screen.getByText('caja')).toBeDefined();
+  });
+
+  it('formats product prices with the tenant reference currency symbol', async () => {
+    useTenantStore.setState({ activeTenantId: 'tenant-1' });
+    renderDetail();
+    await screen.findByRole('heading', { name: 'Taladro percutor' });
+    expect(screen.getByText('US$ 25.00')).toBeTruthy();
+    expect(screen.getByText('US$ 10.00')).toBeTruthy();
   });
 
   it('shows stock by warehouse, the primary supplier and unit context', async () => {

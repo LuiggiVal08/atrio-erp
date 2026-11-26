@@ -1,5 +1,6 @@
 import { PieChart, Pie, Cell, Tooltip, ResponsiveContainer } from 'recharts';
 import { useTranslation } from '@/shared/hooks/useTranslation';
+import { formatMoney } from '@/shared/lib/format';
 import { AnimatedBar } from '@/core/components/AnimatedBar';
 import { AnimatedNumber } from '@/core/components/AnimatedNumber';
 import { Skeleton } from '@/core/components/Skeleton';
@@ -22,10 +23,6 @@ const CATEGORY_COLORS = [
   '#F472B6',
   '#34D399',
 ];
-
-function money(value: number, locale: string): string {
-  return value.toLocaleString(locale, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-}
 
 function quantity(value: number, locale: string): string {
   return value.toLocaleString(locale, { maximumFractionDigits: 20 });
@@ -89,7 +86,7 @@ export function WarehouseStockTab({
         <StatCard
           label={t('inventory.warehouseView.totalValue')}
           value={summary.totalValue}
-          format={(value) => `${summary.currency} ${money(value, locale)}`}
+          format={(value) => formatMoney(value, summary.currency)}
         />
       </div>
 
@@ -173,7 +170,7 @@ export function WarehouseStockTab({
                       borderRadius: '8px',
                       fontSize: '12px',
                     }}
-                    formatter={(value) => [`${summary.currency} ${money(Number(value), locale)}`, '']}
+                    formatter={(value) => [formatMoney(Number(value), summary.currency), '']}
                   />
                 </PieChart>
               </ResponsiveContainer>
@@ -204,7 +201,7 @@ export function WarehouseStockTab({
                         {quantity(category.units, locale)}
                       </td>
                       <td className="px-2 py-2 text-right font-mono tabular-nums text-text-primary">
-                        {money(category.value, locale)}
+                        {formatMoney(category.value, summary.currency)}
                       </td>
                     </tr>
                   ))}

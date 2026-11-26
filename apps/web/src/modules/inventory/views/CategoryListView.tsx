@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { useForm } from '@tanstack/react-form';
 import { usePermission } from '@/core/auth/usePermission';
 import { useTranslation } from '@/shared/hooks/useTranslation';
 import { Check, Pencil, Plus, Trash2, X } from 'lucide-react';
-import { useCategories } from '@/shared/hooks/useCategories';
+import { useCategories, type Category } from '@/shared/hooks/useCategories';
 import { useCreateCategory } from '../hooks/useCreateCategory';
 import { useUpdateCategory } from '../hooks/useUpdateCategory';
 import { useDeleteCategory } from '../hooks/useDeleteCategory';
@@ -15,11 +16,7 @@ import { Modal } from '@/core/components/Modal';
 import { applyServerErrors, resolveServerErrorMessage, clearServerErrors, FormInput, FormSelect } from '@/shared/form';
 import { categoryFormSchema, type CategoryFormValues } from '@/shared/validation/category';
 
-interface CategoryRow {
-  id: string;
-  name: string;
-  parentId?: string;
-}
+type CategoryRow = Category;
 
 export function CategoryListView() {
   const { t } = useTranslation();
@@ -86,6 +83,18 @@ export function CategoryListView() {
   const categoryMap = new Map<string, CategoryRow>(
     categories.map((c): [string, CategoryRow] => [c.id, c]),
   );
+
+  const getPath = (category: CategoryRow) => {
+    const parts: string[] = [category.name];
+    let current = category.parentId ? categoryMap.get(category.parentId) : undefined;
+    let guard = 0;
+    while (current && guard < 6) {
+      parts.unshift(current.name);
+      current = current.parentId ? categoryMap.get(current.parentId) : undefined;
+      guard += 1;
+    }
+    return parts.join(' / ');
+  };
 
   const toggleForm = () => {
     if (!canCreate) return;
@@ -162,7 +171,17 @@ export function CategoryListView() {
             />
           );
         }
-        return <span className="text-text-primary">{row.name}</span>;
+        return (
+          <Link to={`/inventory/categories/${row.id}`} className="flex min-w-0 items-center gap-3 group">
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-border bg-canvas text-xs font-semibold text-text-secondary">
+              {row.imageUrl ? <img src={row.imageUrl} alt="" className="h-full w-full object-cover" /> : row.name.charAt(0).toUpperCase()}
+            </div>
+            <div className="min-w-0">
+              <span className="block truncate text-sm font-medium text-text-primary group-hover:text-accent">{row.name}</span>
+              <span className="block truncate text-[11px] text-text-secondary">{getPath(row)}</span>
+            </div>
+          </Link>
+        );
       },
     },
     {
@@ -189,6 +208,17 @@ export function CategoryListView() {
           </span>
         );
       },
+    },
+    {
+      key: 'productCount',
+      label: t('inventory.categoryView.products'),
+      width: 120,
+      align: 'right',
+      render: (_value, row) => (
+        <span className="inline-flex rounded-full bg-surface-hover px-2 py-0.5 text-[11px] font-medium tabular-nums text-text-secondary">
+          {row.productCount ?? 0}
+        </span>
+      ),
     },
     {
       key: 'actions',
@@ -266,7 +296,7 @@ export function CategoryListView() {
         canCreate ? <button
           onClick={toggleForm}
           aria-expanded={showForm}
-          className="inline-flex items-center gap-1.5 rounded-lg bg-accent px-3 py-1.5 text-xs font-semibold text-white hover:bg-accent-hover"
+          className="inline-flex items-center gap-1.5 rounded-lg bg-accent min-h-10 px-5 py-2.5 text-sm font-semibold text-white hover:bg-accent-hover"
         >
           <Plus size={14} aria-hidden="true" />
           {t('inventory.categoryView.create')}
@@ -325,7 +355,7 @@ export function CategoryListView() {
             <button
               type="submit"
               disabled={createCategory.isPending}
-              className="rounded-lg bg-accent px-3 py-2 text-xs font-semibold text-white hover:bg-accent-hover disabled:opacity-50"
+              className="rounded-lg bg-accent min-h-10 px-5 py-2.5 text-sm font-semibold text-white hover:bg-accent-hover disabled:opacity-50"
             >
               {t('common.save')}
             </button>
