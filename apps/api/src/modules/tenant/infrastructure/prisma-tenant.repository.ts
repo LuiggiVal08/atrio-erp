@@ -1,4 +1,5 @@
 import { Injectable } from '@nestjs/common';
+import { normalizeCurrency } from '@/common/utils/currency';
 import { PrismaService } from '@/infrastructure/database/prisma.service';
 import {
   TenantRepository,
@@ -21,7 +22,7 @@ export class PrismaTenantRepository implements TenantRepository {
         slug: data.slug,
         legalName: data.legalName,
         taxId: data.taxId,
-        baseCurrency: data.baseCurrency || 'VED',
+        baseCurrency: normalizeCurrency(data.baseCurrency),
         timezone: data.timezone || 'UTC',
         subscriptionPlan: data.subscriptionPlan || 'free',
         status: 'active',

@@ -55,7 +55,11 @@ export class AuthController {
     @Req() req: Request,
     @Res({ passthrough: true }) res: Response,
   ) {
-    const result = await this.loginUseCase.execute(dto);
+    const result = await this.loginUseCase.execute({
+      ...dto,
+      ipAddress: req.ip,
+      userAgent: typeof req.headers['user-agent'] === 'string' ? req.headers['user-agent'] : undefined,
+    });
     const sid = crypto.randomUUID();
     const refreshJti = crypto.randomUUID();
     const payload = {

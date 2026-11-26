@@ -16,10 +16,20 @@ export class SecurityQuestionAnswerDto {
   answer: string;
 }
 
+export class VerifyPasswordDto {
+  @IsString()
+  @MinLength(1)
+  password: string;
+}
+
 export class UpdateSecurityQuestionsDto {
   @ValidateNested({ each: true })
   @Type(() => SecurityQuestionAnswerDto)
   @ArrayMinSize(3)
   @ArrayMaxSize(3)
   answers: SecurityQuestionAnswerDto[];
+
+  @IsString()
+  @MinLength(1)
+  currentPassword: string;
 }

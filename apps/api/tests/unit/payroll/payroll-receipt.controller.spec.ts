@@ -45,7 +45,7 @@ describe('PayrollController receipt download', () => {
     expect(useCase.findPayslipById).toHaveBeenCalledWith('payslip-1', 'tenant-1');
     expect(generator.generate).toHaveBeenCalledWith('payroll-payslip', expect.objectContaining({
       employeeName: 'Test employee',
-      netPay: expect.stringContaining('1.100,00'),
+      netPay: expect.stringContaining('$ 1,100.00'),
     }));
     expect(response.type).toHaveBeenCalledWith('application/pdf');
     expect(response.setHeader).toHaveBeenCalledWith(

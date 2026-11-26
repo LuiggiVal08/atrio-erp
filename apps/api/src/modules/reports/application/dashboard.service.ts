@@ -12,6 +12,7 @@ export class DashboardService {
 
   async getSummary(tenantId: string): Promise<Record<string, any>> {
     const now = new Date();
+    const startOfToday = new Date(now.getFullYear(), now.getMonth(), now.getDate());
     const startOfMonth = new Date(now.getFullYear(), now.getMonth(), 1);
     const startOfPrevMonth = new Date(now.getFullYear(), now.getMonth() - 1, 1);
 
@@ -21,30 +22,40 @@ export class DashboardService {
     const tid = tenantId;
 
     const querySales = async () => {
-      if (!enabled.has('sales')) return { todaySales: 0, monthSales: 0, prevMonthSales: 0, pendingOrders: 0 };
-      const [todayRes, monthRes, prevRes, pending] = await Promise.all([
+      if (!enabled.has('sales')) {
+        return { todaySales: 0, monthSales: 0, prevMonthSales: 0, pendingOrders: 0, monthInvoiceCount: 0, todayOrderCount: 0 };
+      }
+      const [todayRes, monthRes, prevRes, pending, monthInvoiceCount, todayOrderCount] = await Promise.all([
         prisma.$queryRaw<{ total: number }[]>`
-          SELECT COALESCE(SUM(grand_total), 0) as total FROM documents
+          SELECT COALESCE(SUM(grand_total * COALESCE(exchange_rate, 1)), 0) as total FROM documents
           WHERE tenant_id = ${tid}::uuid AND document_type = 'sales_invoice' AND status = 'paid'
-          AND created_at >= ${new Date(now.getFullYear(), now.getMonth(), now.getDate())}::date
+          AND created_at >= ${startOfToday}::date
         `,
         prisma.$queryRaw<{ total: number }[]>`
-          SELECT COALESCE(SUM(grand_total), 0) as total FROM documents
+          SELECT COALESCE(SUM(grand_total * COALESCE(exchange_rate, 1)), 0) as total FROM documents
           WHERE tenant_id = ${tid}::uuid AND document_type = 'sales_invoice' AND status = 'paid'
           AND created_at >= ${startOfMonth}
         `,
         prisma.$queryRaw<{ total: number }[]>`
-          SELECT COALESCE(SUM(grand_total), 0) as total FROM documents
+          SELECT COALESCE(SUM(grand_total * COALESCE(exchange_rate, 1)), 0) as total FROM documents
           WHERE tenant_id = ${tid}::uuid AND document_type = 'sales_invoice' AND status = 'paid'
           AND created_at >= ${startOfPrevMonth} AND created_at < ${startOfMonth}
         `,
         prisma.document.count({ where: { tenantId: tid, documentType: 'sales_invoice', status: 'pending_approval' } }),
+        prisma.document.count({
+          where: { tenantId: tid, documentType: 'sales_invoice', status: 'paid', createdAt: { gte: startOfMonth } },
+        }),
+        prisma.document.count({
+          where: { tenantId: tid, documentType: 'sales_invoice', createdAt: { gte: startOfToday } },
+        }),
       ]);
       return {
         todaySales: Number(todayRes[0]?.total ?? 0),
         monthSales: Number(monthRes[0]?.total ?? 0),
         prevMonthSales: Number(prevRes[0]?.total ?? 0),
         pendingOrders: pending,
+        monthInvoiceCount,
+        todayOrderCount,
       };
     };
 
@@ -55,14 +66,25 @@ export class DashboardService {
     };
 
     const queryInventory = async () => {
-      if (!enabled.has('inventory')) return { lowStockProducts: 0 };
-      const result = await prisma.$queryRaw<{ count: number }[]>`
-        SELECT COUNT(*) as count FROM stock s
-        JOIN products p ON p.id = s.product_id
-        WHERE p.tenant_id = ${tid}::uuid AND p.is_active = true
-        AND s.quantity < 10
-      `;
-      return { lowStockProducts: Number(result[0]?.count ?? 0) };
+      if (!enabled.has('inventory')) return { lowStockProducts: 0, outOfStockProducts: 0 };
+      const [lowStock, outOfStock] = await Promise.all([
+        prisma.$queryRaw<{ count: number }[]>`
+          SELECT COUNT(*) as count FROM stock s
+          JOIN products p ON p.id = s.product_id
+          WHERE p.tenant_id = ${tid}::uuid AND p.is_active = true
+          AND s.quantity > 0 AND s.quantity < 10
+        `,
+        prisma.$queryRaw<{ count: number }[]>`
+          SELECT COUNT(*) as count FROM stock s
+          JOIN products p ON p.id = s.product_id
+          WHERE p.tenant_id = ${tid}::uuid AND p.is_active = true
+          AND s.quantity = 0
+        `,
+      ]);
+      return {
+        lowStockProducts: Number(lowStock[0]?.count ?? 0),
+        outOfStockProducts: Number(outOfStock[0]?.count ?? 0),
+      };
     };
 
     const queryCash = async () => {
@@ -96,23 +118,30 @@ export class DashboardService {
       lowStockProducts: inventory.lowStockProducts,
       todayCashMovements: cash.todayCashMovements,
       pendingOrders: sales.pendingOrders,
+      ticketAverage: sales.monthInvoiceCount > 0
+        ? Math.round((sales.monthSales / sales.monthInvoiceCount) * 100) / 100
+        : 0,
+      todayOrderCount: sales.todayOrderCount,
+      outOfStockProducts: inventory.outOfStockProducts,
     };
   }
 
   async getSalesTrend(tenantId: string, dateFrom: Date, dateTo: Date): Promise<{ date: string; total: number }[]> {
     const result = await this.prisma.$queryRaw<{ date: string; total: number }[]>`
-      SELECT DATE(created_at) as date, COALESCE(SUM(grand_total), 0) as total
-      FROM documents
-      WHERE tenant_id = ${tenantId}::uuid AND document_type = 'sales_invoice' AND status = 'paid'
-      AND created_at >= ${dateFrom} AND created_at <= ${dateTo}
-      GROUP BY DATE(created_at) ORDER BY date ASC
+      SELECT TO_CHAR(DATE_TRUNC('month', d.created_at), 'YYYY-MM-DD') as date,
+             COALESCE(SUM(d.grand_total * COALESCE(d.exchange_rate, 1)), 0) as total
+      FROM documents d
+      WHERE d.tenant_id = ${tenantId}::uuid AND d.document_type = 'sales_invoice' AND d.status = 'paid'
+      AND d.created_at >= ${dateFrom} AND d.created_at <= ${dateTo}
+      GROUP BY DATE_TRUNC('month', d.created_at) ORDER BY DATE_TRUNC('month', d.created_at) ASC
     `;
     return result.map((r) => ({ date: String(r.date), total: Number(r.total) }));
   }
 
   async getTopProducts(tenantId: string, limit: number): Promise<{ product: string; quantity: number; total: number }[]> {
     const result = await this.prisma.$queryRaw<{ product: string; quantity: number; total: number }[]>`
-      SELECT p.name as product, SUM(dl.quantity) as quantity, SUM(dl.line_total) as total
+      SELECT p.name as product, SUM(dl.quantity) as quantity,
+             SUM(dl.line_total * COALESCE(d.exchange_rate, 1)) as total
       FROM document_lines dl
       JOIN documents d ON d.id = dl.document_id
       JOIN products p ON p.id = dl.product_id
