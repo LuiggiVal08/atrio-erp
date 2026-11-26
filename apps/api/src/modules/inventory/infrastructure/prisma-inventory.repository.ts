@@ -12,6 +12,7 @@ import { StockMovement } from '../domain/stock-movement.entity';
 import { StockTransfer } from '../domain/stock-transfer.entity';
 import { ReorderPoint } from '../domain/reorder-point.entity';
 import { buildInternalEan13 } from '../domain/internal-barcode';
+import { resolveStockMovementReason } from '../domain/stock-movement-reason';
 import { normalizeCurrency } from '@/common/utils/currency';
 
 const productInclude = {
@@ -110,7 +111,7 @@ export class PrismaInventoryRepository implements InventoryRepository {
   async createProduct(data: {
     tenantId: string; sku: string; barcode?: string; name: string; description?: string;
     categoryId?: string; unitPrice: number; costPrice: number;
-    taxId?: string; isService?: boolean; inventoryBehavior?: ProductInventoryBehavior; blockOnNoStock?: boolean;
+    taxId?: string; isService?: boolean; inventoryBehavior?: ProductInventoryBehavior; inputBehavior?: string; isSellable?: boolean; blockOnNoStock?: boolean;
     brandId?: string; baseUnit?: string; purchaseUnit?: string; conversionFactor?: number;
     minStock?: number; maxStock?: number; reorderPoint?: number;
     primarySupplierId?: string; supplierSku?: string;
@@ -130,6 +131,8 @@ export class PrismaInventoryRepository implements InventoryRepository {
             taxId: data.taxId ?? null,
             isService: data.inventoryBehavior ? data.inventoryBehavior === 'SERVICE' : !!data.isService,
             inventoryBehavior: data.inventoryBehavior ?? (data.isService ? 'SERVICE' : 'RESALE'),
+            inputBehavior: (data.inputBehavior ?? null) as any,
+            isSellable: data.isSellable ?? true,
             blockOnNoStock: data.blockOnNoStock ?? true,
             brandId: data.brandId ?? null, baseUnit: data.baseUnit ?? 'unidad',
             purchaseUnit: data.purchaseUnit ?? null, conversionFactor: data.conversionFactor ?? 1,
@@ -153,7 +156,10 @@ export class PrismaInventoryRepository implements InventoryRepository {
         if (barcode || !barcodeConflict || attempt >= 9) throw error;
       }
     }
-    return new Product(record.id, record.tenantId, record.sku, record.name, record.description, record.categoryId, record.unitPrice, record.costPrice, record.taxId, record.isService, record.isActive, record.createdAt, record.updatedAt, record.deletedAt, record.barcode, record.inventoryBehavior, record.blockOnNoStock);
+    return Object.assign(new Product(record.id, record.tenantId, record.sku, record.name, record.description, record.categoryId, record.unitPrice, record.costPrice, record.taxId, record.isService, record.isActive, record.createdAt, record.updatedAt, record.deletedAt, record.barcode, record.inventoryBehavior, record.blockOnNoStock), {
+      inputBehavior: record.inputBehavior,
+      isSellable: record.isSellable,
+    });
   }
 
   async findAllProducts(tenantId: string, filter?: {
@@ -163,7 +169,7 @@ export class PrismaInventoryRepository implements InventoryRepository {
     const where: any = { tenantId, deletedAt: null };
     if (filter?.categoryId) where.categoryId = filter.categoryId;
     if (filter?.isActive !== undefined) where.isActive = filter.isActive;
-    if (filter?.sellableOnly) where.inventoryBehavior = { not: 'INPUT' };
+    if (filter?.sellableOnly) where.isSellable = true;
     if (filter?.search) {
       where.OR = [
         { name: { contains: filter.search, mode: 'insensitive' } },
@@ -222,6 +228,8 @@ export class PrismaInventoryRepository implements InventoryRepository {
       const stockQty = r.stock?.reduce?.((sum, s) => sum + s.quantity, 0) ?? 0;
       const supplierLink = (r as any).supplierLinks?.[0];
       return Object.assign(new Product(r.id, r.tenantId, r.sku, r.name, r.description, r.categoryId, r.unitPrice, r.costPrice, r.taxId, r.isService, r.isActive, r.createdAt, r.updatedAt, r.deletedAt, r.barcode, r.inventoryBehavior, r.blockOnNoStock), {
+        inputBehavior: r.inputBehavior,
+        isSellable: r.isSellable,
         brandId: r.brandId,
         brand: r.brand?.name ?? '',
         category: r.category?.name ?? '',
@@ -310,6 +318,8 @@ export class PrismaInventoryRepository implements InventoryRepository {
 
   private toProduct(record: ProductRecord): Product {
     return Object.assign(new Product(record.id, record.tenantId, record.sku, record.name, record.description, record.categoryId, record.unitPrice, record.costPrice, record.taxId, record.isService, record.isActive, record.createdAt, record.updatedAt, record.deletedAt, record.barcode, record.inventoryBehavior, record.blockOnNoStock), {
+      inputBehavior: record.inputBehavior,
+      isSellable: record.isSellable,
       brandId: record.brandId,
       brand: record.brand?.name ?? '',
       category: record.category?.name ?? '',
@@ -774,6 +784,7 @@ export class PrismaInventoryRepository implements InventoryRepository {
     const lotId = await this.applyLotDelta(tx, data, delta, stock.quantity);
     await tx.stockMovement.create({ data: {
       ...where, type: data.type, quantity: data.quantity, operationKey,
+      reason: (data.movementReason ?? resolveStockMovementReason(data.referenceType, data.type)) as any,
       referenceType: data.referenceType ?? 'adjustment', referenceId: data.referenceId ?? data.reason ?? null,
       userId: data.userId ?? null, lotId,
       balanceBefore: stock.quantity - delta, balanceAfter: stock.quantity,
@@ -870,13 +881,14 @@ export class PrismaInventoryRepository implements InventoryRepository {
 
   async createMovement(data: {
     productId: string; warehouseId: string; type: string;
-    quantity: number; referenceId?: string; referenceType?: string; userId?: string;
+    quantity: number; referenceId?: string; referenceType?: string; userId?: string; movementReason?: string;
     balanceBefore?: number; balanceAfter?: number; lotId?: string;
   }): Promise<StockMovement> {
     const record = await this.prisma.stockMovement.create({
       data: {
         productId: data.productId, warehouseId: data.warehouseId,
         type: data.type, quantity: data.quantity,
+        reason: (data.movementReason ?? resolveStockMovementReason(data.referenceType, data.type)) as any,
         referenceId: data.referenceId ?? null, referenceType: data.referenceType ?? null,
         userId: data.userId ?? null,
         lotId: data.lotId ?? null,
@@ -884,7 +896,7 @@ export class PrismaInventoryRepository implements InventoryRepository {
         balanceAfter: data.balanceAfter ?? null,
       },
     });
-    return new StockMovement(record.id, record.productId, record.warehouseId, record.type as any, record.quantity, record.referenceId, record.referenceType, record.createdAt, record.userId);
+    return new StockMovement(record.id, record.productId, record.warehouseId, record.type as any, record.quantity, record.referenceId, record.referenceType, record.createdAt, record.userId, record.reason ?? undefined);
   }
 
   async findMovements(productId: string, warehouseId: string, tenantId: string): Promise<StockMovement[]> {
@@ -898,7 +910,7 @@ export class PrismaInventoryRepository implements InventoryRepository {
       where: { productId, warehouseId },
       orderBy: { createdAt: 'desc' },
     });
-    return records.map(r => new StockMovement(r.id, r.productId, r.warehouseId, r.type as any, r.quantity, r.referenceId, r.referenceType, r.createdAt, r.userId));
+    return records.map(r => new StockMovement(r.id, r.productId, r.warehouseId, r.type as any, r.quantity, r.referenceId, r.referenceType, r.createdAt, r.userId, r.reason ?? undefined));
   }
 
   async findAllMovements(tenantId: string, filter: MovementFilter = {}): Promise<{ items: any[]; total: number; page: number; pageSize: number }> {

@@ -4,6 +4,7 @@ import { ProductInventoryBehavior } from '../../domain/product.entity';
 
 export const PRODUCT_INVENTORY_BEHAVIORS: ProductInventoryBehavior[] = ['RESALE', 'INPUT', 'ELABORATED', 'SERVICE'];
 export const PRODUCT_PRICING_MODES = ['FIJO', 'POR_HORA', 'POR_UNIDAD'] as const;
+export const PRODUCT_INPUT_BEHAVIORS = ['SOLO_CONSUMO', 'SOLO_VENTA', 'AMBOS'] as const;
 
 export class CreateProductCategoryDto {
   @IsString() name!: string;
@@ -43,6 +44,7 @@ export class CreateProductDto {
   @IsOptional() @IsString() taxId?: string;
   @IsOptional() @IsBoolean() isService?: boolean;
   @IsOptional() @IsIn(PRODUCT_INVENTORY_BEHAVIORS) inventoryBehavior?: ProductInventoryBehavior;
+  @IsOptional() @IsIn(PRODUCT_INPUT_BEHAVIORS) inputBehavior?: (typeof PRODUCT_INPUT_BEHAVIORS)[number];
   @IsOptional() @IsBoolean() blockOnNoStock?: boolean;
   @IsOptional() @IsString() brandId?: string;
   @IsOptional() @IsString() baseUnit?: string;
@@ -69,6 +71,7 @@ export class UpdateProductDto {
   @IsOptional() @IsString() taxId?: string;
   @IsOptional() @IsBoolean() isService?: boolean;
   @IsOptional() @IsIn(PRODUCT_INVENTORY_BEHAVIORS) inventoryBehavior?: ProductInventoryBehavior;
+  @IsOptional() @IsIn(PRODUCT_INPUT_BEHAVIORS) inputBehavior?: (typeof PRODUCT_INPUT_BEHAVIORS)[number];
   @IsOptional() @IsBoolean() blockOnNoStock?: boolean;
   @IsOptional() @IsString() imageUrl?: string;
   @IsOptional() @IsBoolean() isActive?: boolean;

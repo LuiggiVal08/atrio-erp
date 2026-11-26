@@ -3,6 +3,7 @@ import { InventoryRepository } from '../domain/inventory.repository.interface';
 import { ProductInventoryBehavior } from '../domain/product.entity';
 
 const BEHAVIORS: ProductInventoryBehavior[] = ['RESALE', 'INPUT', 'ELABORATED', 'SERVICE'];
+const INPUT_BEHAVIORS = ['SOLO_CONSUMO', 'SOLO_VENTA', 'AMBOS'];
 
 @Injectable()
 export class ProductService {
@@ -11,7 +12,7 @@ export class ProductService {
   async create(data: {
     tenantId: string; sku: string; barcode?: string; name: string; description?: string;
     categoryId?: string; unitPrice: number; costPrice: number;
-    taxId?: string; isService?: boolean; inventoryBehavior?: ProductInventoryBehavior; blockOnNoStock?: boolean;
+    taxId?: string; isService?: boolean; inventoryBehavior?: ProductInventoryBehavior; inputBehavior?: string; blockOnNoStock?: boolean;
     brandId?: string; baseUnit?: string; purchaseUnit?: string; conversionFactor?: number;
     minStock?: number; maxStock?: number; reorderPoint?: number;
     primarySupplierId?: string; supplierSku?: string;
@@ -45,7 +46,7 @@ export class ProductService {
 
   async update(tenantId: string, id: string, data: any, userId?: string) {
     const existing = await this.findById(tenantId, id);
-    this.normalizeBehavior(data, existing.inventoryBehavior);
+    this.normalizeBehavior(data, existing.inventoryBehavior, (existing as any).inputBehavior);
     this.validateValues({ ...existing, ...data });
     try {
       return await this.repo.updateProduct(id, data, tenantId, userId);
@@ -69,11 +70,20 @@ export class ProductService {
     return this.repo.softDeleteProduct(id, tenantId);
   }
 
-  private normalizeBehavior(data: any, fallback: ProductInventoryBehavior = 'RESALE') {
+  private normalizeBehavior(data: any, fallback: ProductInventoryBehavior = 'RESALE', fallbackInputBehavior = 'AMBOS') {
     if (data.inventoryBehavior !== undefined && !BEHAVIORS.includes(data.inventoryBehavior)) throw new BadRequestException('Invalid inventory behavior');
     const behavior = data.inventoryBehavior ?? (data.isService !== undefined ? (data.isService ? 'SERVICE' : 'RESALE') : fallback);
     data.inventoryBehavior = behavior;
     data.isService = behavior === 'SERVICE';
+    if (behavior === 'INPUT') {
+      const inputBehavior = data.inputBehavior ?? fallbackInputBehavior;
+      if (!INPUT_BEHAVIORS.includes(inputBehavior)) throw new BadRequestException('Invalid input behavior');
+      data.inputBehavior = inputBehavior;
+      data.isSellable = inputBehavior !== 'SOLO_CONSUMO';
+    } else {
+      delete data.inputBehavior;
+      data.isSellable = behavior !== 'SERVICE';
+    }
   }
 
   private validateValues(data: any) {

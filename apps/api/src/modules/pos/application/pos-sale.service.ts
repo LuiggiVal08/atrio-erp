@@ -24,6 +24,7 @@ import { PrismaService } from '@/infrastructure/database/prisma.service';
 import { BusinessMetricsService } from '@/common/metrics/business-metrics.service';
 import { OperationIdempotencyService } from '@/common/idempotency/operation-idempotency.service';
 import { TaxPolicyService } from '@/modules/localization/application/tax-policy.service';
+import { resolveSaleMovementReason } from '@/modules/inventory/domain/stock-movement-reason';
 
 @Injectable()
 export class PosSaleService {
@@ -490,14 +491,15 @@ export class PosSaleService {
       const productRows = productIds.length
         ? await tx.product.findMany({
             where: { id: { in: productIds }, tenantId },
-            select: { id: true, inventoryBehavior: true, isService: true, blockOnNoStock: true },
+            select: { id: true, inventoryBehavior: true, isService: true, isSellable: true, blockOnNoStock: true },
           })
         : [];
-      const behaviorById = new Map<string, { behavior: string; blockOnNoStock: boolean }>(
+      const behaviorById = new Map<string, { behavior: string; isSellable: boolean; blockOnNoStock: boolean }>(
         productRows.map((row) => [
           row.id,
           {
             behavior: row.inventoryBehavior ?? (row.isService ? 'SERVICE' : 'RESALE'),
+            isSellable: row.isSellable ?? true,
             blockOnNoStock: row.blockOnNoStock ?? true,
           },
         ]),
@@ -508,8 +510,8 @@ export class PosSaleService {
         if (!line.productId || !line.warehouseId) continue;
         const product = behaviorById.get(line.productId);
         const behavior = product?.behavior ?? 'RESALE';
-        if (behavior === 'INPUT') {
-          throw new BadRequestException(`Input products cannot be sold directly: ${line.productId}`);
+        if (behavior === 'INPUT' && product?.isSellable === false) {
+          throw new BadRequestException(`Input products configured only for consumption cannot be sold: ${line.productId}`);
         }
         if (behavior === 'SERVICE') continue;
         const [stockRow] = await tx.$queryRawUnsafe<Array<{ quantity: number; committed_quantity: number }>>(
@@ -551,7 +553,7 @@ export class PosSaleService {
         if (!line.productId || !line.warehouseId) continue;
         const product = behaviorById.get(line.productId);
         const behavior = product?.behavior ?? 'RESALE';
-        if (behavior === 'INPUT' || behavior === 'SERVICE') continue;
+        if (behavior === 'SERVICE') continue;
         const [stockRow] = await tx.$queryRawUnsafe<Array<{ quantity: number; committed_quantity: number }>>(
           `SELECT quantity, committed_quantity FROM stock WHERE product_id = $1 AND warehouse_id = $2`,
           line.productId,
@@ -571,6 +573,7 @@ export class PosSaleService {
             warehouseId: line.warehouseId,
             type: 'out',
             quantity: decrementQty,
+            reason: resolveSaleMovementReason(behavior as any) ?? 'ADJUSTMENT_OUT',
             referenceType: 'sales_invoice',
             referenceId: documentId,
             userId,

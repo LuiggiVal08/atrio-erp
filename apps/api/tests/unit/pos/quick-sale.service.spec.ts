@@ -11,6 +11,7 @@ const catalogProduct = (overrides: Record<string, unknown> = {}) => ({
   baseUnit: 'unidad',
   inventoryBehavior: 'RESALE',
   isService: false,
+  isSellable: true,
   blockOnNoStock: true,
   tax: { rate: 16, isActive: true, type: 'IVA' },
   ...overrides,
@@ -716,12 +717,24 @@ describe('QuickSaleService', () => {
     expect(prisma.stockMovement.create).not.toHaveBeenCalled();
   });
 
-  it('rejects direct sale of input products', async () => {
+  it('sells an input product configured for sale with the SALE_INPUT kardex reason', async () => {
     prisma.product.findMany.mockResolvedValueOnce([
-      catalogProduct({ inventoryBehavior: 'INPUT' }),
+      catalogProduct({ inventoryBehavior: 'INPUT', isSellable: true }),
+    ]);
+    prisma.stock.findUnique.mockResolvedValue({ quantity: 5, committedQuantity: 0 });
+
+    await expect(service.execute(makeInput())).resolves.toBeDefined();
+    expect(prisma.stockMovement.create).toHaveBeenCalledWith({
+      data: expect.objectContaining({ reason: 'SALE_INPUT', referenceType: 'sales_order' }),
+    });
+  });
+
+  it('rejects sale-only consumption inputs', async () => {
+    prisma.product.findMany.mockResolvedValueOnce([
+      catalogProduct({ inventoryBehavior: 'INPUT', isSellable: false }),
     ]);
 
-    await expect(service.execute(makeInput())).rejects.toThrow('Input products cannot be sold directly');
+    await expect(service.execute(makeInput())).rejects.toThrow('Input products configured only for consumption cannot be sold');
     expect(prisma.stock.update).not.toHaveBeenCalled();
   });
 

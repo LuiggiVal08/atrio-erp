@@ -22,7 +22,7 @@ export interface WarehouseSummary {
 export interface StockAdjustmentInput {
   tenantId: string;
   productId: string; warehouseId: string; type: 'in' | 'out'; quantity: number;
-  reason?: string; userId?: string; lotNumber?: string; serialNumber?: string; expirationDate?: string;
+  reason?: string; movementReason?: string; userId?: string; lotNumber?: string; serialNumber?: string; expirationDate?: string;
   operationId?: string; referenceType?: string; referenceId?: string; expectedQuantity?: number;
 }
 
@@ -46,7 +46,7 @@ export interface InventoryRepository {
   createProduct(data: {
     tenantId: string; sku: string; barcode?: string; name: string; description?: string;
     categoryId?: string; unitPrice: number; costPrice: number;
-    taxId?: string; isService?: boolean; inventoryBehavior?: ProductInventoryBehavior; blockOnNoStock?: boolean;
+    taxId?: string; isService?: boolean; inventoryBehavior?: ProductInventoryBehavior; inputBehavior?: string; blockOnNoStock?: boolean;
     brandId?: string; baseUnit?: string; purchaseUnit?: string; conversionFactor?: number;
     minStock?: number; maxStock?: number; reorderPoint?: number;
     primarySupplierId?: string; supplierSku?: string;

@@ -17,6 +17,7 @@ import {
 } from '@/modules/localization/application/currency-config.service';
 import { TaxPolicyService } from '@/modules/localization/application/tax-policy.service';
 import { assertPriceMargin } from '@/modules/inventory/domain/price-margin';
+import { resolveSaleMovementReason } from '@/modules/inventory/domain/stock-movement-reason';
 import {
   calculateDocumentTotals,
   calculateLineTotals,
@@ -64,6 +65,7 @@ interface PricedItem {
   quantity: number;
   unitPrice: number;
   behavior: string;
+  isSellable: boolean;
   blockOnNoStock: boolean;
   name: string;
   sku: string | null;
@@ -446,8 +448,8 @@ export class QuickSaleService {
 
       for (const item of pricedItems) {
         const behavior = item.behavior;
-        if (behavior === 'INPUT') {
-          throw new BadRequestException(`Input products cannot be sold directly: ${item.productId}`);
+        if (behavior === 'INPUT' && item.isSellable === false) {
+          throw new BadRequestException(`Input products configured only for consumption cannot be sold: ${item.productId}`);
         }
         if (behavior === 'SERVICE') continue;
         if (!item.warehouseId) {
@@ -507,6 +509,7 @@ export class QuickSaleService {
               warehouseId,
               type: 'out',
               quantity: decrementQty,
+              reason: resolveSaleMovementReason(behavior as any) ?? 'ADJUSTMENT_OUT',
               referenceType: 'sales_order',
               referenceId: created.id,
               userId: data.userId,
@@ -600,6 +603,7 @@ export class QuickSaleService {
         baseUnit: true,
         inventoryBehavior: true,
         isService: true,
+        isSellable: true,
         blockOnNoStock: true,
         taxId: true,
         categoryId: true,
@@ -642,6 +646,7 @@ export class QuickSaleService {
         quantity: item.quantity,
         unitPrice,
         behavior: product.inventoryBehavior ?? (product.isService ? 'SERVICE' : 'RESALE'),
+        isSellable: product.isSellable ?? true,
         blockOnNoStock: product.blockOnNoStock ?? true,
         name: product.name,
         sku: product.sku ?? null,

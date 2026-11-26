@@ -57,6 +57,26 @@ enum ProductValuationMethod {
   WEIGHTED_AVERAGE
 }
 
+enum ProductInputBehavior {
+  SOLO_CONSUMO
+  SOLO_VENTA
+  AMBOS
+}
+
+enum StockMovementReason {
+  PURCHASE_IN
+  PRODUCTION_OUTPUT
+  PRODUCTION_CONSUMPTION
+  SHRINKAGE
+  SALE_RESALE
+  SALE_ELABORATED
+  SALE_INPUT
+  TRANSFER_OUT
+  TRANSFER_IN
+  ADJUSTMENT_IN
+  ADJUSTMENT_OUT
+}
+
 enum ProductionCostEstimateSource {
   CONSUMPTION_WEIGHTED
   PRODUCT_COST
@@ -792,6 +812,8 @@ model Product {
   rate              Float?
   isService         Boolean   @default(false) @map("is_service")
   inventoryBehavior ProductInventoryBehavior @default(RESALE) @map("inventory_behavior")
+  inputBehavior     ProductInputBehavior? @map("input_behavior")
+  isSellable        Boolean   @default(true) @map("is_sellable")
   blockOnNoStock    Boolean   @default(true) @map("block_on_no_stock")
   imageUrl          String?   @map("image_url")
   isActive          Boolean   @default(true) @map("is_active")
@@ -1028,6 +1050,7 @@ model StockMovement {
   warehouseId   String   @map("warehouse_id") @db.Uuid
   type          String
   quantity      Float    @default(0)
+  reason        StockMovementReason?
   referenceId   String?  @map("reference_id")
   referenceType String?  @map("reference_type")
   createdAt     DateTime @default(now()) @map("created_at")

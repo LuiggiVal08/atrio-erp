@@ -19,5 +19,7 @@ export class Product {
     public readonly barcode: string | null = null,
     public readonly inventoryBehavior: ProductInventoryBehavior = 'RESALE',
     public readonly blockOnNoStock: boolean = true,
+    public readonly inputBehavior?: string,
+    public readonly isSellable: boolean = true,
   ) {}
 }

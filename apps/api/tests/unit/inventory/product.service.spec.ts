@@ -101,6 +101,15 @@ describe('ProductService', () => {
     await expect(service.create({ ...validProduct, inventoryBehavior: 'INVALID' as any })).rejects.toThrow('Invalid inventory behavior');
   });
 
+  it('derives isSellable from the input behavior', async () => {
+    (mockRepo.createProduct as jest.Mock).mockImplementation(async (data) => ({ id: 'prod-1', ...data }));
+    await service.create({ ...validProduct, inventoryBehavior: 'INPUT', inputBehavior: 'SOLO_CONSUMO' });
+    expect(mockRepo.createProduct).toHaveBeenCalledWith(expect.objectContaining({ isSellable: false }));
+    await service.create({ ...validProduct, sku: 'PROD-002', inventoryBehavior: 'INPUT', inputBehavior: 'AMBOS' });
+    expect(mockRepo.createProduct).toHaveBeenLastCalledWith(expect.objectContaining({ isSellable: true }));
+    await expect(service.create({ ...validProduct, inventoryBehavior: 'INPUT', inputBehavior: 'INVALID' as any })).rejects.toThrow('Invalid input behavior');
+  });
+
   it('should keep provided barcode when creating a product', async () => {
     (mockRepo.createProduct as jest.Mock).mockImplementation(async (data) => ({ id: 'prod-1', ...data }));
     const result = await service.create({ ...validProduct, barcode: '7501234567890' });
