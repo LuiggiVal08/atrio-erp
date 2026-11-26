@@ -5,7 +5,7 @@ import { LocalizationRepository } from '../domain/localization.repository.interf
 export class LocalizationTaxService {
   constructor(@Inject('LocalizationRepository') private readonly repo: LocalizationRepository) {}
 
-  async create(data: { tenantId: string; name: string; rate: number; type: 'percentage' | 'fixed' }) {
+  async create(data: { tenantId: string; name: string; rate: number; type: 'percentage' | 'fixed'; country?: string }) {
     return this.repo.createTax(data);
   }
 
