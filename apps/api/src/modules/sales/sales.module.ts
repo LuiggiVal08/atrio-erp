@@ -8,6 +8,8 @@ import { SalesOrderService } from './application/sales-order.service';
 import { SalesInvoiceService } from './application/sales-invoice.service';
 import { CommissionService } from './application/commission.service';
 import { SalesReturnService } from './application/sales-return.service';
+import { SalesPriceListService } from './application/sales-price-list.service';
+import { AdvancePaymentService } from './application/advance-payment.service';
 
 @Module({
   imports: [CashPaymentsModule],
@@ -17,10 +19,12 @@ import { SalesReturnService } from './application/sales-return.service';
     SalesInvoiceService,
     CommissionService,
     SalesReturnService,
+    SalesPriceListService,
+    AdvancePaymentService,
     { provide: 'SalesRepository', useClass: PrismaSalesRepository },
     { provide: 'CommissionRepository', useClass: PrismaCommissionRepository },
     { provide: 'SalesReturnRepository', useClass: PrismaSalesReturnRepository },
   ],
-  exports: ['SalesRepository', 'CommissionRepository', 'SalesReturnRepository'],
+  exports: ['SalesRepository', 'CommissionRepository', 'SalesReturnRepository', SalesPriceListService, AdvancePaymentService],
 })
 export class SalesModule {}
