@@ -33,6 +33,7 @@ export interface CreatePurchaseOrderInput {
   lines?: CreatePurchaseOrderLineInput[];
   manualRate?: number;
   rateReason?: string;
+  approvedByUserId?: string | null;
   withholdingsEnabled?: boolean;
   supplierContributorType?: string;
   supplierTaxRegime?: PartnerTaxRegime;
@@ -104,6 +105,7 @@ export class PurchaseOrderService {
       currency,
       manualRate: data.manualRate,
       rateReason: data.rateReason,
+      approvedByUserId: data.approvedByUserId,
     });
     const baseCurrency = normalizeCurrency(fx.baseCurrency ?? data.baseCurrency);
     const baseTotal = new Prisma.Decimal(totals.total)
@@ -206,6 +208,7 @@ export class PurchaseOrderService {
             exceedsThreshold: fx.exceedsThreshold,
             rateFrozenAt: fx.rateFrozenAt.toISOString(),
             rateReason: fx.rateReason,
+            approvedByUserId: fx.approvedByUserId,
             rateSource: fx.rateSource,
           },
           tx,

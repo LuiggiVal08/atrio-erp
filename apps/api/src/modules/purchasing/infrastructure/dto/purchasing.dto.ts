@@ -46,6 +46,7 @@ export class CreatePurchaseOrderDto {
   @IsOptional() @IsDateString() expectedDate?: string;
   @IsOptional() @IsNumber({ maxDecimalPlaces: 6 }) @Min(0.000001) manualRate?: number;
   @IsOptional() @IsString() rateReason?: string;
+  @IsOptional() @IsUUID() approvedByUserId?: string;
   @IsOptional() @IsBoolean() withholdingsEnabled?: boolean;
   @IsOptional() @IsString() supplierContributorType?: string;
   @IsOptional() @IsIn(PARTNER_TAX_REGIMES as unknown as string[]) supplierTaxRegime?: string;
@@ -168,6 +169,7 @@ export class CreatePurchaseInvoiceDto {
   @IsOptional() @IsString() paymentTerms?: string;
   @IsOptional() @IsString() notes?: string;
   @IsOptional() @IsString() varianceReason?: string;
+  @IsOptional() @IsUUID() approvedByUserId?: string;
   @IsOptional() @IsString() operationId?: string;
   @IsArray() @ValidateNested({ each: true }) @ArrayMinSize(1) @Type(() => CreatePurchaseInvoiceLineDto)
   lines!: CreatePurchaseInvoiceLineDto[];

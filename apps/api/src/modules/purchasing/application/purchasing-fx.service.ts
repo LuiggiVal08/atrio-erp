@@ -11,6 +11,7 @@ export interface PurchasingFxResult {
   rateSource: 'BASE' | 'OFFICIAL' | 'MANUAL';
   rateFrozenAt: Date;
   rateReason: string | null;
+  approvedByUserId: string | null;
   requiresAudit: boolean;
   thresholdPct: Prisma.Decimal;
   exceedsThreshold: boolean;
@@ -28,6 +29,7 @@ export class PurchasingFxService {
     currency: string;
     manualRate?: number;
     rateReason?: string;
+    approvedByUserId?: string | null;
   }): Promise<PurchasingFxResult> {
     const tenant = await this.prisma.tenant.findUnique({ where: { id: params.tenantId } });
     if (!tenant) throw new NotFoundException('Tenant not found');
@@ -50,6 +52,7 @@ export class PurchasingFxService {
         rateSource: 'BASE',
         rateFrozenAt,
         rateReason: null,
+        approvedByUserId: null,
         requiresAudit: false,
         thresholdPct,
         exceedsThreshold: false,
@@ -71,6 +74,7 @@ export class PurchasingFxService {
         rateSource: 'OFFICIAL',
         rateFrozenAt,
         rateReason: null,
+        approvedByUserId: null,
         requiresAudit: false,
         thresholdPct,
         exceedsThreshold: false,
@@ -79,6 +83,8 @@ export class PurchasingFxService {
 
     const reason = params.rateReason?.trim();
     if (!reason) throw new BadRequestException('rateReason is required when manualRate is provided');
+    const approvedByUserId = params.approvedByUserId?.trim();
+    if (!approvedByUserId) throw new BadRequestException('approvedByUserId is required when manualRate is provided');
 
     const manualRate = new Prisma.Decimal(params.manualRate);
     if (!manualRate.isFinite() || manualRate.isZero() || manualRate.isNegative()) {
@@ -97,6 +103,7 @@ export class PurchasingFxService {
       rateSource: 'MANUAL',
       rateFrozenAt,
       rateReason: reason,
+      approvedByUserId,
       requiresAudit: true,
       thresholdPct,
       exceedsThreshold: variance ? variance.gt(thresholdPct) : true,

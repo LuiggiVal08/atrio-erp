@@ -41,6 +41,7 @@ describe('PurchasingFxService', () => {
       currency: 'USD',
       manualRate: 41,
       rateReason: 'Proveedor solo factura a tasa contratada',
+      approvedByUserId: 'user-1',
     });
 
     expect(result.rateSource).toBe('MANUAL');
@@ -56,6 +57,7 @@ describe('PurchasingFxService', () => {
       currency: 'USD',
       manualRate: 50,
       rateReason: 'Cierre de mesa cambiaria',
+      approvedByUserId: 'user-1',
     });
 
     expect(result.rateVariancePct?.toNumber()).toBeCloseTo(25, 4);
@@ -65,6 +67,12 @@ describe('PurchasingFxService', () => {
   it('requires a reason for manual rates', async () => {
     await expect(service.resolve({ tenantId: 't1', currency: 'USD', manualRate: 41 }))
       .rejects.toThrow('rateReason is required');
+  });
+
+  it('requires an approving user for manual rates', async () => {
+    await expect(service.resolve({
+      tenantId: 't1', currency: 'USD', manualRate: 41, rateReason: 'Contrato',
+    })).rejects.toThrow('approvedByUserId is required');
   });
 
   it('rejects foreign currency orders without official or manual rate', async () => {
@@ -82,8 +90,10 @@ describe('PurchasingFxService', () => {
       currency: 'USD',
       manualRate: 42,
       rateReason: 'Sin tasa oficial publicada',
+      approvedByUserId: 'user-1',
     });
 
+    expect(result.approvedByUserId).toBe('user-1');
     expect(result.officialRate).toBeNull();
     expect(result.rateVariancePct).toBeNull();
     expect(result.exceedsThreshold).toBe(true);

@@ -49,6 +49,7 @@ export interface CreatePurchaseInvoiceInput {
   currency: string;
   manualRate?: number;
   rateReason?: string;
+  approvedByUserId?: string | null;
   baseCurrency?: string;
   subtotal: number;
   taxAmount: number;
@@ -197,6 +198,7 @@ export class PurchaseInvoiceService {
       currency,
       manualRate: data.manualRate,
       rateReason: data.rateReason,
+      approvedByUserId: data.approvedByUserId,
     });
     const baseCurrency = normalizeCurrency(fx.baseCurrency ?? data.baseCurrency);
     const baseTotal = this.round(new Prisma.Decimal(data.total).mul(new Prisma.Decimal(fx.exchangeRate.toString())).toNumber());
