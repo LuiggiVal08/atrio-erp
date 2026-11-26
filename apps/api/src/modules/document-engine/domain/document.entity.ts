@@ -65,6 +65,8 @@ export interface DocumentTotalAdjustments {
   surchargeTotal?: number;
   transactionTaxTotal?: number;
   roundingAdjustment?: number;
+  advanceAppliedTotal?: number;
+  receivableTotal?: number;
 }
 
 export interface Document {
@@ -78,6 +80,8 @@ export interface Document {
   currency: string;
   exchangeRate?: number | null;
   subtotal: number;
+  exemptTotal?: number;
+  nonTaxableTotal?: number;
   taxTotal: number;
   discountTotal: number;
   surchargeTotal?: number;
@@ -103,6 +107,9 @@ export interface DocumentLine {
   quantity: number;
   unitPrice: number;
   taxRate: number;
+  liability?: 'GRAVADO' | 'EXENTO' | 'NO_SUJETO';
+  exemptBase?: number;
+  nonTaxableBase?: number;
   taxAmount: number;
   isIncludedInPrice?: boolean;
   discountRate?: number | null;
@@ -121,54 +128,74 @@ export function calculateLineTotals(line: {
   taxRate: number;
   discountRate?: number;
   isIncludedInPrice?: boolean;
-}): { subtotal: number; taxAmount: number; discountAmount: number; lineTotal: number } {
+  liability?: 'GRAVADO' | 'EXENTO' | 'NO_SUJETO';
+}): { subtotal: number; taxAmount: number; discountAmount: number; lineTotal: number; exemptBase: number; nonTaxableBase: number } {
   const rawSubtotal = line.quantity * line.unitPrice;
   const discountRate = line.discountRate || 0;
   const discountAmount = rawSubtotal * (discountRate / 100);
   const afterDiscount = rawSubtotal - discountAmount;
+  const liability = line.liability ?? 'GRAVADO';
+  const specialBase = liability === 'EXENTO' || liability === 'NO_SUJETO' ? afterDiscount : 0;
+  const taxableBase = afterDiscount - specialBase;
   const taxFactor = line.taxRate / 100;
-  const subtotal = line.isIncludedInPrice ? afterDiscount / (1 + taxFactor) : afterDiscount;
-  const taxAmount = line.isIncludedInPrice ? afterDiscount - subtotal : afterDiscount * taxFactor;
-  const lineTotal = line.isIncludedInPrice ? afterDiscount : afterDiscount + taxAmount;
+  const subtotal = line.isIncludedInPrice ? taxableBase / (1 + taxFactor) : taxableBase;
+  const taxAmount = line.isIncludedInPrice ? taxableBase - subtotal : taxableBase * taxFactor;
+  const lineTotal = line.isIncludedInPrice ? afterDiscount : subtotal + taxAmount + specialBase;
   return {
     subtotal: Math.round(subtotal * 100) / 100,
     taxAmount: Math.round(taxAmount * 100) / 100,
     discountAmount: Math.round(discountAmount * 100) / 100,
     lineTotal: Math.round(lineTotal * 100) / 100,
+    exemptBase: Math.round((liability === 'EXENTO' ? specialBase : 0) * 100) / 100,
+    nonTaxableBase: Math.round((liability === 'NO_SUJETO' ? specialBase : 0) * 100) / 100,
   };
 }
 
 export function calculateDocumentTotals(
-  lines: Array<{ subtotal: number; taxAmount: number; discountAmount: number; lineTotal: number }>,
+  lines: Array<{ subtotal: number; taxAmount: number; discountAmount: number; lineTotal: number; exemptBase?: number; nonTaxableBase?: number }>,
   adjustments: DocumentTotalAdjustments = {},
 ): {
   subtotal: number;
+  exemptTotal: number;
+  nonTaxableTotal: number;
   taxTotal: number;
   discountTotal: number;
   surchargeTotal: number;
   transactionTaxTotal: number;
+  advanceAppliedTotal: number;
+  receivableTotal: number;
   roundingAdjustment: number;
   grandTotal: number;
 } {
   let subtotal = 0;
+  let exemptTotal = 0;
+  let nonTaxableTotal = 0;
   let taxTotal = 0;
   let discountTotal = 0;
   let grandTotal = 0;
   for (const line of lines) {
     subtotal += line.subtotal;
+    exemptTotal += line.exemptBase ?? 0;
+    nonTaxableTotal += line.nonTaxableBase ?? 0;
     taxTotal += line.taxAmount;
     discountTotal += line.discountAmount;
     grandTotal += line.lineTotal;
   }
   const surchargeTotal = Math.round((adjustments.surchargeTotal ?? 0) * 100) / 100;
   const transactionTaxTotal = Math.round((adjustments.transactionTaxTotal ?? 0) * 100) / 100;
+  const advanceAppliedTotal = Math.round((adjustments.advanceAppliedTotal ?? 0) * 100) / 100;
+  const receivableTotal = Math.round((adjustments.receivableTotal ?? 0) * 100) / 100;
   const roundingAdjustment = Math.round((adjustments.roundingAdjustment ?? 0) * 100) / 100;
   return {
     subtotal: Math.round(subtotal * 100) / 100,
+    exemptTotal: Math.round(exemptTotal * 100) / 100,
+    nonTaxableTotal: Math.round(nonTaxableTotal * 100) / 100,
     taxTotal: Math.round(taxTotal * 100) / 100,
     discountTotal: Math.round(discountTotal * 100) / 100,
     surchargeTotal,
     transactionTaxTotal,
+    advanceAppliedTotal,
+    receivableTotal,
     roundingAdjustment,
     grandTotal: Math.round((grandTotal + surchargeTotal + transactionTaxTotal + roundingAdjustment) * 100) / 100,
   };

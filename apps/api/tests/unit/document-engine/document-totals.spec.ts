@@ -36,4 +36,32 @@ describe('document totals with payment surcharge', () => {
     expect(totals.taxAmount).toBe(16);
     expect(totals.lineTotal).toBe(116);
   });
+
+  it('separates exempt and non-taxable bases without mixing them with taxable subtotal', () => {
+    const exempt = calculateLineTotals({
+      quantity: 1,
+      unitPrice: 100,
+      taxRate: 0,
+      liability: 'EXENTO',
+    });
+    const nonTaxable = calculateLineTotals({
+      quantity: 1,
+      unitPrice: 50,
+      taxRate: 0,
+      liability: 'NO_SUJETO',
+    });
+    const totals = calculateDocumentTotals([
+      { ...exempt, lineTotal: 100 },
+      { ...nonTaxable, lineTotal: 50 },
+    ]);
+
+    expect(exempt.exemptBase).toBe(100);
+    expect(exempt.nonTaxableBase).toBe(0);
+    expect(nonTaxable.nonTaxableBase).toBe(50);
+    expect(totals.subtotal).toBe(0);
+    expect(totals.exemptTotal).toBe(100);
+    expect(totals.nonTaxableTotal).toBe(50);
+    expect(totals.taxTotal).toBe(0);
+    expect(totals.grandTotal).toBe(150);
+  });
 });

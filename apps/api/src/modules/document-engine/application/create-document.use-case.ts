@@ -19,6 +19,7 @@ export interface CreateDocumentInput {
     quantity: number;
     unitPrice: number;
     taxRate: number;
+    liability?: 'GRAVADO' | 'EXENTO' | 'NO_SUJETO';
     taxes?: Array<{ taxType: string; percentage: number; isWithholding?: boolean }>;
     isIncludedInPrice?: boolean;
     discountRate?: number;
@@ -67,6 +68,7 @@ export class CreateDocumentUseCase {
         taxRate,
         discountRate: line.discountRate,
         isIncludedInPrice: line.isIncludedInPrice,
+        liability: line.liability,
       });
       return {
         lineNumber: index + 1,
@@ -74,6 +76,7 @@ export class CreateDocumentUseCase {
         quantity: line.quantity,
         unitPrice: line.unitPrice,
         taxRate,
+        liability: line.liability ?? 'GRAVADO',
         isIncludedInPrice: line.isIncludedInPrice ?? false,
         taxAmount: totals.taxAmount,
         discountRate: line.discountRate ?? null,
@@ -102,6 +105,8 @@ export class CreateDocumentUseCase {
       documentNumber,
       currency: normalizeCurrency(dto.currency),
       subtotal: totals.subtotal,
+      exemptTotal: totals.exemptTotal,
+      nonTaxableTotal: totals.nonTaxableTotal,
       taxTotal: totals.taxTotal,
       discountTotal: totals.discountTotal,
       surchargeTotal: totals.surchargeTotal,

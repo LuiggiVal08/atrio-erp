@@ -17,6 +17,8 @@ export class PrismaDocumentRepository implements DocumentRepository {
     documentNumber: string;
     currency: string;
     subtotal: number;
+    exemptTotal?: number;
+    nonTaxableTotal?: number;
     taxTotal: number;
     discountTotal: number;
     surchargeTotal?: number;
@@ -31,6 +33,9 @@ export class PrismaDocumentRepository implements DocumentRepository {
       quantity: number;
       unitPrice: number;
       taxRate: number;
+      liability?: 'GRAVADO' | 'EXENTO' | 'NO_SUJETO';
+      exemptBase?: number;
+      nonTaxableBase?: number;
       isIncludedInPrice?: boolean;
       taxAmount: number;
       discountRate?: number | null;
@@ -49,6 +54,8 @@ export class PrismaDocumentRepository implements DocumentRepository {
         documentNumber: data.documentNumber,
         currency: data.currency,
         subtotal: data.subtotal,
+        exemptTotal: data.exemptTotal ?? 0,
+        nonTaxableTotal: data.nonTaxableTotal ?? 0,
         taxTotal: data.taxTotal,
         discountTotal: data.discountTotal,
         surchargeTotal: data.surchargeTotal ?? 0,
@@ -192,6 +199,8 @@ export class PrismaDocumentRepository implements DocumentRepository {
       ...doc,
       exchangeRate: doc.exchangeRate ? Number(doc.exchangeRate) : null,
       subtotal: Number(doc.subtotal),
+      exemptTotal: Number(doc.exemptTotal ?? 0),
+      nonTaxableTotal: Number(doc.nonTaxableTotal ?? 0),
       taxTotal: Number(doc.taxTotal),
       discountTotal: Number(doc.discountTotal),
       surchargeTotal: Number(doc.surchargeTotal ?? 0),
@@ -207,6 +216,8 @@ export class PrismaDocumentRepository implements DocumentRepository {
       quantity: Number(line.quantity),
       unitPrice: Number(line.unitPrice),
       taxRate: Number(line.taxRate),
+      exemptBase: Number(line.exemptBase ?? 0),
+      nonTaxableBase: Number(line.nonTaxableBase ?? 0),
       isIncludedInPrice: line.isIncludedInPrice ?? false,
       taxAmount: Number(line.taxAmount),
       discountRate: line.discountRate ? Number(line.discountRate) : null,

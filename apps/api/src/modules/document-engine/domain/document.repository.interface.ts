@@ -23,6 +23,8 @@ export interface DocumentRepository {
     documentNumber: string;
     currency: string;
     subtotal: number;
+    exemptTotal?: number;
+    nonTaxableTotal?: number;
     taxTotal: number;
     discountTotal: number;
     surchargeTotal?: number;
@@ -37,6 +39,9 @@ export interface DocumentRepository {
       quantity: number;
       unitPrice: number;
       taxRate: number;
+      liability?: 'GRAVADO' | 'EXENTO' | 'NO_SUJETO';
+      exemptBase?: number;
+      nonTaxableBase?: number;
       isIncludedInPrice?: boolean;
       taxAmount: number;
       discountRate?: number | null;
