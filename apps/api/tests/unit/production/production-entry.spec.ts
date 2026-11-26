@@ -1,6 +1,6 @@
 import { BadRequestException } from '@nestjs/common';
 import { ProductionEntry } from '../../../src/modules/production/domain/production-entry.entity';
-import { ProductionEntryKind } from '../../../src/modules/production/domain/production-entry.entity';
+import { ProductionEntryKind, calculateOutputUnitCost } from '../../../src/modules/production/domain/production-entry.entity';
 import { productionEntryStateMachine } from '../../../src/modules/production/domain/production-entry-state-machine';
 
 const makeEntry = (overrides: Record<string, unknown> = {}) => new ProductionEntry({
@@ -34,5 +34,27 @@ describe('ProductionEntry', () => {
     expect(() => makeEntry({
       lines: [{ id: 'line-1', productId: 'product-1', quantity: 0, unitCost: 0 }],
     })).toThrow('positive');
+  });
+
+  it('supports shrinkage entries with a reason and cost estimate source', () => {
+    const entry = makeEntry({
+      kind: ProductionEntryKind.SHRINKAGE,
+      reasonNote: 'Evaporación',
+      lines: [{
+        id: 'line-1', productId: 'product-1', quantity: 1, unitCost: 5,
+        costEstimateSource: 'MANUAL_ESTIMATE', approvedByUserId: 'user-1',
+      }],
+    });
+    expect(entry.kind).toBe('SHRINKAGE');
+    expect(entry.props.reasonNote).toBe('Evaporación');
+    expect(entry.lines[0].costEstimateSource).toBe('MANUAL_ESTIMATE');
+  });
+
+  it('calculates output unit cost from consumed inputs, never averaging unit prices', () => {
+    const cost = calculateOutputUnitCost([
+      { quantity: 2, unitCost: 10 },
+      { quantity: 1, unitCost: 4 },
+    ], 3);
+    expect(cost).toBe(8);
   });
 });

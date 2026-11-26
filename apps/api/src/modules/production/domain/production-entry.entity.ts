@@ -4,13 +4,18 @@ import { productionEntryStateMachine, ProductionEntryStatus } from './production
 export enum ProductionEntryKind {
   CONSUMPTION = 'CONSUMPTION',
   OUTPUT = 'OUTPUT',
+  SHRINKAGE = 'SHRINKAGE',
 }
+
+export type ProductionCostEstimateSource = 'PRODUCT_COST' | 'MANUAL_ESTIMATE';
 
 export interface ProductionEntryLineData {
   id: string;
   productId: string;
   quantity: number;
   unitCost: number;
+  costEstimateSource?: ProductionCostEstimateSource | null;
+  approvedByUserId?: string | null;
 }
 
 export interface ProductionEntryData {
@@ -20,12 +25,25 @@ export interface ProductionEntryData {
   kind: ProductionEntryKind;
   status: ProductionEntryStatus;
   notes: string | null;
+  batchCode?: string | null;
+  reasonNote?: string | null;
   operationKey: string | null;
   lines: ProductionEntryLineData[];
   postedAt?: Date | null;
   postedById?: string | null;
   createdAt?: Date;
   updatedAt?: Date;
+}
+
+export function calculateOutputUnitCost(
+  inputs: Array<{ quantity: number; unitCost: number }>,
+  outputQuantity: number,
+): number {
+  if (!Number.isFinite(outputQuantity) || outputQuantity <= 0) {
+    throw new BadRequestException('Produced quantity must be positive and finite');
+  }
+  const total = inputs.reduce((sum, input) => sum + input.quantity * input.unitCost, 0);
+  return Math.round((total / outputQuantity) * 100) / 100;
 }
 
 export class ProductionEntry {
@@ -60,6 +78,9 @@ export class ProductionEntry {
       if (!Number.isFinite(line.unitCost) || line.unitCost < 0) {
         throw new BadRequestException('Production entry unit cost must be zero or positive');
       }
+    }
+    if (this.props.kind === ProductionEntryKind.SHRINKAGE && !this.props.reasonNote) {
+      throw new BadRequestException('Shrinkage entries require a reason');
     }
   }
 }

@@ -11,7 +11,11 @@ export class PrismaProductionRepository implements ProductionRepository {
   constructor(private readonly prisma: PrismaService) {}
 
   async create(entry: ProductionEntryData): Promise<ProductionEntryData> {
-    const expectedBehavior = entry.kind === 'CONSUMPTION' ? 'INPUT' : 'ELABORATED';
+    const expectedBehaviors = entry.kind === ProductionEntryKind.OUTPUT
+      ? ['ELABORATED']
+      : entry.kind === ProductionEntryKind.SHRINKAGE
+        ? ['INPUT', 'RESALE']
+        : ['INPUT'];
     const [warehouse, products] = await Promise.all([
       this.prisma.warehouse.findFirst({
         where: { id: entry.warehouseId, tenantId: entry.tenantId, isActive: true },
@@ -31,8 +35,8 @@ export class PrismaProductionRepository implements ProductionRepository {
     if (products.length !== entry.lines.length) throw new NotFoundException('Active product not found');
     for (const product of products) {
       const behavior = product.inventoryBehavior ?? (product.isService ? 'SERVICE' : 'RESALE');
-      if (behavior !== expectedBehavior) {
-        throw new BadRequestException(`${entry.kind} lines require ${expectedBehavior} products`);
+      if (!expectedBehaviors.includes(behavior)) {
+        throw new BadRequestException(`${entry.kind} lines require ${expectedBehaviors.join(' or ')} products`);
       }
     }
 
@@ -44,6 +48,8 @@ export class PrismaProductionRepository implements ProductionRepository {
         kind: entry.kind,
         status: 'DRAFT',
         notes: entry.notes,
+        batchCode: entry.batchCode ?? null,
+        reasonNote: entry.reasonNote ?? null,
         operationKey: entry.operationKey,
         lines: {
           create: entry.lines.map((line) => ({
@@ -51,6 +57,8 @@ export class PrismaProductionRepository implements ProductionRepository {
             productId: line.productId,
             quantity: line.quantity,
             unitCost: line.unitCost,
+            costEstimateSource: line.costEstimateSource ?? null,
+            approvedByUserId: line.approvedByUserId ?? null,
           })),
         },
       },
@@ -116,7 +124,7 @@ export class PrismaProductionRepository implements ProductionRepository {
         const currentQty = Number(before?.quantity ?? 0);
         const operationKey = `${entry.operationKey ?? entry.id}:${line.id}:${entry.kind}`;
 
-        if (entry.kind === 'CONSUMPTION') {
+        if (entry.kind === ProductionEntryKind.CONSUMPTION || entry.kind === ProductionEntryKind.SHRINKAGE) {
           const available = Math.max(0, currentQty - Number(before?.committedQuantity ?? 0));
           if (available < line.quantity) {
             throw new BadRequestException(`Insufficient stock to consume product ${line.productId}`);
@@ -154,9 +162,13 @@ export class PrismaProductionRepository implements ProductionRepository {
           data: {
             productId: line.productId,
             warehouseId: entry.warehouseId,
-            type: entry.kind === 'CONSUMPTION' ? 'out' : 'in',
+            type: entry.kind === ProductionEntryKind.OUTPUT ? 'in' : 'out',
             quantity: line.quantity,
-            referenceType: entry.kind === 'CONSUMPTION' ? 'production_consumption' : 'production_output',
+            referenceType: entry.kind === ProductionEntryKind.CONSUMPTION
+              ? 'production_consumption'
+              : entry.kind === ProductionEntryKind.SHRINKAGE
+                ? 'production_shrinkage'
+                : 'production_output',
             referenceId: entry.id,
             userId: userId ?? null,
             balanceBefore: currentQty,
@@ -228,6 +240,8 @@ export class PrismaProductionRepository implements ProductionRepository {
       kind: record.kind as ProductionEntryKind,
       status: record.status,
       notes: record.notes,
+      batchCode: record.batchCode,
+      reasonNote: record.reasonNote,
       operationKey: record.operationKey,
       postedAt: record.postedAt,
       postedById: record.postedById,
@@ -238,6 +252,8 @@ export class PrismaProductionRepository implements ProductionRepository {
         productId: line.productId,
         quantity: line.quantity,
         unitCost: line.unitCost,
+        costEstimateSource: line.costEstimateSource as ProductionEntryData['lines'][number]['costEstimateSource'],
+        approvedByUserId: line.approvedByUserId,
       })),
     };
   }

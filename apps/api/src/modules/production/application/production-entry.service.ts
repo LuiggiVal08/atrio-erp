@@ -1,7 +1,12 @@
 import { Inject, Injectable, NotFoundException } from '@nestjs/common';
 import { randomUUID } from 'crypto';
 import { PRODUCTION_REPOSITORY, ProductionRepository } from '../domain/production.repository.interface';
-import { ProductionEntry, ProductionEntryData, ProductionEntryKind } from '../domain/production-entry.entity';
+import {
+  ProductionCostEstimateSource,
+  ProductionEntry,
+  ProductionEntryData,
+  ProductionEntryKind,
+} from '../domain/production-entry.entity';
 
 @Injectable()
 export class ProductionEntryService {
@@ -14,8 +19,16 @@ export class ProductionEntryService {
     warehouseId: string;
     kind: ProductionEntryKind;
     notes?: string | null;
+    batchCode?: string | null;
+    reasonNote?: string | null;
     operationKey?: string | null;
-    lines: Array<{ productId: string; quantity: number; unitCost?: number }>;
+    lines: Array<{
+      productId: string;
+      quantity: number;
+      unitCost?: number;
+      costEstimateSource?: ProductionCostEstimateSource | null;
+      approvedByUserId?: string | null;
+    }>;
   }) {
     const entry = ProductionEntry.create({
       id: randomUUID(),
@@ -24,12 +37,16 @@ export class ProductionEntryService {
       kind: data.kind,
       status: 'DRAFT',
       notes: data.notes ?? null,
+      batchCode: data.batchCode ?? null,
+      reasonNote: data.reasonNote ?? null,
       operationKey: data.operationKey ?? null,
       lines: data.lines.map((line) => ({
         id: randomUUID(),
         productId: line.productId,
         quantity: line.quantity,
         unitCost: line.unitCost ?? 0,
+        costEstimateSource: line.costEstimateSource ?? null,
+        approvedByUserId: line.approvedByUserId ?? null,
       })),
     });
     return this.repo.create(entry.props);

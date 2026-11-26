@@ -45,6 +45,29 @@ describe('ProductionEntryService', () => {
     expect(repo.create.mock.calls[0][0].lines[0].unitCost).toBe(0);
   });
 
+  it('snapshots shrinkage reason and cost estimate source', async () => {
+    repo.create.mockImplementation(async (entry) => entry);
+    await service.create({
+      tenantId: 'tenant-1',
+      warehouseId: 'warehouse-1',
+      kind: ProductionEntryKind.SHRINKAGE,
+      batchCode: 'LOTE-1',
+      reasonNote: 'Merma por evaporación',
+      lines: [{
+        productId: 'product-1', quantity: 1, unitCost: 5,
+        costEstimateSource: 'PRODUCT_COST', approvedByUserId: 'user-1',
+      }],
+    });
+    expect(repo.create.mock.calls[0][0]).toMatchObject({
+      batchCode: 'LOTE-1',
+      reasonNote: 'Merma por evaporación',
+    });
+    expect(repo.create.mock.calls[0][0].lines[0]).toMatchObject({
+      costEstimateSource: 'PRODUCT_COST',
+      approvedByUserId: 'user-1',
+    });
+  });
+
   it('delegates post and cancel to the repository', async () => {
     await service.post('tenant-1', 'entry-1', 'user-1');
     await service.cancel('tenant-1', 'entry-1');
