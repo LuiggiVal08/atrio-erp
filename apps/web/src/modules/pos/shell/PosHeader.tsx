@@ -1,10 +1,14 @@
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { RotateCcw } from 'lucide-react';
 import { usePosStore } from '../store/pos-store';
 
-export function PosHeader() {
+interface Props {
+  onHelp: () => void;
+}
+
+export function PosHeader({ onHelp }: Props) {
   const session = usePosStore((s) => s.session);
-  const customer = usePosStore((s) => s.customer);
   const navigate = useNavigate();
   const [online, setOnline] = useState(
     () => typeof navigator === 'undefined' || navigator.onLine,
@@ -55,15 +59,25 @@ export function PosHeader() {
       </div>
 
       <div className="flex items-center gap-4">
-        <span className="hidden text-xs text-text-muted lg:block">
-          F2 buscar · F4 cliente · F8 cobrar · ? ayuda
-        </span>
-        <span className="text-sm text-text-secondary">
-          {customer ? `${customer.name} (${customer.taxId})` : 'Consumidor Final'}
-        </span>
+        <button
+          type="button"
+          onClick={onHelp}
+          aria-label="Ver atajos de teclado"
+          title="Atajos de teclado (?)"
+          className="rounded border border-border-light px-2 py-1 font-mono text-xs text-text-muted hover:bg-surface-hover hover:text-text-secondary"
+        >
+          ?
+        </button>
         <span className="text-sm tabular-nums text-text-muted">
           {new Date().toLocaleTimeString('es-VE', { hour: '2-digit', minute: '2-digit' })}
         </span>
+        <button
+          onClick={() => navigate('/pos/returns')}
+          className="inline-flex items-center gap-1.5 rounded-lg border border-border-light px-3 py-1.5 text-xs font-medium text-text-secondary hover:bg-surface-hover"
+        >
+          <RotateCcw className="h-3.5 w-3.5" />
+          Devoluciones
+        </button>
         <button
           onClick={() => navigate('/cash')}
           className="rounded-lg border border-border-light px-3 py-1.5 text-xs font-medium text-text-secondary hover:bg-surface-hover"

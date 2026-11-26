@@ -13,9 +13,9 @@ test.describe('Keyboard: Cart Navigation', () => {
   test('ArrowDown moves selection to next line', async ({ page }) => {
     await page.keyboard.press('ArrowDown');
     await page.waitForTimeout(100);
-    // Second line should be highlighted (bg-blue-50)
+    // Second line should be highlighted
     const lines = page.locator('[role="listitem"]');
-    await expect(lines.nth(1)).toHaveClass(/bg-blue-50/);
+    await expect(lines.nth(1)).toHaveClass(/bg-accent-alpha/);
   });
 
   test('ArrowUp moves selection to previous line', async ({ page }) => {
@@ -26,7 +26,7 @@ test.describe('Keyboard: Cart Navigation', () => {
     await page.keyboard.press('ArrowUp');
     await page.waitForTimeout(100);
     const lines = page.locator('[role="listitem"]');
-    await expect(lines.nth(0)).toHaveClass(/bg-blue-50/);
+    await expect(lines.nth(0)).toHaveClass(/bg-accent-alpha/);
   });
 
   test('Home goes to first line', async ({ page }) => {
@@ -37,14 +37,14 @@ test.describe('Keyboard: Cart Navigation', () => {
     await page.keyboard.press('Home');
     await page.waitForTimeout(100);
     const lines = page.locator('[role="listitem"]');
-    await expect(lines.nth(0)).toHaveClass(/bg-blue-50/);
+    await expect(lines.nth(0)).toHaveClass(/bg-accent-alpha/);
   });
 
   test('End goes to last line', async ({ page }) => {
     await page.keyboard.press('End');
     await page.waitForTimeout(100);
     const lines = page.locator('[role="listitem"]');
-    await expect(lines.nth(1)).toHaveClass(/bg-blue-50/);
+    await expect(lines.nth(1)).toHaveClass(/bg-accent-alpha/);
   });
 
   test('+ increases quantity of selected line', async ({ page }) => {

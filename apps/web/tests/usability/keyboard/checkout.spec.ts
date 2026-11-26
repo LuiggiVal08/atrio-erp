@@ -8,20 +8,52 @@ test.describe('Keyboard: Checkout Flow', () => {
     await addProductToCart(page, 'clavo');
   });
 
-  test('F8 opens payment overlay', async ({ page }) => {
+  test('F8 opens payment view', async ({ page }) => {
     await page.keyboard.press('F8');
-    await page.waitForTimeout(200);
-    await expect(page.getByRole('dialog', { name: 'Procesar pago' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Método de pago' })).toBeVisible();
   });
 
-  test('ESC closes payment overlay when not processing', async ({ page }) => {
+  test('ESC returns to the cart when not processing', async ({ page }) => {
     await page.keyboard.press('F8');
-    await page.waitForTimeout(200);
-    const dialog = page.getByRole('dialog', { name: 'Procesar pago' });
-    await expect(dialog).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Método de pago' })).toBeVisible();
     await page.keyboard.press('Escape');
-    await page.waitForTimeout(200);
-    await expect(dialog).not.toBeVisible();
+    await expect(page.getByPlaceholder(/Buscar producto/)).toBeFocused();
+  });
+
+  test('F4 changes the customer from the payment view', async ({ page }) => {
+    await page.keyboard.press('F8');
+    await expect(page.getByRole('heading', { name: 'Método de pago' })).toBeVisible();
+    await page.keyboard.press('F4');
+    const search = page.getByPlaceholder(/Buscar cliente/);
+    await expect(search).toBeFocused();
+    await search.fill('tornillo');
+    await page.getByText('Ferretería El Tornillo').click();
+    const region = page.getByRole('region', { name: 'Cliente' });
+    await expect(region.getByRole('button', { name: /J-12345678-9 · Ferretería El Tornillo/ })).toBeVisible();
+    const clear = region.getByRole('button', { name: 'Quitar cliente' });
+    await expect(clear).toBeVisible();
+    const clearBox = await clear.boundingBox();
+    const f4Box = await region.getByText('F4').boundingBox();
+    expect(clearBox && f4Box && clearBox.x >= f4Box.x + f4Box.width).toBe(true);
+  });
+
+  test('cart shows the prominent customer selector', async ({ page }) => {
+    await expect(page.getByRole('region', { name: 'Cliente' }).getByRole('button', { name: /Sin cliente/ })).toBeVisible();
+  });
+
+  test('registered card method filters currency, hides reference and charges surcharge', async ({ page }) => {
+    await page.keyboard.press('F8');
+    await expect(page.getByRole('heading', { name: 'Método de pago' })).toBeVisible();
+    await expect(page.getByRole('region', { name: 'Cliente' }).getByRole('button', { name: /Sin cliente/ })).toBeVisible();
+    await page.getByRole('button', { name: 'Crédito Visa' }).click();
+    await expect(page.getByLabel('Nro. de referencia')).toHaveCount(0);
+    await expect(page.getByText(/Recargo 3 %/)).toBeVisible();
+    await expect(page.getByText('Total a cobrar')).toBeVisible();
+    await expect(page.getByLabel(/^Moneda/).first().locator('option')).toHaveCount(1);
+    await page.getByLabel('Monto recibido').fill('179.22');
+    await page.getByRole('button', { name: /COBRAR/ }).click();
+    await expect(page.getByRole('heading', { name: /Venta completada/ })).toBeVisible({ timeout: 10000 });
+    await expect(page.getByText(/Incluye recargo/)).toBeVisible();
   });
 
   test('COBRAR button disabled when cart is empty', async ({ page }) => {
