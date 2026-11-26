@@ -13,6 +13,7 @@ import {
   type PayrollAdjustmentValues,
 } from '@/shared/validation/payroll-adjustment';
 import { useTranslation } from '@/shared/hooks/useTranslation';
+import { formatMoney } from '@/shared/lib/format';
 import { useCashRegisters } from '@/modules/cash/hooks/useCashRegisters';
 import { useBankAccounts } from '@/modules/cash/hooks/useBankAccounts';
 import {
@@ -114,8 +115,7 @@ export function PayrollDetailView() {
     totals.set(payslip.currency, (totals.get(payslip.currency) ?? 0) + payslip.netPay);
     return totals;
   }, new Map<string, number>());
-  const currencyLabel = (currency: string, value: number) =>
-    `${currency} ${Number(value).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+  const currencyLabel = (currency: string, value: number) => formatMoney(value, currency);
 
   return (
     <div className="flex h-full flex-col">
@@ -142,7 +142,7 @@ export function PayrollDetailView() {
                 if (confirm(t('payroll.confirmGenerate'))) genPayslips.mutate(period.id);
               }}
               disabled={genPayslips.isPending || inputsError}
-              className="rounded-lg bg-accent px-4 py-2 text-xs font-medium text-white hover:bg-accent/90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:opacity-50"
+              className="rounded-lg bg-accent min-h-10 px-5 py-2.5 text-sm font-medium text-white hover:bg-accent/90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:opacity-50"
             >
               {genPayslips.isPending ? t('common.loading') : t('payroll.generate')}
             </button>
@@ -336,7 +336,7 @@ export function PayrollDetailView() {
                   updateInput.isPending ||
                   (editingInputId ? false : !eligibleEmployees.length || !activeConcepts.length)
                 }
-                className="rounded-lg border border-border px-4 py-2 text-xs font-medium text-text-primary hover:bg-surface-hover focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent disabled:opacity-50 sm:col-span-2 lg:col-span-4 lg:justify-self-start"
+                className="rounded-lg border border-border min-h-10 px-5 py-2.5 text-sm font-medium text-text-primary hover:bg-surface-hover focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent disabled:opacity-50 sm:col-span-2 lg:col-span-4 lg:justify-self-start"
               >
                 {addInput.isPending || updateInput.isPending
                   ? t('common.loading')

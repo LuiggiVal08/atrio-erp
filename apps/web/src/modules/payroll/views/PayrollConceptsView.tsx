@@ -1,6 +1,9 @@
 import { useState } from 'react';
 import { useForm, useStore } from '@tanstack/react-form';
+import { Switch } from '@heroui/react';
 import { useTranslation } from '@/shared/hooks/useTranslation';
+import { useBaseCurrency } from '@/shared/hooks/useBaseCurrency';
+import { formatMoney } from '@/shared/lib/format';
 import { applyServerErrors, resolveServerErrorMessage, FormInput, FormSelect } from '@/shared/form';
 import {
   payrollConceptFormSchema,
@@ -12,25 +15,26 @@ import {
   useUpdatePayrollConcept,
 } from '../hooks/usePayrolls';
 
-const defaultValues: PayrollConceptFormValues = {
+const defaultValuesFor = (baseCurrency: string): PayrollConceptFormValues => ({
   code: '',
   name: '',
   type: 'EARNING',
   calculationMode: 'FIXED',
   amount: undefined as unknown as number,
-  currency: 'VED',
+  currency: baseCurrency,
   recurring: false,
-};
+});
 
 export function PayrollConceptsView() {
   const { t } = useTranslation();
+  const baseCurrency = useBaseCurrency();
   const conceptsQuery = usePayrollConcepts();
   const createConcept = useCreatePayrollConcept();
   const updateConcept = useUpdatePayrollConcept();
   const [serverError, setServerError] = useState('');
 
   const form = useForm({
-    defaultValues,
+    defaultValues: defaultValuesFor(baseCurrency),
     validators: { onSubmit: payrollConceptFormSchema },
     onSubmit: async ({ value }) => {
       setServerError('');
@@ -115,19 +119,23 @@ export function PayrollConceptsView() {
             required
           />
           <FormInput form={form} name="currency" label={t('payroll.currency')} required />
-          <label className="flex items-center gap-2 self-end pb-2 text-xs text-text-secondary">
-            <input
-              type="checkbox"
-              checked={recurring}
-              onChange={(event) => form.setFieldValue('recurring', event.target.checked)}
-              className="accent-accent"
-            />
-            {t('payroll.recurring')}
-          </label>
+          <div className="flex items-center gap-2 self-end pb-2 text-xs text-text-secondary">
+            <Switch
+              isSelected={recurring}
+              onChange={(isSelected) => form.setFieldValue('recurring', isSelected)}
+            >
+              <Switch.Content className="flex cursor-pointer items-center gap-2">
+                <Switch.Control>
+                  <Switch.Thumb />
+                </Switch.Control>
+                <span>{t('payroll.recurring')}</span>
+              </Switch.Content>
+            </Switch>
+          </div>
           <button
             type="submit"
             disabled={createConcept.isPending}
-            className="self-end rounded-lg bg-accent px-4 py-2 text-xs font-medium text-white hover:bg-accent/90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:opacity-50"
+            className="self-end rounded-lg bg-accent min-h-10 px-5 py-2.5 text-sm font-medium text-white hover:bg-accent/90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:opacity-50"
           >
             {createConcept.isPending ? t('common.loading') : t('payroll.createConcept')}
           </button>
@@ -169,7 +177,7 @@ export function PayrollConceptsView() {
                   <td className="px-4 py-3 text-right font-mono text-text-primary">
                     {concept.calculationMode === 'BASE_PERCENTAGE'
                       ? `${concept.amount}%`
-                      : `${concept.currency} ${Number(concept.amount).toLocaleString()}`}
+                      : formatMoney(Number(concept.amount), concept.currency)}
                   </td>
                   <td className="px-4 py-3">
                     <button
