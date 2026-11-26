@@ -4,6 +4,7 @@ import { ProductionRepository } from '../../../src/modules/production/domain/pro
 
 describe('ProductionEntryService', () => {
   let repo: jest.Mocked<ProductionRepository>;
+  let idempotency: any;
   let service: ProductionEntryService;
 
   beforeEach(() => {
@@ -15,7 +16,11 @@ describe('ProductionEntryService', () => {
       post: jest.fn(),
       cancel: jest.fn(),
     };
-    service = new ProductionEntryService(repo);
+    idempotency = {
+      claim: jest.fn().mockResolvedValue({ replay: false, resultRef: null }),
+      complete: jest.fn().mockResolvedValue(undefined),
+    };
+    service = new ProductionEntryService(repo, idempotency);
   });
 
   it('creates a draft entry with generated ids and snapshots the input cost', async () => {
@@ -32,6 +37,31 @@ describe('ProductionEntryService', () => {
     expect(result.lines[0]).toMatchObject({ productId: 'product-1', quantity: 3, unitCost: 7 });
     expect(result.lines[0].id).toEqual(expect.any(String));
     expect(repo.create).toHaveBeenCalled();
+  });
+
+  it('replays an idempotent production entry without writing twice', async () => {
+    const cached = { id: 'entry-1', status: 'DRAFT' };
+    idempotency.claim.mockResolvedValue({ replay: true, resultRef: JSON.stringify(cached) });
+
+    expect(await service.create({
+      tenantId: 'tenant-1', warehouseId: 'warehouse-1',
+      kind: ProductionEntryKind.CONSUMPTION, operationId: 'op-1',
+      lines: [{ productId: 'product-1', quantity: 1 }],
+    })).toEqual(cached);
+    expect(repo.create).not.toHaveBeenCalled();
+  });
+
+  it('completes the idempotency claim after creating the entry', async () => {
+    repo.create.mockImplementation(async (entry) => entry);
+    await service.create({
+      tenantId: 'tenant-1', warehouseId: 'warehouse-1',
+      kind: ProductionEntryKind.CONSUMPTION, operationId: 'op-1',
+      lines: [{ productId: 'product-1', quantity: 1 }],
+    });
+    expect(idempotency.complete).toHaveBeenCalledWith(expect.objectContaining({
+      operationType: 'production.entry.create',
+      operationId: 'op-1',
+    }), expect.any(String));
   });
 
   it('defaults the unit cost to zero when not provided', async () => {

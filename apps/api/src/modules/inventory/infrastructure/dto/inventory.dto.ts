@@ -184,6 +184,7 @@ export class CreateTransferDto {
   @IsNumber() @IsPositive() quantity!: number;
   @IsOptional() @IsString() notes?: string;
   @IsOptional() @IsString() lotNumber?: string;
+  @IsOptional() @IsString() operationId?: string;
 }
 
 export class ReceiveTransferDto {

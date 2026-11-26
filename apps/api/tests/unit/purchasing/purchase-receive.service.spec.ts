@@ -138,9 +138,13 @@ function harness() {
 
   const repo = new PrismaPurchasingRepository(prisma as any, inventory as any);
   const emitter = { emit: jest.fn(), emitAsync: jest.fn().mockResolvedValue([]) };
-  const service = new PurchaseOrderService(repo, emitter as any, {} as any, prisma as any, {} as any, {} as any, {} as any);
+  const idempotency = {
+    claim: jest.fn().mockResolvedValue({ replay: false, resultRef: null }),
+    complete: jest.fn().mockResolvedValue(undefined),
+  };
+  const service = new PurchaseOrderService(repo, emitter as any, {} as any, prisma as any, {} as any, {} as any, {} as any, idempotency as any);
   return {
-    repo, service, tx, prisma, emitter, inventory,
+    repo, service, tx, prisma, emitter, inventory, idempotency,
     order: () => order, lines: () => lines, events: () => events, outbox: () => outbox,
     movements: () => movements, costHistory: () => costHistory,
     productCost: () => productCost, stocks: () => stocks,
@@ -149,6 +153,33 @@ function harness() {
 }
 
 describe('Atomic purchase receipts (service + actual repository)', () => {
+  it('replays an idempotent receipt without applying lines twice', async () => {
+    const h = harness();
+    h.idempotency.claim.mockResolvedValue({ replay: true, resultRef: JSON.stringify({ id: 'po-1' }) });
+
+    expect(await h.service.receive('po-1', {
+      operationId: op1,
+      lines: [{ lineId: 'l1', quantity: 3 }],
+    }, context)).toEqual({ id: 'po-1' });
+    expect(h.lines()[0].receivedQuantity).toBeNull();
+  });
+
+  it('completes the receipt idempotency claim with the order id', async () => {
+    const h = harness();
+    await h.service.receive('po-1', {
+      operationId: op1,
+      lines: [{ lineId: 'l1', quantity: 3 }],
+    }, context);
+
+    expect(h.idempotency.claim).toHaveBeenCalledWith(expect.objectContaining({
+      operationType: 'purchasing.receipt',
+      operationId: op1,
+    }));
+    expect(h.idempotency.complete).toHaveBeenCalledWith(expect.objectContaining({
+      operationId: op1,
+    }), 'po-1');
+  });
+
   it('receives deltas, locks in order, updates CPP and writes the outbox in the receipt transaction', async () => {
     const h = harness();
     await h.service.receive('po-1', { operationId: op1, lines: [{ lineId: 'l1', quantity: 3 }] }, context);

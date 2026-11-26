@@ -1,4 +1,4 @@
-import { Inject, Injectable, NotFoundException } from '@nestjs/common';
+import { ConflictException, Inject, Injectable, NotFoundException, Optional } from '@nestjs/common';
 import { randomUUID } from 'crypto';
 import { PRODUCTION_REPOSITORY, ProductionRepository } from '../domain/production.repository.interface';
 import {
@@ -8,11 +8,13 @@ import {
   ProductionEntryKind,
   calculateOutputUnitCost,
 } from '../domain/production-entry.entity';
+import { OperationIdempotencyService } from '@/common/idempotency/operation-idempotency.service';
 
 @Injectable()
 export class ProductionEntryService {
   constructor(
     @Inject(PRODUCTION_REPOSITORY) private readonly repo: ProductionRepository,
+    @Optional() private readonly idempotency?: OperationIdempotencyService,
   ) {}
 
   async create(data: {
@@ -23,6 +25,7 @@ export class ProductionEntryService {
     batchCode?: string | null;
     reasonNote?: string | null;
     operationKey?: string | null;
+    operationId?: string;
     lines: Array<{
       productId: string;
       quantity: number;
@@ -31,6 +34,27 @@ export class ProductionEntryService {
       approvedByUserId?: string | null;
     }>;
   }) {
+    const { operationId, ...payload } = data;
+    const claim = operationId && this.idempotency
+      ? {
+          tenantId: data.tenantId,
+          operationType: 'production.entry.create',
+          operationId,
+          payloadHash: OperationIdempotencyService.hashPayload(payload),
+        }
+      : null;
+    if (claim) {
+      const { replay, resultRef } = await this.idempotency!.claim(claim);
+      if (replay) {
+        if (!resultRef) throw new ConflictException('operationId is still being processed');
+        const cached = OperationIdempotencyService.parseResult<any>(resultRef);
+        if (cached) return cached;
+        const found = await this.repo.findById(data.tenantId, resultRef);
+        if (found) return found;
+        throw new ConflictException('operationId was already used for a different result');
+      }
+    }
+
     let weightedCost: number | null = null;
     if (data.kind === ProductionEntryKind.OUTPUT && data.batchCode) {
       const batchEntries = (await this.repo.findAll(data.tenantId)) ?? [];
@@ -64,7 +88,9 @@ export class ProductionEntryService {
         approvedByUserId: line.approvedByUserId ?? null,
       })),
     });
-    return this.repo.create(entry.props);
+    const created = await this.repo.create(entry.props);
+    if (claim) await this.idempotency!.complete(claim, created.id);
+    return created;
   }
 
   async findAll(tenantId: string) {

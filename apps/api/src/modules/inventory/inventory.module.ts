@@ -20,6 +20,7 @@ import { ProductSupplierService } from './application/product-supplier.service';
 import { ProductSupplierController } from './infrastructure/product-supplier.controller';
 import { PrismaProductSupplierRepository } from './infrastructure/prisma-product-supplier.repository';
 import { PRODUCT_SUPPLIER_REPOSITORY } from './domain/product-supplier.repository.interface';
+import { OperationIdempotencyService } from '@/common/idempotency/operation-idempotency.service';
 
 @Module({
   imports: [],
@@ -38,6 +39,7 @@ import { PRODUCT_SUPPLIER_REPOSITORY } from './domain/product-supplier.repositor
     ProductBrandService,
     ProductSupplierService,
     MinioStorageService,
+    OperationIdempotencyService,
     { provide: 'InventoryRepository', useClass: PrismaInventoryRepository },
     { provide: PRODUCT_SUPPLIER_REPOSITORY, useClass: PrismaProductSupplierRepository },
   ],

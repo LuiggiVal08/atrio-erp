@@ -22,6 +22,7 @@ export class CreateProductionEntryDto {
   @IsOptional() @IsString() @MaxLength(120) batchCode?: string;
   @IsOptional() @IsString() @MaxLength(1000) reasonNote?: string;
   @IsOptional() @IsString() @MaxLength(120) operationKey?: string;
+  @IsOptional() @IsString() operationId?: string;
   @ValidateNested({ each: true }) @Type(() => CreateProductionEntryLineDto) @ArrayMinSize(1)
   lines!: CreateProductionEntryLineDto[];
 }

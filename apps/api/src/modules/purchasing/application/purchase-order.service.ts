@@ -1,4 +1,4 @@
-import { Injectable, Inject, NotFoundException, BadRequestException } from '@nestjs/common';
+import { Injectable, Inject, NotFoundException, BadRequestException, ConflictException, Optional } from '@nestjs/common';
 import { EventEmitter2 } from '@nestjs/event-emitter';
 import { Prisma } from '@prisma/client';
 import { randomUUID } from 'node:crypto';
@@ -12,6 +12,7 @@ import { normalizeCurrency } from '@/common/utils/currency';
 import { PurchasingFxService } from './purchasing-fx.service';
 import { PurchasingFiscalService, type PurchasingFiscalResult, type PurchasingTaxInput } from './purchasing-fiscal.service';
 import { purchaseOrderStateMachine, type PurchaseOrderLifecycleStatus } from '../domain/purchase-order-state-machine';
+import { OperationIdempotencyService } from '@/common/idempotency/operation-idempotency.service';
 
 export interface CreatePurchaseOrderLineInput {
   productId: string;
@@ -63,6 +64,7 @@ export class PurchaseOrderService {
     private readonly fx: PurchasingFxService,
     private readonly fiscal: PurchasingFiscalService,
     private readonly audit: AuditService,
+    @Optional() private readonly idempotency?: OperationIdempotencyService,
   ) {}
 
   async create(data: CreatePurchaseOrderInput) {
@@ -370,11 +372,35 @@ export class PurchaseOrderService {
       seen.add(line.lineId);
     }
     if (!context) throw new BadRequestException('Receipt tenant and actor are required');
+
+    const operationId = dto.operationId ?? randomUUID();
+    const { lines: receivedLines, dispatchGuide } = dto;
+    const claim = this.idempotency
+      ? {
+          tenantId: context.tenantId,
+          operationType: 'purchasing.receipt',
+          operationId,
+          payloadHash: OperationIdempotencyService.hashPayload({ id, lines: receivedLines, dispatchGuide }),
+        }
+      : null;
+    if (claim) {
+      const { replay, resultRef } = await this.idempotency!.claim(claim);
+      if (replay) {
+        if (!resultRef) throw new ConflictException('operationId is still being processed');
+        const cached = OperationIdempotencyService.parseResult<any>(resultRef);
+        if (cached) return cached;
+        const found = await this.repo.findOrderById(id);
+        if (found?.tenantId === context.tenantId) return found;
+        throw new ConflictException('operationId was already used for a different result');
+      }
+    }
+
     const result = await this.repo.receiveOrder(id, {
-      operationId: dto.operationId ?? randomUUID(),
+      operationId,
       lines: dto.lines,
       dispatchGuide: dto.dispatchGuide,
     }, context);
+    if (claim) await this.idempotency!.complete(claim, result.order.id);
     return result.order;
   }
 
