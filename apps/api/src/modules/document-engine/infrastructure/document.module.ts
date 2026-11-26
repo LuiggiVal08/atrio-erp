@@ -2,6 +2,8 @@ import { Module } from '@nestjs/common';
 import { APP_INTERCEPTOR } from '@nestjs/core';
 import { EventEmitterModule } from '@nestjs/event-emitter';
 import { PrismaService } from '@/infrastructure/database/prisma.service';
+import { LocalizationModule } from '@/modules/localization/localization.module';
+import { CurrencyRateService } from '@/modules/localization/application/currency-rate.service';
 import { DocumentController } from './document.controller';
 import { DocumentAuditInterceptor } from './document-audit.interceptor';
 import { DocumentStateMachine } from '../domain/document-state-machine';
@@ -21,7 +23,7 @@ export const DOCUMENT_STATE_MACHINE = 'DOCUMENT_STATE_MACHINE';
 export const DOCUMENT_EVENT_EMITTER = 'DOCUMENT_EVENT_EMITTER';
 
 @Module({
-  imports: [EventEmitterModule.forRoot()],
+  imports: [EventEmitterModule.forRoot(), LocalizationModule],
   controllers: [DocumentController],
   providers: [
     { provide: DOCUMENT_REPOSITORY, useClass: PrismaDocumentRepository },
@@ -42,9 +44,9 @@ export const DOCUMENT_EVENT_EMITTER = 'DOCUMENT_EVENT_EMITTER';
     },
     {
       provide: ApproveDocumentUseCase,
-      useFactory: (repo: any, sm: any, emitter: any, prisma: PrismaService) =>
-        new ApproveDocumentUseCase(repo, sm, emitter, prisma),
-      inject: [DOCUMENT_REPOSITORY, DOCUMENT_STATE_MACHINE, DOCUMENT_EVENT_EMITTER, PrismaService],
+      useFactory: (repo: any, sm: any, emitter: any, prisma: PrismaService, rates: CurrencyRateService) =>
+        new ApproveDocumentUseCase(repo, sm, emitter, prisma, rates),
+      inject: [DOCUMENT_REPOSITORY, DOCUMENT_STATE_MACHINE, DOCUMENT_EVENT_EMITTER, PrismaService, CurrencyRateService],
     },
     {
       provide: CreateCounterDocumentUseCase,

@@ -47,7 +47,7 @@ describe('CreateDocumentUseCase', () => {
     const callArgs = mockRepo.create.mock.calls[0][0];
     expect(callArgs.tenantId).toBe('tenant-1');
     expect(callArgs.createdById).toBe('user-1');
-    expect(callArgs.currency).toBe('VED');
+    expect(callArgs.currency).toBe('VES');
     expect(callArgs.lines).toHaveLength(1);
     expect(callArgs.lines[0].lineNumber).toBe(1);
     expect(callArgs.lines[0].description).toBe('Widget A');
@@ -67,7 +67,7 @@ describe('CreateDocumentUseCase', () => {
     expect(callArgs.documentNumber).toMatch(/^INV-\d{8}-\d{6}$/);
   });
 
-  it('should default currency to VED', async () => {
+  it('should default currency to VES', async () => {
     const inputWithoutCurrency: CreateDocumentInput = {
       documentType: DocumentType.SALES_INVOICE,
       lines: [{ description: 'Item', quantity: 1, unitPrice: 10, taxRate: 0 }],
@@ -75,7 +75,17 @@ describe('CreateDocumentUseCase', () => {
     mockRepo.create.mockResolvedValue({ id: 'doc-1' } as any);
     await useCase.execute(inputWithoutCurrency, mockContext);
 
-    expect(mockRepo.create.mock.calls[0][0].currency).toBe('VED');
+    expect(mockRepo.create.mock.calls[0][0].currency).toBe('VES');
+  });
+
+  it('should normalize legacy currency codes', async () => {
+    mockRepo.create.mockResolvedValue({ id: 'doc-1' } as any);
+    await useCase.execute(
+      { ...mockInput, currency: 'ved' },
+      mockContext,
+    );
+
+    expect(mockRepo.create.mock.calls[0][0].currency).toBe('VES');
   });
 
   it('should handle multiple lines', async () => {

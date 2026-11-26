@@ -1,15 +1,26 @@
+import { normalizeCurrency } from '@/common/utils/currency';
 import { DocumentRepository } from '../domain/document.repository.interface';
-import { DocumentType, calculateLineTotals, calculateDocumentTotals } from '../domain/document.entity';
+import {
+  DocumentType,
+  canonicalDocumentLineTaxRate,
+  calculateLineTotals,
+  calculateDocumentTotals,
+} from '../domain/document.entity';
 
 export interface CreateDocumentInput {
   documentType: DocumentType;
   currency?: string;
   notes?: string;
+  surchargeTotal?: number;
+  transactionTaxTotal?: number;
+  roundingAdjustment?: number;
   lines: Array<{
     description: string;
     quantity: number;
     unitPrice: number;
     taxRate: number;
+    taxes?: Array<{ taxType: string; percentage: number; isWithholding?: boolean }>;
+    isIncludedInPrice?: boolean;
     discountRate?: number;
     productId?: string;
     warehouseId?: string;
@@ -49,18 +60,21 @@ export class CreateDocumentUseCase {
 
   async execute(dto: CreateDocumentInput, ctx: CreateDocumentContext) {
     const lineCalculations = dto.lines.map((line, index) => {
+      const taxRate = canonicalDocumentLineTaxRate(line.taxRate, line.taxes);
       const totals = calculateLineTotals({
         quantity: line.quantity,
         unitPrice: line.unitPrice,
-        taxRate: line.taxRate,
+        taxRate,
         discountRate: line.discountRate,
+        isIncludedInPrice: line.isIncludedInPrice,
       });
       return {
         lineNumber: index + 1,
         description: line.description,
         quantity: line.quantity,
         unitPrice: line.unitPrice,
-        taxRate: line.taxRate,
+        taxRate,
+        isIncludedInPrice: line.isIncludedInPrice ?? false,
         taxAmount: totals.taxAmount,
         discountRate: line.discountRate ?? null,
         discountAmount: totals.discountAmount,
@@ -73,7 +87,11 @@ export class CreateDocumentUseCase {
       };
     });
 
-    const totals = calculateDocumentTotals(lineCalculations);
+    const totals = calculateDocumentTotals(lineCalculations, {
+      surchargeTotal: dto.surchargeTotal,
+      transactionTaxTotal: dto.transactionTaxTotal,
+      roundingAdjustment: dto.roundingAdjustment,
+    });
     const documentNumber = await this.generateDocumentNumber(dto.documentType, ctx.tenantId);
 
     const linesForDb = lineCalculations.map(({ subtotal: _s, ...rest }) => rest);
@@ -82,10 +100,13 @@ export class CreateDocumentUseCase {
       tenantId: ctx.tenantId,
       documentType: dto.documentType,
       documentNumber,
-      currency: dto.currency || 'VED',
+      currency: normalizeCurrency(dto.currency),
       subtotal: totals.subtotal,
       taxTotal: totals.taxTotal,
       discountTotal: totals.discountTotal,
+      surchargeTotal: totals.surchargeTotal,
+      transactionTaxTotal: totals.transactionTaxTotal,
+      roundingAdjustment: totals.roundingAdjustment,
       grandTotal: totals.grandTotal,
       notes: dto.notes ?? null,
       createdById: ctx.userId,

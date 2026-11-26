@@ -23,11 +23,19 @@ export enum CounterDocumentType {
   DEBIT_NOTE = 'debit_note',
 }
 
+export interface DocumentTaxInput {
+  taxType: string;
+  percentage: number;
+  isWithholding?: boolean;
+}
+
 export interface DocumentLineData {
   description: string;
   quantity: number;
   unitPrice: number;
   taxRate: number;
+  taxes?: DocumentTaxInput[];
+  isIncludedInPrice?: boolean;
   discountRate?: number;
   productId?: string;
   warehouseId?: string;
@@ -35,11 +43,28 @@ export interface DocumentLineData {
   note?: string;
 }
 
+export function canonicalDocumentLineTaxRate(taxRate: number | undefined, taxes?: DocumentTaxInput[]): number {
+  if (taxes?.length) {
+    const iva = taxes.find((tax) =>
+      !tax.isWithholding && tax.taxType.toUpperCase().replace(/[^A-Z]/g, '').includes('IVA'));
+    if (iva) return Number(iva.percentage);
+    const salesTax = taxes.find((tax) => !tax.isWithholding);
+    if (salesTax) return Number(salesTax.percentage);
+  }
+  return taxRate ?? 0;
+}
+
 export interface CreateDocumentData {
   documentType: DocumentType;
   currency?: string;
   notes?: string;
   lines: DocumentLineData[];
+}
+
+export interface DocumentTotalAdjustments {
+  surchargeTotal?: number;
+  transactionTaxTotal?: number;
+  roundingAdjustment?: number;
 }
 
 export interface Document {
@@ -55,6 +80,9 @@ export interface Document {
   subtotal: number;
   taxTotal: number;
   discountTotal: number;
+  surchargeTotal?: number;
+  transactionTaxTotal?: number;
+  roundingAdjustment?: number;
   grandTotal: number;
   notes?: string | null;
   rejectionReason?: string | null;
@@ -76,6 +104,7 @@ export interface DocumentLine {
   unitPrice: number;
   taxRate: number;
   taxAmount: number;
+  isIncludedInPrice?: boolean;
   discountRate?: number | null;
   discountAmount: number;
   lineTotal: number;
@@ -91,25 +120,34 @@ export function calculateLineTotals(line: {
   unitPrice: number;
   taxRate: number;
   discountRate?: number;
+  isIncludedInPrice?: boolean;
 }): { subtotal: number; taxAmount: number; discountAmount: number; lineTotal: number } {
   const rawSubtotal = line.quantity * line.unitPrice;
   const discountRate = line.discountRate || 0;
   const discountAmount = rawSubtotal * (discountRate / 100);
   const afterDiscount = rawSubtotal - discountAmount;
-  const taxAmount = afterDiscount * (line.taxRate / 100);
-  const lineTotal = afterDiscount + taxAmount;
+  const taxFactor = line.taxRate / 100;
+  const subtotal = line.isIncludedInPrice ? afterDiscount / (1 + taxFactor) : afterDiscount;
+  const taxAmount = line.isIncludedInPrice ? afterDiscount - subtotal : afterDiscount * taxFactor;
+  const lineTotal = line.isIncludedInPrice ? afterDiscount : afterDiscount + taxAmount;
   return {
-    subtotal: Math.round(rawSubtotal * 100) / 100,
+    subtotal: Math.round(subtotal * 100) / 100,
     taxAmount: Math.round(taxAmount * 100) / 100,
     discountAmount: Math.round(discountAmount * 100) / 100,
     lineTotal: Math.round(lineTotal * 100) / 100,
   };
 }
 
-export function calculateDocumentTotals(lines: Array<{ subtotal: number; taxAmount: number; discountAmount: number; lineTotal: number }>): {
+export function calculateDocumentTotals(
+  lines: Array<{ subtotal: number; taxAmount: number; discountAmount: number; lineTotal: number }>,
+  adjustments: DocumentTotalAdjustments = {},
+): {
   subtotal: number;
   taxTotal: number;
   discountTotal: number;
+  surchargeTotal: number;
+  transactionTaxTotal: number;
+  roundingAdjustment: number;
   grandTotal: number;
 } {
   let subtotal = 0;
@@ -122,10 +160,16 @@ export function calculateDocumentTotals(lines: Array<{ subtotal: number; taxAmou
     discountTotal += line.discountAmount;
     grandTotal += line.lineTotal;
   }
+  const surchargeTotal = Math.round((adjustments.surchargeTotal ?? 0) * 100) / 100;
+  const transactionTaxTotal = Math.round((adjustments.transactionTaxTotal ?? 0) * 100) / 100;
+  const roundingAdjustment = Math.round((adjustments.roundingAdjustment ?? 0) * 100) / 100;
   return {
     subtotal: Math.round(subtotal * 100) / 100,
     taxTotal: Math.round(taxTotal * 100) / 100,
     discountTotal: Math.round(discountTotal * 100) / 100,
-    grandTotal: Math.round(grandTotal * 100) / 100,
+    surchargeTotal,
+    transactionTaxTotal,
+    roundingAdjustment,
+    grandTotal: Math.round((grandTotal + surchargeTotal + transactionTaxTotal + roundingAdjustment) * 100) / 100,
   };
 }

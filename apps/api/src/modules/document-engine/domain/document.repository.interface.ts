@@ -25,6 +25,9 @@ export interface DocumentRepository {
     subtotal: number;
     taxTotal: number;
     discountTotal: number;
+    surchargeTotal?: number;
+    transactionTaxTotal?: number;
+    roundingAdjustment?: number;
     grandTotal: number;
     notes?: string | null;
     createdById: string;
@@ -34,6 +37,7 @@ export interface DocumentRepository {
       quantity: number;
       unitPrice: number;
       taxRate: number;
+      isIncludedInPrice?: boolean;
       taxAmount: number;
       discountRate?: number | null;
       discountAmount: number;
