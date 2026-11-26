@@ -69,6 +69,7 @@ export class CreateDocumentUseCase {
         discountRate: line.discountRate,
         isIncludedInPrice: line.isIncludedInPrice,
         liability: line.liability,
+        currency: dto.currency,
       });
       return {
         lineNumber: index + 1,

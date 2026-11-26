@@ -4,6 +4,7 @@ import {
   isKnownCurrency,
   LEGACY_VES_CODES,
   normalizeCurrency,
+  roundCurrencyAmount,
   SUPPORTED_CURRENCY_CODES,
 } from '../../../src/common/utils/currency';
 
@@ -25,6 +26,18 @@ describe('normalizeCurrency', () => {
 
   it('exposes legacy codes for existing rate lookups', () => {
     expect(LEGACY_VES_CODES).toEqual(['VES', 'VED']);
+  });
+});
+
+describe('roundCurrencyAmount', () => {
+  it('uses the currency decimal metadata', () => {
+    expect(roundCurrencyAmount(1234.6, 'CLP')).toBe(1235);
+    expect(roundCurrencyAmount(1.2345678, 'USDT')).toBe(1.234568);
+  });
+
+  it('uses ROUND_HALF_UP semantics for positive and negative amounts', () => {
+    expect(roundCurrencyAmount(1.005, 'USD')).toBe(1.01);
+    expect(roundCurrencyAmount(-1.005, 'USD')).toBe(-1.01);
   });
 });
 

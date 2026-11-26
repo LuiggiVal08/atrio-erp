@@ -662,7 +662,7 @@ export class QuickSaleService {
         ? resolvedTax.taxRate
         : product.tax?.isActive === false ? 0 : round2(Number(product.tax?.rate ?? 0));
       const liability = resolvedTax?.liability ?? 'GRAVADO';
-      const totals = calculateLineTotals({ quantity: item.quantity, unitPrice, taxRate, liability });
+      const totals = calculateLineTotals({ quantity: item.quantity, unitPrice, taxRate, liability, currency: pricing.currency });
       return {
         productId: item.productId,
         warehouseId: item.warehouseId,

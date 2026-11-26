@@ -79,7 +79,8 @@ export function getCurrencyLocale(code?: string | null, fallback = 'en-US'): str
 
 export function roundCurrencyAmount(value: number, currency?: string | null): number {
   const factor = 10 ** getCurrencyDigits(currency);
-  return Math.round((value + Number.EPSILON) * factor) / factor;
+  const sign = value < 0 ? -1 : 1;
+  return (sign * Math.round(Math.abs(value) * factor + Number.EPSILON * factor)) / factor;
 }
 
 export function formatCurrencyAmount(

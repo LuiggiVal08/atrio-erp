@@ -37,6 +37,18 @@ describe('document totals with payment surcharge', () => {
     expect(totals.lineTotal).toBe(116);
   });
 
+  it('rounds each line using the currency decimal metadata', () => {
+    const totals = calculateLineTotals({
+      quantity: 3,
+      unitPrice: 333.5,
+      taxRate: 0,
+      currency: 'CLP',
+    });
+
+    expect(totals.subtotal).toBe(1001);
+    expect(totals.lineTotal).toBe(1001);
+  });
+
   it('separates exempt and non-taxable bases without mixing them with taxable subtotal', () => {
     const exempt = calculateLineTotals({
       quantity: 1,

@@ -1239,6 +1239,16 @@ model TaxRegime {
   @@map("tax_regimes")
 }
 
+model Currency {
+  code   String  @id @db.VarChar(10)
+  name   String
+  symbol String
+  digits Int     @default(2)
+  active Boolean @default(true)
+
+  @@map("currencies")
+}
+
 model CurrencyRate {
   id           String   @id @default(uuid()) @db.Uuid
   tenantId     String   @map("tenant_id") @db.Uuid

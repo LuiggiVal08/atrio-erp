@@ -1,3 +1,5 @@
+import { roundCurrencyAmount } from '@/common/utils/currency';
+
 export enum DocumentType {
   SALES_INVOICE = 'sales_invoice',
   PURCHASE_ORDER = 'purchase_order',
@@ -129,6 +131,7 @@ export function calculateLineTotals(line: {
   discountRate?: number;
   isIncludedInPrice?: boolean;
   liability?: 'GRAVADO' | 'EXENTO' | 'NO_SUJETO';
+  currency?: string | null;
 }): { subtotal: number; taxAmount: number; discountAmount: number; lineTotal: number; exemptBase: number; nonTaxableBase: number } {
   const rawSubtotal = line.quantity * line.unitPrice;
   const discountRate = line.discountRate || 0;
@@ -141,13 +144,14 @@ export function calculateLineTotals(line: {
   const subtotal = line.isIncludedInPrice ? taxableBase / (1 + taxFactor) : taxableBase;
   const taxAmount = line.isIncludedInPrice ? taxableBase - subtotal : taxableBase * taxFactor;
   const lineTotal = line.isIncludedInPrice ? afterDiscount : subtotal + taxAmount + specialBase;
+  const currency = line.currency ?? 'VES';
   return {
-    subtotal: Math.round(subtotal * 100) / 100,
-    taxAmount: Math.round(taxAmount * 100) / 100,
-    discountAmount: Math.round(discountAmount * 100) / 100,
-    lineTotal: Math.round(lineTotal * 100) / 100,
-    exemptBase: Math.round((liability === 'EXENTO' ? specialBase : 0) * 100) / 100,
-    nonTaxableBase: Math.round((liability === 'NO_SUJETO' ? specialBase : 0) * 100) / 100,
+    subtotal: roundCurrencyAmount(subtotal, currency),
+    taxAmount: roundCurrencyAmount(taxAmount, currency),
+    discountAmount: roundCurrencyAmount(discountAmount, currency),
+    lineTotal: roundCurrencyAmount(lineTotal, currency),
+    exemptBase: roundCurrencyAmount(liability === 'EXENTO' ? specialBase : 0, currency),
+    nonTaxableBase: roundCurrencyAmount(liability === 'NO_SUJETO' ? specialBase : 0, currency),
   };
 }
 
