@@ -1,6 +1,8 @@
 export type PartnerType = 'PERSON' | 'COMPANY';
 export type PartnerStatus = 'ACTIVE' | 'INACTIVE' | 'BLOCKED' | 'ARCHIVED';
 export type PartnerRoleType = 'CUSTOMER' | 'SUPPLIER' | 'PROSPECT' | 'DISTRIBUTOR' | 'CARRIER' | 'MANUFACTURER' | 'CREDITOR';
+export type PartnerTaxRegime = 'FORMAL' | 'ORDINARY' | 'SPECIAL' | 'PUBLIC';
+export const PARTNER_TAX_REGIMES: readonly PartnerTaxRegime[] = ['FORMAL', 'ORDINARY', 'SPECIAL', 'PUBLIC'];
 export type AddressType = 'FISCAL' | 'BILLING' | 'SHIPPING' | 'BRANCH' | 'PRIMARY' | 'OTHER';
 
 export interface TaxIdentifier {
@@ -19,6 +21,7 @@ export interface Partner {
   website?: string | null;
   paymentTerms?: string | null;
   fiscalCondition?: string | null;
+  taxRegime?: PartnerTaxRegime | null;
   deliveryDays?: number | null;
   defaultCurrency?: string | null;
   status: PartnerStatus;

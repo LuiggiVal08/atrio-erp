@@ -7,6 +7,7 @@ import type {
   PartnerRoleType,
   AddressType,
   TaxIdentifier,
+  PartnerTaxRegime,
 } from './partner.entity';
 
 export interface CreatePartnerData {
@@ -18,6 +19,7 @@ export interface CreatePartnerData {
   website?: string | null;
   paymentTerms?: string | null;
   fiscalCondition?: string | null;
+  taxRegime?: PartnerTaxRegime | null;
   deliveryDays?: number | null;
   defaultCurrency?: string | null;
   status?: PartnerStatus;
@@ -43,6 +45,7 @@ export interface UpdatePartnerData {
   website?: string | null;
   paymentTerms?: string | null;
   fiscalCondition?: string | null;
+  taxRegime?: PartnerTaxRegime | null;
   deliveryDays?: number | null;
   defaultCurrency?: string | null;
   status?: PartnerStatus;

@@ -1,5 +1,6 @@
 import { IsString, IsNotEmpty, IsOptional, IsIn, IsArray, IsBoolean, IsNumber, Min, Max, IsObject, ValidateNested, ArrayMinSize } from 'class-validator';
 import { Type } from 'class-transformer';
+import { PARTNER_TAX_REGIMES } from '@/core/business-partners/domain/partner.entity';
 
 export class TaxIdDto {
   @IsString() @IsNotEmpty() value!: string;
@@ -38,6 +39,7 @@ export class CreatePartnerDto {
   @IsOptional() @IsString() website?: string;
   @IsOptional() @IsString() paymentTerms?: string;
   @IsOptional() @IsString() fiscalCondition?: string;
+  @IsOptional() @IsIn(PARTNER_TAX_REGIMES as unknown as string[]) taxRegime?: string;
   @IsOptional() @Type(() => Number) @IsNumber() @Min(0) deliveryDays?: number;
   @IsOptional() @IsArray() @IsString({ each: true }) tags?: string[];
 
@@ -57,6 +59,7 @@ export class UpdatePartnerDto {
   @IsOptional() @IsString() website?: string;
   @IsOptional() @IsString() paymentTerms?: string;
   @IsOptional() @IsString() fiscalCondition?: string;
+  @IsOptional() @IsIn(PARTNER_TAX_REGIMES as unknown as string[]) taxRegime?: string;
   @IsOptional() @Type(() => Number) @IsNumber() @Min(0) deliveryDays?: number;
 }
 
