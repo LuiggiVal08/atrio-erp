@@ -950,7 +950,7 @@ export class PrismaInventoryRepository implements InventoryRepository {
   }
 
   // Transfers
-  async createTransfer(data: { tenantId: string; fromWarehouseId: string; toWarehouseId: string; productId: string; quantity: number; notes?: string; lotNumber?: string }): Promise<StockTransfer> {
+  async createTransfer(data: { tenantId: string; fromWarehouseId: string; toWarehouseId: string; productId: string; quantity: number; notes?: string; lotNumber?: string; exchangeRateSnapshot?: number }): Promise<StockTransfer> {
     this.requireTenant(data.tenantId);
     return this.serialTransaction(async (tx) => {
       await this.assertStockResources(tx, data.tenantId, data.productId, data.fromWarehouseId);
@@ -1195,6 +1195,7 @@ export class PrismaInventoryRepository implements InventoryRepository {
       record.cancelledAt ?? null,
       record.lotSerialNumber ?? null,
       record.lotExpirationDate ?? null,
+      record.exchangeRateSnapshot == null ? null : Number(record.exchangeRateSnapshot),
     );
   }
 

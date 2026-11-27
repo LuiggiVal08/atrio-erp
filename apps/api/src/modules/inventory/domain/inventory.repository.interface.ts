@@ -107,6 +107,7 @@ export interface InventoryRepository {
   createTransfer(data: {
     tenantId: string; fromWarehouseId: string; toWarehouseId: string;
     productId: string; quantity: number; notes?: string; lotNumber?: string;
+    exchangeRateSnapshot?: number;
   }): Promise<StockTransfer>;
   findTransfersByTenant(tenantId: string): Promise<StockTransfer[]>;
   findTransferById(id: string): Promise<StockTransfer | null>;

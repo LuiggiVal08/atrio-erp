@@ -40,6 +40,13 @@ describe('TransferService', () => {
     expect(repo.getStock).toHaveBeenCalledWith('prod-1', 'wh-1', 't1');
   });
 
+  it('forwards a report-only exchange rate snapshot on creation', async () => {
+    await service.create({ ...transfer, exchangeRateSnapshot: 40.25 });
+    expect(repo.createTransfer).toHaveBeenCalledWith(expect.objectContaining({
+      exchangeRateSnapshot: 40.25,
+    }));
+  });
+
   it('replays an idempotent transfer creation without writing twice', async () => {
     idempotency.claim.mockResolvedValue({ replay: true, resultRef: JSON.stringify(transfer) });
 

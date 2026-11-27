@@ -185,6 +185,7 @@ export class CreateTransferDto {
   @IsOptional() @IsString() notes?: string;
   @IsOptional() @IsString() lotNumber?: string;
   @IsOptional() @IsString() operationId?: string;
+  @IsOptional() @IsNumber() @Min(0) exchangeRateSnapshot?: number;
 }
 
 export class ReceiveTransferDto {

@@ -15,6 +15,7 @@ export interface PurchasingFxResult {
   requiresAudit: boolean;
   thresholdPct: Prisma.Decimal;
   exceedsThreshold: boolean;
+  pricingRateSource: string | null;
 }
 
 @Injectable()
@@ -56,6 +57,7 @@ export class PurchasingFxService {
         requiresAudit: false,
         thresholdPct,
         exceedsThreshold: false,
+        pricingRateSource: tenant.pricingRateSource ?? null,
       };
     }
 
@@ -78,6 +80,7 @@ export class PurchasingFxService {
         requiresAudit: false,
         thresholdPct,
         exceedsThreshold: false,
+        pricingRateSource: tenant.pricingRateSource ?? null,
       };
     }
 
@@ -107,6 +110,7 @@ export class PurchasingFxService {
       requiresAudit: true,
       thresholdPct,
       exceedsThreshold: variance ? variance.gt(thresholdPct) : true,
+      pricingRateSource: tenant.pricingRateSource ?? null,
     };
   }
 }

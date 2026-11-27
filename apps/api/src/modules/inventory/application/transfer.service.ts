@@ -12,7 +12,7 @@ export class TransferService {
   async create(data: {
     tenantId: string; fromWarehouseId: string; toWarehouseId: string;
     productId: string; quantity: number; notes?: string; lotNumber?: string;
-    operationId?: string;
+    exchangeRateSnapshot?: number; operationId?: string;
   }) {
     const { operationId, ...payload } = data;
     const claim = operationId && this.idempotency

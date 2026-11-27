@@ -582,6 +582,7 @@ model Tenant {
   taxId              String           @unique @map("tax_id")
   baseCurrency       String           @default("VES") @map("base_currency")
   referenceCurrency  String?          @map("reference_currency") @db.Char(3)
+  pricingRateSource  String?          @map("pricing_rate_source")
   country            String           @default("VE") // Código ISO del país para motor fiscal
   timezone           String           @default("UTC")
   subscriptionPlan   SubscriptionPlan @default(free) @map("subscription_plan")
@@ -1043,6 +1044,7 @@ model Branch {
   name              String
   code              String?
   referenceCurrency String?  @map("reference_currency") @db.Char(3)
+  pricingRateSource String?  @map("pricing_rate_source")
   address           String?
   city              String?
   state             String?
@@ -2507,6 +2509,7 @@ model StockTransfer {
   toWarehouseId     String    @map("to_warehouse_id") @db.Uuid
   productId         String    @map("product_id") @db.Uuid
   quantity          Float     @default(0)
+  exchangeRateSnapshot Decimal? @map("exchange_rate_snapshot") @db.Decimal(15, 6)
   receivedQuantity  Float     @default(0) @map("received_quantity")
   shortageQuantity  Float     @default(0) @map("shortage_quantity")
   reserved          Boolean   @default(false)
