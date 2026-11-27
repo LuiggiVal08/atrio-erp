@@ -22,38 +22,37 @@ const sizeClasses = {
 export function Modal({ open, onClose, title, children, size = 'md', dismissible = true }: ModalProps) {
   const { t } = useTranslation();
 
+  if (!open) return null;
+
   return (
-    <HeroModal.Root
+    <HeroModal.Backdrop
       isOpen={open}
       onOpenChange={(nextOpen) => {
         if (!nextOpen) onClose();
       }}
+      isDismissable={dismissible}
+      isKeyboardDismissDisabled={!dismissible}
+      className="bg-black/60 backdrop-blur-sm"
     >
-      <HeroModal.Backdrop
-        isDismissable={dismissible}
-        isKeyboardDismissDisabled={!dismissible}
-        className="bg-black/60 backdrop-blur-sm"
-      >
-        <HeroModal.Container size="lg" className="p-4 sm:p-6">
-          <HeroModal.Dialog aria-label={title} className={`border border-border shadow-2xl ${sizeClasses[size]}`}>
-            <HeroModal.Header className="flex shrink-0 flex-row items-center justify-between gap-3 border-b border-border pb-4">
-              <HeroModal.Heading className="font-brand text-base font-extrabold text-text-primary">
-                {title}
-              </HeroModal.Heading>
-              <HeroModal.CloseTrigger
-                aria-label={t('common.close')}
-                isDisabled={!dismissible}
-                className="static rounded-md p-1.5 text-text-secondary hover:bg-surface-hover hover:text-text-primary"
-              >
-                <X size={18} aria-hidden="true" />
-              </HeroModal.CloseTrigger>
-            </HeroModal.Header>
-            <HeroModal.Body className="pt-4 text-sm text-text-secondary">
-              {children}
-            </HeroModal.Body>
-          </HeroModal.Dialog>
-        </HeroModal.Container>
-      </HeroModal.Backdrop>
-    </HeroModal.Root>
+      <HeroModal.Container size="lg" className="p-4 sm:p-6">
+        <HeroModal.Dialog aria-label={title} className={`border border-border shadow-2xl ${sizeClasses[size]}`}>
+          <HeroModal.Header className="flex shrink-0 flex-row items-center justify-between gap-3 border-b border-border pb-4">
+            <HeroModal.Heading className="font-brand text-base font-extrabold text-text-primary">
+              {title}
+            </HeroModal.Heading>
+            <HeroModal.CloseTrigger
+              aria-label={t('common.close')}
+              isDisabled={!dismissible}
+              className="static rounded-md p-1.5 text-text-secondary hover:bg-surface-hover hover:text-text-primary"
+            >
+              <X size={18} aria-hidden="true" />
+            </HeroModal.CloseTrigger>
+          </HeroModal.Header>
+          <HeroModal.Body className="pt-4 text-sm text-text-secondary">
+            {children}
+          </HeroModal.Body>
+        </HeroModal.Dialog>
+      </HeroModal.Container>
+    </HeroModal.Backdrop>
   );
 }
