@@ -1,7 +1,13 @@
-import { IsEnum, IsOptional, IsString, IsArray, ValidateNested } from 'class-validator';
+import { IsEnum, IsNumber, IsOptional, IsString, IsArray, ValidateNested } from 'class-validator';
 import { Type } from 'class-transformer';
+import { OmitType } from '@nestjs/swagger';
 import { DocumentStatus } from '../../domain/document.entity';
 import { CreateDocumentLineDto } from './create-document.dto';
+
+export class CreateCounterDocumentLineDto extends OmitType(CreateDocumentLineDto, ['unitPrice'] as const) {
+  @IsNumber()
+  unitPrice: number;
+}
 
 export class TransitionDocumentDto {
   @IsEnum(DocumentStatus)
@@ -27,6 +33,6 @@ export class CreateCounterDocumentDto {
 
   @IsArray()
   @ValidateNested({ each: true })
-  @Type(() => CreateDocumentLineDto)
-  lines: CreateDocumentLineDto[];
+  @Type(() => CreateCounterDocumentLineDto)
+  lines: CreateCounterDocumentLineDto[];
 }

@@ -11,9 +11,9 @@ const canConnectToDb = TEST_DB_URL.length > 0;
 
 const describeIf = canConnectToDb ? describe : describe.skip;
 
-const TEST_TENANT_ID = '00000000-0000-0000-0000-000000000001';
-const TEST_USER_ID = '00000000-0000-0000-0000-000000000002';
-const TEST_ROLE_ID = '00000000-0000-0000-0000-000000000003';
+const TEST_TENANT_ID = '00000000-0000-4000-8000-000000000001';
+const TEST_USER_ID = '00000000-0000-4000-8000-000000000002';
+const TEST_ROLE_ID = '00000000-0000-4000-8000-000000000003';
 
 const DOCUMENT_PERMISSIONS = [
   'documents:create', 'documents:read', 'documents:submit',
@@ -36,9 +36,11 @@ describeIf('Document Engine E2E', () => {
     await prisma.tenant.create({
       data: {
         id: TEST_TENANT_ID,
+        slug: 'test-corp',
         legalName: 'Test Corp',
         taxId: 'J-TEST-001',
         baseCurrency: 'VED',
+        enabledModules: ['documents'],
       },
     });
 
@@ -173,6 +175,23 @@ describeIf('Document Engine E2E', () => {
     expect(res.body.lines).toHaveLength(1);
   });
 
+  it('POST /tenants/:tenantId/documents/:id/counter — create credit note', async () => {
+    const res = await request(app.getHttpServer())
+      .post(`/tenants/${TEST_TENANT_ID}/documents/${documentId}/counter`)
+      .set('Authorization', `Bearer ${authToken}`)
+      .send({
+        counterDocumentType: 'credit_note',
+        reason: 'Price adjustment',
+        lines: [
+          { description: 'Correction', quantity: 1, unitPrice: -50, taxRate: 0 },
+        ],
+      });
+
+    expect(res.status).toBe(201);
+    expect(res.body.status).toBe('draft');
+    expect(res.body.originalDocumentId).toBe(documentId);
+  });
+
   it('POST /tenants/:tenantId/documents/:id/transition — valid transition: approved → delivered', async () => {
     const res = await request(app.getHttpServer())
       .post(`/tenants/${TEST_TENANT_ID}/documents/${documentId}/transition`)
@@ -190,23 +209,6 @@ describeIf('Document Engine E2E', () => {
       .send({ targetStatus: 'draft' });
 
     expect(res.status).toBe(400);
-  });
-
-  it('POST /tenants/:tenantId/documents/:id/counter — create credit note', async () => {
-    const res = await request(app.getHttpServer())
-      .post(`/tenants/${TEST_TENANT_ID}/documents/${documentId}/counter`)
-      .set('Authorization', `Bearer ${authToken}`)
-      .send({
-        counterDocumentType: 'credit_note',
-        reason: 'Price adjustment',
-        lines: [
-          { description: 'Correction', quantity: 1, unitPrice: -50, taxRate: 0 },
-        ],
-      });
-
-    expect(res.status).toBe(201);
-    expect(res.body.status).toBe('draft');
-    expect(res.body.originalDocumentId).toBe(documentId);
   });
 
   it('GET /tenants/:tenantId/documents/:id/events — verify events persisted', async () => {

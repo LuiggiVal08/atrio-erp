@@ -18,7 +18,11 @@ describe('Purchasing repository contract', () => {
 
   it('registers only the canonical purchasing controllers', () => {
     const controllers = Reflect.getMetadata('controllers', PurchasingModule) as Array<any>;
-    expect(controllers.map((controller) => controller.name).sort()).toEqual(['PriceListController', 'PurchasingController']);
+    expect(controllers.map((controller) => controller.name).sort()).toEqual([
+      'PriceListController',
+      'PurchasingController',
+      'SupplierProductPriceController',
+    ]);
   });
 
   it('does not ship the removed V2 implementation files', () => {

@@ -72,7 +72,10 @@ export class PrismaDocumentRepository implements DocumentRepository {
         notes: data.notes,
         createdById: data.createdById,
         lines: {
-          create: data.lines,
+          create: data.lines.map(({ liability, ...line }) => ({
+            ...line,
+            taxLiability: liability,
+          })),
         },
         withholdingLines: {
           create: (data.withholdingLines ?? []).map((line) => ({
