@@ -346,7 +346,7 @@ model DocumentLine {
   quantity         Decimal  @db.Decimal(15, 4)
   unitPrice          Decimal       @map("unit_price") @db.Decimal(15, 4)
   unitPriceSnapshot  Decimal?      @map("unit_price_snapshot") @db.Decimal(15, 4)
-  priceCurrency      String?       @map("price_currency") @db.Char(3)
+  priceCurrency      String?       @map("price_currency") @db.VarChar(8)
   priceListId        String?       @map("price_list_id") @db.Uuid
   exchangeRateSnapshot Decimal?    @map("exchange_rate_snapshot") @db.Decimal(15, 6)
   taxRate            Decimal       @map("tax_rate") @db.Decimal(5, 2)
@@ -392,7 +392,7 @@ model WithholdingLine {
   taxRate      Decimal  @map("tax_rate") @db.Decimal(5, 2)
   baseAmount   Decimal  @map("base_amount") @db.Decimal(15, 2)
   amount       Decimal  @db.Decimal(15, 2)
-  currency     String   @default("VES") @db.Char(3)
+  currency     String   @default("VES") @db.VarChar(8)
   createdAt    DateTime @default(now()) @map("created_at")
 
   document Document @relation(fields: [documentId], references: [id], onDelete: Cascade)
@@ -479,9 +479,9 @@ model PurchaseInvoice {
   controlNumber           String?   @map("control_number")
   issueDate               DateTime  @map("issue_date") @db.Date
   dueDate                 DateTime? @map("due_date") @db.Date
-  currency                String    @db.Char(3)
+  currency                String    @db.VarChar(8)
   exchangeRate            Decimal   @default(1) @map("exchange_rate") @db.Decimal(15, 6)
-  baseCurrency            String    @default("VES") @map("base_currency") @db.Char(3)
+  baseCurrency            String    @default("VES") @map("base_currency") @db.VarChar(8)
   subtotal                Float     @default(0)
   taxAmount               Float     @default(0) @map("tax_amount")
   discountAmount          Float     @default(0) @map("discount_amount")
@@ -600,7 +600,7 @@ model Tenant {
   legalName          String           @map("legal_name")
   taxId              String           @unique @map("tax_id")
   baseCurrency       String           @default("VES") @map("base_currency")
-  referenceCurrency  String?          @map("reference_currency") @db.Char(3)
+  referenceCurrency  String?          @map("reference_currency") @db.VarChar(8)
   pricingRateSource  String?          @map("pricing_rate_source")
   country            String           @default("VE") // Código ISO del país para motor fiscal
   timezone           String           @default("UTC")
@@ -826,7 +826,7 @@ model Product {
   categoryId        String?   @map("category_id") @db.Uuid
   unitPrice         Float     @default(0) @map("unit_price")
   costPrice         Float     @default(0) @map("cost_price")
-  costCurrency      String    @default("USD") @map("cost_currency") @db.Char(3)
+  costCurrency      String    @default("USD") @map("cost_currency") @db.VarChar(8)
   unitOfMeasure     ProductUnitOfMeasure @default(UND) @map("unit_of_measure")
   valuationMethod   ProductValuationMethod @default(WEIGHTED_AVERAGE) @map("valuation_method")
   brandId           String?   @map("brand_id") @db.Uuid
@@ -946,7 +946,7 @@ model SupplierProductPrice {
   tenantId        String              @map("tenant_id") @db.Uuid
   supplierId      String              @map("supplier_id") @db.Uuid
   productId       String              @map("product_id") @db.Uuid
-  currency        String              @db.Char(3)
+  currency        String              @db.VarChar(8)
   unitCost        Decimal             @map("unit_cost") @db.Decimal(14, 2)
   minQuantity     Float?              @map("min_quantity")
   validFrom       DateTime            @map("valid_from")
@@ -1063,7 +1063,7 @@ model Branch {
   tenantId          String   @map("tenant_id") @db.Uuid
   name              String
   code              String?
-  referenceCurrency String?  @map("reference_currency") @db.Char(3)
+  referenceCurrency String?  @map("reference_currency") @db.VarChar(8)
   pricingRateSource String?  @map("pricing_rate_source")
   address           String?
   city              String?
@@ -1292,9 +1292,9 @@ model CurrencyRate {
 model CurrencyBaseChange {
   id             String   @id @default(uuid()) @db.Uuid
   tenantId       String   @map("tenant_id") @db.Uuid
-  fromCurrency   String   @map("from_currency") @db.Char(3)
-  toCurrency     String   @map("to_currency") @db.Char(3)
-  pivotCurrency  String?  @map("pivot_currency") @db.Char(3)
+  fromCurrency   String   @map("from_currency") @db.VarChar(8)
+  toCurrency     String   @map("to_currency") @db.VarChar(8)
+  pivotCurrency  String?  @map("pivot_currency") @db.VarChar(8)
   rate           Float
   rateUsages     Json     @map("rate_usages")
   affectedCounts Json     @map("affected_counts")
@@ -1310,7 +1310,7 @@ model CurrencyBaseChange {
 model TenantCurrency {
   id           String   @id @default(uuid()) @db.Uuid
   tenantId     String   @map("tenant_id") @db.Uuid
-  currency     String   @db.Char(3)
+  currency     String   @db.VarChar(8)
   isBase       Boolean  @default(false) @map("is_base")
   isEnabled    Boolean  @default(true) @map("is_enabled")
   displayOrder Int      @default(0) @map("display_order")
@@ -1328,7 +1328,7 @@ model BranchCurrency {
   id        String   @id @default(uuid()) @db.Uuid
   tenantId  String   @map("tenant_id") @db.Uuid
   branchId  String   @map("branch_id") @db.Uuid
-  currency  String   @db.Char(3)
+  currency  String   @db.VarChar(8)
   isEnabled Boolean  @default(false) @map("is_enabled")
   createdAt DateTime @default(now()) @map("created_at")
 
@@ -1344,7 +1344,7 @@ model PartnerPaymentCurrency {
   id               String    @id @default(uuid()) @db.Uuid
   tenantId         String    @map("tenant_id") @db.Uuid
   partnerId        String    @map("partner_id") @db.Uuid
-  currency         String    @db.Char(3)
+  currency         String    @db.VarChar(8)
   settlementMode   String    @default("SAME_AS_INVOICE") @map("settlement_mode")
   rateBasis        String    @default("INVOICE_RATE") @map("rate_basis")
   isEnabled        Boolean   @default(true) @map("is_enabled")
@@ -1511,7 +1511,7 @@ model CashRegisterBalance {
   id         String   @id @default(uuid()) @db.Uuid
   tenantId   String   @map("tenant_id") @db.Uuid
   registerId String   @map("register_id") @db.Uuid
-  currency   String   @db.Char(3)
+  currency   String   @db.VarChar(8)
   balance    Float    @default(0)
   updatedAt  DateTime @updatedAt @map("updated_at")
 
@@ -1526,7 +1526,7 @@ model CashRegisterBalance {
 model CashDenomination {
   id         String   @id @default(uuid()) @db.Uuid
   tenantId   String   @map("tenant_id") @db.Uuid
-  currency   String   @db.Char(3)
+  currency   String   @db.VarChar(8)
   denomValue Float    @map("denomination")
   isActive   Boolean  @default(true) @map("is_active")
   createdAt  DateTime @default(now()) @map("created_at")
@@ -1544,7 +1544,7 @@ model CashDenominationCount {
   tenantId       String   @map("tenant_id") @db.Uuid
   sessionId      String   @map("session_id") @db.Uuid
   denominationId String?  @map("denomination_id") @db.Uuid
-  currency       String   @db.Char(3)
+  currency       String   @db.VarChar(8)
   denomValue     Float    @map("denomination")
   quantity       Int
   subtotal       Float    @default(0)
@@ -1573,7 +1573,7 @@ model PaymentLine {
   method                String
   destinationType       String   @map("destination_type")
   destinationId         String?  @map("destination_id") @db.Uuid
-  currency              String   @db.Char(3)
+  currency              String   @db.VarChar(8)
   amount                Float    @default(0)
   exchangeRate          Float    @default(1) @map("exchange_rate")
   baseAmount            Float    @default(0) @map("base_amount")
@@ -1606,7 +1606,7 @@ model Service {
   name          String
   branchId      String?   @map("branch_id") @db.Uuid
   partnerId     String?   @map("partner_id") @db.Uuid
-  currency      String    @db.Char(3)
+  currency      String    @db.VarChar(8)
   periodicity   String?
   defaultAmount Float     @default(0) @map("default_amount")
   isActive      Boolean   @default(true) @map("is_active")
@@ -1631,7 +1631,7 @@ model ServiceBill {
   partnerId   String?   @map("partner_id") @db.Uuid
   period      String
   amount      Float     @default(0)
-  currency    String    @db.Char(3)
+  currency    String    @db.VarChar(8)
   dueDate     DateTime? @map("due_date")
   paidAmount  Float     @default(0) @map("paid_amount")
   igtfAmount  Float     @default(0) @map("igtf_amount")
@@ -1703,7 +1703,7 @@ model SalesOrderLine {
   quantity           Float        @default(1)
   unitPrice          Float        @map("unit_price")
   unitPriceSnapshot  Float?       @map("unit_price_snapshot")
-  priceCurrency      String?      @map("price_currency") @db.Char(3)
+  priceCurrency      String?      @map("price_currency") @db.VarChar(8)
   priceListId        String?      @map("price_list_id") @db.Uuid
   exchangeRateSnapshot Decimal?   @map("exchange_rate_snapshot") @db.Decimal(15, 6)
   costSnapshot       Float?       @map("cost_snapshot")
@@ -1725,7 +1725,7 @@ model SalesPriceList {
   id         String    @id @default(uuid()) @db.Uuid
   tenantId   String    @map("tenant_id") @db.Uuid
   name       String
-  currency   String    @db.Char(3)
+  currency   String    @db.VarChar(8)
   branchId   String?   @map("branch_id") @db.Uuid
   validFrom  DateTime? @map("valid_from")
   validTo    DateTime? @map("valid_to")
@@ -1768,7 +1768,7 @@ model AdvancePayment {
   tenantId            String              @map("tenant_id") @db.Uuid
   salesOrderId        String              @map("sales_order_id") @db.Uuid
   paymentMethodId     String?             @map("payment_method_id") @db.Uuid
-  currency            String              @db.Char(3)
+  currency            String              @db.VarChar(8)
   amount              Float
   exchangeRateApplied Float?              @map("exchange_rate_applied")
   paidAt              DateTime            @default(now()) @map("paid_at")
@@ -1793,7 +1793,7 @@ model Receivable {
   salesOrderId  String?         @map("sales_order_id") @db.Uuid
   originalAmount Float         @map("original_amount")
   balance       Float
-  currency      String          @db.Char(3)
+  currency      String          @db.VarChar(8)
   dueDate       DateTime?       @map("due_date")
   status        ReceivableStatus @default(OPEN)
   createdAt     DateTime        @default(now()) @map("created_at")
@@ -1908,7 +1908,7 @@ model PurchaseOrder {
   paymentTerms            String?   @map("payment_terms")
   issueDate               DateTime? @map("issue_date") @db.Date
   supplierQuoteReference  String?   @map("supplier_quote_reference")
-  baseCurrency            String    @default("VES") @map("base_currency") @db.Char(3)
+  baseCurrency            String    @default("VES") @map("base_currency") @db.VarChar(8)
   baseTotal               Float     @default(0) @map("base_total")
   globalDiscountRate      Float     @default(0) @map("global_discount_rate")
   globalDiscountAmount    Float     @default(0) @map("global_discount_amount")
@@ -2872,7 +2872,7 @@ model Partner {
   fiscalCondition String?           @map("fiscal_condition")
   taxRegime       PartnerTaxRegime? @map("tax_regime")
   deliveryDays    Int?              @map("delivery_days")
-  defaultCurrency String?           @map("default_currency") @db.Char(3)
+  defaultCurrency String?           @map("default_currency") @db.VarChar(8)
   status          PartnerStatus     @default(ACTIVE)
   metadataSource  String?           @map("metadata_source")
   metadataNotes   String?           @map("metadata_notes")
@@ -3066,7 +3066,7 @@ model Notification {
   severity       String    @default("WARNING")
   dueAt          DateTime? @map("due_at")
   amount         Float?
-  currency       String?   @db.Char(3)
+  currency       String?   @db.VarChar(8)
   readByUserIds  String[]  @default([]) @map("read_by_user_ids")
   createdAt      DateTime  @default(now()) @map("created_at")
   updatedAt      DateTime  @updatedAt @map("updated_at")

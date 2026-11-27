@@ -51,7 +51,7 @@ export class SyncCurrencyRateDto {
 export class PreviewCurrencyRateDto extends SyncCurrencyRateDto {}
 
 export class CurrencyCodeDto {
-  @Matches(/^[A-Za-z]{3}$/) currency!: string;
+  @Matches(/^[A-Za-z]{3,8}$/) currency!: string;
 }
 
 export class SetTenantCurrencyDto {
@@ -64,7 +64,7 @@ export class SetBranchCurrencyDto {
 }
 
 export class UpdatePricingCurrencyDto {
-  @IsOptional() @Matches(/^[A-Za-z]{3}$/) currency?: string | null;
+  @IsOptional() @Matches(/^[A-Za-z]{3,8}$/) currency?: string | null;
   @IsOptional() @Length(1, 100) branchId?: string;
 }
 
@@ -73,12 +73,12 @@ export class ListCurrenciesDto {
 }
 
 export class PreviewBaseCurrencyChangeDto {
-  @Matches(/^[A-Za-z]{3}$/) target!: string;
-  @IsOptional() @Matches(/^[A-Za-z]{3}$/) pivotCurrency?: string;
+  @Matches(/^[A-Za-z]{3,8}$/) target!: string;
+  @IsOptional() @Matches(/^[A-Za-z]{3,8}$/) pivotCurrency?: string;
 }
 
 export class ChangeBaseCurrencyDto {
-  @Matches(/^[A-Za-z]{3}$/) expectedBase!: string;
+  @Matches(/^[A-Za-z]{3,8}$/) expectedBase!: string;
   @IsBoolean() confirm!: boolean;
-  @IsOptional() @Matches(/^[A-Za-z]{3}$/) pivotCurrency?: string;
+  @IsOptional() @Matches(/^[A-Za-z]{3,8}$/) pivotCurrency?: string;
 }
