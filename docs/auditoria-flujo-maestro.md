@@ -1,7 +1,7 @@
 # Auditoría del flujo maestro vs. implementación
 
 > Alcance de la pasada de auditoría: **estático** (código + tests existentes). La Fase 1 posterior sí ejecuta tests y modifica código; progreso en su sección.
-> Maestro auditado (baseline): `docs/flujo-maestro.md` (`8bc8ddc936a5d4566b6bf5d1ddebea44d699061519727c91a4ea81eb29d0fb79`). Canon actual tras Fase 0: `036887d00652cb49aaa8b62b55e6b6a781110a7e60685c68728f5f5cb93aa4ed`. Canon actual tras Fase 2: `cd5f18fa9250a8c9898ebdb5660cdcae0cbdab37e6b59904222ab599592ad320`. Canon actual tras Fase 3: `e9c23f82d278e45e243aee120605f13a703ea488a135661a1825c8a6b15a64c8`. Canon actual tras Fase 4: `4a1f5c7246ed99b520e965fa0146f65b1efaf76e4c9c98349bb7407a97ba4aba`.
+> Maestro auditado (baseline): `docs/flujo-maestro.md` (`8bc8ddc936a5d4566b6bf5d1ddebea44d699061519727c91a4ea81eb29d0fb79`). Canon actual tras Fase 0: `036887d00652cb49aaa8b62b55e6b6a781110a7e60685c68728f5f5cb93aa4ed`. Canon actual tras Fase 2: `cd5f18fa9250a8c9898ebdb5660cdcae0cbdab37e6b59904222ab599592ad320`. Canon actual tras Fase 3: `e9c23f82d278e45e243aee120605f13a703ea488a135661a1825c8a6b15a64c8`. Canon actual tras Fase 4: `6fbce6db5d4e4c700c41f3cff43e14fdc4f386bd05048d444eed5742e2e6cc0f`.
 > Documento histórico congelado: `docs/flujo-a-evaluar.md` (`1f330af1b54704d452cdf9b3ccc2d2a3ed7a613f9706a8f1dc7ff15abc60b0cc`).
 > Regla: el maestro **no se edita** durante la auditoría. Lo que exista de más en el sistema se documenta en §Diferencias propuestas con explicación y opciones.
 
@@ -76,7 +76,7 @@ Estado permitido: `OK` | `PARCIAL` | `NO` | `N/A` | `PENDIENTE`.
 | 25 | Cerrar anticipos y override de margen | Decisiones `17` y `26` con TDD | `dueDate`, CxC desde anticipos y líneas de pedido con margen aprobado; 14 suites/147 tests y 15 suites/152 tests |
 | 26 | Cerrar PARCIALes de monedas, tasas, impuestos e idempotencia | Decisiones `1`, `2`, `3`, `5` y `19` con TDD | Maestro `Currency`, aprobación FX, fuente de tasa, contrato sin `applyIgtf` y `operationId` en recepción/producción/traslado |
 | 27 | Cerrar PARCIALes de terceros y retenciones | Decisiones `16` y `18` con TDD | `CountryDocumentType` con regex servidor, `WithholdingLine` y metadata en `PaymentLine` |
-| 28 | Re-auditar Fase 4 y sellar canon | Contrato único actualizado | 27 OK, 0 PARCIAL, 0 NO; 174 suites/1235 tests API, 546 tests web, typecheck y build OK |
+| 28 | Re-auditar Fase 4 y sellar canon | Contrato único actualizado | 27 OK, 0 PARCIAL, 0 NO; 176 suites/1238 tests API, 546 tests web, contratos HTTP/e2e y Playwright 66/66 OK |
 
 ### Lote C — 2026-11-25
 
@@ -198,8 +198,9 @@ Estado permitido: `OK` | `PARCIAL` | `NO` | `N/A` | `PENDIENTE`.
 - Decisiones cerradas: `1`, `2`, `3`, `5`, `16`, `18`, `19` (de `PARCIAL` a `OK`); `17` y `26` permanecen `OK` con cableado completo.
 - Migraciones: `20261130000500_add_fase4_sales_credit`, `20261130000600_add_currency_master`, `20261130000700_add_pricing_rate_source`, `20261130000800_add_country_document_types` y `20261130000900_add_withholding_lines`, generadas con `prisma migrate diff`; `prisma generate` OK.
 - Commits por lote: `3ce7690`, `a42118a`, `ea6e8dc`, `62330d5`, `04c9443`, `fda06fb`, `9a306f7`, `a1ae817`, `b1b1168`.
-- Verificación: `npm run typecheck` OK en `apps/api`; `npx jest tests/unit --runInBand --silent` → **174 suites, 1235 tests** OK; `npm test -- --run --silent` en web → **111 archivos, 546 tests** OK; `npm run build --silent` en web (`tsc --noEmit && vite build`) OK. Los contratos HTTP/e2e siguen sin ejecutarse porque requieren PostgreSQL.
-- `docs/flujo-maestro.md` actualizado con la nota de Fase 4; canon resultante: `4a1f5c7246ed99b520e965fa0146f65b1efaf76e4c9c98349bb7407a97ba4aba`.
+- Verificación final con PostgreSQL/Redis en Docker: `npm run typecheck` y `npm run build` OK en `apps/api`; `npx jest tests/unit --runInBand --silent` → **176 suites, 1238 tests** OK; contratos HTTP **23 suites, 59 tests** OK; integración **14 suites, 62 tests** OK; e2e API **1 suite, 12 tests** OK. En web: `npm test -- --run --silent` → **111 archivos, 546 tests** OK; `npm run build --silent` (`tsc --noEmit && vite build`) OK; Playwright `npm run test:e2e -- --reporter=line` → **66/66** OK.
+- Correcciones añadidas durante la verificación HTTP: `taxLiability` en las líneas directas de `QuickSaleService` (sin `liability`, `exemptBase` ni `nonTaxableBase`), servicios vendibles en el catálogo unificado, denominaciones de caja sembradas en `seed.ts` y specs Playwright con almacén resuelto desde `/inventory/warehouses/default`.
+- `docs/flujo-maestro.md` actualizado con la nota de Fase 4; canon resultante: `6fbce6db5d4e4c700c41f3cff43e14fdc4f386bd05048d444eed5742e2e6cc0f`.
 
 ### Cierre global
 
