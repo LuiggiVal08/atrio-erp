@@ -2823,6 +2823,18 @@ enum AddressType {
   OTHER
 }
 
+model CountryDocumentType {
+  country         String  @db.Char(2)
+  type            String
+  label           String
+  validationRegex String  @map("validation_regex")
+  example         String?
+  isActive        Boolean @default(true) @map("is_active")
+
+  @@id([country, type])
+  @@map("country_document_types")
+}
+
 model Partner {
   id              String            @id @default(uuid()) @db.Uuid
   tenantId        String            @map("tenant_id") @db.Uuid
