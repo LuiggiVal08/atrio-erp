@@ -826,8 +826,9 @@ describe('QuickSaleService', () => {
                 warehouseId: 'warehouse-1',
                 description: 'Producto 1',
                 quantity: 1,
-                unitPrice: 100,
+                 unitPrice: 100,
                 taxRate: 16,
+                taxLiability: 'GRAVADO',
                 taxAmount: 16,
                 lineTotal: 116,
               }),
@@ -836,6 +837,9 @@ describe('QuickSaleService', () => {
         }),
       }),
     );
+    expect(prisma.document.create.mock.calls[0][0].data.lines.create[0]).not.toHaveProperty('liability');
+    expect(prisma.document.create.mock.calls[0][0].data.lines.create[0]).not.toHaveProperty('exemptBase');
+    expect(prisma.document.create.mock.calls[0][0].data.lines.create[0]).not.toHaveProperty('nonTaxableBase');
     expect(prisma.salesInvoice.create).toHaveBeenCalledWith(
       expect.objectContaining({
         data: expect.objectContaining({
