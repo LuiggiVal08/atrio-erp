@@ -110,6 +110,14 @@ describe('ProductService', () => {
     await expect(service.create({ ...validProduct, inventoryBehavior: 'INPUT', inputBehavior: 'INVALID' as any })).rejects.toThrow('Invalid input behavior');
   });
 
+  it('keeps services sellable in the unified catalog', async () => {
+    (mockRepo.createProduct as jest.Mock).mockImplementation(async (data) => ({ id: 'prod-1', ...data }));
+    await service.create({ ...validProduct, inventoryBehavior: 'SERVICE' });
+    expect(mockRepo.createProduct).toHaveBeenCalledWith(expect.objectContaining({
+      inventoryBehavior: 'SERVICE', isService: true, isSellable: true,
+    }));
+  });
+
   it('should keep provided barcode when creating a product', async () => {
     (mockRepo.createProduct as jest.Mock).mockImplementation(async (data) => ({ id: 'prod-1', ...data }));
     const result = await service.create({ ...validProduct, barcode: '7501234567890' });

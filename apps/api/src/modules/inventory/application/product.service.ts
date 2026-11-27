@@ -82,7 +82,7 @@ export class ProductService {
       data.isSellable = inputBehavior !== 'SOLO_CONSUMO';
     } else {
       delete data.inputBehavior;
-      data.isSellable = behavior !== 'SERVICE';
+      data.isSellable = true;
     }
   }
 
