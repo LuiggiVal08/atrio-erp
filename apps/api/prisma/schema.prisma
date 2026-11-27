@@ -323,6 +323,7 @@ model Document {
   originalDocument Document?         @relation("DocumentCounterDocuments", fields: [originalDocumentId], references: [id])
   counterDocuments Document[]        @relation("DocumentCounterDocuments")
   lines            DocumentLine[]
+  withholdingLines WithholdingLine[]
   events           DocumentEvent[]
   salesOrders      SalesOrder[]
   salesInvoices    SalesInvoice[]
@@ -381,6 +382,24 @@ model DocumentLine {
 
   @@index([documentId, lineNumber])
   @@map("document_lines")
+}
+
+model WithholdingLine {
+  id           String   @id @default(uuid()) @db.Uuid
+  tenantId     String   @map("tenant_id") @db.Uuid
+  documentId   String   @map("document_id") @db.Uuid
+  taxType      String   @map("tax_type")
+  taxRate      Decimal  @map("tax_rate") @db.Decimal(5, 2)
+  baseAmount   Decimal  @map("base_amount") @db.Decimal(15, 2)
+  amount       Decimal  @db.Decimal(15, 2)
+  currency     String   @default("VES") @db.Char(3)
+  createdAt    DateTime @default(now()) @map("created_at")
+
+  document Document @relation(fields: [documentId], references: [id], onDelete: Cascade)
+  tenant   Tenant   @relation(fields: [tenantId], references: [id])
+
+  @@index([tenantId, documentId])
+  @@map("withholding_lines")
 }
 
 model DocumentEvent {
@@ -601,6 +620,7 @@ model Tenant {
   roles                    Role[]
   auditLogs                AuditLog[]
   documents                Document[]
+  withholdingLines         WithholdingLine[]
   documentEvents           DocumentEvent[]
   documentSequences        DocumentSequence[]
   operationIdempotency     OperationIdempotency[]
@@ -1564,6 +1584,9 @@ model PaymentLine {
   igtfBaseAmount        Float?   @map("igtf_base_amount")
   surchargeAmount       Float?   @map("surcharge_amount")
   surchargeBaseAmount   Float?   @map("surcharge_base_amount")
+  withholdingAmount     Float?   @map("withholding_amount")
+  withholdingBaseAmount Float?   @map("withholding_base_amount")
+  withholdingTaxType    String?  @map("withholding_tax_type")
   paymentReference      String?  @map("payment_reference")
   lineType              String   @default("PAYMENT") @map("line_type")
   idempotencyKey        String?  @unique @map("idempotency_key")

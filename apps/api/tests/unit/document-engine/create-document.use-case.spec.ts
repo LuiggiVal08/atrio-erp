@@ -70,6 +70,65 @@ describe('CreateDocumentUseCase', () => {
     );
   });
 
+  it('persists withholding lines derived from explicit withholding taxes', async () => {
+    repository.create.mockResolvedValue({
+      id: 'doc-3',
+      tenantId: 'tenant-1',
+      documentType: DocumentType.PURCHASE_ORDER,
+      status: DocumentStatus.DRAFT,
+      documentNumber: 'PO-20260619-000002',
+      currency: 'VES',
+      subtotal: 100,
+      taxTotal: 16,
+      discountTotal: 0,
+      grandTotal: 116,
+      notes: null,
+      rejectionReason: null,
+      originalDocumentId: null,
+      counterDocumentType: null,
+      exchangeRate: null,
+      createdById: 'user-1',
+      approvedById: null,
+      approvedAt: null,
+      createdAt: new Date(),
+      updatedAt: new Date(),
+      deletedAt: null,
+    } as any);
+
+    await useCase.execute(
+      {
+        documentType: DocumentType.PURCHASE_ORDER,
+        currency: 'VES',
+        lines: [
+          {
+            description: 'Widget',
+            quantity: 1,
+            unitPrice: 100,
+            taxRate: 16,
+            taxes: [
+              { taxType: 'IVA', percentage: 16 },
+              { taxType: 'ISR', percentage: 3, isWithholding: true },
+            ],
+          },
+        ],
+      },
+      { tenantId: 'tenant-1', userId: 'user-1' },
+    );
+
+    expect(repository.create).toHaveBeenCalledWith(
+      expect.objectContaining({
+        withholdingLines: [
+          expect.objectContaining({
+            taxType: 'ISR',
+            taxRate: 3,
+            baseAmount: 100,
+            amount: 3,
+          }),
+        ],
+      }),
+    );
+  });
+
   it('derives the stored taxRate from the explicit IVA tax percentage', async () => {
     repository.create.mockResolvedValue({
       id: 'doc-2',

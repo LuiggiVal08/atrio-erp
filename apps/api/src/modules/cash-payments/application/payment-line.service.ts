@@ -20,6 +20,9 @@ export interface PaymentLineInput {
   igtfBaseAmount?: number | null;
   surchargeAmount?: number | null;
   surchargeBaseAmount?: number | null;
+  withholdingAmount?: number | null;
+  withholdingBaseAmount?: number | null;
+  withholdingTaxType?: string | null;
   paymentReference?: string | null;
   lineType?: string;
   idempotencyKey?: string;
@@ -90,6 +93,9 @@ export class PaymentLineService {
         igtfBaseAmount: line.igtfBaseAmount ?? null,
         surchargeAmount: line.surchargeAmount ?? null,
         surchargeBaseAmount: line.surchargeBaseAmount ?? null,
+        withholdingAmount: line.withholdingAmount ?? null,
+        withholdingBaseAmount: line.withholdingBaseAmount ?? null,
+        withholdingTaxType: line.withholdingTaxType ?? null,
         paymentReference: line.paymentReference ?? null,
         lineType: line.lineType ?? 'PAYMENT',
         idempotencyKey:

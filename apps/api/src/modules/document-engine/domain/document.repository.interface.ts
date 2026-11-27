@@ -52,6 +52,13 @@ export interface DocumentRepository {
       unitOfMeasure?: string | null;
       note?: string | null;
     }>;
+    withholdingLines?: Array<{
+      taxType: string;
+      taxRate: number;
+      baseAmount: number;
+      amount: number;
+      currency?: string;
+    }>;
   }): Promise<Document>;
 
   findById(id: string, tenantId: string): Promise<Document | null>;

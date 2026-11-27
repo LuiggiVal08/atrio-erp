@@ -28,6 +28,39 @@ describe('PaymentLineService', () => {
     );
   });
 
+  it('persists withholding metadata on payment lines', async () => {
+    (prisma.paymentLine.createMany as jest.Mock).mockResolvedValue({ count: 1 });
+
+    await service.record({
+      tenantId: 't1',
+      documentType: 'sales_invoice',
+      documentId: 'doc-1',
+      lines: [
+        {
+          method: 'TRANSFER',
+          destinationType: 'BANK_ACCOUNT',
+          currency: 'VES',
+          amount: 97,
+          withholdingAmount: 3,
+          withholdingBaseAmount: 100,
+          withholdingTaxType: 'ISR',
+        },
+      ],
+    });
+
+    expect(prisma.paymentLine.createMany).toHaveBeenCalledWith({
+      data: [
+        expect.objectContaining({
+          withholdingAmount: 3,
+          withholdingBaseAmount: 100,
+          withholdingTaxType: 'ISR',
+          lineType: 'PAYMENT',
+        }),
+      ],
+      skipDuplicates: true,
+    });
+  });
+
   it('persists the physical breakdown on manual movements', async () => {
     (prisma.cashMovement.create as jest.Mock).mockResolvedValue({ id: 'movement-1' });
 

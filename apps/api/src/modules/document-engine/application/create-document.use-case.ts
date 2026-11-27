@@ -1,4 +1,4 @@
-import { normalizeCurrency } from '@/common/utils/currency';
+import { normalizeCurrency, roundCurrencyAmount } from '@/common/utils/currency';
 import { DocumentRepository } from '../domain/document.repository.interface';
 import {
   DocumentType,
@@ -98,13 +98,27 @@ export class CreateDocumentUseCase {
     });
     const documentNumber = await this.generateDocumentNumber(dto.documentType, ctx.tenantId);
 
+    const currency = normalizeCurrency(dto.currency);
+    const withholdingLines = dto.lines.flatMap((line, index) => {
+      const baseAmount = lineCalculations[index].subtotal;
+      return (line.taxes ?? [])
+        .filter((tax) => tax.isWithholding)
+        .map((tax) => ({
+          taxType: tax.taxType,
+          taxRate: tax.percentage,
+          baseAmount: roundCurrencyAmount(baseAmount, currency),
+          amount: roundCurrencyAmount((baseAmount * tax.percentage) / 100, currency),
+          currency,
+        }));
+    });
+
     const linesForDb = lineCalculations.map(({ subtotal: _s, ...rest }) => rest);
 
     return this.documentRepository.create({
       tenantId: ctx.tenantId,
       documentType: dto.documentType,
       documentNumber,
-      currency: normalizeCurrency(dto.currency),
+      currency,
       subtotal: totals.subtotal,
       exemptTotal: totals.exemptTotal,
       nonTaxableTotal: totals.nonTaxableTotal,
@@ -117,6 +131,7 @@ export class CreateDocumentUseCase {
       notes: dto.notes ?? null,
       createdById: ctx.userId,
       lines: linesForDb,
+      withholdingLines,
     });
   }
 }

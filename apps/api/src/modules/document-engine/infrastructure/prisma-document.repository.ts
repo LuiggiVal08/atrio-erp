@@ -46,6 +46,13 @@ export class PrismaDocumentRepository implements DocumentRepository {
       unitOfMeasure?: string | null;
       note?: string | null;
     }>;
+    withholdingLines?: Array<{
+      taxType: string;
+      taxRate: number;
+      baseAmount: number;
+      amount: number;
+      currency?: string;
+    }>;
   }): Promise<Document> {
     const doc = await this.prisma.document.create({
       data: {
@@ -66,6 +73,16 @@ export class PrismaDocumentRepository implements DocumentRepository {
         createdById: data.createdById,
         lines: {
           create: data.lines,
+        },
+        withholdingLines: {
+          create: (data.withholdingLines ?? []).map((line) => ({
+            tenantId: data.tenantId,
+            taxType: line.taxType,
+            taxRate: line.taxRate,
+            baseAmount: line.baseAmount,
+            amount: line.amount,
+            currency: line.currency ?? data.currency,
+          })),
         },
       },
       include: { lines: true },
