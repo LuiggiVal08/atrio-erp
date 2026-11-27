@@ -1696,6 +1696,20 @@ async function main() {
   }
   console.log(`✓ Seeded ${Object.keys(registers).length} cash registers`);
 
+  for (const [currency, values] of [
+    ['USD', [100, 50, 20, 10, 5, 2, 1]],
+    ['VES', [500, 200, 100, 50, 20, 10, 5, 1, 0.5]],
+  ] as const) {
+    for (const denomValue of values) {
+      await prisma.cashDenomination.upsert({
+        where: { tenantId_currency_denomValue: { tenantId: DEMO_TENANT_ID, currency, denomValue } },
+        update: { isActive: true },
+        create: { tenantId: DEMO_TENANT_ID, currency, denomValue, isActive: true },
+      });
+    }
+  }
+  console.log('✓ Seeded cash denominations');
+
   // Active POS Session for testing POS sales immediately
   const mainRegister = registers['Caja Principal 01'];
   if (mainRegister) {
