@@ -5,7 +5,7 @@ const TENANT_ID = '188a33c7-a5f4-438d-8db5-468c2175c044';
 const TENANT_SLUG = 'demo';
 const ADMIN_EMAIL = 'admin@demo.com';
 const ADMIN_PASSWORD = 'TempPass123!';
-const WAREHOUSE_ID = '88db1ccf-1588-46e9-8455-3618a684f7c5';
+let WAREHOUSE_ID: string;
 
 type Json = Record<string, any>;
 
@@ -41,6 +41,13 @@ async function callApi(page: Page, method: string, path: string, body?: unknown)
   return text ? unwrap(JSON.parse(text)) : null;
 }
 
+async function resolveDefaultWarehouseId(page: Page): Promise<string> {
+  const warehouse = await callApi(page, 'GET', '/inventory/warehouses/default');
+  const id = warehouse?.id;
+  expect(id, 'default warehouse must exist').toBeTruthy();
+  return String(id);
+}
+
 async function ensureOpenCashSession(page: Page): Promise<void> {
   const sessions = itemsOf(await callApi(page, 'GET', '/pos/sessions'));
   if (sessions.some((session) => session.status === 'open')) return;
@@ -60,6 +67,7 @@ async function createProduct(
   role: string,
   behavior: string,
   unitPrice: number,
+  inputBehavior?: string,
 ): Promise<Json> {
   const product = await callApi(page, 'POST', '/inventory/products', {
     sku: `E2E-${role}-${suffix}`,
@@ -71,6 +79,7 @@ async function createProduct(
     inventoryBehavior: behavior,
     blockOnNoStock: behavior === 'RESALE',
     isService: behavior === 'SERVICE',
+    ...(inputBehavior ? { inputBehavior } : {}),
   });
   expect(product?.id).toBeTruthy();
   return product;
@@ -138,6 +147,7 @@ test('flujo híbrido completo: producción, POS mixto y persistencia fiscal', as
 
   const suffix = Date.now().toString().slice(-8);
   await login(page);
+  WAREHOUSE_ID = await resolveDefaultWarehouseId(page);
   await ensureOpenCashSession(page);
 
   const input = await createProduct(page, suffix, 'INSUMO', 'INPUT', 2);
@@ -221,7 +231,7 @@ test('insumos no son vendibles desde el POS', async ({ page }) => {
   const suffix = Date.now().toString().slice(-8);
   await login(page);
   await ensureOpenCashSession(page);
-  const input = await createProduct(page, suffix, 'INSUMO-BLOQ', 'INPUT', 3);
+  const input = await createProduct(page, suffix, 'INSUMO-BLOQ', 'INPUT', 3, 'SOLO_CONSUMO');
 
   await page.goto('/pos');
   await expect(page.getByPlaceholder('Buscar producto (F2)...')).toBeVisible({ timeout: 20000 });

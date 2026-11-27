@@ -5,7 +5,7 @@ const TENANT_ID = '188a33c7-a5f4-438d-8db5-468c2175c044';
 const TENANT_SLUG = 'demo';
 const ADMIN_EMAIL = 'admin@demo.com';
 const ADMIN_PASSWORD = 'TempPass123!';
-const WAREHOUSE_ID = '88db1ccf-1588-46e9-8455-3618a684f7c5';
+let WAREHOUSE_ID: string;
 
 type Json = Record<string, any>;
 
@@ -39,6 +39,13 @@ async function callApi(page: Page, method: string, path: string, body?: unknown)
   const text = await response.text();
   expect(response.ok(), `${method} ${path} -> ${response.status()}: ${text}`).toBeTruthy();
   return text ? unwrap(JSON.parse(text)) : null;
+}
+
+async function resolveDefaultWarehouseId(page: Page): Promise<string> {
+  const warehouse = await callApi(page, 'GET', '/inventory/warehouses/default');
+  const id = warehouse?.id;
+  expect(id, 'default warehouse must exist').toBeTruthy();
+  return String(id);
 }
 
 async function login(page: Page): Promise<void> {
@@ -250,6 +257,7 @@ test('flujo completo de usuario: altas desde UI y venta POS con el nuevo método
   const productName = `E2E Producto ${suffix}`;
 
   await login(page);
+  WAREHOUSE_ID = await resolveDefaultWarehouseId(page);
   await closeOpenSessions(page);
 
   await createBrand(page, brandName);
