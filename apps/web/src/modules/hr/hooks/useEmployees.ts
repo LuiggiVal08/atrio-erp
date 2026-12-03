@@ -22,6 +22,17 @@ export interface Position {
   active: boolean;
 }
 
+export interface EmployeeAddressInput {
+  country: string;
+  state: string;
+  city: string;
+  stateCode?: string;
+  cityId?: string;
+  addressLine: string;
+  reference?: string;
+  postalCode?: string;
+}
+
 export interface Employee {
   id: string;
   tenantId: string;
@@ -35,6 +46,17 @@ export interface Employee {
   phone?: string | null;
   email?: string | null;
   address?: string | null;
+  addressId?: string | null;
+  addressGeo?: {
+    country: string;
+    stateCode: string | null;
+    cityId: string | null;
+    state: string | null;
+    city: string | null;
+    addressLine: string;
+    reference: string | null;
+    postalCode: string | null;
+  } | null;
   emergencyContactName?: string | null;
   emergencyContactPhone?: string | null;
   hireDate: string;
@@ -176,7 +198,7 @@ export function useCreateEmployee() {
     mutationFn: async (data: {
       firstName: string; middleName?: string; lastName: string;
       secondLastName?: string; identityDoc: string; identificationType?: string;
-      taxIdentifier?: string; phone?: string; email?: string; address?: string;
+      taxIdentifier?: string; phone?: string; email?: string; address?: string; addressInput?: EmployeeAddressInput;
       emergencyContactName?: string; emergencyContactPhone?: string; hireDate: string;
       department: string; departmentId?: string; position: string; baseSalary: number;
     }) => {
@@ -196,7 +218,7 @@ export function useUpdateEmployee() {
       id: string;
       firstName?: string; middleName?: string; lastName?: string;
       secondLastName?: string; identityDoc?: string; identificationType?: string;
-      taxIdentifier?: string; phone?: string; email?: string; address?: string;
+      taxIdentifier?: string; phone?: string; email?: string; address?: string; addressInput?: EmployeeAddressInput;
       emergencyContactName?: string; emergencyContactPhone?: string; hireDate?: string;
       department?: string; position?: string;
     }) => {
@@ -297,7 +319,7 @@ export interface SetupEmployeeData {
     id: string;
     firstName: string; middleName?: string; lastName: string;
     secondLastName?: string; identityDoc: string; identificationType?: string;
-    taxIdentifier?: string; phone?: string; email?: string; address?: string;
+    taxIdentifier?: string; phone?: string; email?: string; address?: string; addressInput?: EmployeeAddressInput;
     emergencyContactName?: string; emergencyContactPhone?: string; hireDate: string;
     baseSalary: number;
   };

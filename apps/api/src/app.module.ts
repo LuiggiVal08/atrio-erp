@@ -30,6 +30,7 @@ import { FiscalModule } from './modules/fiscal/fiscal.module';
 import { ContactModule } from './modules/contact/contact.module';
 import { MetricsModule } from './common/metrics/metrics.module';
 import { HealthModule } from './modules/health/infrastructure/health.module';
+import { GeoModule } from './modules/geo/geo.module';
 import { TenantScopeMiddleware } from './common/middleware/tenant-scope.middleware';
 
 @Module({
@@ -65,6 +66,7 @@ import { TenantScopeMiddleware } from './common/middleware/tenant-scope.middlewa
     ContactModule,
     MetricsModule,
     HealthModule,
+    GeoModule,
   ],
 })
 export class AppModule implements NestModule {

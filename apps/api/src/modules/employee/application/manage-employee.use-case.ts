@@ -55,6 +55,8 @@ export class ManageEmployeeUseCase {
     firstName: string; middleName: string; lastName: string; secondLastName: string;
     identityDoc: string; identificationType: string;
     taxIdentifier: string; phone: string; email: string; address: string;
+    addressInput: import('@/modules/geo/domain/address-data').AddressData;
+    addressId: string;
     emergencyContactName: string; emergencyContactPhone: string;
     department: string; position: string; baseSalary: number; status: string;
   }>) {

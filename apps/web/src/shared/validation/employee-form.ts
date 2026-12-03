@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { addressFormSchema } from './address';
 
 const optionalEmail = z.union([
   z.literal(''),
@@ -37,7 +38,7 @@ export function createEmployeeFormSchema({ isEdit, originalSalary = 0 }: Employe
       taxIdentifier: z.string(),
       phone: z.string(),
       email: optionalEmail,
-      address: z.string(),
+      addressInput: addressFormSchema,
       emergencyContactName: z.string(),
       emergencyContactPhone: z.string(),
       hireDate: z.string().min(1, 'La fecha de ingreso es obligatoria'),

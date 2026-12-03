@@ -1,4 +1,5 @@
 import { Module } from '@nestjs/common';
+import { GeoModule } from '@/modules/geo/geo.module';
 import { EventEmitter2 } from '@nestjs/event-emitter';
 import { EmployeeController } from './employee.controller';
 import { ManageEmployeeUseCase } from '../application/manage-employee.use-case';
@@ -9,6 +10,7 @@ import { EmployeeSetupService } from './employee-setup.service';
 export const EMPLOYEE_REPOSITORY = 'EMPLOYEE_REPOSITORY';
 
 @Module({
+  imports: [GeoModule],
   controllers: [EmployeeController],
   providers: [
     EmployeeTenantGuard, EmployeeSetupService,

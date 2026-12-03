@@ -22,6 +22,7 @@ import {
 import {
   applyServerErrors,
   clearServerErrors,
+  FormAddressInput,
   FormDocumentInput,
   FormInput,
   FormPhoneInput,
@@ -54,7 +55,16 @@ const emptyForm: EmployeeFormValues = {
   taxIdentifier: '',
   phone: '',
   email: '',
-  address: '',
+  addressInput: {
+    country: 'VE',
+    state: '',
+    city: '',
+    stateCode: undefined,
+    cityId: undefined,
+    addressLine: '',
+    reference: '',
+    postalCode: '',
+  },
   emergencyContactName: '',
   emergencyContactPhone: '',
   hireDate: '',
@@ -78,6 +88,26 @@ const emptyPaymentForm: EmployeePaymentFormValues = {
   accountNumber: '',
   mobilePaymentPhone: '',
 };
+
+function employeeAddressPayload(value: EmployeeFormValues) {
+  const addressLine = value.addressInput.addressLine.trim();
+  if (!addressLine) return {};
+  return {
+    address: [addressLine, value.addressInput.city.trim(), value.addressInput.state.trim()]
+      .filter(Boolean)
+      .join(', '),
+    addressInput: {
+      country: value.addressInput.country,
+      state: value.addressInput.state,
+      city: value.addressInput.city,
+      stateCode: value.addressInput.stateCode || undefined,
+      cityId: value.addressInput.cityId || undefined,
+      addressLine,
+      reference: value.addressInput.reference.trim() || undefined,
+      postalCode: value.addressInput.postalCode.trim() || undefined,
+    },
+  };
+}
 
 export function EmployeeFormView() {
   const { t, locale } = useTranslation();
@@ -141,7 +171,7 @@ export function EmployeeFormView() {
           taxIdentifier: value.taxIdentifier.trim() || undefined,
           phone: value.phone || undefined,
           email: value.email.trim() || undefined,
-          address: value.address.trim() || undefined,
+            ...employeeAddressPayload(value),
           emergencyContactName: value.emergencyContactName.trim() || undefined,
           emergencyContactPhone: value.emergencyContactPhone || undefined,
           hireDate: value.hireDate,
@@ -196,7 +226,7 @@ export function EmployeeFormView() {
             taxIdentifier: value.taxIdentifier.trim() || undefined,
             phone: value.phone || undefined,
             email: value.email.trim() || undefined,
-            address: value.address.trim() || undefined,
+          ...employeeAddressPayload(value),
             emergencyContactName: value.emergencyContactName.trim() || undefined,
             emergencyContactPhone: value.emergencyContactPhone || undefined,
             hireDate: value.hireDate,
@@ -263,7 +293,16 @@ export function EmployeeFormView() {
         taxIdentifier: employee.taxIdentifier ?? '',
         phone: employee.phone ?? '',
         email: employee.email ?? '',
-        address: employee.address ?? '',
+        addressInput: {
+          country: employee.addressGeo?.country ?? 'VE',
+          state: employee.addressGeo?.state ?? '',
+          city: employee.addressGeo?.city ?? '',
+          stateCode: employee.addressGeo?.stateCode ?? undefined,
+          cityId: employee.addressGeo?.cityId ?? undefined,
+          addressLine: employee.addressGeo?.addressLine ?? employee.address ?? '',
+          reference: employee.addressGeo?.reference ?? '',
+          postalCode: employee.addressGeo?.postalCode ?? '',
+        },
         emergencyContactName: employee.emergencyContactName ?? '',
         emergencyContactPhone: employee.emergencyContactPhone ?? '',
         hireDate: employee.hireDate.split('T')[0],
@@ -449,7 +488,12 @@ export function EmployeeFormView() {
             <FormInput form={form} name="taxIdentifier" label={t('hr.employee.taxIdentifier')} />
             <FormPhoneInput form={form} name="phone" label={t('hr.employee.phone')} defaultCountry="VE" />
             <FormInput form={form} name="email" label={t('hr.employee.email')} type="email" autoComplete="email" />
-            <FormInput form={form} name="address" label={t('hr.employee.address')} multiline rows={2} className="sm:col-span-2" />
+            <FormAddressInput
+              form={form}
+              name="addressInput"
+              label={t('hr.employee.address')}
+              className="sm:col-span-2"
+            />
           </div>
 
           <fieldset className="grid grid-cols-1 gap-4 rounded-lg border border-border p-4 sm:grid-cols-2">

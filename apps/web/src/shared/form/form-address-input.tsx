@@ -8,8 +8,11 @@ const emptyAddress: AddressValues = {
   country: 'VE',
   state: '',
   city: '',
+  stateCode: undefined,
+  cityId: undefined,
   addressLine: '',
   reference: '',
+  postalCode: '',
 };
 
 export function FormAddressInput({
