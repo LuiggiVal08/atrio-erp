@@ -51,7 +51,10 @@ describe('reports store — dashboard layout', () => {
       'trend',
       'kpis',
       'products',
+      'hotProducts',
+      'financial',
       'stock',
+      'destinationMix',
     ]);
   });
 
@@ -65,7 +68,10 @@ describe('reports store — dashboard layout', () => {
       'products',
       'calendar',
       'trend',
+      'hotProducts',
+      'financial',
       'stock',
+      'destinationMix',
     ]);
   });
 
@@ -110,7 +116,10 @@ describe('reports store — dashboard layout', () => {
       'kpis',
       'calendar',
       'products',
+      'hotProducts',
+      'financial',
       'stock',
+      'destinationMix',
     ]);
 
     useReportsStore.getState().toggleDashboardSection(SCOPE_KEY, 'trend');
@@ -130,14 +139,20 @@ describe('reports store — dashboard layout', () => {
       'kpis',
       'trend',
       'products',
+      'hotProducts',
+      'financial',
       'stock',
+      'destinationMix',
     ]);
     expect(ids(useReportsStore.getState().getDashboardLayout('tenant-2:user-9'))).toEqual([
-      'stock',
+      'hotProducts',
       'kpis',
       'calendar',
       'trend',
       'products',
+      'financial',
+      'stock',
+      'destinationMix',
     ]);
   });
 
@@ -152,7 +167,13 @@ describe('reports store — dashboard layout', () => {
 
     await useReportsStore.persist.rehydrate();
 
-    expect(ids(useReportsStore.getState().getDashboardLayout(SCOPE_KEY))).toEqual(['stock', 'kpis']);
+    expect(ids(useReportsStore.getState().getDashboardLayout(SCOPE_KEY))).toEqual([
+      'hotProducts',
+      'financial',
+      'stock',
+      'kpis',
+      'destinationMix',
+    ]);
   });
 
   it('persists layouts under the atrio-reports key', () => {
@@ -164,6 +185,6 @@ describe('reports store — dashboard layout', () => {
     expect(raw).not.toBeNull();
     expect(raw).toContain(SCOPE_KEY);
     expect(raw).toContain('stock');
-    expect(raw).toContain('"w":6');
+    expect(raw).toContain('"w":8');
   });
 });

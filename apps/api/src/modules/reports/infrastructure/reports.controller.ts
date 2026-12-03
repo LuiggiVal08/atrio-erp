@@ -48,9 +48,40 @@ export class ReportsController {
 
   @Get('dashboard/top-products')
   @RequirePermission('reports:dashboard:view')
-  @ApiOperation({ summary: 'Top N products' })
-  async getTopProducts(@Req() req: any, @Query('limit') limit?: string) {
-    return this.dashboardService.getTopProducts(req.user.effectiveTenantId, parseInt(limit ?? '10', 10));
+  @ApiOperation({ summary: 'Top or bottom N products by sales volume' })
+  async getTopProducts(
+    @Req() req: any,
+    @Query('limit') limit?: string,
+    @Query('order') order?: string,
+  ) {
+    return this.dashboardService.getTopProducts(
+      req.user.effectiveTenantId,
+      parseInt(limit ?? '10', 10),
+      order === 'asc' ? 'asc' : 'desc',
+    );
+  }
+
+  @Get('dashboard/hot-products')
+  @RequirePermission('reports:dashboard:view')
+  @ApiOperation({ summary: 'High rotation products with low stock' })
+  async getHotProducts(@Req() req: any, @Query('limit') limit?: string) {
+    return this.dashboardService.getHotProducts(
+      req.user.effectiveTenantId,
+      parseInt(limit ?? '8', 10),
+    );
+  }
+
+  @Get('dashboard/financial-summary')
+  @RequirePermission('reports:dashboard:view')
+  @ApiOperation({ summary: 'Income, expenses and balance for a period' })
+  async getFinancialSummary(@Req() req: any, @Query() query: ReportQueryDto) {
+    const dateFrom = query.dateFrom ? new Date(query.dateFrom) : new Date(new Date().getFullYear(), new Date().getMonth(), 1);
+    const dateTo = query.dateTo ? new Date(query.dateTo) : new Date();
+    return this.dashboardService.getFinancialSummary(
+      req.user.effectiveTenantId,
+      dateFrom,
+      dateTo,
+    );
   }
 
   @Get('dashboard/low-stock')

@@ -8,6 +8,9 @@ import {
   BarChart3,
   PieChart,
   CalendarDays,
+  Flame,
+  Wallet,
+  Landmark,
 } from 'lucide-react';
 import { Responsive, useContainerWidth } from 'react-grid-layout';
 import { verticalCompactor } from 'react-grid-layout/core';
@@ -23,6 +26,9 @@ import { KpiCard } from '../components/KpiCard';
 import { DateRangeFilter } from '../components/DateRangeFilter';
 import { SalesTrendChart } from '../components/SalesTrendChart';
 import { TopProductsChart } from '../components/TopProductsChart';
+import { HotProductsWidget } from '../components/HotProductsWidget';
+import { FinancialSummaryWidget } from '../components/FinancialSummaryWidget';
+import { DestinationMixWidget } from '../components/DestinationMixWidget';
 import { StockOverview } from '../components/StockOverview';
 import { ReportBanner } from '../components/ReportBanner';
 import { WeekCalendarWidget } from '../components/WeekCalendarWidget';
@@ -50,7 +56,10 @@ const sectionLabelKeys: Record<DashboardSection, string> = {
   calendar: 'reports.dashboard.calendar',
   trend: 'reports.dashboard.trend',
   products: 'reports.dashboard.topProducts',
+  hotProducts: 'reports.dashboard.hotProducts',
+  financial: 'reports.dashboard.financial',
   stock: 'reports.dashboard.lowStock',
+  destinationMix: 'reports.dashboard.destinationMix',
 };
 
 const widthLabelKeys: Record<number, string> = {
@@ -71,7 +80,10 @@ const sectionIcons: Record<DashboardSection, React.ReactNode> = {
   calendar: <CalendarDays size={14} />,
   trend: <TrendingUp size={14} />,
   products: <PieChart size={14} />,
+  hotProducts: <Flame size={14} />,
+  financial: <Wallet size={14} />,
   stock: <Package size={14} />,
+  destinationMix: <Landmark size={14} />,
 };
 
 export function DashboardView() {
@@ -227,11 +239,38 @@ export function DashboardView() {
           </DeferredMount>
         );
 
+      case 'hotProducts':
+        return (
+          <DeferredMount className="h-full" placeholder={<div className="h-full" />}>
+            <div className="h-full rounded-2xl border border-white/10 bg-surface p-4">
+              <HotProductsWidget />
+            </div>
+          </DeferredMount>
+        );
+
+      case 'financial':
+        return (
+          <DeferredMount className="h-full" placeholder={<div className="h-full" />}>
+            <div className="h-full rounded-2xl border border-white/10 bg-surface p-4">
+              <FinancialSummaryWidget />
+            </div>
+          </DeferredMount>
+        );
+
       case 'stock':
         return (
           <DeferredMount className="h-full" placeholder={<div className="h-full" />}>
             <div className="h-full rounded-2xl border border-white/10 bg-surface p-4">
               <StockOverview />
+            </div>
+          </DeferredMount>
+        );
+
+      case 'destinationMix':
+        return (
+          <DeferredMount className="h-full" placeholder={<div className="h-full" />}>
+            <div className="h-full rounded-2xl border border-white/10 bg-surface p-4">
+              <DestinationMixWidget />
             </div>
           </DeferredMount>
         );

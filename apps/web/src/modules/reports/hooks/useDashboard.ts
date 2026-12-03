@@ -34,6 +34,29 @@ interface LowStockItem {
   quantity: number;
 }
 
+export interface HotProduct {
+  productId: string;
+  product: string;
+  sku: string;
+  soldLast30Days: number;
+  currentStock: number;
+  dailyVelocity: number;
+  daysOfStock: number | null;
+  belowMinStock: boolean;
+}
+
+export interface FinancialSummary {
+  period: { from: string; to: string };
+  income: number;
+  expenses: number;
+  balance: number;
+  breakdown: {
+    salesIncome: number;
+    purchaseExpenses: number;
+    pettyCashExpenses: number;
+  };
+}
+
 interface Widget {
   id: string;
   tenantId: string;
@@ -74,12 +97,40 @@ export function useSalesTrend(dateFrom: string, dateTo: string) {
   });
 }
 
-export function useTopProducts(limit = 10) {
+export function useTopProducts(limit = 10, order: 'asc' | 'desc' = 'desc') {
   return useQuery<TopProduct[]>({
-    queryKey: ['reports', 'dashboard', 'top-products', limit],
+    queryKey: ['reports', 'dashboard', 'top-products', limit, order],
     queryFn: async () => {
       const res = await api.get('/reports/dashboard/top-products', {
+        params: { limit, order },
+      });
+      return res.data;
+    },
+    ...txQueryOptions(),
+    ...listQueryOptions(),
+  });
+}
+
+export function useHotProducts(limit = 8) {
+  return useQuery<HotProduct[]>({
+    queryKey: ['reports', 'dashboard', 'hot-products', limit],
+    queryFn: async () => {
+      const res = await api.get('/reports/dashboard/hot-products', {
         params: { limit },
+      });
+      return res.data;
+    },
+    ...txQueryOptions(),
+    ...listQueryOptions(),
+  });
+}
+
+export function useFinancialSummary(dateFrom: string, dateTo: string) {
+  return useQuery<FinancialSummary>({
+    queryKey: ['reports', 'dashboard', 'financial-summary', dateFrom, dateTo],
+    queryFn: async () => {
+      const res = await api.get('/reports/dashboard/financial-summary', {
+        params: { dateFrom, dateTo },
       });
       return res.data;
     },

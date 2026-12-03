@@ -1,4 +1,13 @@
-export const DASHBOARD_SECTIONS = ['kpis', 'calendar', 'trend', 'products', 'stock'] as const;
+export const DASHBOARD_SECTIONS = [
+  'kpis',
+  'calendar',
+  'trend',
+  'products',
+  'hotProducts',
+  'financial',
+  'stock',
+  'destinationMix',
+] as const;
 export type DashboardSection = (typeof DASHBOARD_SECTIONS)[number];
 
 export const DASHBOARD_COLS = 12;
@@ -38,7 +47,10 @@ const SECTION_GEOMETRY: Record<DashboardSection, SectionGeometry> = {
   calendar: { x: 0, y: 4, w: 4, h: 8 },
   trend: { x: 4, y: 4, w: 8, h: 7 },
   products: { x: 0, y: 12, w: 6, h: 7 },
-  stock: { x: 6, y: 12, w: 6, h: 8 },
+  hotProducts: { x: 6, y: 12, w: 6, h: 8 },
+  financial: { x: 0, y: 19, w: 4, h: 7 },
+  stock: { x: 4, y: 19, w: 8, h: 8 },
+  destinationMix: { x: 0, y: 27, w: 12, h: 9 },
 };
 
 const HEIGHT_BONUS: Record<DashboardBreakpoint, number> = {

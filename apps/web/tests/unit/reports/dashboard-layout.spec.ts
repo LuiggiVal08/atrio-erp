@@ -35,7 +35,10 @@ describe('dashboard layout helpers', () => {
       'calendar',
       'trend',
       'products',
+      'hotProducts',
+      'financial',
       'stock',
+      'destinationMix',
     ]);
     expect(item(DEFAULT_DASHBOARD_LAYOUT, 'kpis').w).toBe(12);
     expect(item(DEFAULT_DASHBOARD_LAYOUT, 'calendar').w).toBe(4);
@@ -85,7 +88,7 @@ describe('dashboard layout helpers', () => {
     const layout = toDashboardLayout(['stock', 'kpis']);
 
     expect(ids(layout)).toEqual(['stock', 'kpis']);
-    expect(item(layout, 'stock')).toMatchObject({ i: 'stock', w: 6 });
+    expect(item(layout, 'stock')).toMatchObject({ i: 'stock', w: 8 });
     expect(item(layout, 'kpis')).toMatchObject({ i: 'kpis', w: 12 });
   });
 
@@ -146,7 +149,7 @@ describe('dashboard layout helpers', () => {
   });
 
   it('reorders sections by their compacted visual order', () => {
-    const layout = reorderDashboardSection(DEFAULT_DASHBOARD_LAYOUT, 4, 0);
+    const layout = reorderDashboardSection(DEFAULT_DASHBOARD_LAYOUT, 6, 0);
 
     expect(ids(sortDashboardLayout(layout))).toEqual([
       'stock',
@@ -154,6 +157,9 @@ describe('dashboard layout helpers', () => {
       'calendar',
       'trend',
       'products',
+      'hotProducts',
+      'financial',
+      'destinationMix',
     ]);
   });
 
@@ -167,9 +173,16 @@ describe('dashboard layout helpers', () => {
     let layout = toggleDashboardSection(DEFAULT_DASHBOARD_LAYOUT, 'trend');
     layout = toggleDashboardSection(layout, 'products');
 
-    expect(ids(layout)).toEqual(['kpis', 'calendar', 'stock']);
+    expect(ids(layout)).toEqual([
+      'kpis',
+      'calendar',
+      'hotProducts',
+      'financial',
+      'stock',
+      'destinationMix',
+    ]);
     expect(item(layout, 'calendar')).toMatchObject({ x: 0, y: 4, h: 8 });
-    expect(item(layout, 'stock')).toMatchObject({ x: 4, y: 4, h: 8 });
+    expect(item(layout, 'stock')).toMatchObject({ x: 4, y: 12, h: 8 });
   });
 
   it('derives breakpoint layouts from the canonical 12-column layout', () => {

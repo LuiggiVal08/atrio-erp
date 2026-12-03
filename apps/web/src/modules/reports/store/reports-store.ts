@@ -84,6 +84,25 @@ function cloneDefaultLayout(): DashboardLayout {
   return DEFAULT_DASHBOARD_LAYOUT.map((item) => ({ ...item }));
 }
 
+const PERSIST_VERSION = 4;
+
+function withNewSections(layout: unknown, sections: DashboardSection[]): DashboardLayout {
+  let next = toDashboardLayout(layout);
+  for (const section of sections) {
+    if (!next.some((item) => item.i === section)) {
+      next = toggleDashboardSection(next, section);
+    }
+  }
+  return next;
+}
+
+function withDestinationMixHeight(layout: DashboardLayout, height: number): DashboardLayout {
+  return layout.map((item) => {
+    if (item.i !== 'destinationMix' || item.h <= height) return item;
+    return { ...item, h: height, minH: Math.min(item.minH, height - 2) };
+  });
+}
+
 export const useReportsStore = create<ReportsState>()(
   persist(
     (set, get) => ({
@@ -169,7 +188,29 @@ export const useReportsStore = create<ReportsState>()(
     }),
     {
       name: 'atrio-reports',
+      version: PERSIST_VERSION,
       partialize: (state) => ({ dashboardLayouts: state.dashboardLayouts }),
+      migrate: (persistedState, version) => {
+        const persisted = persistedState as Partial<ReportsState> | undefined;
+        const savedLayouts = persisted?.dashboardLayouts as Record<string, unknown> | undefined;
+        if (!savedLayouts) return persistedState as ReportsState;
+        const fromVersion = typeof version === 'number' ? version : 0;
+        const sections: DashboardSection[] = [];
+        if (fromVersion < 2) sections.push('hotProducts', 'financial');
+        if (fromVersion < 3) sections.push('destinationMix');
+        return {
+          ...persisted,
+          dashboardLayouts: Object.fromEntries(
+            Object.entries(savedLayouts).map(([scopeKey, layout]) => {
+              const next = withNewSections(layout, sections);
+              return [
+                scopeKey,
+                fromVersion < 4 ? withDestinationMixHeight(next, 9) : next,
+              ];
+            }),
+          ),
+        } as ReportsState;
+      },
       merge: (persistedState, currentState) => {
         const persisted = persistedState as Partial<ReportsState> | undefined;
         const savedLayouts = persisted?.dashboardLayouts as Record<string, unknown> | undefined;
