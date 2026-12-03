@@ -1,31 +1,50 @@
-import { IsString, IsNumber, IsOptional, IsBoolean, Min, IsIn, Matches, IsDateString } from 'class-validator';
-import { Type } from 'class-transformer';
+import {
+  IsBoolean,
+  IsDateString,
+  IsNumber,
+  IsOptional,
+  IsString,
+  IsUUID,
+  Matches,
+  MaxLength,
+  Min,
+} from 'class-validator';
 
 export class CreatePriceListItemDto {
-  @IsString() productId!: string;
+  @IsUUID() productId!: string;
   @IsNumber() @Min(0) unitPrice!: number;
 }
 
 export class CreatePriceListDto {
   @IsString() name!: string;
-  @IsIn(['purchase', 'sale']) type!: string;
+  @IsUUID() vendorId!: string;
   @Matches(/^[A-Z]{3}$/) currency!: string;
-  @IsOptional() @IsString() vendorId?: string;
   @IsOptional() @IsDateString() validFrom?: string;
   @IsOptional() @IsDateString() validTo?: string;
+  @IsOptional() @IsBoolean() isActive?: boolean;
 }
 
 export class UpdatePriceListDto {
   @IsOptional() @IsString() name?: string;
-  @IsOptional() @IsIn(['purchase', 'sale']) type?: string;
+  @IsOptional() @IsUUID() vendorId?: string;
   @IsOptional() @Matches(/^[A-Z]{3}$/) currency?: string;
-  @IsOptional() @IsString() vendorId?: string;
   @IsOptional() @IsDateString() validFrom?: string;
   @IsOptional() @IsDateString() validTo?: string;
   @IsOptional() @IsBoolean() isActive?: boolean;
 }
 
 export class AddPriceListItemDto {
-  @IsString() productId!: string;
+  @IsUUID() productId!: string;
   @IsNumber() @Min(0) unitPrice!: number;
+  @IsString() @MaxLength(64) purchaseUnit!: string;
+  @IsNumber() @Min(0.000001) conversionFactor!: number;
+  @IsOptional() @IsNumber() @Min(0) minQuantity?: number;
+}
+
+export class UpdatePriceListItemDto {
+  @IsOptional() @IsUUID() productId?: string;
+  @IsNumber() @Min(0) unitPrice!: number;
+  @IsString() @MaxLength(64) purchaseUnit!: string;
+  @IsNumber() @Min(0.000001) conversionFactor!: number;
+  @IsOptional() @IsNumber() @Min(0) minQuantity?: number;
 }

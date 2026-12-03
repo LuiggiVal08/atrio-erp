@@ -1,12 +1,82 @@
-import { PriceList, PriceListItem } from './price-list.entity';
+import { PriceList, PriceListItem, PriceListRevision } from './price-list.entity';
+
+export interface PriceListFilter {
+  vendorId?: string;
+  activeOnly?: boolean;
+  date?: Date;
+  withItems?: boolean;
+}
+
+export interface CreatePriceListData {
+  tenantId: string;
+  name: string;
+  currency: string;
+  vendorId: string;
+  validFrom?: Date;
+  validTo?: Date;
+  isActive?: boolean;
+  createdById?: string;
+}
+
+export interface UpdatePriceListData {
+  currency?: string;
+  validFrom?: Date | null;
+  validTo?: Date | null;
+  isActive?: boolean;
+  createdById?: string;
+}
+
+export interface AddPriceListItemData {
+  priceListId: string;
+  productId: string;
+  unitPrice: number;
+  purchaseUnit: string;
+  conversionFactor: number;
+  minQuantity?: number | null;
+  baseUnitCost: number;
+  createdById?: string;
+}
+
+export interface UpdatePriceListItemData {
+  priceListId: string;
+  itemId: string;
+  productId?: string;
+  unitPrice: number;
+  purchaseUnit: string;
+  conversionFactor: number;
+  minQuantity?: number | null;
+  baseUnitCost: number;
+  createdById?: string;
+}
+
+export interface RemovePriceListItemData {
+  priceListId: string;
+  itemId: string;
+  createdById?: string;
+}
+
+export interface ResolvedSupplierPrice {
+  productId: string;
+  unitPrice: number;
+  baseUnitCost: number;
+  purchaseUnit: string;
+  conversionFactor: number;
+  minQuantity: number | null;
+  revisionId: string;
+  priceListId: string;
+}
 
 export interface PriceListRepository {
-  create(data: { tenantId: string; name: string; type: string; currency: string; vendorId?: string; validFrom?: Date; validTo?: Date }): Promise<PriceList>;
-  findAll(tenantId: string): Promise<PriceList[]>;
-  findById(id: string): Promise<PriceList | null>;
-  update(id: string, data: Partial<{ name: string; type: string; currency: string; vendorId: string | null; validFrom: Date | null; validTo: Date | null; isActive: boolean }>): Promise<PriceList>;
-  delete(id: string): Promise<void>;
-  addItem(data: { priceListId: string; productId: string; unitPrice: number }): Promise<PriceListItem>;
-  removeItem(itemId: string): Promise<void>;
-  findItems(priceListId: string): Promise<PriceListItem[]>;
+  create(data: CreatePriceListData): Promise<PriceList>;
+  findAll(tenantId: string, filters?: PriceListFilter): Promise<PriceList[]>;
+  findById(tenantId: string, id: string): Promise<PriceList | null>;
+  findActiveForVendor(tenantId: string, vendorId: string, currency: string, date: Date): Promise<PriceList | null>;
+  update(tenantId: string, id: string, data: UpdatePriceListData): Promise<PriceList>;
+  delete(tenantId: string, id: string, createdById?: string): Promise<void>;
+  addItem(tenantId: string, data: AddPriceListItemData): Promise<PriceListItem>;
+  updateItem(tenantId: string, data: UpdatePriceListItemData): Promise<PriceListItem>;
+  removeItem(tenantId: string, data: RemovePriceListItemData): Promise<void>;
+  findItems(tenantId: string, priceListId: string): Promise<PriceListItem[]>;
+  findRevisions(tenantId: string, priceListId: string): Promise<PriceListRevision[]>;
+  resolvePrices(tenantId: string, vendorId: string, productIds: string[], currency: string, date: Date): Promise<ResolvedSupplierPrice[]>;
 }
