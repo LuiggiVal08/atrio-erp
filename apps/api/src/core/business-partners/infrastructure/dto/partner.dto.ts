@@ -1,4 +1,4 @@
-import { IsString, IsNotEmpty, IsOptional, IsIn, IsArray, IsBoolean, IsNumber, Min, Max, IsObject, ValidateNested, ArrayMinSize } from 'class-validator';
+import { IsString, IsNotEmpty, IsOptional, IsIn, IsArray, IsBoolean, IsNumber, Min, Max, IsObject, ValidateNested, ArrayMinSize, IsUUID } from 'class-validator';
 import { Type } from 'class-transformer';
 import { PARTNER_TAX_REGIMES } from '@/core/business-partners/domain/partner.entity';
 
@@ -24,6 +24,8 @@ class AddressDto {
   @IsString() @IsNotEmpty() city!: string;
   @IsString() @IsNotEmpty() state!: string;
   @IsString() @IsNotEmpty() country!: string;
+  @IsOptional() @IsString() stateCode?: string;
+  @IsOptional() @IsUUID() cityId?: string;
   @IsOptional() @IsString() postalCode?: string;
   @IsOptional() @IsBoolean() isPrimary?: boolean;
 }
@@ -104,6 +106,8 @@ export class CreateAddressDto {
   @IsString() @IsNotEmpty() city!: string;
   @IsString() @IsNotEmpty() state!: string;
   @IsString() @IsNotEmpty() country!: string;
+  @IsOptional() @IsString() stateCode?: string;
+  @IsOptional() @IsUUID() cityId?: string;
   @IsOptional() @IsString() postalCode?: string;
   @IsOptional() @IsBoolean() isPrimary?: boolean;
 }
@@ -115,6 +119,8 @@ export class UpdateAddressDto {
   @IsOptional() @IsString() city?: string;
   @IsOptional() @IsString() state?: string;
   @IsOptional() @IsString() country?: string;
+  @IsOptional() @IsString() stateCode?: string;
+  @IsOptional() @IsUUID() cityId?: string;
   @IsOptional() @IsString() postalCode?: string;
   @IsOptional() @IsBoolean() isPrimary?: boolean;
 }

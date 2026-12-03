@@ -17,7 +17,6 @@ export class PrismaPartnerRepository implements PartnerRepository {
       data: {
         ...fields,
         contacts: contacts?.length ? { create: contacts } : undefined,
-        addresses: addresses?.length ? { create: addresses } : undefined,
         events: clientIdentity ? { create: {
           eventType: 'compatibility.client.identity', payload: clientIdentity, createdById: data.createdById,
         } } : undefined,
@@ -38,6 +37,26 @@ export class PrismaPartnerRepository implements PartnerRepository {
           : undefined,
       },
     });
+    for (const address of addresses ?? []) {
+      await this.prisma.address.create({
+        data: {
+          tenantId: partner.tenantId,
+          partnerId: partner.id,
+          type: address.type,
+          country: address.country,
+          stateCode: address.stateCode ?? null,
+          cityId: address.cityId ?? null,
+          state: address.state,
+          city: address.city,
+          addressLine: address.line1,
+          reference: address.line2 ?? null,
+          postalCode: address.postalCode ?? null,
+          isPrimary: address.isPrimary ?? false,
+          createdById: address.createdById,
+          updatedById: address.updatedById,
+        },
+      });
+    }
     return partner as any;
   }
 
@@ -51,11 +70,14 @@ export class PrismaPartnerRepository implements PartnerRepository {
         categories: { include: { category: { select: { id: true, name: true } } } },
         brands: { include: { brand: { select: { id: true, name: true } } } },
         contacts: { where: { deletedAt: null } },
-        addresses: { where: { deletedAt: null } },
       },
     });
     if (!row) return null;
-    return this.toPartnerWithRelations(row);
+    const addresses = await this.prisma.address.findMany({
+      where: { partnerId: id, deletedAt: null },
+      orderBy: [{ isPrimary: 'desc' }, { createdAt: 'asc' }],
+    });
+    return this.toPartnerWithRelations(row, addresses);
   }
 
   async findMany(filters: PartnerFilters): Promise<{ data: PartnerSummary[]; total: number; page: number; pageSize: number }> {
@@ -190,9 +212,27 @@ export class PrismaPartnerRepository implements PartnerRepository {
   }
 
   async addAddress(data: CreateAddressData): Promise<{ id: string }> {
-    const address = await this.prisma.partnerAddress.create({ data: data as any, select: { id: true } });
+    const address = await this.prisma.address.create({
+      data: {
+        tenantId: data.tenantId ?? (await this.getPartnerTenantId(data.partnerId)),
+        partnerId: data.partnerId,
+        type: data.type,
+        country: data.country,
+        stateCode: data.stateCode ?? null,
+        cityId: data.cityId ?? null,
+        state: data.state,
+        city: data.city,
+        addressLine: data.line1,
+        reference: data.line2 ?? null,
+        postalCode: data.postalCode ?? null,
+        isPrimary: data.isPrimary ?? false,
+        createdById: data.createdById,
+        updatedById: data.updatedById,
+      },
+      select: { id: true },
+    });
     if (data.isPrimary) {
-      await this.prisma.partnerAddress.updateMany({
+      await this.prisma.address.updateMany({
         where: { partnerId: data.partnerId, id: { not: address.id }, isPrimary: true },
         data: { isPrimary: false },
       });
@@ -201,11 +241,41 @@ export class PrismaPartnerRepository implements PartnerRepository {
   }
 
   async updateAddress(id: string, data: UpdateAddressData): Promise<void> {
-    await this.prisma.partnerAddress.update({ where: { id }, data: data as any });
+    await this.prisma.address.update({
+      where: { id },
+      data: {
+        type: data.type,
+        country: data.country,
+        stateCode: data.stateCode ?? undefined,
+        cityId: data.cityId ?? undefined,
+        state: data.state,
+        city: data.city,
+        addressLine: data.line1,
+        reference: data.line2,
+        postalCode: data.postalCode,
+        isPrimary: data.isPrimary,
+        updatedById: data.updatedById,
+      },
+    });
+    if (data.isPrimary) {
+      const address = await this.prisma.address.findUnique({ where: { id }, select: { partnerId: true } });
+      if (address?.partnerId) {
+        await this.prisma.address.updateMany({
+          where: { partnerId: address.partnerId, id: { not: id }, isPrimary: true },
+          data: { isPrimary: false },
+        });
+      }
+    }
   }
 
   async softDeleteAddress(id: string): Promise<void> {
-    await this.prisma.partnerAddress.update({ where: { id }, data: { deletedAt: new Date() } });
+    await this.prisma.address.update({ where: { id }, data: { deletedAt: new Date() } });
+  }
+
+  private async getPartnerTenantId(partnerId: string): Promise<string> {
+    const partner = await this.prisma.partner.findUnique({ where: { id: partnerId }, select: { tenantId: true } });
+    if (!partner) throw new Error(`Partner ${partnerId} not found`);
+    return partner.tenantId;
   }
 
   async addEvent(partnerId: string, eventType: string, payload: Record<string, unknown>, createdById: string): Promise<void> {
@@ -227,7 +297,7 @@ export class PrismaPartnerRepository implements PartnerRepository {
     return row as any;
   }
 
-  private toPartnerWithRelations(row: any): PartnerWithRelations {
+  private toPartnerWithRelations(row: any, addresses: any[] = []): PartnerWithRelations {
     return {
       id: row.id,
       tenantId: row.tenantId,
@@ -260,8 +330,8 @@ export class PrismaPartnerRepository implements PartnerRepository {
         identificationType: c.identificationType ?? null, identificationNumber: c.identificationNumber ?? null,
         isPrimary: c.isPrimary, deletedAt: c.deletedAt,
       })),
-      addresses: (row.addresses ?? []).map((a: any): AddressRelation => ({
-        id: a.id, type: a.type, line1: a.line1, line2: a.line2, city: a.city, state: a.state, country: a.country, postalCode: a.postalCode, isPrimary: a.isPrimary, deletedAt: a.deletedAt,
+      addresses: addresses.map((a: any): AddressRelation => ({
+        id: a.id, type: a.type ?? 'OTHER', line1: a.addressLine, line2: a.reference, city: a.city, state: a.state, country: a.country, stateCode: a.stateCode, cityId: a.cityId, postalCode: a.postalCode, isPrimary: a.isPrimary, deletedAt: a.deletedAt,
       })),
     };
   }

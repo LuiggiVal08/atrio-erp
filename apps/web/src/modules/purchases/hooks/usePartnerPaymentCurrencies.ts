@@ -9,6 +9,7 @@ export interface PartnerPaymentCurrency {
   id: string;
   partnerId: string;
   currency: string;
+  settlementCurrency: string;
   settlementMode: SettlementMode;
   rateBasis: RateBasis;
   isEnabled: boolean;
@@ -33,6 +34,7 @@ export function useUpsertPartnerPaymentCurrency(partnerId: string) {
   return useMutation({
     mutationFn: async (data: {
       currency: string;
+      settlementCurrency?: string;
       settlementMode: SettlementMode;
       rateBasis: RateBasis;
       isEnabled?: boolean;
@@ -51,8 +53,13 @@ export function useUpsertPartnerPaymentCurrency(partnerId: string) {
 export function useDeletePartnerPaymentCurrency(partnerId: string) {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: async (currency: string) => {
-      const res = await api.delete(`/purchasing/partners/${partnerId}/payment-currencies/${currency}`);
+    mutationFn: async (data: { currency: string; settlementCurrency?: string }) => {
+      const suffix = data.settlementCurrency
+        ? `/${encodeURIComponent(data.settlementCurrency)}`
+        : '';
+      const res = await api.delete(
+        `/purchasing/partners/${partnerId}/payment-currencies/${encodeURIComponent(data.currency)}${suffix}`,
+      );
       return res.data;
     },
     onSuccess: () => {

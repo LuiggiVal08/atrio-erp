@@ -106,12 +106,15 @@ export interface UpdateContactData {
 
 export interface CreateAddressData {
   partnerId: string;
+  tenantId?: string;
   type: AddressType;
   line1: string;
   line2?: string | null;
   city: string;
   state: string;
   country: string;
+  stateCode?: string | null;
+  cityId?: string | null;
   postalCode?: string | null;
   isPrimary?: boolean;
   createdById: string;
@@ -125,6 +128,8 @@ export interface UpdateAddressData {
   city?: string;
   state?: string;
   country?: string;
+  stateCode?: string | null;
+  cityId?: string | null;
   postalCode?: string | null;
   isPrimary?: boolean;
   updatedById: string;
