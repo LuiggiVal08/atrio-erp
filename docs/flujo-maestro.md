@@ -114,10 +114,11 @@ Regla crítica: si se compra una caja de 12 (`purchaseUnit`, `conversionFactor =
 
 ## 8. Listas de precios y precio por proveedor
 
-**`PriceList`:** `name` (_Detal_, _Mayorista_, _Distribuidor_), `currency`, `branchId?`, `validFrom?`, `validTo?`, `isDefault`, `isActive`.
-**`PriceListItem`:** `priceListId`, `productId`, `minQuantity`, `price` **o** `discountPercent`, `validFrom?`, `validTo?`.
+**`PriceList` (identidad):** `id`, `tenantId`, `name` (_Detal_, _Mayorista_, _Distribuidor_), `type` (`purchase`), `vendorId`.
+**`PriceRevision`:** `id`, `tenantId`, `priceListId`, `revisionNumber`, `currency`, `validFrom?`, `validTo?`, `isActive`, `supersedesId?`, `createdById?`, `createdAt`. La revisión vigente es la que no tiene sucesora; toda mutación inserta una revisión nueva (ADR-0010). El `validTo` histórico se deriva del `validFrom` de la revisión sucesora, sin UPDATE.
+**`PriceRevisionItem`:** `revisionId`, `tenantId`, `productId`, `unitPrice` (precio en `purchaseUnit`), `purchaseUnit`, `conversionFactor`, `minQuantity?`, `baseUnitCost`. Regla: `baseUnitCost = unitPrice / conversionFactor`. No existen precios por lote.
 
-**Regla cerrada de moneda y precedencia:** la moneda de la lista es autoritativa. Si `PriceList.currency != referenceCurrency`, el precio se convierte al facturar con la tasa de venta de §1 y se guarda el `unitPriceSnapshot` resultante en la línea. No se mezclan monedas dentro de una misma lista. Si no hay lista vigente aplicable, se usa `Product.unitPrice`.
+**Regla cerrada de moneda y precedencia:** la moneda de la revisión vigente es autoritativa. Si `PriceRevision.currency != referenceCurrency`, el precio se convierte al facturar con la tasa de venta de §1 y se guarda el `unitPriceSnapshot` resultante en la línea. No se mezclan monedas dentro de una misma revisión. Si no hay revisión vigente aplicable, se usa `Product.unitPrice`. Las OC consumen `baseUnitCost`; `PriceRevisionItem.unitPrice` es solo el precio de presentación del proveedor.
 
 **`SupplierProductPrice`** (registro ligero y **opcional** de precio de compra): `supplierId`, `productId`, `currency`, `unitCost` (expresado en el `purchaseUnit` del producto), `minQuantity?`, `validFrom`, `validTo?`, `lastPurchaseDate?`, `source` (`MANUAL` | `INVOICE`), `createdBy`, `isActive`.
 
