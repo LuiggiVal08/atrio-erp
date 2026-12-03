@@ -10,6 +10,7 @@ import {
   applyServerErrors,
   resolveServerErrorMessage,
   extractServerMessage,
+  FormAddressInput,
   FormInput,
   FormPhoneInput,
   FormCombobox,
@@ -317,12 +318,19 @@ function BranchEditModal({
     defaultValues: {
       name: branch.name,
       code: branch.code ?? '',
-      address: branch.address ?? '',
-      city: branch.city ?? '',
-      state: branch.state ?? '',
+      addressInput: {
+        country: branch.addressGeo?.country ?? 'VE',
+        state: branch.addressGeo?.state ?? branch.state ?? '',
+        city: branch.addressGeo?.city ?? branch.city ?? '',
+        stateCode: branch.addressGeo?.stateCode ?? undefined,
+        cityId: branch.addressGeo?.cityId ?? undefined,
+        addressLine: branch.addressGeo?.addressLine ?? branch.address ?? '',
+        reference: branch.addressGeo?.reference ?? '',
+        postalCode: branch.addressGeo?.postalCode ?? '',
+      },
       phone: branch.phone ?? '',
       managerEmployeeId: branch.managerEmployeeId ?? '',
-    } satisfies BranchFormValues,
+    } as BranchFormValues,
     validators: { onSubmit: branchFormSchema },
     onSubmit: async ({ value }) => {
       setServerError('');
@@ -332,9 +340,23 @@ function BranchEditModal({
           data: {
             name: value.name.trim(),
             code: value.code.trim() || null,
-            address: value.address.trim() || null,
-            city: value.city.trim() || null,
-            state: value.state.trim() || null,
+            address: value.addressInput.addressLine.trim() || null,
+            city: value.addressInput.city.trim() || null,
+            state: value.addressInput.state.trim() || null,
+            ...(value.addressInput.addressLine.trim()
+              ? {
+                  addressInput: {
+                    country: value.addressInput.country,
+                    state: value.addressInput.state,
+                    city: value.addressInput.city,
+                    stateCode: value.addressInput.stateCode || undefined,
+                    cityId: value.addressInput.cityId || undefined,
+                    addressLine: value.addressInput.addressLine.trim(),
+                    reference: value.addressInput.reference.trim() || undefined,
+                    postalCode: value.addressInput.postalCode.trim() || undefined,
+                  },
+                }
+              : {}),
             phone: value.phone.trim() || null,
             managerEmployeeId: value.managerEmployeeId || null,
           },
@@ -373,27 +395,13 @@ function BranchEditModal({
             placeholder={t('inventory.branchView.codePlaceholder')}
             ariaLabel={t('inventory.branchView.code')}
           />
-          <FormInput
-            form={form}
-            name="city"
-            label={t('inventory.branchView.city')}
-            placeholder={t('inventory.branchView.cityPlaceholder')}
-            ariaLabel={t('inventory.branchView.city')}
-          />
-          <FormInput
-            form={form}
-            name="state"
-            label={t('inventory.branchView.state')}
-            placeholder={t('inventory.branchView.statePlaceholder')}
-            ariaLabel={t('inventory.branchView.state')}
-          />
-          <FormInput
-            form={form}
-            name="address"
-            label={t('inventory.branchView.address')}
-            placeholder={t('inventory.branchView.addressPlaceholder')}
-            ariaLabel={t('inventory.branchView.address')}
-          />
+          <div className="sm:col-span-2">
+            <FormAddressInput
+              form={form}
+              name="addressInput"
+              label={t('inventory.branchView.address')}
+            />
+          </div>
           <FormPhoneInput
             form={form}
             name="phone"

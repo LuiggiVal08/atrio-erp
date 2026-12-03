@@ -8,8 +8,6 @@ export interface ProductSupplierLink {
   productId: string;
   supplierId: string;
   supplierSku: string | null;
-  unitCost: number | null;
-  lastCost: number | null;
   leadTimeDays: number | null;
   isPrimary: boolean;
   isActive: boolean;
@@ -20,8 +18,6 @@ export interface ProductSupplierLink {
 export interface ProductSupplierPayload {
   supplierId: string;
   supplierSku?: string | null;
-  unitCost?: number | null;
-  lastCost?: number | null;
   leadTimeDays?: number | null;
   isPrimary?: boolean;
   isActive?: boolean;

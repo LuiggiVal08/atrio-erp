@@ -112,6 +112,21 @@ describe('StockEventHandler', () => {
     }));
   });
 
+  it('consumes the source lot on a purchase return', async () => {
+    await handler.handleDocumentReturned({
+      eventType: 'document.returned',
+      tenantId: 'tenant-1',
+      documentId: 'return-1',
+      documentType: 'purchase_return',
+      metadata: { operationId: 'return-1', lines: [{ lineId: '0', productId: 'prod-1', warehouseId: 'wh-1', quantity: 2, lotNumber: 'L-1', serialNumber: 'S-1', expirationDate: '2027-04-20' }] },
+    });
+
+    expect(mockStockService.adjust).toHaveBeenCalledWith(expect.objectContaining({
+      type: 'out', quantity: 2, lotNumber: 'L-1', serialNumber: 'S-1', expirationDate: '2027-04-20',
+      operationId: JSON.stringify(['purchase-return', 'return-1', '0']),
+    }));
+  });
+
   it('uses the sales return operation and line identity for idempotent stock entries', async () => {
     await handler.handleDocumentReturned({
       eventType: 'document.returned',

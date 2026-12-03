@@ -54,7 +54,7 @@ export function InventorySummaryCards() {
   const categories = [...data.valuation.categories]
     .filter((category) => category.value > 0)
     .sort((a, b) => b.value - a.value);
-  const visibleCategories = categories.slice(0, 5);
+  const visibleCategories = categories.slice(0, 4);
   const hiddenCategories = categories.length - visibleCategories.length;
   const maxCategoryValue = Math.max(...visibleCategories.map((c) => c.value), 0);
 

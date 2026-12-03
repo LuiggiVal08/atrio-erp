@@ -175,6 +175,7 @@ export function ProductDetailView() {
       unitPrice: Number(product.unitPrice ?? 0), costPrice: Number(product.costPrice ?? 0),
       taxId: product.taxId ?? '', isService: product.isService ?? false,
       inventoryBehavior: product.inventoryBehavior ?? (product.isService ? 'SERVICE' : 'RESALE'),
+      inputBehavior: product.inputBehavior ?? 'AMBOS',
       blockOnNoStock: product.blockOnNoStock ?? true,
       isActive: product.isActive ?? true,
       barcode: product.barcode ?? '', baseUnit: product.baseUnit ?? 'unidad', purchaseUnit: product.purchaseUnit ?? '',
@@ -376,6 +377,29 @@ export function ProductDetailView() {
                   </p>
                 )}
               </Field>
+              {(form.inventoryBehavior ?? 'RESALE') !== 'SERVICE' && (
+                <Field label={t('inventory.product.inputBehavior')}>
+                  {editing ? (
+                    <div className="mt-1">
+                      <FormSelect
+                        form={editor}
+                        name="inputBehavior"
+                        ariaLabel={t('inventory.product.inputBehavior')}
+                        options={(form.inventoryBehavior === 'INPUT'
+                          ? ['SOLO_CONSUMO', 'AMBOS']
+                          : ['SOLO_VENTA', 'AMBOS']).map((behavior) => ({
+                          value: behavior,
+                          label: t(`inventory.product.behavior.${behavior}`),
+                        }))}
+                      />
+                    </div>
+                  ) : (
+                    <p className={readClass}>
+                      {t(`inventory.product.behavior.${form.inputBehavior ?? 'AMBOS'}`)}
+                    </p>
+                  )}
+                </Field>
+              )}
               <Field label={t('inventory.product.blockOnNoStock')}>
                 {editing ? (
                   <FormCheckbox form={editor} name="blockOnNoStock" label={t('inventory.product.blockOnNoStock')} />
@@ -406,42 +430,46 @@ export function ProductDetailView() {
                 <p className={readClass}>{readValue(product.baseUnit)}</p>
               )}
             </Field>
-            <Field label={t('inventory.product.purchaseUnit')}>
-              {editing ? (
-                <FormInput form={editor} name="purchaseUnit" ariaLabel={t('inventory.product.purchaseUnit')} placeholder={t('inventory.product.purchaseUnitPlaceholder')} />
-              ) : (
-                <p className={readClass}>{readValue(product.purchaseUnit)}</p>
-              )}
-            </Field>
-            <Field label={t('inventory.product.conversionFactor')}>
-              {editing ? (
-                <FormInput form={editor} name="conversionFactor" type="number" min={0.000001} step={0.01} ariaLabel={t('inventory.product.conversionFactor')} />
-              ) : (
-                <p className={dataReadClass}>{readNumber(product.conversionFactor)}</p>
-              )}
-            </Field>
-            <div aria-hidden className="hidden border-t border-border sm:col-span-3 sm:block" />
-            <Field label={t('inventory.product.reorderPoint')}>
-              {editing ? (
-                <FormInput form={editor} name="reorderPoint" type="number" min={0} step={0.01} ariaLabel={t('inventory.product.reorderPoint')} />
-              ) : (
-                <p className={dataReadClass}>{readNumber(product.reorderPoint)}</p>
-              )}
-            </Field>
-            <Field label={t('inventory.product.minStock')}>
-              {editing ? (
-                <FormInput form={editor} name="minStock" type="number" min={0} step={0.01} ariaLabel={t('inventory.product.minStock')} />
-              ) : (
-                <p className={dataReadClass}>{readNumber(product.minStock)}</p>
-              )}
-            </Field>
-            <Field label={t('inventory.product.maxStock')}>
-              {editing ? (
-                <FormInput form={editor} name="maxStock" type="number" min={0} step={0.01} ariaLabel={t('inventory.product.maxStock')} />
-              ) : (
-                <p className={dataReadClass}>{readNumber(product.maxStock)}</p>
-              )}
-            </Field>
+            {(form.inventoryBehavior ?? (product.isService ? 'SERVICE' : 'RESALE')) !== 'SERVICE' && (
+              <>
+                <Field label={t('inventory.product.purchaseUnit')}>
+                  {editing ? (
+                    <FormInput form={editor} name="purchaseUnit" ariaLabel={t('inventory.product.purchaseUnit')} placeholder={t('inventory.product.purchaseUnitPlaceholder')} />
+                  ) : (
+                    <p className={readClass}>{readValue(product.purchaseUnit)}</p>
+                  )}
+                </Field>
+                <Field label={t('inventory.product.conversionFactor')}>
+                  {editing ? (
+                    <FormInput form={editor} name="conversionFactor" type="number" min={0.000001} step={0.01} ariaLabel={t('inventory.product.conversionFactor')} />
+                  ) : (
+                    <p className={dataReadClass}>{readNumber(product.conversionFactor)}</p>
+                  )}
+                </Field>
+                <div aria-hidden className="hidden border-t border-border sm:col-span-3 sm:block" />
+                <Field label={t('inventory.product.reorderPoint')}>
+                  {editing ? (
+                    <FormInput form={editor} name="reorderPoint" type="number" min={0} step={0.01} ariaLabel={t('inventory.product.reorderPoint')} />
+                  ) : (
+                    <p className={dataReadClass}>{readNumber(product.reorderPoint)}</p>
+                  )}
+                </Field>
+                <Field label={t('inventory.product.minStock')}>
+                  {editing ? (
+                    <FormInput form={editor} name="minStock" type="number" min={0} step={0.01} ariaLabel={t('inventory.product.minStock')} />
+                  ) : (
+                    <p className={dataReadClass}>{readNumber(product.minStock)}</p>
+                  )}
+                </Field>
+                <Field label={t('inventory.product.maxStock')}>
+                  {editing ? (
+                    <FormInput form={editor} name="maxStock" type="number" min={0} step={0.01} ariaLabel={t('inventory.product.maxStock')} />
+                  ) : (
+                    <p className={dataReadClass}>{readNumber(product.maxStock)}</p>
+                  )}
+                </Field>
+              </>
+            )}
           </div>
         </fieldset>
 

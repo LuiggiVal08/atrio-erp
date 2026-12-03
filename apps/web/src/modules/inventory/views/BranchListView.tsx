@@ -24,6 +24,7 @@ import {
   resolveServerErrorMessage,
   clearServerErrors,
   extractServerMessage,
+  FormAddressInput,
   FormInput,
   FormPhoneInput,
   FormCombobox,
@@ -52,12 +53,19 @@ export function BranchListView() {
     defaultValues: {
       name: '',
       code: '',
-      address: '',
-      city: '',
-      state: '',
+      addressInput: {
+        country: 'VE',
+        state: '',
+        city: '',
+        stateCode: undefined,
+        cityId: undefined,
+        addressLine: '',
+        reference: '',
+        postalCode: '',
+      },
       phone: '',
       managerEmployeeId: '',
-    } satisfies BranchFormValues,
+    } as BranchFormValues,
     validators: { onSubmit: branchFormSchema },
     onSubmit: async ({ value }) => {
       setServerError('');
@@ -65,9 +73,20 @@ export function BranchListView() {
         await createBranch.mutateAsync({
           name: value.name.trim(),
           code: value.code.trim() || undefined,
-          address: value.address.trim() || undefined,
-          city: value.city.trim() || undefined,
-          state: value.state.trim() || undefined,
+          ...(value.addressInput.addressLine.trim()
+            ? {
+                addressInput: {
+                  country: value.addressInput.country,
+                  state: value.addressInput.state,
+                  city: value.addressInput.city,
+                  stateCode: value.addressInput.stateCode || undefined,
+                  cityId: value.addressInput.cityId || undefined,
+                  addressLine: value.addressInput.addressLine.trim(),
+                  reference: value.addressInput.reference.trim() || undefined,
+                  postalCode: value.addressInput.postalCode.trim() || undefined,
+                },
+              }
+            : {}),
           phone: value.phone.trim() || undefined,
           managerEmployeeId: value.managerEmployeeId || undefined,
         });
@@ -527,26 +546,10 @@ export function BranchListView() {
                       name="phone"
                       label={t('inventory.branchView.phone')}
                     />
-                    <FormInput
+                    <FormAddressInput
                       form={form}
-                      name="city"
-                      label={t('inventory.branchView.city')}
-                      placeholder={t('inventory.branchView.cityPlaceholder')}
-                      ariaLabel={t('inventory.branchView.city')}
-                    />
-                    <FormInput
-                      form={form}
-                      name="state"
-                      label={t('inventory.branchView.state')}
-                      placeholder={t('inventory.branchView.statePlaceholder')}
-                      ariaLabel={t('inventory.branchView.state')}
-                    />
-                    <FormInput
-                      form={form}
-                      name="address"
+                      name="addressInput"
                       label={t('inventory.branchView.address')}
-                      placeholder={t('inventory.branchView.addressPlaceholder')}
-                      ariaLabel={t('inventory.branchView.address')}
                       className="sm:col-span-2"
                     />
                     <FormCombobox

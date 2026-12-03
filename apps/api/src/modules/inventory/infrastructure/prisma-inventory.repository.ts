@@ -1,7 +1,7 @@
 import { BadRequestException, ConflictException, Injectable, NotFoundException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '@/infrastructure/database/prisma.service';
-import { InventoryRepository, WarehouseSummary, StockAdjustmentInput, MovementFilter } from '../domain/inventory.repository.interface';
+import { InventoryRepository, WarehouseSummary, StockAdjustmentInput, MovementFilter, StockLotFilter, StockLotExpirationStatus, StockLotView } from '../domain/inventory.repository.interface';
 import { ProductCategory } from '../domain/product-category.entity';
 import { Product, ProductInventoryBehavior } from '../domain/product.entity';
 import { Warehouse } from '../domain/warehouse.entity';
@@ -14,6 +14,7 @@ import { ReorderPoint } from '../domain/reorder-point.entity';
 import { buildInternalEan13 } from '../domain/internal-barcode';
 import { resolveStockMovementReason } from '../domain/stock-movement-reason';
 import { normalizeCurrency } from '@/common/utils/currency';
+import { GeoService } from '@/modules/geo/application/geo.service';
 
 const productInclude = {
   brand: { select: { name: true } },
@@ -25,7 +26,10 @@ type ProductRecord = Prisma.ProductGetPayload<{ include: typeof productInclude }
 
 @Injectable()
 export class PrismaInventoryRepository implements InventoryRepository {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly geo?: GeoService,
+  ) {}
 
   async createCategory(data: { tenantId: string; name: string; parentId?: string | null; imageFileId?: string | null; defaultTaxId?: string | null; minMarginPercent?: number }): Promise<ProductCategory> {
     this.requireTenant(data.tenantId);
@@ -163,11 +167,12 @@ export class PrismaInventoryRepository implements InventoryRepository {
   }
 
   async findAllProducts(tenantId: string, filter?: {
-    categoryId?: string; isActive?: boolean; search?: string; supplierId?: string; sellableOnly?: boolean;
+    categoryId?: string; brandId?: string; isActive?: boolean; search?: string; supplierId?: string; sellableOnly?: boolean;
     page?: number; pageSize?: number; sortBy?: string; sortDir?: 'asc' | 'desc';
   }): Promise<{ items: Product[]; total: number }> {
     const where: any = { tenantId, deletedAt: null };
     if (filter?.categoryId) where.categoryId = filter.categoryId;
+    if (filter?.brandId) where.brandId = filter.brandId;
     if (filter?.isActive !== undefined) where.isActive = filter.isActive;
     if (filter?.sellableOnly) where.isSellable = true;
     if (filter?.search) {
@@ -627,17 +632,53 @@ export class PrismaInventoryRepository implements InventoryRepository {
       r.id, r.tenantId, r.name, r.code, r.address, r.city, r.state, r.phone,
       r.managerEmployeeId, r.isActive, r.createdAt,
       r.taxRegimeId ?? null, r.timezone ?? null, r.fiscalCutoffTime ?? null,
+      r.addressId ?? null,
+      r.addressRef ? {
+        country: r.addressRef.country,
+        stateCode: r.addressRef.stateCode,
+        cityId: r.addressRef.cityId,
+        state: r.addressRef.state,
+        city: r.addressRef.city,
+        addressLine: r.addressRef.addressLine,
+        reference: r.addressRef.reference,
+        postalCode: r.addressRef.postalCode,
+      } : null,
     );
   }
 
-  async createBranch(data: { tenantId: string; name: string; code?: string; address?: string; city?: string; state?: string; phone?: string; managerEmployeeId?: string; taxRegimeId?: string; timezone?: string; fiscalCutoffTime?: string }): Promise<Branch> {
-    const record = await this.prisma.branch.create({ data: {
-      tenantId: data.tenantId, name: data.name, code: data.code ?? null,
-      address: data.address ?? null, city: data.city ?? null, state: data.state ?? null,
-      phone: data.phone ?? null, managerEmployeeId: data.managerEmployeeId ?? null,
-      taxRegimeId: data.taxRegimeId ?? null, timezone: data.timezone ?? null,
-      fiscalCutoffTime: data.fiscalCutoffTime ?? null,
-    } });
+  async createBranch(data: { tenantId: string; name: string; code?: string; address?: string; city?: string; state?: string; phone?: string; addressInput?: import('@/modules/geo/domain/address-data').AddressData; managerEmployeeId?: string; taxRegimeId?: string; timezone?: string; fiscalCutoffTime?: string }): Promise<Branch> {
+    const { addressInput, address, city, state, ...fields } = data;
+    const resolved = addressInput ? await this.geo!.resolve(addressInput) : null;
+    const record = await this.prisma.$transaction(async (tx) => {
+      let addressId: string | null = null;
+      if (resolved && addressInput) {
+        const created = await tx.address.create({ data: {
+          tenantId: data.tenantId,
+          type: 'BRANCH',
+          country: resolved.countryIso2,
+          stateCode: resolved.stateCode,
+          cityId: resolved.cityId,
+          state: resolved.stateName,
+          city: resolved.cityName,
+          addressLine: addressInput.addressLine.trim(),
+          reference: addressInput.reference?.trim() || null,
+          postalCode: addressInput.postalCode?.trim() || null,
+        } });
+        addressId = created.id;
+      }
+      return tx.branch.create({ data: {
+        ...fields,
+        address: address ?? (addressInput ? [addressInput.addressLine.trim(), addressInput.reference?.trim()].filter(Boolean).join(', ') : null),
+        city: city ?? resolved?.cityName ?? null,
+        state: state ?? resolved?.stateName ?? null,
+        addressId,
+        code: fields.code ?? null,
+        managerEmployeeId: fields.managerEmployeeId ?? null,
+        taxRegimeId: fields.taxRegimeId ?? null,
+        timezone: fields.timezone ?? null,
+        fiscalCutoffTime: fields.fiscalCutoffTime ?? null,
+      } });
+    });
     return this.toBranch(record);
   }
 
@@ -645,17 +686,45 @@ export class PrismaInventoryRepository implements InventoryRepository {
     const records = await this.prisma.branch.findMany({
       where: { tenantId, ...(includeInactive ? {} : { isActive: true }) },
       orderBy: [{ name: 'asc' }],
+      include: { addressRef: true },
     });
     return records.map((r) => this.toBranch(r));
   }
 
   async findBranchById(id: string): Promise<Branch | null> {
-    const record = await this.prisma.branch.findUnique({ where: { id } });
+    const record = await this.prisma.branch.findUnique({ where: { id }, include: { addressRef: true } });
     return record ? this.toBranch(record) : null;
   }
 
-  async updateBranch(id: string, data: { name?: string; code?: string | null; address?: string | null; city?: string | null; state?: string | null; phone?: string | null; managerEmployeeId?: string | null; taxRegimeId?: string | null; timezone?: string | null; fiscalCutoffTime?: string | null; isActive?: boolean }): Promise<Branch> {
-    const record = await this.prisma.branch.update({ where: { id }, data });
+  async updateBranch(id: string, data: { name?: string; code?: string | null; address?: string | null; city?: string | null; state?: string | null; phone?: string | null; addressInput?: import('@/modules/geo/domain/address-data').AddressData; managerEmployeeId?: string | null; taxRegimeId?: string | null; timezone?: string | null; fiscalCutoffTime?: string | null; isActive?: boolean }): Promise<Branch> {
+    const { addressInput, address, city, state, ...fields } = data;
+    const current = addressInput
+      ? await this.prisma.branch.findUnique({ where: { id }, select: { tenantId: true, addressId: true } })
+      : null;
+    const updateData: any = { ...fields, address, city, state };
+    if (addressInput && current) {
+      const resolved = await this.geo!.resolve(addressInput);
+      const created = await this.prisma.address.create({ data: {
+        tenantId: current.tenantId,
+        type: 'BRANCH',
+        country: resolved.countryIso2,
+        stateCode: resolved.stateCode,
+        cityId: resolved.cityId,
+        state: resolved.stateName,
+        city: resolved.cityName,
+        addressLine: addressInput.addressLine.trim(),
+        reference: addressInput.reference?.trim() || null,
+        postalCode: addressInput.postalCode?.trim() || null,
+      } });
+      updateData.addressId = created.id;
+      updateData.address = address ?? [addressInput.addressLine.trim(), addressInput.reference?.trim()].filter(Boolean).join(', ');
+      updateData.city = city ?? resolved.cityName;
+      updateData.state = state ?? resolved.stateName;
+      if (current.addressId) {
+        await this.prisma.address.update({ where: { id: current.addressId }, data: { deletedAt: new Date() } });
+      }
+    }
+    const record = await this.prisma.branch.update({ where: { id }, data: updateData });
     return this.toBranch(record);
   }
 
@@ -807,6 +876,16 @@ export class PrismaInventoryRepository implements InventoryRepository {
       ...(data.serialNumber !== undefined ? { serialNumber: data.serialNumber } : {}),
       ...(data.expirationDate !== undefined ? { expirationDate: new Date(data.expirationDate) } : {}),
     };
+    const provenance = data.lotProvenance ? {
+      supplierId: data.lotProvenance.supplierId,
+      purchaseOrderId: data.lotProvenance.purchaseOrderId,
+      purchaseLineId: data.lotProvenance.purchaseLineId,
+      purchaseOperationId: data.lotProvenance.purchaseOperationId,
+      unitCost: data.lotProvenance.unitCost,
+      currency: data.lotProvenance.currency,
+      conversionFactor: data.lotProvenance.conversionFactor,
+      receivedQuantity: data.lotProvenance.receivedQuantity,
+    } : {};
     if (delta < 0) {
       const updated = await tx.stockLot.updateMany({ where: { ...where, lotNumber, quantity: { gte: -delta } }, data: { quantity: { increment: delta }, ...metadata } });
       if (updated.count !== 1) throw new BadRequestException('Insufficient stock in selected lot');
@@ -816,7 +895,7 @@ export class PrismaInventoryRepository implements InventoryRepository {
     const lot = await tx.stockLot.upsert({
       where: { productId_warehouseId_lotNumber: { productId: data.productId, warehouseId: data.warehouseId, lotNumber } },
       update: { quantity: { increment: delta }, ...metadata },
-      create: { ...where, lotNumber, quantity: delta, ...metadata },
+      create: { ...where, lotNumber, quantity: delta, ...metadata, ...provenance },
     });
     if (lot.tenantId !== data.tenantId) throw new BadRequestException('Lot does not belong to tenant');
     return lot.id;
@@ -947,6 +1026,123 @@ export class PrismaInventoryRepository implements InventoryRepository {
     const warehouseMap = new Map(warehouses.map(w => [w.id, w]));
     const userMap = new Map(users.map(u => [u.id, u]));
     return { items: records.map(record => ({ ...record, product: productMap.get(record.productId) ?? null, warehouse: warehouseMap.get(record.warehouseId) ?? null, userName: record.userId ? userMap.get(record.userId)?.name ?? record.userId : 'Sistema' })), total, page, pageSize };
+  }
+
+  async findAllStockLots(tenantId: string, filter: StockLotFilter = {}): Promise<{ items: StockLotView[]; total: number; page: number; pageSize: number }> {
+    this.requireTenant(tenantId);
+    const page = filter.page ?? 1;
+    const pageSize = filter.pageSize ?? 50;
+    if (!Number.isInteger(page) || page < 1 || !Number.isInteger(pageSize) || pageSize < 1 || pageSize > 500) throw new BadRequestException('Invalid pagination');
+    const days = filter.expiringWithinDays ?? 30;
+    if (!Number.isInteger(days) || days < 1 || days > 365) throw new BadRequestException('Invalid expiration horizon');
+    if (filter.expirationStatus && !['ACTIVE', 'EXPIRING', 'EXPIRED', 'NO_EXPIRATION'].includes(filter.expirationStatus)) throw new BadRequestException('Invalid expiration status');
+    for (const id of [filter.productId, filter.warehouseId, filter.branchId, filter.supplierId, filter.purchaseOrderId]) {
+      if (id !== undefined && !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(id)) throw new BadRequestException('Invalid stock lot filter');
+    }
+
+    const [products, warehouses, suppliers, purchaseOrders] = await Promise.all([
+      this.prisma.product.findMany({ where: { tenantId }, select: { id: true, name: true, sku: true, baseUnit: true } }),
+      this.prisma.warehouse.findMany({ where: { tenantId }, select: { id: true, name: true, code: true, branchId: true } }),
+      this.prisma.partner.findMany({ where: { tenantId }, select: { id: true, legalName: true, commercialName: true } }),
+      this.prisma.purchaseOrder.findMany({ where: { tenantId }, select: { id: true, document: { select: { documentNumber: true } } } }),
+    ]);
+    const productIds = products.filter(p => !filter.productId || p.id === filter.productId).map(p => p.id);
+    const warehouseIds = warehouses.filter(w => (!filter.warehouseId || w.id === filter.warehouseId) && (!filter.branchId || w.branchId === filter.branchId)).map(w => w.id);
+    const supplierIds = new Set(suppliers.map(s => s.id));
+    const purchaseOrderIds = new Set(purchaseOrders.map(o => o.id));
+    const search = filter.search?.trim();
+    const matchingProducts = search ? products.filter(p => `${p.name} ${p.sku}`.toLowerCase().includes(search.toLowerCase())).map(p => p.id) : [];
+    const matchingSuppliers = search ? suppliers.filter(s => `${s.legalName} ${s.commercialName ?? ''}`.toLowerCase().includes(search.toLowerCase())).map(s => s.id) : [];
+    const matchingOrders = search ? purchaseOrders.filter(o => o.document?.documentNumber?.toLowerCase().includes(search.toLowerCase())).map(o => o.id) : [];
+
+    const today = new Date();
+    today.setUTCHours(0, 0, 0, 0);
+    const horizon = new Date(today.getTime() + days * 86_400_000);
+    const expirationWhere: Prisma.StockLotWhereInput['expirationDate'] = filter.expirationStatus === 'EXPIRED' ? { lt: today }
+      : filter.expirationStatus === 'EXPIRING' ? { gte: today, lte: horizon }
+        : filter.expirationStatus === 'ACTIVE' ? { gt: horizon }
+          : filter.expirationStatus === 'NO_EXPIRATION' ? null : undefined;
+
+    const where: Prisma.StockLotWhereInput = {
+      tenantId,
+      productId: { in: productIds },
+      warehouseId: { in: warehouseIds },
+      ...(filter.supplierId ? { supplierId: supplierIds.has(filter.supplierId) ? filter.supplierId : '__none__' } : {}),
+      ...(filter.purchaseOrderId ? { purchaseOrderId: purchaseOrderIds.has(filter.purchaseOrderId) ? filter.purchaseOrderId : '__none__' } : {}),
+      ...(filter.lotNumber ? { lotNumber: { contains: filter.lotNumber, mode: 'insensitive' } } : {}),
+      ...(filter.serialNumber ? { serialNumber: { contains: filter.serialNumber, mode: 'insensitive' } } : {}),
+      ...(expirationWhere !== undefined ? { expirationDate: expirationWhere } : {}),
+      ...(search ? { OR: [
+        { productId: { in: matchingProducts } },
+        { supplierId: { in: matchingSuppliers } },
+        { purchaseOrderId: { in: matchingOrders } },
+        { lotNumber: { contains: search, mode: 'insensitive' } },
+        { serialNumber: { contains: search, mode: 'insensitive' } },
+      ] } : {}),
+    };
+    const [records, total] = await this.prisma.$transaction([
+      this.prisma.stockLot.findMany({ where, orderBy: [{ expirationDate: 'asc' }, { createdAt: 'asc' }, { id: 'desc' }], skip: (page - 1) * pageSize, take: pageSize }),
+      this.prisma.stockLot.count({ where }),
+    ]);
+    return { items: records.map(record => this.toStockLotView(record, { products, warehouses, suppliers, purchaseOrders }, today, horizon)), total, page, pageSize };
+  }
+
+  async findStockLotById(tenantId: string, id: string): Promise<StockLotView | null> {
+    this.requireTenant(tenantId);
+    const record = await this.prisma.stockLot.findFirst({ where: { id, tenantId } });
+    if (!record) return null;
+    const [products, warehouses, suppliers, purchaseOrders, movements] = await Promise.all([
+      this.prisma.product.findMany({ where: { tenantId }, select: { id: true, name: true, sku: true, baseUnit: true } }),
+      this.prisma.warehouse.findMany({ where: { tenantId }, select: { id: true, name: true, code: true, branchId: true } }),
+      this.prisma.partner.findMany({ where: { tenantId }, select: { id: true, legalName: true, commercialName: true } }),
+      this.prisma.purchaseOrder.findMany({ where: { tenantId }, select: { id: true, document: { select: { documentNumber: true } } } }),
+      this.prisma.stockMovement.findMany({ where: { lotId: id, productId: record.productId, warehouseId: record.warehouseId }, orderBy: [{ createdAt: 'desc' }, { id: 'desc' }], take: 200 }),
+    ]);
+    const today = new Date();
+    today.setUTCHours(0, 0, 0, 0);
+    const horizon = new Date(today.getTime() + 30 * 86_400_000);
+    return {
+      ...this.toStockLotView(record, { products, warehouses, suppliers, purchaseOrders }, today, horizon),
+      movements: movements.map(movement => ({
+        id: movement.id, type: movement.type, quantity: movement.quantity,
+        referenceType: movement.referenceType ?? null, referenceId: movement.referenceId ?? null,
+        createdAt: movement.createdAt.toISOString(), reason: movement.reason ?? null,
+      })),
+    };
+  }
+
+  private toStockLotView(record: any, maps: {
+    products: Array<{ id: string; name: string; sku: string; baseUnit?: string | null }>;
+    warehouses: Array<{ id: string; name: string; code: string | null; branchId: string | null }>;
+    suppliers: Array<{ id: string; legalName: string; commercialName: string | null }>;
+    purchaseOrders: Array<{ id: string; document?: { documentNumber: string } | null }>;
+  }, today: Date, horizon: Date): StockLotView {
+    const expiry = record.expirationDate ? new Date(record.expirationDate) : null;
+    const expirationStatus: StockLotExpirationStatus = !expiry ? 'NO_EXPIRATION'
+      : expiry < today ? 'EXPIRED'
+        : expiry <= horizon ? 'EXPIRING' : 'ACTIVE';
+    const supplier = maps.suppliers.find(s => s.id === record.supplierId);
+    const purchaseOrder = maps.purchaseOrders.find(o => o.id === record.purchaseOrderId);
+    return {
+      id: record.id, productId: record.productId, warehouseId: record.warehouseId,
+      lotNumber: record.lotNumber ?? null, serialNumber: record.serialNumber ?? null,
+      expirationDate: expiry ? expiry.toISOString() : null, expirationStatus,
+      quantity: Number(record.quantity ?? 0),
+      supplierId: record.supplierId ?? null,
+      supplierName: supplier ? supplier.commercialName || supplier.legalName : null,
+      purchaseOrderId: record.purchaseOrderId ?? null,
+      purchaseOrderNumber: purchaseOrder?.document?.documentNumber ?? null,
+      purchaseLineId: record.purchaseLineId ?? null,
+      purchaseOperationId: record.purchaseOperationId ?? null,
+      unitCost: record.unitCost == null ? null : Number(record.unitCost),
+      currency: record.currency ?? null,
+      conversionFactor: record.conversionFactor == null ? null : Number(record.conversionFactor),
+      receivedQuantity: record.receivedQuantity == null ? null : Number(record.receivedQuantity),
+      createdAt: new Date(record.createdAt ?? 0).toISOString(),
+      updatedAt: new Date(record.updatedAt ?? 0).toISOString(),
+      product: maps.products.find(p => p.id === record.productId) ?? null,
+      warehouse: maps.warehouses.find(w => w.id === record.warehouseId) ?? null,
+    };
   }
 
   // Transfers
@@ -1097,6 +1293,17 @@ export class PrismaInventoryRepository implements InventoryRepository {
       const now = new Date();
 
       if (data.quantity > 0) {
+        const sourceLot = transfer.lotNumber ? await tx.stockLot.findFirst({
+          where: { tenantId, productId: transfer.productId, warehouseId: transfer.fromWarehouseId, lotNumber: transfer.lotNumber },
+        }) : null;
+        const lotProvenance = sourceLot?.supplierId && sourceLot.purchaseOrderId && sourceLot.purchaseLineId && sourceLot.purchaseOperationId && sourceLot.unitCost != null && sourceLot.currency && sourceLot.conversionFactor != null && sourceLot.receivedQuantity != null
+          ? {
+            supplierId: sourceLot.supplierId, purchaseOrderId: sourceLot.purchaseOrderId,
+            purchaseLineId: sourceLot.purchaseLineId, purchaseOperationId: sourceLot.purchaseOperationId,
+            unitCost: Number(sourceLot.unitCost), currency: sourceLot.currency,
+            conversionFactor: Number(sourceLot.conversionFactor), receivedQuantity: Number(sourceLot.receivedQuantity),
+          }
+          : undefined;
         const destination = await tx.stock.upsert({
           where: { productId_warehouseId: { productId: transfer.productId, warehouseId: transfer.toWarehouseId } },
           update: { quantity: { increment: data.quantity } },
@@ -1111,6 +1318,7 @@ export class PrismaInventoryRepository implements InventoryRepository {
           lotNumber: transfer.lotNumber ?? undefined,
           serialNumber: transfer.lotSerialNumber ?? undefined,
           expirationDate: transfer.lotExpirationDate?.toISOString(),
+          ...(lotProvenance ? { lotProvenance } : {}),
         }, data.quantity, destination.quantity);
         await tx.stockMovement.create({
           data: {

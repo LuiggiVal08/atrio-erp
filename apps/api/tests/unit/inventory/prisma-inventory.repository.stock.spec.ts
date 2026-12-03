@@ -110,6 +110,37 @@ describe('atomic inventory adjustments', () => {
     expect(tx.stockLot.upsert).toHaveBeenCalledWith(expect.objectContaining({ update: { quantity: { increment: 3 } } }));
   });
 
+  it('persists purchase provenance when creating a lot', async () => {
+    const { repo, tx } = setup();
+    await repo.adjustStockAtomic({
+      ...input,
+      type: 'in',
+      lotNumber: 'L1',
+      lotProvenance: {
+        supplierId: 's1',
+        purchaseOrderId: 'po1',
+        purchaseLineId: 'pl1',
+        purchaseOperationId: 'op1',
+        unitCost: 12,
+        currency: 'VES',
+        conversionFactor: 1,
+        receivedQuantity: 3,
+      },
+    });
+    expect(tx.stockLot.upsert).toHaveBeenCalledWith(expect.objectContaining({
+      create: expect.objectContaining({
+        supplierId: 's1',
+        purchaseOrderId: 'po1',
+        purchaseLineId: 'pl1',
+        purchaseOperationId: 'op1',
+        unitCost: 12,
+        currency: 'VES',
+        conversionFactor: 1,
+        receivedQuantity: 3,
+      }),
+    }));
+  });
+
   it('rejects unallocated outgoing stock that would consume tracked lots', async () => {
     const { repo, tx, balance } = setup();
     tx.stockLot.findMany.mockResolvedValue([{ quantity: 4 }]);

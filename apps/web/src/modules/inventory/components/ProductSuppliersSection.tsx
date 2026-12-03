@@ -1,4 +1,5 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { useForm, useStore } from '@tanstack/react-form';
 import { Modal } from '@/core/components/Modal';
 import { Skeleton } from '@/core/components/Skeleton';
@@ -6,6 +7,8 @@ import { toastService } from '@/core/services/toast-service';
 import { useReferenceCurrency } from '@/shared/hooks/useReferenceCurrency';
 import { formatMoney } from '@/shared/lib/format';
 import { FormCheckbox, FormInput, FormSelect, applyServerErrors } from '@/shared/form';
+import { usePriceLists } from '@/modules/purchases/hooks/usePriceLists';
+import { useSupplierProductPrices } from '@/modules/purchases/hooks/useSupplierProductPrices';
 import {
   productSupplierDefaults,
   productSupplierFormSchema,
@@ -34,6 +37,9 @@ type Editing = ProductSupplierLink | 'new' | null;
 
 export function ProductSuppliersSection({ productId, supplierOptions, canEdit }: ProductSuppliersSectionProps) {
   const links = useProductSupplierLinks(productId);
+  const { data: activePriceLists } = usePriceLists({ activeOnly: true, withItems: true });
+  const { data: priceHistory } = useSupplierProductPrices(productId);
+  const navigate = useNavigate();
   const currency = useReferenceCurrency();
   const createLink = useCreateProductSupplierLink();
   const updateLink = useUpdateProductSupplierLink();
@@ -58,8 +64,6 @@ export function ProductSuppliersSection({ productId, supplierOptions, canEdit }:
             productId,
             supplierId: editing.supplierId,
             supplierSku: payload.supplierSku,
-            unitCost: payload.unitCost,
-            lastCost: payload.lastCost,
             leadTimeDays: payload.leadTimeDays,
             isPrimary: payload.isPrimary,
             isActive: payload.isActive,
@@ -78,6 +82,25 @@ export function ProductSuppliersSection({ productId, supplierOptions, canEdit }:
   const busy = createLink.isPending || updateLink.isPending || setPrimary.isPending || deleteLink.isPending || submitting;
 
   const rows = links.data ?? [];
+  const priceBySupplier = useMemo(() => {
+    const prices = new Map<string, { unitPrice: number; listId: string; listName: string }>();
+    for (const list of activePriceLists ?? []) {
+      if (!list.vendorId || prices.has(list.vendorId)) continue;
+      const item = (list.items ?? []).find((entry) => entry.productId === productId);
+      if (item) {
+        prices.set(list.vendorId, { unitPrice: item.unitPrice, listId: list.id, listName: list.name });
+      }
+    }
+    return prices;
+  }, [activePriceLists, productId]);
+  const lastCostBySupplier = useMemo(() => {
+    const costs = new Map<string, number>();
+    for (const record of priceHistory ?? []) {
+      if (!record.isActive || costs.has(record.supplierId)) continue;
+      costs.set(record.supplierId, Number(record.unitCost));
+    }
+    return costs;
+  }, [priceHistory]);
   const optionsForForm = (() => {
     const options = [...supplierOptions];
     if (editing !== 'new' && editing) {
@@ -99,8 +122,6 @@ export function ProductSuppliersSection({ productId, supplierOptions, canEdit }:
     const values: ProductSupplierFormValues = {
       supplierId: link.supplierId,
       supplierSku: link.supplierSku ?? '',
-      unitCost: link.unitCost ?? undefined,
-      lastCost: link.lastCost ?? undefined,
       leadTimeDays: link.leadTimeDays ?? undefined,
       isPrimary: link.isPrimary,
       isActive: link.isActive,
@@ -160,7 +181,7 @@ export function ProductSuppliersSection({ productId, supplierOptions, canEdit }:
               <tr>
                 <th className={headerClass}>Proveedor</th>
                 <th className={headerClass}>Ref. proveedor</th>
-                <th className={headerClass}>Costo</th>
+                <th className={headerClass}>Precio vigente</th>
                 <th className={headerClass}>Último costo</th>
                 <th className={headerClass}>Entrega</th>
                 <th className={headerClass}>Principal</th>
@@ -173,8 +194,28 @@ export function ProductSuppliersSection({ productId, supplierOptions, canEdit }:
                 <tr key={link.id}>
                   <td className={cellClass}>{link.supplierName ?? link.supplierId}</td>
                   <td className={cellClass}>{link.supplierSku ?? '—'}</td>
-                  <td className={cellClass}>{link.unitCost != null ? formatMoney(Number(link.unitCost), currency) : '—'}</td>
-                  <td className={cellClass}>{link.lastCost != null ? formatMoney(Number(link.lastCost), currency) : '—'}</td>
+                  <td className={cellClass}>
+                    {(() => {
+                      const price = priceBySupplier.get(link.supplierId);
+                      return price ? (
+                        <button
+                          type="button"
+                          onClick={() => navigate(`/purchasing/price-lists/${price.listId}`)}
+                          className="text-accent hover:underline"
+                          title={price.listName}
+                        >
+                          {formatMoney(price.unitPrice, currency)}
+                        </button>
+                      ) : (
+                        <span className="text-text-secondary">—</span>
+                      );
+                    })()}
+                  </td>
+                  <td className={cellClass}>
+                    {lastCostBySupplier.has(link.supplierId)
+                      ? formatMoney(lastCostBySupplier.get(link.supplierId)!, currency)
+                      : '—'}
+                  </td>
                   <td className={cellClass}>{link.leadTimeDays != null ? `${link.leadTimeDays} d` : '—'}</td>
                   <td className={cellClass}>
                     {link.isPrimary ? (
@@ -249,8 +290,9 @@ export function ProductSuppliersSection({ productId, supplierOptions, canEdit }:
               options={optionsForForm}
             />
             <FormInput form={form} name="supplierSku" label="Referencia del proveedor" />
-            <FormInput form={form} name="unitCost" label="Costo de compra" type="number" min={0} step="0.01" />
-            <FormInput form={form} name="lastCost" label="Último costo" type="number" min={0} step="0.01" />
+            <p className="col-span-full -mt-2 text-xs text-text-secondary">
+              El precio se gestiona en la lista de precios del proveedor.
+            </p>
             <FormInput form={form} name="leadTimeDays" label="Días de entrega" type="number" min={0} step="1" />
           </div>
           <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">

@@ -46,6 +46,8 @@ describe('StockService', () => {
     findReorderPointById: jest.fn(),
     findMovements: jest.fn(),
     findAllMovements: jest.fn(),
+    findAllStockLots: jest.fn(),
+    findStockLotById: jest.fn(),
     findStockBalances: jest.fn(),
     createTransfer: jest.fn(),
     findTransfersByTenant: jest.fn(),
@@ -96,6 +98,20 @@ describe('StockService', () => {
     expect(mockRepo.findAllMovements).toHaveBeenCalledWith('tenant-1', { page: 21 });
     (mockRepo.findAllMovements as jest.Mock).mockRejectedValue(new Error('read failed'));
     await expect(service.getAllMovements('tenant-1')).rejects.toThrow('read failed');
+  });
+
+  it('preserves the paginated stock-lot contract and rejects missing tenants', async () => {
+    const result = { items: [{ id: 'lot-1' }], total: 1, page: 1, pageSize: 25 };
+    (mockRepo.findAllStockLots as jest.Mock).mockResolvedValue(result);
+    await expect(service.getAllStockLots('tenant-1', { expirationStatus: 'EXPIRING' })).resolves.toBe(result);
+    expect(mockRepo.findAllStockLots).toHaveBeenCalledWith('tenant-1', { expirationStatus: 'EXPIRING' });
+    await expect(service.getAllStockLots('')).rejects.toThrow('Tenant context is required');
+  });
+
+  it('returns stock-lot details or a domain-level not found error', async () => {
+    (mockRepo.findStockLotById as jest.Mock).mockResolvedValueOnce({ id: 'lot-1' }).mockResolvedValueOnce(null);
+    await expect(service.getStockLot('tenant-1', 'lot-1')).resolves.toEqual({ id: 'lot-1' });
+    await expect(service.getStockLot('tenant-1', 'foreign')).rejects.toThrow('Stock lot not found');
   });
 
   it('never converts a failed balance read into an empty successful result', async () => {

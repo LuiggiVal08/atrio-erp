@@ -307,3 +307,92 @@ describe('product with empty optional fields', () => {
     expect(screen.queryByRole('button', { name: 'Guardar' })).toBeNull();
   });
 });
+
+describe('product input behavior in the edit form', () => {
+  beforeEach(() => {
+    stored.product = {
+      id: 'p-3',
+      sku: 'INSUMO-1',
+      name: 'Insumo PVC',
+      description: '',
+      barcode: null,
+      categoryId: 'cat-1',
+      category: 'Herramientas',
+      brandId: null,
+      brand: '',
+      taxId: 'tax-1',
+      taxName: 'IVA',
+      unitPrice: 0,
+      costPrice: 3,
+      isService: false,
+      inventoryBehavior: 'INPUT',
+      inputBehavior: 'SOLO_CONSUMO',
+      isActive: true,
+      baseUnit: 'metro',
+      purchaseUnit: 'rollo',
+      conversionFactor: 10,
+      minStock: 1,
+      maxStock: 20,
+      reorderPoint: 2,
+      supplierSku: null,
+    };
+  });
+
+  it('edits and saves consumption-only inputs without changing the cost', async () => {
+    vi.mocked(api.get).mockImplementation((url: string) => {
+      if (url === '/inventory/products/p-3') return Promise.resolve({ data: stored.product });
+      if (url === '/tenants/tenant-1') return Promise.resolve({ data: { baseCurrency: 'VES', referenceCurrency: 'USD' } });
+      if (url === '/localization/pricing-currency') return Promise.resolve({ data: { baseCurrency: 'VES', currency: 'USD', source: 'tenant' } });
+      if (url === '/inventory/categories') return Promise.resolve({ data: [{ id: 'cat-1', name: 'Herramientas' }] });
+      if (url === '/inventory/brands') return Promise.resolve({ data: [] });
+      if (url === '/localization/taxes') return Promise.resolve({ data: [{ id: 'tax-1', name: 'IVA', rate: 0.16 }] });
+      if (url === '/client-vendor/vendors') return Promise.resolve({ data: [] });
+      if (url === '/inventory/stock') return Promise.resolve({ data: [] });
+      return Promise.resolve({ data: [] });
+    });
+
+    renderDetail('p-3');
+    fireEvent.click(await screen.findByRole('button', { name: 'Editar' }));
+
+    const inputBehavior = screen.getByLabelText('Comportamiento de entrada') as HTMLSelectElement;
+    expect(inputBehavior.value).toBe('SOLO_CONSUMO');
+    fireEvent.change(inputBehavior, { target: { value: 'AMBOS' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Guardar' }));
+
+    await waitFor(() => expect(api.patch).toHaveBeenCalledWith('/inventory/products/p-3', expect.objectContaining({
+      inputBehavior: 'AMBOS',
+      inventoryBehavior: 'INPUT',
+      unitPrice: 0,
+    })));
+    expect(vi.mocked(api.patch).mock.calls[0][1]).not.toHaveProperty('costPrice');
+  });
+
+  it('hides purchase and stock fields when editing a service', async () => {
+    Object.assign(stored.product!, { inventoryBehavior: 'SERVICE', inputBehavior: 'AMBOS', isService: true });
+    vi.mocked(api.get).mockImplementation((url: string) => {
+      if (url === '/inventory/products/p-3') return Promise.resolve({ data: stored.product });
+      if (url === '/tenants/tenant-1') return Promise.resolve({ data: { baseCurrency: 'VES', referenceCurrency: 'USD' } });
+      if (url === '/localization/pricing-currency') return Promise.resolve({ data: { baseCurrency: 'VES', currency: 'USD', source: 'tenant' } });
+      if (url === '/inventory/categories') return Promise.resolve({ data: [{ id: 'cat-1', name: 'Herramientas' }] });
+      if (url === '/inventory/brands') return Promise.resolve({ data: [] });
+      if (url === '/localization/taxes') return Promise.resolve({ data: [{ id: 'tax-1', name: 'IVA', rate: 0.16 }] });
+      if (url === '/client-vendor/vendors') return Promise.resolve({ data: [] });
+      if (url === '/inventory/stock') return Promise.resolve({ data: [] });
+      return Promise.resolve({ data: [] });
+    });
+
+    renderDetail('p-3');
+    fireEvent.click(await screen.findByRole('button', { name: 'Editar' }));
+
+    for (const label of [
+      'Unidad de compra',
+      'Conversión a unidad base',
+      'Punto de reorden',
+      'Stock mínimo',
+      'Stock máximo',
+    ]) {
+      expect(screen.queryByLabelText(label)).toBeNull();
+    }
+    expect(screen.getByLabelText('Unidad base')).toBeTruthy();
+  });
+});

@@ -17,7 +17,7 @@ import { ReorderPointService } from '../application/reorder-point.service';
 import { BranchService } from '../application/branch.service';
 import { InventorySummaryService } from '../application/inventory-summary.service';
 import { ProductBrandService } from '../application/product-brand.service';
-import { CreateProductCategoryDto, UpdateProductCategoryDto, CreateProductBrandDto, UpdateProductBrandDto, CreateProductDto, UpdateProductDto, CreateWarehouseDto, UpdateWarehouseDto, CreateBranchDto, UpdateBranchDto, StockMovementQueryDto, AdjustStockDto, CreateTransferDto, ReceiveTransferDto, SetReorderPointDto, UpdateReorderPointDto, CreateStorageLocationDto, UpdateStorageLocationDto, GenerateStorageLocationsDto } from './dto/inventory.dto';
+import { CreateProductCategoryDto, UpdateProductCategoryDto, CreateProductBrandDto, UpdateProductBrandDto, CreateProductDto, UpdateProductDto, CreateWarehouseDto, UpdateWarehouseDto, CreateBranchDto, UpdateBranchDto, StockMovementQueryDto, StockLotQueryDto, AdjustStockDto, CreateTransferDto, ReceiveTransferDto, SetReorderPointDto, UpdateReorderPointDto, CreateStorageLocationDto, UpdateStorageLocationDto, GenerateStorageLocationsDto } from './dto/inventory.dto';
 
 @ApiTags('Inventory')
 @Controller('inventory')
@@ -132,6 +132,7 @@ export class InventoryController {
   async listProducts(
     @CurrentUser() user: any,
     @Query('categoryId') categoryId?: string,
+    @Query('brandId') brandId?: string,
     @Query('isActive') isActive?: string,
     @Query('search') search?: string,
     @Query('supplierId') supplierId?: string,
@@ -143,6 +144,7 @@ export class InventoryController {
   ) {
     return this.productService.findAll(this.tenantId(user), {
       categoryId,
+      brandId,
       isActive: isActive !== undefined ? isActive === 'true' : undefined,
       search,
       supplierId,
@@ -325,6 +327,20 @@ export class InventoryController {
   @ApiOperation({ summary: 'List stock movements' })
   async listStockMovements(@CurrentUser() user: any, @Query() query: StockMovementQueryDto) {
     return this.stockService.getAllMovements(this.tenantId(user), query);
+  }
+
+  @Get('stock-lots')
+  @RequirePermission('inventory:stock:read')
+  @ApiOperation({ summary: 'List stock lots' })
+  async listStockLots(@CurrentUser() user: any, @Query() query: StockLotQueryDto) {
+    return this.stockService.getAllStockLots(this.tenantId(user), query);
+  }
+
+  @Get('stock-lots/:id')
+  @RequirePermission('inventory:stock:read')
+  @ApiOperation({ summary: 'Get stock lot detail' })
+  async getStockLot(@Param('id') id: string, @CurrentUser() user: any) {
+    return this.stockService.getStockLot(this.tenantId(user), id);
   }
 
   @Get('stock/:productId/:warehouseId')

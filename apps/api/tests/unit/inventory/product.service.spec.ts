@@ -46,6 +46,8 @@ describe('ProductService', () => {
     findReorderPointById: jest.fn(),
     findMovements: jest.fn(),
     findAllMovements: jest.fn(),
+    findAllStockLots: jest.fn(),
+    findStockLotById: jest.fn(),
     findStockBalances: jest.fn(),
     createTransfer: jest.fn(),
     findTransfersByTenant: jest.fn(),
@@ -151,6 +153,12 @@ describe('ProductService', () => {
     (mockRepo.findAllProducts as jest.Mock).mockResolvedValue([{ id: 'prod-1' }]);
     const result = await service.findAll('tenant-1');
     expect(result).toHaveLength(1);
+  });
+
+  it('should forward the brand filter to the repository', async () => {
+    (mockRepo.findAllProducts as jest.Mock).mockResolvedValue([]);
+    await service.findAll('tenant-1', { brandId: 'brand-9' });
+    expect(mockRepo.findAllProducts).toHaveBeenCalledWith('tenant-1', expect.objectContaining({ brandId: 'brand-9' }));
   });
 
   it('should find product by id', async () => {

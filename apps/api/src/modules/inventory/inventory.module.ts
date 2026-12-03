@@ -21,9 +21,10 @@ import { ProductSupplierController } from './infrastructure/product-supplier.con
 import { PrismaProductSupplierRepository } from './infrastructure/prisma-product-supplier.repository';
 import { PRODUCT_SUPPLIER_REPOSITORY } from './domain/product-supplier.repository.interface';
 import { OperationIdempotencyService } from '@/common/idempotency/operation-idempotency.service';
+import { GeoModule } from '@/modules/geo/geo.module';
 
 @Module({
-  imports: [],
+  imports: [GeoModule],
   controllers: [InventoryController, ProductImageController, ProductBrandImageController, ProductCategoryImageController, ProductSupplierController],
   providers: [
     ProductCategoryService,

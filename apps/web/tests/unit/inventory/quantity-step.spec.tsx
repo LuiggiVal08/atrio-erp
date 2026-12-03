@@ -19,7 +19,7 @@ vi.mock('@/modules/inventory/hooks/useInventoryList', () => ({
   useInventoryProducts: () => ({ data: [] }),
 }));
 vi.mock('@/modules/inventory/store/inventory-store', () => ({
-  useInventoryStore: () => ({ filter: '', setFilter: vi.fn(), setSort: vi.fn(), sortColumn: null, sortDirection: 'asc', page: 1, pageSize: 25, setPage: vi.fn(), setPageSize: vi.fn() }),
+  useInventoryStore: () => ({ filter: '', categoryFilter: '', brandFilter: '', statusFilter: 'all', setFilter: vi.fn(), setCategoryFilter: vi.fn(), setBrandFilter: vi.fn(), setStatusFilter: vi.fn(), setSort: vi.fn(), sortColumn: null, sortDirection: 'asc', page: 1, pageSize: 25, setPage: vi.fn(), setPageSize: vi.fn() }),
 }));
 vi.mock('@/shared/lib/api/client', () => ({
   default: {

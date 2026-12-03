@@ -49,7 +49,7 @@ vi.mock('@/modules/inventory/hooks/useInventoryList', () => ({
   useInventoryProducts: () => ({ data: [] }),
 }));
 vi.mock('@/modules/inventory/store/inventory-store', () => ({
-  useInventoryStore: () => ({ filter: '', setFilter: vi.fn(), setSort: vi.fn(), sortColumn: null, sortDirection: 'asc', page: 1, pageSize: 25, setPage: vi.fn(), setPageSize: vi.fn() }),
+  useInventoryStore: () => ({ filter: '', categoryFilter: '', brandFilter: '', statusFilter: 'all', setFilter: vi.fn(), setCategoryFilter: vi.fn(), setBrandFilter: vi.fn(), setStatusFilter: vi.fn(), setSort: vi.fn(), sortColumn: null, sortDirection: 'asc', page: 1, pageSize: 25, setPage: vi.fn(), setPageSize: vi.fn() }),
 }));
 
 function openProductForm() {
@@ -109,5 +109,41 @@ describe('product creation with searchable category and brand', () => {
     await waitFor(() => expect(api.post).toHaveBeenCalledWith('/inventory/products', expect.objectContaining({
       brandId: 'brand-new',
     })));
+  });
+
+  it('offers consumption-only input behavior for INPUT products and submits it', async () => {
+    openProductForm();
+    fireEvent.change(screen.getByLabelText('Comportamiento de inventario'), { target: { value: 'INPUT' } });
+
+    const inputBehavior = screen.getByLabelText('Comportamiento de entrada') as HTMLSelectElement;
+    expect(within(inputBehavior).getByRole('option', { name: 'Solo consumo' })).toBeTruthy();
+    expect(within(inputBehavior).queryByRole('option', { name: /Solo venta/ })).toBeNull();
+    fireEvent.change(inputBehavior, { target: { value: 'SOLO_CONSUMO' } });
+    fireEvent.change(screen.getByLabelText('Precio de venta'), { target: { value: '0' } });
+
+    fireEvent.click(screen.getByRole('button', { name: 'Guardar' }));
+    await waitFor(() => expect(api.post).toHaveBeenCalledWith('/inventory/products', expect.objectContaining({
+      inventoryBehavior: 'INPUT',
+      inputBehavior: 'SOLO_CONSUMO',
+      unitPrice: 0,
+      isService: false,
+    })));
+  });
+
+  it('hides purchase and stock fields for SERVICE products', () => {
+    openProductForm();
+    fireEvent.change(screen.getByLabelText('Comportamiento de inventario'), { target: { value: 'SERVICE' } });
+
+    for (const label of [
+      'Unidad de compra',
+      'Conversión a unidad base',
+      'Punto de reorden',
+      'Stock mínimo',
+      'Stock máximo',
+    ]) {
+      expect(screen.queryByLabelText(label)).toBeNull();
+    }
+    expect(screen.queryByLabelText('Comportamiento de entrada')).toBeNull();
+    expect(screen.getByLabelText('Unidad base')).toBeTruthy();
   });
 });

@@ -12,9 +12,10 @@ export const productFormSchema = z.object({
   brandId: z.string(),
   taxId: z.string(),
   unitPrice: z.number().min(0, 'El precio debe ser cero o positivo'),
-  costPrice: z.number().min(0, 'El costo debe ser cero o positivo'),
+  costPrice: z.number().min(0, 'El costo debe ser cero o positivo').default(0),
   isService: z.boolean(),
   inventoryBehavior: z.enum(['RESALE', 'INPUT', 'ELABORATED', 'SERVICE']),
+  inputBehavior: z.enum(['SOLO_CONSUMO', 'SOLO_VENTA', 'AMBOS']).default('AMBOS'),
   blockOnNoStock: z.boolean(),
   isActive: z.boolean(),
   baseUnit: z.string().trim().min(1, 'La unidad base es obligatoria'),
@@ -37,7 +38,7 @@ export const productFormSchema = z.object({
 export type ProductFormValues = z.input<typeof productFormSchema>;
 export const productDefaults: ProductFormValues = {
   sku: '', name: '', barcode: '', description: '', categoryId: '', brandId: '', taxId: '',
-  unitPrice: 0, costPrice: 0, isService: false, inventoryBehavior: 'RESALE', blockOnNoStock: true, isActive: true, baseUnit: 'unidad',
+  unitPrice: 0, costPrice: 0, isService: false, inventoryBehavior: 'RESALE', inputBehavior: 'AMBOS', blockOnNoStock: true, isActive: true, baseUnit: 'unidad',
   purchaseUnit: '', conversionFactor: 1, minStock: 0, maxStock: undefined, reorderPoint: 0,
   primarySupplierId: '', supplierSku: '',
 };
@@ -52,6 +53,7 @@ export function productPayload(value: ProductFormValues, editing = false, origin
     ...(!editing || parsed.costPrice !== Number(original?.costPrice) ? { costPrice: parsed.costPrice } : {}),
     isService: parsed.inventoryBehavior === 'SERVICE',
     inventoryBehavior: parsed.inventoryBehavior,
+    inputBehavior: parsed.inputBehavior,
     blockOnNoStock: parsed.blockOnNoStock,
     ...(editing ? { isActive: parsed.isActive } : {}),
     baseUnit: parsed.baseUnit, purchaseUnit: optional(parsed.purchaseUnit),

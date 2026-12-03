@@ -48,6 +48,8 @@ describe('ProductCategoryService', () => {
     findReorderPointById: jest.fn(),
     findMovements: jest.fn(),
     findAllMovements: jest.fn(),
+    findAllStockLots: jest.fn(),
+    findStockLotById: jest.fn(),
     findStockBalances: jest.fn(),
     createTransfer: jest.fn(),
     findTransfersByTenant: jest.fn(),

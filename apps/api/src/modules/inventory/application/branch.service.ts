@@ -10,6 +10,7 @@ export interface CreateBranchData {
   city?: string;
   state?: string;
   phone?: string;
+  addressInput?: import('@/modules/geo/domain/address-data').AddressData;
   managerEmployeeId?: string;
   taxRegimeId?: string;
   timezone?: string;
@@ -23,6 +24,7 @@ export interface UpdateBranchData {
   city?: string | null;
   state?: string | null;
   phone?: string | null;
+  addressInput?: import('@/modules/geo/domain/address-data').AddressData;
   managerEmployeeId?: string | null;
   taxRegimeId?: string | null;
   timezone?: string | null;

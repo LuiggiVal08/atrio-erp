@@ -70,7 +70,7 @@ describe('inventory summary cards', () => {
     expect(within(card).getByTitle('Herramientas')).toBeTruthy();
   });
 
-  it('limits category rows to five and reports the hidden ones', async () => {
+  it('limits category rows to four and reports the hidden ones', async () => {
     const categories = Array.from({ length: 7 }, (_, i) => ({
       categoryId: `cat-${i + 1}`,
       name: `Categoría ${i + 1}`,
@@ -87,11 +87,11 @@ describe('inventory summary cards', () => {
     renderCards();
     const card = await screen.findByRole('region', { name: 'Valor por categoría' });
     const rows = within(card).getAllByRole('listitem');
-    expect(rows).toHaveLength(5);
+    expect(rows).toHaveLength(4);
     expect(rows[0].textContent).toContain('Categoría 1');
-    expect(rows[4].textContent).toContain('Categoría 5');
-    expect(within(card).getByText('+2 más')).toBeTruthy();
-    expect(within(card).queryByText('Categoría 6')).toBeNull();
+    expect(rows[3].textContent).toContain('Categoría 4');
+    expect(within(card).getByText('+3 más')).toBeTruthy();
+    expect(within(card).queryByText('Categoría 5')).toBeNull();
     expect(within(card).getByText(formatMoney(6790, 'USD'))).toBeTruthy();
   });
 

@@ -1,8 +1,10 @@
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import type { ReactNode } from 'react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { MemoryRouter } from 'react-router-dom';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import api from '@/shared/lib/api/client';
+import { useTenantStore } from '@/core/tenant/store';
 import { ProductSuppliersSection } from '@/modules/inventory/components/ProductSuppliersSection';
 
 vi.mock('@/shared/lib/api/client', () => ({
@@ -26,8 +28,6 @@ const linkedSupplier = {
   productId: 'p-1',
   supplierId: 'sup-1',
   supplierSku: 'REF-1',
-  unitCost: 10,
-  lastCost: 11,
   leadTimeDays: 3,
   isPrimary: false,
   isActive: true,
@@ -35,28 +35,65 @@ const linkedSupplier = {
   supplierName: 'Ferretería Central',
 };
 
-function mockGet(data: unknown) {
-  vi.mocked(api.get).mockImplementation((url: string) =>
-    Promise.resolve({
-      data: url === '/localization/pricing-currency'
-        ? { baseCurrency: 'VES', currency: 'USD', source: 'tenant' }
-        : data,
-    }),
-  );
+const activePriceLists = [
+  {
+    id: 'list-1',
+    tenantId: 'tenant-1',
+    name: 'Lista anual',
+    currency: 'USD',
+    vendorId: 'sup-1',
+    isActive: true,
+    createdAt: '2026-01-01T00:00:00.000Z',
+    updatedAt: '2026-01-01T00:00:00.000Z',
+    items: [
+      { id: 'item-1', priceListId: 'list-1', productId: 'p-1', unitPrice: 10, createdAt: '2026-01-01T00:00:00.000Z' },
+    ],
+  },
+];
+
+const priceHistory = [
+  {
+    id: 'h-1',
+    supplierId: 'sup-1',
+    productId: 'p-1',
+    unitCost: 11,
+    validFrom: '2026-01-01T00:00:00.000Z',
+    isActive: true,
+  },
+];
+
+function mockGet(links: unknown) {
+  vi.mocked(api.get).mockImplementation((url: string) => {
+    let data: unknown = links;
+    if (url === '/localization/pricing-currency') {
+      data = { baseCurrency: 'VES', currency: 'USD', source: 'tenant' };
+    } else if (url.startsWith('/purchasing/price-lists')) {
+      data = activePriceLists;
+    } else if (url.startsWith('/purchasing/supplier-product-prices')) {
+      data = priceHistory;
+    }
+    return Promise.resolve({ data });
+  });
 }
 
 function renderSection(canEdit = true) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } });
   return render(
     <QueryClientProvider client={client}>
-      <ProductSuppliersSection
-        productId="p-1"
-        supplierOptions={[{ id: 'sup-1', name: 'Ferretería Central' }, { id: 'sup-2', name: 'Distribuidora Sur' }]}
-        canEdit={canEdit}
-      />
+      <MemoryRouter>
+        <ProductSuppliersSection
+          productId="p-1"
+          supplierOptions={[{ id: 'sup-1', name: 'Ferretería Central' }, { id: 'sup-2', name: 'Distribuidora Sur' }]}
+          canEdit={canEdit}
+        />
+      </MemoryRouter>
     </QueryClientProvider>,
   );
 }
+
+beforeEach(() => {
+  useTenantStore.setState({ activeTenantId: 'tenant-1' });
+});
 
 afterEach(() => {
   cleanup();
@@ -83,15 +120,16 @@ describe('ProductSuppliersSection', () => {
     ));
   });
 
-  it('formats supplier costs with the pricing currency symbol', async () => {
+  it('reads the agreed price from the active list and the last cost from history', async () => {
     mockGet([linkedSupplier]);
     renderSection();
 
     expect(await screen.findByText('US$ 10.00')).toBeTruthy();
     expect(screen.getByText('US$ 11.00')).toBeTruthy();
+    expect(screen.queryByLabelText('Costo de compra')).toBeNull();
   });
 
-  it('creates a product-supplier relationship with commercial terms', async () => {
+  it('creates a product-supplier relationship without editable prices', async () => {
     mockGet([]);
     renderSection();
 
@@ -99,7 +137,6 @@ describe('ProductSuppliersSection', () => {
     const dialog = await screen.findByRole('dialog', { name: 'Agregar proveedor' });
     fireEvent.change(screen.getByRole('combobox', { name: /^Proveedor/ }), { target: { value: 'sup-2' } });
     fireEvent.change(screen.getByLabelText('Referencia del proveedor'), { target: { value: 'DS-900' } });
-    fireEvent.change(screen.getByLabelText('Costo de compra'), { target: { value: '12.5' } });
     fireEvent.change(screen.getByLabelText('Días de entrega'), { target: { value: '4' } });
     fireEvent.click(screen.getByRole('button', { name: 'Guardar' }));
 
@@ -108,7 +145,6 @@ describe('ProductSuppliersSection', () => {
       expect.objectContaining({
         supplierId: 'sup-2',
         supplierSku: 'DS-900',
-        unitCost: 12.5,
         leadTimeDays: 4,
         isPrimary: false,
         isActive: true,

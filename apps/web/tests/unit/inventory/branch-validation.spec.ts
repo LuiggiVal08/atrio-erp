@@ -4,9 +4,14 @@ import { branchFormSchema } from '@/shared/validation/branch';
 const base = {
   name: 'Sucursal Centro',
   code: '',
-  address: '',
-  city: '',
-  state: '',
+  addressInput: {
+    country: 'VE',
+    state: '',
+    city: '',
+    addressLine: '',
+    reference: '',
+    postalCode: '',
+  },
   phone: '',
   managerEmployeeId: '',
 };
@@ -38,8 +43,18 @@ describe('branch validation', () => {
   });
 
   it('rejects city and state longer than 100 characters', () => {
-    expect(branchFormSchema.safeParse({ ...base, city: 'a'.repeat(101) }).success).toBe(false);
-    expect(branchFormSchema.safeParse({ ...base, state: 'a'.repeat(101) }).success).toBe(false);
+    expect(
+      branchFormSchema.safeParse({
+        ...base,
+        addressInput: { ...base.addressInput, city: 'a'.repeat(101) },
+      }).success,
+    ).toBe(false);
+    expect(
+      branchFormSchema.safeParse({
+        ...base,
+        addressInput: { ...base.addressInput, state: 'a'.repeat(101) },
+      }).success,
+    ).toBe(false);
   });
 
   it('accepts a UUID manager or an empty value', () => {

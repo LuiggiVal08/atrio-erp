@@ -1,5 +1,5 @@
 import { Injectable, Inject, NotFoundException, BadRequestException } from '@nestjs/common';
-import { InventoryRepository, MovementFilter, StockAdjustmentInput } from '../domain/inventory.repository.interface';
+import { InventoryRepository, MovementFilter, StockAdjustmentInput, StockLotFilter } from '../domain/inventory.repository.interface';
 
 @Injectable()
 export class StockService {
@@ -37,6 +37,18 @@ export class StockService {
   async getAllMovements(tenantId: string, filter?: MovementFilter) {
     if (!tenantId) throw new BadRequestException('Tenant context is required');
     return this.repo.findAllMovements(tenantId, filter);
+  }
+
+  async getAllStockLots(tenantId: string, filter?: StockLotFilter) {
+    if (!tenantId) throw new BadRequestException('Tenant context is required');
+    return this.repo.findAllStockLots(tenantId, filter);
+  }
+
+  async getStockLot(tenantId: string, id: string) {
+    if (!tenantId) throw new BadRequestException('Tenant context is required');
+    const lot = await this.repo.findStockLotById(tenantId, id);
+    if (!lot) throw new NotFoundException('Stock lot not found');
+    return lot;
   }
 
   private async ensureResources(tenantId: string, productId: string, warehouseId: string) {

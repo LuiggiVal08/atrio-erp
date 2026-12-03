@@ -1,10 +1,12 @@
-import { Type } from 'class-transformer';
-import { IsString, IsNumber, IsBoolean, IsOptional, IsUUID, Min, Max, IsInt, IsIn, MaxLength, Matches, IsPositive, IsDateString, ValidateIf } from 'class-validator';
+import { Transform, Type } from 'class-transformer';
+import { IsString, IsNumber, IsBoolean, IsOptional, IsUUID, Min, Max, IsInt, IsIn, MaxLength, Matches, IsPositive, IsDateString, ValidateIf, ValidateNested } from 'class-validator';
 import { ProductInventoryBehavior } from '../../domain/product.entity';
+import { AddressInputDto } from '@/modules/geo/infrastructure/dto/address-input.dto';
 
 export const PRODUCT_INVENTORY_BEHAVIORS: ProductInventoryBehavior[] = ['RESALE', 'INPUT', 'ELABORATED', 'SERVICE'];
 export const PRODUCT_PRICING_MODES = ['FIJO', 'POR_HORA', 'POR_UNIDAD'] as const;
 export const PRODUCT_INPUT_BEHAVIORS = ['SOLO_CONSUMO', 'SOLO_VENTA', 'AMBOS'] as const;
+export const STOCK_LOT_EXPIRATION_STATUSES = ['ACTIVE', 'EXPIRING', 'EXPIRED', 'NO_EXPIRATION'] as const;
 
 export class CreateProductCategoryDto {
   @IsString() name!: string;
@@ -132,6 +134,7 @@ export class CreateBranchDto {
   @IsOptional() @IsString() @MaxLength(100) city?: string;
   @IsOptional() @IsString() @MaxLength(100) state?: string;
   @IsOptional() @IsString() @MaxLength(30) phone?: string;
+  @IsOptional() @ValidateNested() @Type(() => AddressInputDto) addressInput?: AddressInputDto;
   @IsOptional() @IsUUID() managerEmployeeId?: string;
   @IsOptional() @IsUUID() taxRegimeId?: string;
   @IsOptional() @Matches(/^(UTC|(America|Europe|Asia|Africa|Australia|Pacific|Atlantic|Indian|Antarctica|Arctic|Etc)\/[A-Za-z_+\-]+(?:\/[A-Za-z_+\-]+)?)$/) timezone?: string;
@@ -145,6 +148,7 @@ export class UpdateBranchDto {
   @IsOptional() @IsString() @MaxLength(100) city?: string | null;
   @IsOptional() @IsString() @MaxLength(100) state?: string | null;
   @IsOptional() @IsString() @MaxLength(30) phone?: string | null;
+  @IsOptional() @ValidateNested() @Type(() => AddressInputDto) addressInput?: AddressInputDto;
   @IsOptional() @IsUUID() managerEmployeeId?: string | null;
   @IsOptional() @IsUUID() taxRegimeId?: string | null;
   @IsOptional() @Matches(/^(UTC|(America|Europe|Asia|Africa|Australia|Pacific|Atlantic|Indian|Antarctica|Arctic|Etc)\/[A-Za-z_+\-]+(?:\/[A-Za-z_+\-]+)?)$/) timezone?: string | null;
@@ -160,6 +164,21 @@ export class StockMovementQueryDto {
   @IsOptional() @IsIn(['in', 'out']) type?: 'in' | 'out';
   @IsOptional() @IsDateString({ strict: true }) dateFrom?: string;
   @IsOptional() @IsDateString({ strict: true }) dateTo?: string;
+  @IsOptional() @Type(() => Number) @IsInt() @Min(1) page?: number;
+  @IsOptional() @Type(() => Number) @IsInt() @Min(1) @Max(500) pageSize?: number;
+}
+
+export class StockLotQueryDto {
+  @IsOptional() @IsString() search?: string;
+  @IsOptional() @IsUUID() productId?: string;
+  @IsOptional() @IsUUID() warehouseId?: string;
+  @IsOptional() @IsUUID() branchId?: string;
+  @IsOptional() @IsUUID() supplierId?: string;
+  @IsOptional() @IsUUID() purchaseOrderId?: string;
+  @IsOptional() @IsString() lotNumber?: string;
+  @IsOptional() @IsString() serialNumber?: string;
+  @IsOptional() @IsIn(STOCK_LOT_EXPIRATION_STATUSES) expirationStatus?: (typeof STOCK_LOT_EXPIRATION_STATUSES)[number];
+  @IsOptional() @Type(() => Number) @IsInt() @Min(1) @Max(365) expiringWithinDays?: number;
   @IsOptional() @Type(() => Number) @IsInt() @Min(1) page?: number;
   @IsOptional() @Type(() => Number) @IsInt() @Min(1) @Max(500) pageSize?: number;
 }

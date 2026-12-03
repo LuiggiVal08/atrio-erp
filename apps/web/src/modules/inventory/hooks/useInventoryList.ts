@@ -23,10 +23,17 @@ function mapProduct(item: any): InventoryProduct {
     supplierSku: item.supplierSku ?? null,
     supplierUnitCost: item.supplierUnitCost ?? item.costPrice ?? 0,
     supplierLeadTimeDays: item.supplierLeadTimeDays ?? null,
+    baseUnit: item.baseUnit ?? undefined,
+    purchaseUnit: item.purchaseUnit ?? undefined,
+    conversionFactor: item.conversionFactor ?? undefined,
     primarySupplierId: item.primarySupplierId ?? undefined,
     isService: item.isService ?? false,
     inventoryBehavior: item.inventoryBehavior ?? (item.isService ? 'SERVICE' : 'RESALE'),
+    inputBehavior: item.inputBehavior ?? 'AMBOS',
     blockOnNoStock: item.blockOnNoStock ?? true,
+    minStock: item.minStock ?? 0,
+    maxStock: item.maxStock ?? null,
+    reorderPoint: item.reorderPoint ?? 0,
     isActive: item.isActive ?? true,
     status: (item.isActive ? 'approved' : 'cancelled') as DocumentStatus,
   };
@@ -39,19 +46,22 @@ function mapItems(data: any): { items: InventoryProduct[]; total: number } {
 }
 
 export function useInventoryList(options?: { categoryId?: string }) {
-  const { page, pageSize, filter, sortColumn, sortDirection } = useInventoryStore();
+  const { page, pageSize, filter, categoryFilter, brandFilter, statusFilter, sortColumn, sortDirection } = useInventoryStore();
   const deferredFilter = useDeferredValue(filter);
   const tenantId = useTenantStore((state) => state.activeTenantId);
   const supportedSort = sortColumn === 'averageCost' ? 'costPrice' :
     ['sku', 'name', 'unitPrice'].includes(sortColumn ?? '') ? sortColumn : null;
 
   const query = useQuery({
-    queryKey: ['inventory', 'list', tenantId, page, pageSize, deferredFilter, supportedSort, sortDirection, options?.categoryId ?? null],
+    queryKey: ['inventory', 'list', tenantId, page, pageSize, deferredFilter, categoryFilter, brandFilter, statusFilter, supportedSort, sortDirection, options?.categoryId ?? null],
     queryFn: async () => {
       const params = new URLSearchParams({
         page: String(page),
         pageSize: String(pageSize),
         ...(deferredFilter && { search: deferredFilter }),
+        ...(categoryFilter && { categoryId: categoryFilter }),
+        ...(brandFilter && { brandId: brandFilter }),
+        ...(statusFilter !== 'all' && { isActive: statusFilter === 'active' ? 'true' : 'false' }),
         ...(supportedSort && { sortBy: supportedSort, sortDir: sortDirection }),
         ...(options?.categoryId ? { categoryId: options.categoryId } : {}),
       });
