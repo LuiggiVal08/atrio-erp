@@ -73,4 +73,30 @@ describe('calculatePosTotals', () => {
     expect(totals.baseTaxTotal).toBe(1.6);
     expect(totals.baseTotal).toBe(11.6);
   });
+
+  it('converts subtotal and tax with the same catalog rate without double rounding', () => {
+    const rate = 926.3592;
+    const totals = calculatePosTotals([
+      line('a', 5.2, 16, { basePrice: 4817.07, catalogRate: rate }),
+      line('b', 17, 16, { basePrice: 7874.05, catalogRate: rate, quantity: 2 }),
+    ]);
+
+    expect(totals.subtotal).toBe(22.2);
+    expect(totals.taxTotal).toBe(3.55);
+    expect(totals.baseSubtotal).toBe(20565.17);
+    expect(totals.baseTaxTotal).toBe(3290.43);
+    expect(totals.baseTotal).toBe(23855.6);
+  });
+
+  it('redondea el impuesto base por línea como la API antes de sumar el total', () => {
+    const rate = 926.3592;
+    const totals = calculatePosTotals([
+      line('a', 5.2, 16, { basePrice: 4817.07, catalogRate: rate }),
+      line('b', 8.5, 16, { basePrice: 7874.05, catalogRate: rate }),
+    ]);
+
+    expect(totals.baseSubtotal).toBe(12691.12);
+    expect(totals.baseTaxTotal).toBe(2030.58);
+    expect(totals.baseTotal).toBe(14721.7);
+  });
 });

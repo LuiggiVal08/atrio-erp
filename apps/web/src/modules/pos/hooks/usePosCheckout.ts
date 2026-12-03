@@ -1,6 +1,7 @@
 import { useMutation } from '@tanstack/react-query';
 import api from '@/shared/lib/api/client';
 import { useBaseCurrency } from '@/shared/hooks/useBaseCurrency';
+import { CHANGE_ROUNDING_MODE } from '../lib/payment';
 
 export interface PaymentAllocationInput {
   method: string;
@@ -15,6 +16,16 @@ export interface PaymentAllocationInput {
   bankName?: string;
   reference?: string;
   details?: string;
+  receivedAmount?: number;
+  denominationBreakdown?: Record<string, number>;
+}
+
+export interface ChangeLineInput {
+  currency: string;
+  amount: number;
+  denominationBreakdown?: Record<string, number>;
+  acceptedByCustomer?: boolean;
+  availabilityConfirmed?: boolean;
 }
 
 export interface CheckoutInput {
@@ -22,6 +33,7 @@ export interface CheckoutInput {
   customerId: string | null;
   currency?: string;
   changeCurrency?: string;
+  changeLines?: ChangeLineInput[];
   allocations: PaymentAllocationInput[];
   items: Array<{
     productId: string;
@@ -41,10 +53,16 @@ export interface CheckoutResult {
   documentId: string;
 }
 
+const round6 = (value: number) => Math.round((value + Number.EPSILON) * 1_000_000) / 1_000_000;
+
 export function usePosCheckout() {
   const baseCurrency = useBaseCurrency();
   return useMutation({
     mutationFn: async (input: CheckoutInput) => {
+      const changeLines = input.changeLines?.filter(
+        (line) => line.amount > 0
+          && Object.values(line.denominationBreakdown ?? {}).some((quantity) => quantity > 0),
+      ) ?? [];
       const subtotal = input.items.reduce((sum, item) => sum + item.quantity * item.unitPrice, 0);
       const taxAmount = subtotal * 0.16;
       const total = subtotal + taxAmount;
@@ -61,6 +79,18 @@ export function usePosCheckout() {
         total,
         currency: input.currency ?? baseCurrency,
         changeCurrency: input.changeCurrency ?? input.currency ?? baseCurrency,
+        changeLines: changeLines.length > 0
+          ? changeLines.map((line) => ({
+            currency: line.currency,
+            amount: round6(line.amount),
+            denominationBreakdown: line.denominationBreakdown,
+            acceptedByCustomer: line.acceptedByCustomer,
+          }))
+          : undefined,
+        changeRoundingMode: changeLines.length > 0 ? CHANGE_ROUNDING_MODE : undefined,
+        changeAvailabilityConfirmed: changeLines.length > 0
+          ? changeLines[0]?.availabilityConfirmed === true
+          : undefined,
         paymentMethod: input.allocations[0]?.method ?? 'cash',
         paymentAllocations: input.allocations,
         items: input.items,

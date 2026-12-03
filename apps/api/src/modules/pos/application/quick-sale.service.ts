@@ -38,6 +38,28 @@ interface PaymentAllocation {
   bankName?: string;
   reference?: string;
   details?: string;
+  receivedAmount?: number;
+  denominationBreakdown?: Record<string, number>;
+}
+
+type ChangeRoundingMode = 'FLOOR_TO_MIN_AVAILABLE_DENOMINATION' | 'COMBINE_AVAILABLE_DENOMINATIONS';
+
+interface ChangeLineInput {
+  currency: string;
+  amount: number;
+  denominationBreakdown?: Record<string, number>;
+  acceptedByCustomer?: boolean;
+}
+
+interface ResolvedChangeLine extends ChangeLineInput {
+  exchangeRate: number;
+  baseAmount: number;
+  documentAmount: number;
+  deliveredAmount: number;
+  deliveredBaseAmount: number;
+  deliveredDocumentAmount: number;
+  roundingStep: number | null;
+  roundingAdjustment: number;
 }
 
 interface ResolvedAllocation extends PaymentAllocation {
@@ -58,6 +80,7 @@ interface ResolvedAllocation extends PaymentAllocation {
   surchargeAppliedAmount: number;
   receivedAmount: number;
   receivedBaseAmount: number;
+  receivedDocumentAmount: number;
 }
 
 interface PricedItem {
@@ -86,6 +109,7 @@ const WALK_IN_DOCUMENT_ID = 'CONSUMIDOR-FINAL';
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 const round2 = (value: number) => Math.round((value + Number.EPSILON) * 100) / 100;
+const round6 = (value: number) => Math.round((value + Number.EPSILON) * 1_000_000) / 1_000_000;
 
 export const calculateLineSurcharge = (amount: number, commissionRate: number | null | undefined) => {
   const rate = Math.max(0, Number(commissionRate ?? 0));
@@ -118,7 +142,8 @@ export class QuickSaleService {
   async execute(data: {
     tenantId: string; clientId?: string | null; cashRegisterId: string;
     subtotal: number; taxAmount: number; total: number; currency: string;
-    changeCurrency?: string; notes?: string; paymentMethod: string;
+    changeCurrency?: string; changeLines?: ChangeLineInput[]; notes?: string; paymentMethod: string;
+    changeRoundingMode?: ChangeRoundingMode; changeAvailabilityConfirmed?: boolean;
     paymentAllocations?: PaymentAllocation[];
     items: Array<{ productId: string; warehouseId?: string; quantity: number; unitPrice: number }>;
     userId: string;
@@ -173,27 +198,41 @@ export class QuickSaleService {
       branchId: register?.branchId ?? undefined,
     });
     const grandTotal = round2(catalogTotals.grandTotal + surchargeTotal + transactionTaxTotal);
-    const clientId =
-      data.clientId && UUID_PATTERN.test(data.clientId)
-        ? data.clientId
-        : await this.ensureWalkInClient(data.tenantId);
+    const clientId = await this.resolveClientId(data.tenantId, data.clientId);
     const documentId = crypto.randomUUID();
     const documentToBaseRate = allocations[0]?.documentToBaseRate ?? 1;
-    const changeCurrency = normalizeCurrency(data.changeCurrency ?? documentCurrency);
-    const changeBaseAmount = round2(change * documentToBaseRate);
-
-    let changeAmount = change;
-    let changeExchangeRate = documentToBaseRate;
-    if (change > 0 && changeCurrency !== documentCurrency) {
-      const converted = await this.rates.convert({
-        tenantId: data.tenantId,
-        amount: change,
-        fromCurrency: documentCurrency,
-        toCurrency: changeCurrency,
-      });
-      changeAmount = converted.amount;
-      changeExchangeRate = converted.exchangeRate;
-    }
+    const baseCurrency = allocations[0]?.baseCurrency ?? documentCurrency;
+    const changeLines = await this.resolveChangeLines({
+      tenantId: data.tenantId,
+      sessionId: session.id,
+      documentCurrency,
+      baseCurrency,
+      change,
+      changeCurrency: data.changeCurrency,
+      lines: data.changeLines,
+      cashCurrencies: allocations
+        .filter((allocation) => allocation.destination.type === 'CASH_DRAWER')
+        .map((allocation) => normalizeCurrency(allocation.currency)),
+      roundingMode: data.changeRoundingMode,
+      availabilityConfirmed: data.changeAvailabilityConfirmed,
+    });
+    const payableChangeLines = changeLines.filter((line) => line.deliveredAmount > 0);
+    const primaryChange = payableChangeLines[0];
+    const changeCurrency = normalizeCurrency(primaryChange?.currency ?? data.changeCurrency ?? documentCurrency);
+    const changeAmount = round2(primaryChange?.deliveredAmount ?? 0);
+    const changeExchangeRate = primaryChange?.exchangeRate ?? documentToBaseRate;
+    const changeBaseAmount = round2(payableChangeLines.reduce((sum, line) => sum + line.deliveredBaseAmount, 0));
+    const deliveredDocumentTotal = round2(changeLines.reduce(
+      (sum, line) => sum + line.deliveredDocumentAmount,
+      0,
+    ));
+    const changeRoundingAdjustment = data.changeRoundingMode === 'COMBINE_AVAILABLE_DENOMINATIONS'
+      ? round2(Math.max(0, change - deliveredDocumentTotal))
+      : round2(changeLines.reduce(
+          (sum, line) => sum + line.documentAmount - line.deliveredDocumentAmount,
+          0,
+        ));
+    await this.assertChangeDenominationsAvailable(data.tenantId, session.id, payableChangeLines);
 
     const cashAmount = allocations
       .filter((allocation) => allocation.destination.type === 'CASH_DRAWER')
@@ -292,8 +331,9 @@ export class QuickSaleService {
         const code = normalizeCurrency(allocation.currency);
         cashByCurrency[code] = round2((cashByCurrency[code] ?? 0) + allocation.receivedAmount);
       }
-      if (change > 0) {
-        cashByCurrency[changeCurrency] = round2((cashByCurrency[changeCurrency] ?? 0) - changeAmount);
+      for (const line of payableChangeLines) {
+        const currency = normalizeCurrency(line.currency);
+        cashByCurrency[currency] = round2((cashByCurrency[currency] ?? 0) - line.deliveredAmount);
       }
       for (const [currency, delta] of Object.entries(cashByCurrency)) {
         if (delta === 0) continue;
@@ -334,22 +374,18 @@ export class QuickSaleService {
             surchargeBaseAmount: allocation.surchargeBaseAmount || null,
             paymentReference: allocation.reference ?? allocation.bankName,
           })),
-          ...(change > 0
-            ? [
-                {
-                  method: 'cash',
-                  destinationType: 'CASH_DRAWER',
-                  destinationId: null,
-                  currency: changeCurrency,
-                  amount: round2(changeAmount),
-                  exchangeRate: changeExchangeRate,
-                  baseAmount: changeBaseAmount,
-                  appliedDocumentAmount: round2(changeAmount),
-                  paymentReference: `POS change ${documentId}`,
-                  lineType: 'CHANGE',
-                },
-              ]
-            : []),
+          ...payableChangeLines.map((line) => ({
+            method: 'cash',
+            destinationType: 'CASH_DRAWER',
+            destinationId: null,
+            currency: normalizeCurrency(line.currency),
+            amount: line.deliveredAmount,
+            exchangeRate: line.exchangeRate,
+            baseAmount: line.deliveredBaseAmount,
+            appliedDocumentAmount: line.deliveredDocumentAmount,
+            paymentReference: `POS change ${documentId}`,
+            lineType: 'CHANGE',
+          })),
         ],
       });
 
@@ -371,6 +407,7 @@ export class QuickSaleService {
           paymentMethod: allocation.method,
           destinationType: allocation.destination.type,
           destinationId: allocation.destination.id,
+          ...(allocation.denominationBreakdown ? { denominationBreakdown: allocation.denominationBreakdown } : {}),
           paymentReference: allocation.reference ?? allocation.bankName ?? null,
           sessionId: session.id,
           referenceType: 'sales_order',
@@ -380,23 +417,25 @@ export class QuickSaleService {
         })),
       });
 
-      if (change > 0) {
+      for (const line of payableChangeLines) {
+        const currency = normalizeCurrency(line.currency);
         await tx.cashMovement.create({
           data: {
             registerId: data.cashRegisterId,
             type: 'out',
-            amount: round2(changeAmount),
-            currency: changeCurrency,
-            exchangeRate: changeExchangeRate,
-            baseAmount: changeBaseAmount,
-            appliedDocumentAmount: round2(changeAmount),
+            amount: line.deliveredAmount,
+            currency,
+            exchangeRate: line.exchangeRate,
+            baseAmount: line.deliveredBaseAmount,
+            appliedDocumentAmount: line.deliveredDocumentAmount,
+            ...(line.denominationBreakdown ? { denominationBreakdown: line.denominationBreakdown } : {}),
             paymentMethod: 'cash',
             destinationType: 'CASH_DRAWER',
             destinationId: data.cashRegisterId,
             sessionId: session.id,
             referenceType: 'sales_order',
             referenceId: created.id,
-            description: `POS change ${documentId}`,
+            description: `POS change ${documentId}${line.roundingAdjustment > 0 ? ` · redondeo ${line.roundingAdjustment.toFixed(2)} ${currency} (paso ${line.roundingStep} ${currency}, exacto ${line.amount.toFixed(2)} ${currency})` : ''}`,
             userId: data.userId,
           },
         });
@@ -498,13 +537,13 @@ export class QuickSaleService {
             ? await stockClient.findUniqueOrThrow({ where: { productId_warehouseId: { productId: item.productId, warehouseId } } })
             : await stockClient.findUnique({ where: { productId_warehouseId: { productId: item.productId, warehouseId: item.warehouseId } } });
 
-          const stockLotClient = (tx as any).stockLot;
-          if (stockLotClient && typeof stockLotClient.findMany === 'function') {
-            const lots = await stockLotClient.findMany({ where: { tenantId: data.tenantId, productId: item.productId, warehouseId, quantity: { gt: 0 } }, select: { quantity: true } });
-            if (lots.reduce((sum: number, lot: { quantity: number }) => sum + lot.quantity, 0) > stockAfter.quantity) {
-              throw new BadRequestException('Select a lot through inventory: unallocated stock is insufficient');
-            }
-          }
+          const consumedLotId = await this.consumeLotsForSale(tx, {
+            tenantId: data.tenantId,
+            productId: item.productId,
+            warehouseId,
+            soldQuantity: decrementQty,
+            balanceAfter: Number(stockAfter.quantity ?? 0),
+          });
 
           await tx.stockMovement.create({
             data: {
@@ -516,6 +555,7 @@ export class QuickSaleService {
               referenceType: 'sales_order',
               referenceId: created.id,
               userId: data.userId,
+              lotId: consumedLotId,
               balanceBefore: stockAfter.quantity + decrementQty,
               balanceAfter: stockAfter.quantity,
             },
@@ -545,6 +585,8 @@ export class QuickSaleService {
         changeCurrency,
         change,
         changeAmount,
+        changeRoundingAdjustment,
+        changeLines: payableChangeLines,
         paymentMethod: data.paymentMethod,
         paymentAllocations: allocations,
         lines: pricedItems,
@@ -567,9 +609,81 @@ export class QuickSaleService {
       change,
       changeCurrency,
       changeAmount: round2(changeAmount),
+      changeRoundingAdjustment,
+      changeLines: payableChangeLines.map((line) => ({
+        currency: normalizeCurrency(line.currency),
+        amount: line.deliveredAmount,
+        exactAmount: line.amount,
+        roundingStep: line.roundingStep,
+        roundingAdjustment: line.roundingAdjustment,
+        denominationBreakdown: line.denominationBreakdown ?? null,
+        acceptedByCustomer: line.acceptedByCustomer ?? false,
+      })),
     };
     if (claim) await this.idempotency!.complete(claim, JSON.stringify(result));
     return result;
+  }
+
+  private async consumeLotsForSale(
+    tx: any,
+    input: {
+      tenantId: string;
+      productId: string;
+      warehouseId: string;
+      soldQuantity: number;
+      balanceAfter: number;
+    },
+  ): Promise<string | null> {
+    const lotClient = tx?.stockLot;
+    if (!lotClient || typeof lotClient.findMany !== 'function' || typeof lotClient.updateMany !== 'function') {
+      return null;
+    }
+
+    const lots = await lotClient.findMany({
+      where: {
+        tenantId: input.tenantId,
+        productId: input.productId,
+        warehouseId: input.warehouseId,
+        quantity: { gt: 0 },
+      },
+      orderBy: [{ expirationDate: 'asc' }, { createdAt: 'asc' }],
+      select: { id: true, quantity: true },
+    });
+
+    const trackedQuantity = lots.reduce(
+      (sum: number, lot: { quantity: number }) => sum + Math.max(0, Number(lot.quantity) || 0),
+      0,
+    );
+    if (trackedQuantity <= 1e-9) return null;
+
+    let requiredReduction = round2(Math.max(0, trackedQuantity - input.balanceAfter));
+    let remainingSold = Math.max(0, Number(input.soldQuantity) || 0);
+    if (requiredReduction <= 1e-9 || remainingSold <= 1e-9) return null;
+
+    let firstLotId: string | null = null;
+    for (const lot of lots) {
+      if (requiredReduction <= 1e-9 || remainingSold <= 1e-9) break;
+      const lotQuantity = Math.max(0, Number(lot.quantity) || 0);
+      const quantity = Math.min(lotQuantity, requiredReduction, remainingSold);
+      if (quantity <= 1e-9) continue;
+
+      const updated = await lotClient.updateMany({
+        where: { id: lot.id, quantity: { gte: quantity } },
+        data: { quantity: { decrement: quantity } },
+      });
+      if (updated.count !== 1) {
+        throw new BadRequestException('Select a lot through inventory: unallocated stock is insufficient');
+      }
+
+      if (!firstLotId) firstLotId = lot.id;
+      requiredReduction = round2(requiredReduction - quantity);
+      remainingSold = round2(remainingSold - quantity);
+    }
+
+    if (requiredReduction > 1e-9) {
+      throw new BadRequestException('Select a lot through inventory: unallocated stock is insufficient');
+    }
+    return firstLotId;
   }
 
   private async priceItems(
@@ -746,17 +860,47 @@ export class QuickSaleService {
         rateReason: allocation.rateReason,
       });
 
-      const { rate: commissionRate, surchargeAmount, receivedAmount, factor } =
+      const { rate: commissionRate, surchargeAmount } =
         calculateLineSurcharge(allocation.amount, destination.commissionRate);
-      const receivedBaseAmount = round2(rate.baseAmount * factor);
-      const surchargeBaseAmount = round2(receivedBaseAmount - rate.baseAmount);
+      const transactionTaxAmount = round2(rate.igtfAmount ?? 0);
+      const debtAmount = round2(allocation.amount + surchargeAmount + transactionTaxAmount);
+      const declaredReceived = allocation.receivedAmount === undefined
+        ? null
+        : round2(allocation.receivedAmount);
+      if (declaredReceived !== null) {
+        if (!Number.isFinite(declaredReceived) || declaredReceived <= 0) {
+          throw new BadRequestException('El monto recibido debe ser mayor a 0');
+        }
+        if (destination.type !== 'CASH_DRAWER' && Math.abs(declaredReceived - debtAmount) > PAYMENT_EPSILON) {
+          throw new BadRequestException('El monto recibido solo puede exceder la deuda en pagos en efectivo');
+        }
+        if (declaredReceived + PAYMENT_EPSILON < debtAmount) {
+          throw new BadRequestException('El monto recibido no puede ser menor a la deuda del pago');
+        }
+      }
+      const receivedAmount = declaredReceived ?? debtAmount;
+      const surchargeBaseAmount = round2(surchargeAmount * rate.exchangeRate);
+      const expectedBaseAmount = round2(rate.baseAmount + surchargeBaseAmount + (rate.igtfBaseAmount ?? 0));
+      const allocationExchangeRate = Number(rate.exchangeRate) > 0 ? Number(rate.exchangeRate) : 1;
+      const receivedBaseAmount = declaredReceived === null
+        ? expectedBaseAmount
+        : round2(receivedAmount * allocationExchangeRate);
+      const documentToBaseRate = Number(rate.documentToBaseRate) > 0 ? Number(rate.documentToBaseRate) : 1;
       const surchargeAppliedAmount = round2(
         rate.documentToBaseRate > 0 ? surchargeBaseAmount / rate.documentToBaseRate : surchargeAmount,
       );
+      const debtDocumentAmount = round2(
+        rate.appliedDocumentAmount + surchargeAppliedAmount + (rate.igtfDocumentAmount ?? 0),
+      );
+      const extraDocumentAmount = declaredReceived === null
+        ? 0
+        : round2((receivedAmount - debtAmount) * allocationExchangeRate / documentToBaseRate);
+      const receivedDocumentAmount = round2(debtDocumentAmount + extraDocumentAmount);
 
       const resolved: ResolvedAllocation = {
         ...allocation,
         ...rate,
+        igtfAmount: transactionTaxAmount,
         igtfDocumentAmount: rate.igtfDocumentAmount ?? 0,
         destination,
         commissionRate,
@@ -765,9 +909,10 @@ export class QuickSaleService {
         surchargeAppliedAmount,
         receivedAmount,
         receivedBaseAmount,
+        receivedDocumentAmount,
       };
       allocations.push(resolved);
-      paid += resolved.appliedDocumentAmount + surchargeAppliedAmount + resolved.igtfDocumentAmount;
+      paid += resolved.receivedDocumentAmount;
       if (allocation.method !== 'cash') {
         nonCash += resolved.appliedDocumentAmount + surchargeAppliedAmount + resolved.igtfDocumentAmount;
       }
@@ -776,11 +921,20 @@ export class QuickSaleService {
     const surchargeTotal = round2(allocations.reduce((sum, allocation) => sum + allocation.surchargeAppliedAmount, 0));
     const transactionTaxTotal = round2(allocations.reduce((sum, allocation) => sum + allocation.igtfDocumentAmount, 0));
     const grandTotal = round2(data.total + surchargeTotal + transactionTaxTotal);
+    const nonCashRoundingTolerance = allocations.reduce((sum, allocation) => {
+      if (String(allocation.method).toLowerCase() === 'cash') return sum;
+      const exchangeRate = Number(allocation.exchangeRate) > 0 ? Number(allocation.exchangeRate) : 1;
+      const rateToDocument = Number(allocation.documentToBaseRate) > 0
+        ? 1 / Number(allocation.documentToBaseRate)
+        : 1;
+      return sum + exchangeRate * PAYMENT_EPSILON * rateToDocument;
+    }, 0);
+    const overpayTolerance = Math.max(PAYMENT_EPSILON, nonCashRoundingTolerance);
 
     if (paid + PAYMENT_EPSILON < grandTotal) {
       throw new BadRequestException('El pago no cubre el total de la venta, incluidos recargo e impuesto a las transacciones');
     }
-    if (nonCash > grandTotal + PAYMENT_EPSILON) {
+    if (nonCash > grandTotal + overpayTolerance) {
       throw new BadRequestException(
         'Solo el efectivo puede exceder el total; el vuelto se entrega en efectivo',
       );
@@ -793,6 +947,321 @@ export class QuickSaleService {
       surchargeTotal,
       transactionTaxTotal,
     };
+  }
+
+  private async resolveFallbackChangeLine(
+    input: { tenantId: string; documentCurrency: string; changeCurrency?: string },
+    change: number,
+  ): Promise<Array<ChangeLineInput & { documentAmount: number }>> {
+    const currency = normalizeCurrency(input.changeCurrency ?? input.documentCurrency);
+    if (currency === input.documentCurrency) {
+      return [{ currency, amount: change, documentAmount: change }];
+    }
+    const converted = await this.rates.convert({
+      tenantId: input.tenantId,
+      amount: change,
+      fromCurrency: input.documentCurrency,
+      toCurrency: currency,
+    });
+    return [{ currency, amount: round2(converted.amount), documentAmount: change }];
+  }
+
+  private async resolveChangeLines(input: {
+    tenantId: string;
+    sessionId: string;
+    documentCurrency: string;
+    baseCurrency: string;
+    change: number;
+    changeCurrency?: string;
+    lines?: ChangeLineInput[];
+    cashCurrencies: string[];
+    roundingMode?: ChangeRoundingMode;
+    availabilityConfirmed?: boolean;
+  }): Promise<ResolvedChangeLine[]> {
+    const change = round2(Math.max(0, input.change));
+    if (change <= 0) return [];
+    const explicitLines = Boolean(input.lines?.length);
+    const requestedLines: Array<ChangeLineInput & { documentAmount?: number }> = explicitLines
+      ? input.lines!
+      : await this.resolveFallbackChangeLine(input, change);
+    const cashCurrencies = new Set(input.cashCurrencies.map((currency) => normalizeCurrency(currency)));
+    const resolvedLines: ResolvedChangeLine[] = [];
+    const stepByCurrency = new Map<string, number>();
+    const combineMode = input.roundingMode === 'COMBINE_AVAILABLE_DENOMINATIONS';
+    let documentTotal = 0;
+    let deliveredDocumentTotal = 0;
+
+    for (const line of requestedLines) {
+      if (!Number.isFinite(line.amount) || line.amount <= 0) {
+        throw new BadRequestException('Cada línea de vuelto debe tener un monto mayor a 0');
+      }
+      const currency = normalizeCurrency(line.currency);
+      if (explicitLines && !cashCurrencies.has(currency) && line.acceptedByCustomer !== true) {
+        throw new BadRequestException('El cliente debe aceptar el vuelto en una moneda diferente a la del efectivo recibido');
+      }
+
+      let roundingStep: number | null = null;
+      let deliveredAmount = round6(line.amount);
+      if (combineMode) {
+        const physicalAmount = round6(Object.entries(line.denominationBreakdown ?? {}).reduce(
+          (sum, [denomination, rawQuantity]) => sum + Number(denomination) * Number(rawQuantity),
+          0,
+        ));
+        this.assertDenominationBreakdownAmount(line.denominationBreakdown, physicalAmount);
+        if (physicalAmount > line.amount + PAYMENT_EPSILON) {
+          throw new BadRequestException('El desglose de billetes del vuelto supera el monto de la línea');
+        }
+        deliveredAmount = physicalAmount;
+      } else if (input.roundingMode === 'FLOOR_TO_MIN_AVAILABLE_DENOMINATION') {
+        if (!stepByCurrency.has(currency)) {
+          stepByCurrency.set(currency, await this.resolveUsableDenominationStep(
+            input.tenantId,
+            input.sessionId,
+            currency,
+            input.availabilityConfirmed === true,
+          ));
+        }
+        roundingStep = stepByCurrency.get(currency)!;
+        deliveredAmount = round6(Math.floor((line.amount + 1e-9) / roundingStep) * roundingStep);
+        this.assertDenominationBreakdownAmount(line.denominationBreakdown, deliveredAmount);
+      }
+
+      const documentConversion = line.documentAmount !== undefined
+        ? { amount: round6(line.documentAmount), rate: 1 }
+        : currency === input.documentCurrency
+          ? { amount: round6(line.amount), rate: 1 }
+          : await this.rates.convert({
+              tenantId: input.tenantId,
+              amount: round6(line.amount),
+              fromCurrency: currency,
+              toCurrency: input.documentCurrency,
+            });
+      const baseConversion = currency === input.baseCurrency
+        ? { amount: round6(line.amount), rate: 1 }
+        : await this.rates.convert({
+            tenantId: input.tenantId,
+            amount: round6(line.amount),
+            fromCurrency: currency,
+            toCurrency: input.baseCurrency,
+          });
+      const deliveredDocumentConversion = !combineMode
+        ? null
+        : currency === input.documentCurrency
+          ? { amount: deliveredAmount, rate: 1 }
+          : await this.rates.convert({
+              tenantId: input.tenantId,
+              amount: deliveredAmount,
+              fromCurrency: currency,
+              toCurrency: input.documentCurrency,
+            });
+      const deliveredBaseConversion = !combineMode
+        ? null
+        : currency === input.baseCurrency
+          ? { amount: deliveredAmount, rate: 1 }
+          : await this.rates.convert({
+              tenantId: input.tenantId,
+              amount: deliveredAmount,
+              fromCurrency: currency,
+              toCurrency: input.baseCurrency,
+            });
+      const rate = Number(baseConversion.rate) > 0 ? Number(baseConversion.rate) : 1;
+      const deliveredFactor = line.amount > 0 ? deliveredAmount / line.amount : 0;
+      const documentAmount = round2(documentConversion.amount);
+      const baseAmount = round2(baseConversion.amount);
+      const deliveredDocumentAmount = round2(deliveredDocumentConversion?.amount ?? documentAmount * deliveredFactor);
+      const deliveredBaseAmount = round2(deliveredBaseConversion?.amount ?? baseAmount * deliveredFactor);
+      resolvedLines.push({
+        ...line,
+        currency,
+        amount: round6(line.amount),
+        exchangeRate: round2(rate),
+        baseAmount,
+        documentAmount,
+        deliveredAmount: round2(deliveredAmount),
+        deliveredBaseAmount,
+        deliveredDocumentAmount,
+        roundingStep,
+        roundingAdjustment: round2(line.amount - deliveredAmount),
+      });
+      documentTotal = round2(documentTotal + documentAmount);
+      deliveredDocumentTotal = round2(deliveredDocumentTotal + deliveredDocumentAmount);
+    }
+
+    if (combineMode) {
+      if (documentTotal + PAYMENT_EPSILON < change) {
+        throw new BadRequestException('El vuelto debe cubrir exactamente el excedente cobrado');
+      }
+      if (deliveredDocumentTotal <= 0) {
+        throw new BadRequestException('Debes registrar los billetes entregados como vuelto');
+      }
+      if (deliveredDocumentTotal > change + PAYMENT_EPSILON) {
+        throw new BadRequestException('El vuelto entregado no puede superar el excedente cobrado');
+      }
+    } else if (Math.abs(documentTotal - change) > PAYMENT_EPSILON + 0.01) {
+      throw new BadRequestException('El vuelto debe cubrir exactamente el excedente cobrado');
+    }
+    return resolvedLines;
+  }
+
+  private async resolveUsableDenominationStep(
+    tenantId: string,
+    sessionId: string,
+    currency: string,
+    availabilityConfirmed: boolean,
+  ): Promise<number> {
+    const normalizedCurrency = normalizeCurrency(currency);
+    const catalog = await this.prisma.cashDenomination.findMany({
+      where: { tenantId, currency: normalizedCurrency, isActive: true },
+      select: { denomValue: true },
+    });
+    const activeValues = catalog
+      .map((entry: { denomValue: unknown }) => Number(entry.denomValue))
+      .filter((value: number) => Number.isFinite(value) && value > 0);
+    if (activeValues.length === 0) {
+      throw new BadRequestException(`No hay denominaciones activas para dar vuelto en ${normalizedCurrency}`);
+    }
+
+    const openingCounts = await this.prisma.cashDenominationCount.findMany({
+      where: { tenantId, sessionId, countType: 'OPENING', currency: normalizedCurrency },
+      select: { denomValue: true, quantity: true },
+    });
+    if (openingCounts.length === 0) {
+      if (!availabilityConfirmed) {
+        throw new BadRequestException('Confirma manualmente la disponibilidad de billetes sin conteo inicial para el vuelto');
+      }
+      return Math.min(...activeValues);
+    }
+
+    const availableByDenomination = new Map<number, number>();
+    for (const count of openingCounts) {
+      const denomination = Number(count.denomValue);
+      availableByDenomination.set(
+        denomination,
+        (availableByDenomination.get(denomination) ?? 0) + Number(count.quantity),
+      );
+    }
+    const movements = await this.prisma.cashMovement.findMany({
+      where: { sessionId, currency: normalizedCurrency },
+      select: { type: true, denominationBreakdown: true },
+    });
+    for (const movement of movements) {
+      const breakdown = movement.denominationBreakdown;
+      if (!breakdown || typeof breakdown !== 'object' || Array.isArray(breakdown)) continue;
+      const sign = String(movement.type).toLowerCase() === 'in' ? 1 : -1;
+      for (const [denomination, rawQuantity] of Object.entries(breakdown as Record<string, unknown>)) {
+        const value = Number(denomination);
+        const quantity = Number(rawQuantity);
+        if (!Number.isFinite(value) || !Number.isFinite(quantity) || quantity === 0) continue;
+        availableByDenomination.set(value, (availableByDenomination.get(value) ?? 0) + sign * quantity);
+      }
+    }
+
+    const usableValues = activeValues.filter((value: number) => (availableByDenomination.get(value) ?? 0) > 0);
+    if (usableValues.length === 0) {
+      throw new BadRequestException(`No hay billetes disponibles para dar vuelto en ${normalizedCurrency}`);
+    }
+    return Math.min(...usableValues);
+  }
+
+  private assertDenominationBreakdownAmount(
+    breakdown: Record<string, number> | undefined,
+    amount: number,
+  ): void {
+    if (!breakdown) return;
+    let total = 0;
+    for (const [denomination, rawQuantity] of Object.entries(breakdown)) {
+      const value = Number(denomination);
+      const quantity = Number(rawQuantity);
+      if (!(value > 0) || !Number.isInteger(quantity) || quantity < 0) {
+        throw new BadRequestException('El desglose de billetes del vuelto no es válido');
+      }
+      total = round2(total + value * quantity);
+    }
+    if (Math.abs(total - round2(amount)) > PAYMENT_EPSILON + 0.01) {
+      throw new BadRequestException('El desglose de billetes del vuelto no coincide con el monto');
+    }
+  }
+
+  private async assertChangeDenominationsAvailable(
+    tenantId: string,
+    sessionId: string,
+    lines: ResolvedChangeLine[],
+  ): Promise<void> {
+    const requestedByKey = new Map<string, number>();
+    for (const line of lines) {
+      if (!line.denominationBreakdown) continue;
+      for (const [denomination, rawQuantity] of Object.entries(line.denominationBreakdown)) {
+        const quantity = Number(rawQuantity);
+        if (!(quantity > 0)) continue;
+        const key = `${normalizeCurrency(line.currency)}:${Number(denomination)}`;
+        requestedByKey.set(key, (requestedByKey.get(key) ?? 0) + quantity);
+      }
+    }
+    if (requestedByKey.size === 0) return;
+
+    const openingCounts = await this.prisma.cashDenominationCount.findMany({
+      where: { tenantId, sessionId, countType: 'OPENING' },
+      select: { currency: true, denomValue: true, quantity: true },
+    });
+    if (openingCounts.length === 0) return;
+
+    const availableByKey = new Map<string, number>();
+    for (const count of openingCounts) {
+      const key = `${normalizeCurrency(count.currency)}:${Number(count.denomValue)}`;
+      availableByKey.set(key, (availableByKey.get(key) ?? 0) + Number(count.quantity));
+    }
+    const movements = await this.prisma.cashMovement.findMany({
+      where: { sessionId },
+      select: { type: true, currency: true, denominationBreakdown: true },
+    });
+    for (const movement of movements) {
+      const breakdown = movement.denominationBreakdown;
+      if (!breakdown || typeof breakdown !== 'object' || Array.isArray(breakdown)) continue;
+      const sign = String(movement.type).toLowerCase() === 'in' ? 1 : -1;
+      const currency = normalizeCurrency(movement.currency);
+      for (const [denomination, rawQuantity] of Object.entries(breakdown as Record<string, unknown>)) {
+        const quantity = Number(rawQuantity);
+        if (!Number.isFinite(quantity) || quantity === 0) continue;
+        const key = `${currency}:${Number(denomination)}`;
+        availableByKey.set(key, (availableByKey.get(key) ?? 0) + sign * quantity);
+      }
+    }
+
+    for (const [key, requested] of requestedByKey.entries()) {
+      if ((availableByKey.get(key) ?? 0) + 1e-9 < requested) {
+        const [currency, denomination] = key.split(':');
+        throw new BadRequestException(`No hay suficientes billetes de ${denomination} ${currency} para el vuelto`);
+      }
+    }
+  }
+
+  private async resolveClientId(tenantId: string, clientId?: string | null): Promise<string> {
+    if (!clientId || !UUID_PATTERN.test(clientId)) return this.ensureWalkInClient(tenantId);
+    const client = await this.prisma.client.findFirst({
+      where: { id: clientId, tenantId, deletedAt: null },
+      select: { id: true },
+    });
+    if (client) return client.id;
+
+    const partner = await this.prisma.partner.findFirst({
+      where: { id: clientId, tenantId, deletedAt: null, roles: { some: { role: 'CUSTOMER' } } },
+      select: { id: true, legalName: true, taxIdValue: true },
+    });
+    if (!partner) throw new BadRequestException('Selected client no longer exists. Please search again.');
+
+    const mirrored = await this.prisma.client.upsert({
+      where: { id: partner.id },
+      update: {},
+      create: {
+        id: partner.id,
+        tenantId,
+        documentId: `PARTNER-${partner.id}`,
+        legalName: partner.legalName,
+        taxId: partner.taxIdValue ?? '',
+      },
+      select: { id: true },
+    });
+    return mirrored.id;
   }
 
   private async ensureWalkInClient(tenantId: string): Promise<string> {

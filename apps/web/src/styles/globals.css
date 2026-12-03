@@ -77,7 +77,9 @@ body {
   }
 
   .print-sheet,
-  .print-sheet * {
+  .print-sheet *,
+  .thermal-ticket,
+  .thermal-ticket * {
     visibility: visible;
   }
 
@@ -87,6 +89,21 @@ body {
     left: 0;
     top: 0;
     width: 100%;
+  }
+
+  .thermal-ticket {
+    display: block;
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 80mm;
+    max-width: none;
+    margin: 0;
+    padding: 4mm;
+    box-shadow: none;
+    color: #000;
+    background: #fff;
+    font-size: 10pt;
   }
 
   .print-sheet .print-label {

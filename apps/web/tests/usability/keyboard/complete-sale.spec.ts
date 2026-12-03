@@ -20,6 +20,8 @@ test.describe('Keyboard: Complete Sale (Zero Mouse)', () => {
 
     // Should show receipt
     await expect(page.getByRole('heading', { name: /Venta completada/ })).toBeVisible({ timeout: 15000 });
+    await expect(page.locator('.thermal-ticket')).toContainText('Clavo 2" x 1/4');
+    await expect(page.locator('.thermal-ticket')).toContainText('Total');
   });
 
   test('full flow: 3 products, exact cash, no mouse', async ({ page }) => {

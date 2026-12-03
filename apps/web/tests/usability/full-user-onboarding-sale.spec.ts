@@ -125,15 +125,16 @@ async function createBankAccount(page: Page, name: string): Promise<void> {
   expect(accounts.some((account) => account.name === name), `${name} should exist in bank accounts`).toBeTruthy();
 }
 
-async function createPaymentMethod(page: Page, name: string): Promise<void> {
+async function createPaymentMethod(page: Page, name: string, accountId: string): Promise<void> {
   await page.goto('/cash/payment-methods');
   await expect(page.getByText(/Mostrando/)).toBeVisible({ timeout: 20000 });
   await page.getByRole('button', { name: '+ Crear' }).click();
   const drawer = page.getByRole('dialog');
   await expect(drawer).toBeVisible();
   await drawer.getByLabel('Nombre', { exact: true }).fill(name);
-  await drawer.getByLabel('Tipo', { exact: true }).selectOption('CASH');
-  await drawer.getByLabel('Destino al cobrar').selectOption('CASH_DRAWER');
+  await drawer.getByLabel('Tipo', { exact: true }).selectOption('TRANSFER');
+  await drawer.getByLabel('Destino al cobrar').selectOption('BANK_ACCOUNT');
+  await drawer.getByLabel('Cuenta por defecto (opcional)').selectOption(accountId);
   await drawer.getByRole('button', { name: 'Guardar' }).click();
   await expect(drawer).toBeHidden({ timeout: 20000 });
   const methods = itemsOf(await callApi(page, 'GET', '/cash-payments/payment-methods'));
@@ -250,7 +251,7 @@ test('flujo completo de usuario: altas desde UI y venta POS con el nuevo método
   const brandName = `E2E Marca ${suffix}`;
   const categoryName = `E2E Categoría ${suffix}`;
   const accountName = `E2E Cuenta ${suffix}`;
-  const methodName = `E2E Efectivo ${suffix}`;
+  const methodName = `E2E Transferencia ${suffix}`;
   const registerName = `E2E Caja ${suffix}`;
   const registerCode = `E2E${suffix}`;
   const sku = `E2E-FLOW-${suffix}`;
@@ -263,7 +264,8 @@ test('flujo completo de usuario: altas desde UI y venta POS con el nuevo método
   await createBrand(page, brandName);
   await createCategory(page, categoryName);
   await createBankAccount(page, accountName);
-  await createPaymentMethod(page, methodName);
+  const accountForMethod = await findByName(page, '/cash-payments/bank-accounts', accountName);
+  await createPaymentMethod(page, methodName, String(accountForMethod.id));
   await createRegister(page, registerName, registerCode);
   await openRegister(page, registerName);
 
@@ -307,10 +309,12 @@ test('flujo completo de usuario: altas desde UI y venta POS con el nuevo método
 
   await page.keyboard.press('F8');
   await expect(page.getByRole('heading', { name: 'Método de pago' })).toBeVisible({ timeout: 20000 });
-  const methodButton = page.getByRole('button', { name: methodName, exact: true });
-  await expect(methodButton).toBeVisible();
-  await methodButton.click();
-  await page.getByLabel('Monto recibido').fill(expectedTotal.toFixed(2));
+  await expect(page.getByText('No hay pagos registrados')).toBeVisible();
+  await page.getByRole('button', { name: 'Agregar pago' }).click();
+  const editor = page.getByRole('dialog', { name: 'Editar pago 1' });
+  await editor.getByRole('button', { name: methodName, exact: true }).click();
+  await editor.getByLabel('Monto recibido').fill(expectedTotal.toFixed(2));
+  await editor.getByRole('button', { name: 'Guardar pago' }).click();
 
   const saleResponsePromise = page.waitForResponse(
     (response) => response.url().includes('/pos/quick-sale') && response.request().method() === 'POST',

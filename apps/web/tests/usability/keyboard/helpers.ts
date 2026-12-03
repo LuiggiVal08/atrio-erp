@@ -6,6 +6,7 @@ const MOCK_PRODUCTS = [
   { id: 'prod-3', name: 'Cable THHN #12', sku: 'CBL-001', barcode: '7791234567892', price: 9800.00, stock: 100, taxRate: 16, inventoryBehavior: 'RESALE', blockOnNoStock: true },
   { id: 'prod-4', name: 'Pintura Latex Blanco 4L', sku: 'PNT-001', barcode: '7791234567893', price: 12500.00, stock: 100, taxRate: 16, inventoryBehavior: 'RESALE', blockOnNoStock: true },
   { id: 'prod-5', name: 'Disco Corte 7"', sku: 'DSC-001', barcode: '7791234567894', price: 2250.00, stock: 100, taxRate: 16, inventoryBehavior: 'RESALE', blockOnNoStock: true },
+  { id: 'prod-6', name: 'Cinta de enmascarar', sku: 'CTA-001', barcode: '7791234567895', price: 46.50, stock: 100, taxRate: 0, inventoryBehavior: 'RESALE', blockOnNoStock: true },
 ];
 
 const MOCK_CLIENTS = [
@@ -73,6 +74,20 @@ export async function setupMocks(page: Page) {
     }
 
     if (url.pathname.includes('/cash-payments/wallets')) {
+      return route.fulfill({ json: [] });
+    }
+
+    if (url.pathname.includes('/available-denominations')) {
+      return route.fulfill({
+        json: [
+          { id: 'den-1', currency: 'VED', denomValue: 1, isActive: true, available: 3 },
+          { id: 'den-2', currency: 'VED', denomValue: 50, isActive: true, available: 0 },
+          { id: 'den-3', currency: 'USD', denomValue: 1, isActive: true, available: 10 },
+        ],
+      });
+    }
+
+    if (url.pathname.includes('/cash-payments/denominations')) {
       return route.fulfill({ json: [] });
     }
 
@@ -198,9 +213,42 @@ export async function addProductToCart(page: Page, query: string) {
   await page.waitForTimeout(200);
 }
 
+export async function openNewPayment(page: Page, paymentNumber = 1) {
+  await page.getByRole('button', { name: 'Agregar pago' }).click();
+  return page.getByRole('dialog', { name: `Editar pago ${paymentNumber}` });
+}
+
+export async function openPaymentEditor(page: Page, paymentNumber = 1) {
+  await page.getByRole('button', { name: `Editar pago ${paymentNumber}` }).click();
+  return page.getByRole('dialog', { name: `Editar pago ${paymentNumber}` });
+}
+
+export async function ensurePaymentEditor(page: Page, paymentNumber = 1) {
+  const dialog = page.getByRole('dialog', { name: `Editar pago ${paymentNumber}` });
+  if (await dialog.count()) return dialog;
+  const editButton = page.getByRole('button', { name: `Editar pago ${paymentNumber}` });
+  return (await editButton.count())
+    ? openPaymentEditor(page, paymentNumber)
+    : openNewPayment(page, paymentNumber);
+}
+
+export async function choosePaymentMethod(page: Page, methodName: string, paymentNumber = 1) {
+  const dialog = await ensurePaymentEditor(page, paymentNumber);
+  await dialog.getByRole('button', { name: methodName }).click();
+}
+
+export async function savePaymentEditor(page: Page, paymentNumber = 1) {
+  await page
+    .getByRole('dialog', { name: `Editar pago ${paymentNumber}` })
+    .getByRole('button', { name: 'Guardar pago' })
+    .click();
+}
+
 export async function payExactAmount(page: Page) {
   await page.getByRole('heading', { name: 'Método de pago' }).waitFor();
   await expect(page.getByText('No hay un almacén configurado')).toHaveCount(0, { timeout: 15000 });
+  await openNewPayment(page);
   await expect(page.getByLabel('Monto recibido')).toBeFocused();
   await page.keyboard.press('Enter');
+  await page.getByRole('button', { name: /COBRAR/ }).click();
 }

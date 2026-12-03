@@ -1,24 +1,33 @@
 import { useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuthStore } from '@/core/auth/store';
+import { useHeaderStore } from '@/core/store/header-store';
 import { useTranslation } from '@/shared/hooks/useTranslation';
 import { useBaseCurrency } from '@/shared/hooks/useBaseCurrency';
-import { usePricingCurrency } from '@/modules/localization/hooks/useCurrencyConfig';
-import { normalizeCurrency } from '@/shared/lib/currency';
 import { useDefaultWarehouse } from '@/modules/inventory/hooks/useWarehouses';
 import { offlineQueue } from '@/modules/sales/services/offline-queue';
 import { audioService } from '@/platform/interaction';
-import { usePosCheckout, type PaymentAllocationInput } from './usePosCheckout';
-import { usePosStore, usePosTotals } from '../store/pos-store';
+import { usePosCheckout, type ChangeLineInput, type PaymentAllocationInput } from './usePosCheckout';
+import { usePosPricingCurrency } from './usePosPricingCurrency';
+import { calculatePosTotals, usePosStore, usePosTotals, type CartLine } from '../store/pos-store';
+
+const roundTicketMoney = (value: number) => Math.round((value + Number.EPSILON) * 100) / 100;
+
+function receiptBaseUnitPrice(line: CartLine): number {
+  if (line.basePrice !== undefined) return roundTicketMoney(line.basePrice);
+  if (line.catalogRate && line.catalogRate > 0) return roundTicketMoney(line.price * line.catalogRate);
+  return roundTicketMoney(line.price);
+}
 
 export function useConfirmPayment() {
   const navigate = useNavigate();
   const { user } = useAuthStore();
+  const tenantName = useHeaderStore((s) => s.tenantName);
+  const branchName = useHeaderStore((s) => s.branchName);
   const { t } = useTranslation();
   const { data: defaultWarehouse } = useDefaultWarehouse();
   const baseCurrency = useBaseCurrency();
-  const pricing = usePricingCurrency().data;
-  const documentCurrency = normalizeCurrency(pricing?.baseCurrency, baseCurrency);
+  const { documentCurrency } = usePosPricingCurrency();
   const { baseTotal } = usePosTotals();
   const checkoutMutation = usePosCheckout();
   const setPaymentStatus = usePosStore((s) => s.setPaymentStatus);
@@ -30,10 +39,12 @@ export function useConfirmPayment() {
       _change: number,
       changeCurrency: string,
       baseAmounts: { total: number; surcharge: number; change: number },
+      changeLines?: ChangeLineInput[],
     ) => {
       const state = usePosStore.getState();
       const surcharge = state.paymentContext.surcharge ?? 0;
-      const offlineTotal = baseTotal + surcharge;
+      const transactionTax = state.paymentContext.transactionTax ?? 0;
+      const offlineTotal = baseTotal + surcharge + transactionTax;
       const documentToBaseRate = 1;
       if (state.payment.status === 'PROCESSING') return;
       if (allocations.length === 0 || !state.session) return;
@@ -45,17 +56,47 @@ export function useConfirmPayment() {
 
       setPaymentStatus('PROCESSING');
 
-      const amountReceived = allocations.reduce(
-        (sum, allocation) => sum + allocation.amount * (allocation.exchangeRate ?? 1),
-        0,
-      );
+    const amountReceived = allocations.reduce(
+      (sum, allocation) => sum + allocation.amount * (allocation.exchangeRate ?? 1),
+      0,
+    );
+    const cartTotals = calculatePosTotals(state.cart);
+    const transactionTaxTotal = state.paymentContext.transactionTax ?? 0;
+    const receiptTotal = roundTicketMoney(baseAmounts.total + baseAmounts.surcharge + transactionTaxTotal);
+    const receiptDetails = {
+      subtotal: cartTotals.subtotal,
+      taxTotal: cartTotals.taxTotal,
+      baseSubtotal: cartTotals.baseSubtotal,
+      baseTaxTotal: cartTotals.baseTaxTotal,
+      transactionTaxTotal,
+      items: state.cart.map((line) => {
+        const baseUnitPrice = receiptBaseUnitPrice(line);
+        return {
+          name: line.name,
+          sku: line.sku,
+          quantity: line.quantity,
+          unitPrice: line.price,
+          subtotal: line.subtotal,
+          baseUnitPrice,
+          baseSubtotal: roundTicketMoney(line.quantity * baseUnitPrice),
+          taxRate: line.taxRate,
+        };
+      }),
+      tenantName: tenantName ?? undefined,
+      branchName: branchName ?? undefined,
+      cashierName: state.session.userName,
+      cashRegisterName: state.session.cashRegisterName,
+      customerName: state.customer?.name,
+      customerTaxId: state.customer?.taxId,
+    };
 
-      try {
+    try {
         const result = await checkoutMutation.mutateAsync({
           cashRegisterId: state.session.cashRegisterId,
           customerId: state.customer?.id ?? null,
           currency: documentCurrency,
           changeCurrency: changeCurrency ?? documentCurrency,
+          changeLines,
           allocations,
           items: state.cart.map((line) => ({
             productId: line.productId,
@@ -68,8 +109,9 @@ export function useConfirmPayment() {
         setPaymentStatus('SUCCESS');
         audioService.playPayment();
         setLastSale({
-          total: result.total,
-          surchargeTotal: result.surchargeTotal,
+          ...receiptDetails,
+          total: receiptTotal,
+          surchargeTotal: baseAmounts.surcharge,
           change: result.change,
           changeCurrency: result.changeCurrency,
           currency: documentCurrency,
@@ -88,7 +130,13 @@ export function useConfirmPayment() {
         const offline = typeof navigator !== 'undefined' && !navigator.onLine;
         const noResponse = !err?.response;
         if (!offline && !noResponse) {
-          setPaymentStatus('ERROR', err?.message ?? 'Error al procesar el pago');
+          const responseMessage = err?.response?.data?.message;
+          const message = Array.isArray(responseMessage)
+            ? responseMessage.join(', ')
+            : typeof responseMessage === 'string'
+              ? responseMessage
+              : err?.message;
+          setPaymentStatus('ERROR', message ?? 'Error al procesar el pago');
           audioService.playError();
           return;
         }
@@ -116,8 +164,9 @@ export function useConfirmPayment() {
           setPaymentStatus('SUCCESS');
           audioService.playPayment();
           setLastSale({
-            total: offlineTotal,
-            surchargeTotal: surcharge,
+            ...receiptDetails,
+            total: receiptTotal,
+            surchargeTotal: baseAmounts.surcharge,
             change: Math.max(0, amountReceived + surcharge - offlineTotal),
             changeCurrency,
             currency: documentCurrency,
@@ -136,7 +185,7 @@ export function useConfirmPayment() {
         }
       }
     },
-    [checkoutMutation, baseTotal, baseCurrency, documentCurrency, user?.tenantId, defaultWarehouse?.id, navigate, setPaymentStatus, setLastSale, t],
+    [checkoutMutation, baseTotal, baseCurrency, documentCurrency, tenantName, branchName, user?.name, user?.tenantId, defaultWarehouse?.id, navigate, setPaymentStatus, setLastSale, t],
   );
 
   return { confirm, isProcessing: checkoutMutation.isPending };

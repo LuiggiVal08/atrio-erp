@@ -8,6 +8,8 @@ import {
   Min,
   IsIn,
   IsUUID,
+  IsObject,
+  IsBoolean,
 } from 'class-validator';
 import { Type } from 'class-transformer';
 
@@ -59,6 +61,8 @@ export class QuickSalePaymentAllocationDto {
   @IsNumber() @Min(0) amount!: number;
   @IsString() currency!: string;
   @IsOptional() @IsNumber() @Min(0) exchangeRate?: number;
+  @IsOptional() @IsNumber() @Min(0) receivedAmount?: number;
+  @IsOptional() @IsObject() denominationBreakdown?: Record<string, number>;
   @IsOptional() @IsString() currencyRateId?: string;
   @IsOptional() @IsString() paymentMethodId?: string;
   @IsOptional() @IsIn(['CASH_DRAWER', 'BANK_ACCOUNT', 'WALLET']) destinationType?: string;
@@ -69,6 +73,13 @@ export class QuickSalePaymentAllocationDto {
   @IsOptional() @IsString() details?: string;
 }
 
+export class QuickSaleChangeLineDto {
+  @IsString() currency!: string;
+  @IsNumber() @Min(0.01) amount!: number;
+  @IsOptional() @IsObject() denominationBreakdown?: Record<string, number>;
+  @IsOptional() @IsBoolean() acceptedByCustomer?: boolean;
+}
+
 export class QuickSaleDto {
   @IsOptional() @IsString() clientId?: string;
   @IsString() cashRegisterId!: string;
@@ -77,6 +88,10 @@ export class QuickSaleDto {
   @IsNumber() @Min(0) total!: number;
   @IsOptional() @IsString() currency?: string;
   @IsOptional() @IsString() changeCurrency?: string;
+  @IsOptional() @IsArray() @ValidateNested({ each: true }) @Type(() => QuickSaleChangeLineDto)
+  changeLines?: QuickSaleChangeLineDto[];
+  @IsOptional() @IsIn(['FLOOR_TO_MIN_AVAILABLE_DENOMINATION', 'COMBINE_AVAILABLE_DENOMINATIONS']) changeRoundingMode?: string;
+  @IsOptional() @IsBoolean() changeAvailabilityConfirmed?: boolean;
   @IsOptional() @IsString() notes?: string;
   @IsOptional() @IsString() operationId?: string;
   @IsOptional() @IsString() priceListId?: string;

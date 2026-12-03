@@ -96,6 +96,7 @@ export function PaymentView() {
               Tasa (bs/$): {rateLabel}
             </span>
           )}
+          <CustomerPanel ref={customerRef} variant="compact" className="w-72" />
         </div>
       </header>
 
@@ -113,13 +114,10 @@ export function PaymentView() {
             <p className="mt-0.5 text-xs text-text-secondary">
               Puedes dividir el pago en varios métodos. Solo el efectivo genera vuelto.
             </p>
-            <div className="mt-3">
-              <CustomerPanel ref={customerRef} variant="field" />
-            </div>
           </header>
           <PaymentForm
-            onConfirm={(allocations, change, changeCurrency, baseAmounts) => {
-              void confirm(allocations, change, changeCurrency, baseAmounts);
+            onConfirm={(allocations, change, changeCurrency, baseAmounts, changeLines) => {
+              void confirm(allocations, change, changeCurrency, baseAmounts, changeLines);
             }}
             onCancel={() => navigate('/pos')}
             isProcessing={isProcessing}

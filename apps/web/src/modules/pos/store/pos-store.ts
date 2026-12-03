@@ -49,11 +49,28 @@ export interface PaymentContext {
   paymentMethodId: string | null;
   currencyRateId: string | null;
   surcharge: number;
+  transactionTax: number;
+}
+
+export interface LastSaleItem {
+  name: string;
+  sku?: string;
+  quantity: number;
+  unitPrice: number;
+  subtotal: number;
+  baseUnitPrice: number;
+  baseSubtotal: number;
+  taxRate: number;
 }
 
 export interface LastSale {
   total: number;
+  subtotal: number;
+  taxTotal: number;
+  baseSubtotal: number;
+  baseTaxTotal: number;
   surchargeTotal: number;
+  transactionTaxTotal: number;
   change: number;
   changeCurrency: string;
   currency: string;
@@ -66,6 +83,13 @@ export interface LastSale {
   documentId?: string;
   orderId?: string;
   date: string;
+  items: LastSaleItem[];
+  tenantName?: string;
+  branchName?: string;
+  cashierName?: string;
+  cashRegisterName?: string;
+  customerName?: string;
+  customerTaxId?: string;
 }
 
 export type Zone = 'search' | 'cart' | 'customer' | 'payment';
@@ -138,10 +162,12 @@ export function calculatePosTotals(lines: CartLine[]) {
     lines.reduce((sum, line) => sum + line.quantity * (line.basePrice ?? line.price), 0),
   );
   const baseTaxTotal = roundMoney(
-    lines.reduce(
-      (sum, line) => sum + line.quantity * (line.basePrice ?? line.price) * (line.taxRate / 100),
-      0,
-    ),
+    lines.reduce((sum, line) => {
+      const unitPriceInBase =
+        line.basePrice ??
+        (line.catalogRate && line.catalogRate > 0 ? roundMoney(line.price * line.catalogRate) : line.price);
+      return sum + roundMoney(line.quantity * unitPriceInBase * (line.taxRate / 100));
+    }, 0),
   );
   return {
     subtotal,
@@ -173,6 +199,7 @@ export const usePosStore = create<PosStore>()(
         paymentMethodId: null,
         currencyRateId: null,
         surcharge: 0,
+        transactionTax: 0,
       },
       lastSale: null,
       ui: {
@@ -325,6 +352,7 @@ export const usePosStore = create<PosStore>()(
             paymentMethodId: null,
             currencyRateId: null,
             surcharge: 0,
+            transactionTax: 0,
           },
           lastSale: null,
           ui: {

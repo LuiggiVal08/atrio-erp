@@ -184,10 +184,12 @@ test('flujo híbrido completo: producción, POS mixto y persistencia fiscal', as
 
   await page.keyboard.press('F8');
   await expect(page.getByRole('heading', { name: 'Método de pago' })).toBeVisible({ timeout: 20000 });
-  const cashButton = page.getByRole('button', { name: /Efectivo/ }).first();
-  await expect(cashButton).toBeVisible();
-  await cashButton.click();
-  await page.getByLabel('Monto recibido').fill(expectedTotal.toFixed(2));
+  await expect(page.getByText('No hay pagos registrados')).toBeVisible();
+  await page.getByRole('button', { name: 'Agregar pago' }).click();
+  const editor = page.getByRole('dialog', { name: 'Editar pago 1' });
+  await editor.getByRole('button', { name: 'Efectivo' }).click();
+  await editor.getByLabel('Monto recibido').fill(expectedTotal.toFixed(2));
+  await editor.getByRole('button', { name: 'Guardar pago' }).click();
 
   const saleResponsePromise = page.waitForResponse(
     (response) => response.url().includes('/pos/quick-sale') && response.request().method() === 'POST',
