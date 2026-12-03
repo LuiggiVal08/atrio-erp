@@ -69,7 +69,23 @@ const vendorSearch = () => screen.getByPlaceholderText('Buscar proveedor...') as
 const productSearch = () => screen.getByPlaceholderText('Buscar producto (SKU o nombre)...') as HTMLInputElement;
 const deepLinkRoute = '/purchasing/new?sku=PVC-001&supplierId=v1&productId=p1&warehouseId=wh-1&quantity=3';
 
+async function goToProducts() {
+  const continueButton = screen.queryByRole('button', { name: 'Continuar a productos' });
+  if (continueButton) fireEvent.click(continueButton);
+  await screen.findByPlaceholderText('Buscar producto (SKU o nombre)...');
+}
+
+async function waitForSelectedSupplier() {
+  await waitFor(() => {
+    const supplier = document.querySelector('dl dd');
+    expect(supplier).not.toBeNull();
+    expect(supplier?.textContent).not.toBe('—');
+  });
+}
+
 async function confirmCreateOrder() {
+  await goToProducts();
+  await waitForSelectedSupplier();
   fireEvent.click(screen.getByRole('button', { name: 'Crear', exact: true }));
   const dialog = await screen.findByRole('dialog', { name: 'Crear orden de compra' });
   fireEvent.click(within(dialog).getByRole('button', { name: 'Crear orden' }));
@@ -114,12 +130,22 @@ vi.mock('@/shared/hooks/useCategories', () => ({
 }));
 
 describe('PurchaseOrderFormView deep link consumer', () => {
+  it('opens the products step when a product is supplied in the deep link', async () => {
+    renderForm(deepLinkRoute);
+
+    expect(await screen.findByPlaceholderText('Buscar producto (SKU o nombre)...')).toBeTruthy();
+    expect(screen.getByRole('button', { name: /Productos y totales/ }).getAttribute('aria-current')).toBe('step');
+    await waitForSelectedSupplier();
+  });
+
   it('prefills the supplier, product reference and one editable line from all five params', async () => {
     renderForm(deepLinkRoute);
 
-    await waitFor(() => expect(vendorSearch().value).toBe('Distribuidor Andino'));
+    await screen.findByRole('button', { name: 'Editar datos de la orden' });
+    await waitForSelectedSupplier();
+    expect(screen.getByText('Distribuidor Andino', { selector: 'dd' })).toBeTruthy();
     expect(productSearch().value).toBe('PVC-001');
-    expect((document.querySelector('input[type="date"]') as HTMLInputElement).value).toBe(dateIn(5));
+    expect(screen.getByText(dateIn(5))).toBeTruthy();
     expect(screen.getByText('Proveedores sugeridos para esta categoría')).toBeTruthy();
     expect((await screen.findByLabelText('Almacén 1') as HTMLSelectElement).value).toBe('wh-1');
     expect((screen.getByLabelText('Cantidad 1') as HTMLInputElement).value).toBe('3');
@@ -132,6 +158,7 @@ describe('PurchaseOrderFormView deep link consumer', () => {
   it('uses whole units for discrete products and decimals for measure-based products', async () => {
     renderForm();
 
+    await goToProducts();
     fireEvent.click(await screen.findByRole('button', { name: /PVC-001/ }));
     expect(screen.getByLabelText('Cantidad 1')).toHaveAttribute('step', '1');
 
@@ -142,7 +169,7 @@ describe('PurchaseOrderFormView deep link consumer', () => {
   it('submits lines with supplier-specific cost, tax and derived totals', async () => {
     renderForm(deepLinkRoute);
 
-    await waitFor(() => expect(vendorSearch().value).toBe('Distribuidor Andino'));
+    await screen.findByRole('button', { name: 'Editar datos de la orden' });
     await confirmCreateOrder();
 
     await waitFor(() => expect(api.post).toHaveBeenCalled());
@@ -160,13 +187,15 @@ describe('PurchaseOrderFormView deep link consumer', () => {
         discountRate: 0,
         description: 'Tubo PVC',
         unitOfMeasure: 'unidad',
+        priceSource: 'FALLBACK',
       }],
     }));
   });
 
   it('shows a receipt-style summary in the confirmation modal', async () => {
     renderForm(deepLinkRoute);
-    await waitFor(() => expect(vendorSearch().value).toBe('Distribuidor Andino'));
+    await screen.findByRole('button', { name: 'Editar datos de la orden' });
+    await waitForSelectedSupplier();
 
     fireEvent.click(screen.getByRole('button', { name: 'Crear', exact: true }));
     const dialog = await screen.findByRole('dialog', { name: 'Crear orden de compra' });
@@ -185,7 +214,8 @@ describe('PurchaseOrderFormView deep link consumer', () => {
 
   it('blocks fractional quantities for products measured in whole units', async () => {
     renderForm(deepLinkRoute);
-    await waitFor(() => expect(vendorSearch().value).toBe('Distribuidor Andino'));
+    await screen.findByRole('button', { name: 'Editar datos de la orden' });
+    await waitForSelectedSupplier();
 
     fireEvent.change(screen.getByLabelText('Cantidad 1'), { target: { value: '1.5' } });
     await confirmCreateOrder();
@@ -198,7 +228,7 @@ describe('PurchaseOrderFormView deep link consumer', () => {
     useTenantStore.setState({ activeTenantId: 'tenant-a' });
     renderForm(deepLinkRoute);
 
-    await waitFor(() => expect(vendorSearch().value).toBe('Distribuidor Andino'));
+    await screen.findByRole('button', { name: 'Editar datos de la orden' });
     await confirmCreateOrder();
 
     await waitFor(() => expect(api.post).toHaveBeenCalled());
@@ -210,6 +240,7 @@ describe('PurchaseOrderFormView deep link consumer', () => {
     fireEvent.change(vendorSearch(), { target: { value: 'Proveedor Dolar' } });
     fireEvent.click(await screen.findByRole('button', { name: /Proveedor Dolar/ }));
 
+    await goToProducts();
     await waitFor(() => expect(screen.getAllByText('USD').length).toBeGreaterThan(0));
     expect(screen.getAllByText(/Costo proveedor US\$ 7\.50/).length).toBeGreaterThan(0);
 
@@ -224,7 +255,8 @@ describe('PurchaseOrderFormView deep link consumer', () => {
   it('keeps the section order stable when a product is added', async () => {
     renderForm();
 
-    await screen.findByRole('heading', { name: 'Productos de referencia' });
+    await goToProducts();
+    await screen.findByRole('heading', { name: 'Catálogo de productos' });
     const sectionOrder = () =>
       Array.from(document.querySelectorAll('h2')).map((heading) => heading.textContent?.trim());
     const before = sectionOrder();
@@ -233,13 +265,14 @@ describe('PurchaseOrderFormView deep link consumer', () => {
 
     expect(screen.getByLabelText('Cantidad 1')).toBeTruthy();
     const after = sectionOrder();
-    expect(before.indexOf('Productos de referencia')).toBeLessThan(before.indexOf('Totales de la orden'));
-    expect(after.indexOf('Productos de referencia')).toBeLessThan(after.indexOf('Totales de la orden'));
+    expect(before.indexOf('Catálogo de productos')).toBeLessThan(before.indexOf('Totales de la orden'));
+    expect(after.indexOf('Catálogo de productos')).toBeLessThan(after.indexOf('Totales de la orden'));
   });
 
   it('does not add the same product twice', async () => {
     renderForm();
 
+    await goToProducts();
     const result = () => screen.getByRole('button', { name: /PVC-001/ }) as HTMLButtonElement;
     fireEvent.click(await screen.findByRole('button', { name: /PVC-001/ }));
 
@@ -264,6 +297,7 @@ describe('PurchaseOrderFormView deep link consumer', () => {
   it('derives discounted subtotals and taxes from editable lines', async () => {
     renderForm(deepLinkRoute);
 
+    await goToProducts();
     await waitFor(() => expect(screen.getByLabelText('Descuento % 1')).toBeTruthy());
     fireEvent.change(screen.getByLabelText('Descuento % 1'), { target: { value: '10' } });
 
@@ -275,16 +309,20 @@ describe('PurchaseOrderFormView deep link consumer', () => {
   it('restores the full catalog when the selected vendor is cleared', async () => {
     renderForm(deepLinkRoute);
 
-    await waitFor(() => expect(vendorSearch().value).toBe('Distribuidor Andino'));
+    await screen.findByRole('button', { name: 'Editar datos de la orden' });
+    await waitForSelectedSupplier();
+    fireEvent.click(screen.getByRole('button', { name: 'Editar datos de la orden' }));
     fireEvent.change(vendorSearch(), { target: { value: '' } });
 
     await waitFor(() => expect(useInventoryProducts).toHaveBeenCalledWith(undefined));
+    await goToProducts();
     expect(await screen.findByRole('button', { name: /MANG-01/ })).toBeTruthy();
   });
 
   it('keeps the selected product line when choosing a suggested vendor and hides that vendor', async () => {
     renderForm();
 
+    await goToProducts();
     fireEvent.click(await screen.findByRole('button', { name: /PVC-001/ }));
     expect((screen.getByLabelText('Cantidad 1') as HTMLInputElement).value).toBe('1');
 
@@ -298,6 +336,7 @@ describe('PurchaseOrderFormView deep link consumer', () => {
   it('opens the full suggested vendor list from the banner', async () => {
     renderForm();
 
+    await goToProducts();
     fireEvent.click(await screen.findByRole('button', { name: /PVC-001/ }));
     expect(screen.getByText('Proveedores para Tubo PVC')).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Ver todos' }));
@@ -315,7 +354,7 @@ describe('PurchaseOrderFormView deep link consumer', () => {
 
     await waitFor(() => expect(screen.getByPlaceholderText('Buscar proveedor...')).toBeTruthy());
     expect(vendorSearch().value).toBe('');
-    expect(productSearch().value).toBe('');
+    expect(screen.queryByPlaceholderText('Buscar producto (SKU o nombre)...')).toBeNull();
     expect(screen.queryByLabelText('Cantidad 1')).toBeNull();
     expect(screen.queryByText('Proveedores sugeridos para esta categoría')).toBeNull();
   });
@@ -324,7 +363,7 @@ describe('PurchaseOrderFormView deep link consumer', () => {
     renderForm();
 
     expect(vendorSearch().value).toBe('');
-    expect(productSearch().value).toBe('');
+    expect(screen.queryByPlaceholderText('Buscar producto (SKU o nombre)...')).toBeNull();
     expect(useInventoryProducts).toHaveBeenCalledWith(undefined);
   });
 
@@ -335,7 +374,8 @@ describe('PurchaseOrderFormView deep link consumer', () => {
     ];
     renderForm(`/purchasing/new?supplierId=v1&warehouseId=wh-1&sku=PVC-001&items=${encodeURIComponent(JSON.stringify(items))}`);
 
-    await waitFor(() => expect(vendorSearch().value).toBe('Distribuidor Andino'));
+    await screen.findByRole('button', { name: 'Editar datos de la orden' });
+    await waitForSelectedSupplier();
     expect((await screen.findByLabelText('Cantidad 2') as HTMLInputElement).value).toBe('2');
     expect((screen.getByLabelText('Cantidad 1') as HTMLInputElement).value).toBe('4');
     expect((screen.getByLabelText('Almacén 1') as HTMLSelectElement).value).toBe('wh-1');
@@ -354,6 +394,7 @@ describe('PurchaseOrderFormView deep link consumer', () => {
 
   it('submits explicit withholding taxes configured on a line', async () => {
     renderForm(deepLinkRoute);
+    await goToProducts();
     await waitFor(() => expect(screen.getByLabelText('Impuesto % 1')).toBeTruthy());
 
     fireEvent.click(screen.getByRole('button', { name: 'Configurar impuestos' }));
@@ -375,6 +416,7 @@ describe('PurchaseOrderFormView deep link consumer', () => {
 
   it('submits canonical IVA taxRate even when IGTF is also configured', async () => {
     renderForm(deepLinkRoute);
+    await goToProducts();
     await waitFor(() => expect(screen.getByLabelText('Impuesto % 1')).toBeTruthy());
 
     fireEvent.click(screen.getByRole('button', { name: 'Configurar impuestos' }));
@@ -403,6 +445,7 @@ describe('PurchaseOrderFormView deep link consumer', () => {
     fireEvent.change(vendorSearch(), { target: { value: 'Distribuidor Andino' } });
     fireEvent.click(await screen.findByRole('button', { name: /Distribuidor Andino/ }));
     fireEvent.change(screen.getByLabelText('Moneda'), { target: { value: 'EUR' } });
+    await goToProducts();
     fireEvent.change(screen.getByLabelText('Subtotal'), { target: { value: '100' } });
     fireEvent.change(screen.getByLabelText('Impuestos'), { target: { value: '16' } });
 
@@ -416,6 +459,7 @@ describe('PurchaseOrderFormView deep link consumer', () => {
     useTenantStore.setState({ activeTenantId: 'tenant-a' });
     renderForm();
 
+    await goToProducts();
     await screen.findByRole('button', { name: /PVC-001/ });
     fireEvent.click(screen.getByLabelText('Solo stock bajo'));
 

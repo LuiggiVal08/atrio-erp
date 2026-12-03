@@ -247,14 +247,14 @@ export class PurchasingController {
   }
 
   @Get('partners/:partnerId/payment-currencies')
-  @RequirePermission('purchasing:vendor:read')
+  @RequirePermission('client-vendor:vendor:read')
   @ApiOperation({ summary: 'List supplier payment currency policies' })
   async listPartnerPaymentCurrencies(@Param('partnerId') partnerId: string, @CurrentUser() user: any) {
     return this.supplierPolicies.list(user.effectiveTenantId, partnerId);
   }
 
   @Put('partners/:partnerId/payment-currencies/:currency')
-  @RequirePermission('purchasing:vendor:update')
+  @RequirePermission('client-vendor:vendor:update')
   @ApiOperation({ summary: 'Create or update a supplier payment currency policy' })
   async upsertPartnerPaymentCurrency(
     @Param('partnerId') partnerId: string,
@@ -265,9 +265,21 @@ export class PurchasingController {
     return this.supplierPolicies.upsert(user.effectiveTenantId, partnerId, { ...dto, currency });
   }
 
-  @Delete('partners/:partnerId/payment-currencies/:currency')
-  @RequirePermission('purchasing:vendor:update')
+  @Delete('partners/:partnerId/payment-currencies/:currency/:settlementCurrency')
+  @RequirePermission('client-vendor:vendor:update')
   @ApiOperation({ summary: 'Remove a supplier payment currency policy' })
+  async deletePartnerPaymentCurrencyOption(
+    @Param('partnerId') partnerId: string,
+    @Param('currency') currency: string,
+    @Param('settlementCurrency') settlementCurrency: string,
+    @CurrentUser() user: any,
+  ) {
+    return this.supplierPolicies.remove(user.effectiveTenantId, partnerId, currency, settlementCurrency);
+  }
+
+  @Delete('partners/:partnerId/payment-currencies/:currency')
+  @RequirePermission('client-vendor:vendor:update')
+  @ApiOperation({ summary: 'Remove all supplier payment policies for a reference currency' })
   async deletePartnerPaymentCurrency(
     @Param('partnerId') partnerId: string,
     @Param('currency') currency: string,

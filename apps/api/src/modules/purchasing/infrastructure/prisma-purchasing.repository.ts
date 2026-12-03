@@ -43,6 +43,19 @@ function allowsFractionalQuantity(unit?: string | null): boolean {
   return FRACTIONAL_PRODUCT_UNITS.has(normalizeUnit(unit));
 }
 
+function normalizeExpirationDate(value?: string | null): string | null {
+  if (!value) return null;
+  const parsed = new Date(value);
+  if (Number.isNaN(parsed.getTime())) throw new BadRequestException('Lot expiration date must be a valid ISO date');
+  return parsed.toISOString();
+}
+
+function normalizeConversionFactor(value: unknown): number {
+  const factor = Number(value ?? 1);
+  if (!Number.isFinite(factor) || factor <= 0) throw new BadRequestException('Product conversion factor must be positive');
+  return factor;
+}
+
 @Injectable()
 export class PrismaPurchasingRepository implements IPurchasingRepository {
   constructor(
@@ -142,7 +155,8 @@ export class PrismaPurchasingRepository implements IPurchasingRepository {
       r.paymentTerms ?? null, r.matchStatus ?? null, r.matchDetails ?? null,
       r.notes ?? null, r.approvedAt ?? null, r.paidAt ?? null, r.closedAt ?? null,
       r.createdById ?? null, r.updatedById ?? null, r.createdAt, r.updatedAt,
-      r.deletedAt ?? null, lines,
+      r.deletedAt ?? null, lines, Boolean(r.supplierAcceptedCurrency),
+      r.supplierCurrencyAcceptedAt ?? null, r.supplierCurrencyAcceptedByUserId ?? null,
     );
   }
 
@@ -227,16 +241,35 @@ export class PrismaPurchasingRepository implements IPurchasingRepository {
   }
 
   async createReturn(data: any): Promise<PurchaseReturn> {
-    const db = data.tx ?? this.prisma;
     const { tx: _tx, ...values } = data;
-    const r = await db.purchaseReturn.create({
-      data: {
-        ...values,
-        createdById: data.createdById ?? data.userId ?? null,
-        updatedById: data.updatedById ?? data.userId ?? null,
-      },
+    return this.prisma.$transaction(async (tx) => {
+      const locked = await tx.$queryRaw<Array<{ id: string }>>`
+        SELECT id FROM purchase_orders WHERE id = ${data.purchaseOrderId}::uuid
+        AND tenant_id = ${data.tenantId}::uuid FOR UPDATE`;
+      if (!locked.length) throw new NotFoundException('Purchase order not found');
+      await this.validateReturnLinesInTransaction(tx, data.tenantId, data.purchaseOrderId, data.lines ?? []);
+      const orderLines = await this.findOrderLines(data.purchaseOrderId, data.tenantId, tx);
+      const lines = (data.lines ?? []).map((line: any) => {
+        const orderLine = orderLines.find((candidate) => candidate.lineId === line.purchaseOrderLineId);
+        if (!orderLine) throw new BadRequestException('Return line does not belong to the purchase order');
+        return {
+          ...line,
+          productId: orderLine.productId,
+          warehouseId: orderLine.warehouseId,
+          unitOfMeasure: orderLine.unitOfMeasure,
+          conversionFactor: orderLine.conversionFactor,
+        };
+      });
+      const r = await tx.purchaseReturn.create({
+        data: {
+          ...values,
+          lines,
+          createdById: data.createdById ?? data.userId ?? null,
+          updatedById: data.updatedById ?? data.userId ?? null,
+        },
+      });
+      return this.mapReturn(r);
     });
-    return this.mapReturn(r);
   }
 
   async findReturnsByOrder(purchaseOrderId: string): Promise<PurchaseReturn[]> {
@@ -279,15 +312,34 @@ export class PrismaPurchasingRepository implements IPurchasingRepository {
       where: { tenantId: tenantId ?? order.tenantId, lineId: { in: lines.map(line => line.id) } },
       orderBy: { createdAt: 'asc' },
     });
+    const productIds = [...new Set(lines.flatMap((line) => line.productId ? [line.productId] : []))];
+    const products = productIds.length
+      ? await db.product.findMany({
+          where: { id: { in: productIds }, tenantId: order.tenantId },
+          select: { id: true, conversionFactor: true },
+        })
+      : [];
+    const factors = new Map(products.map((product) => [product.id, Number(product.conversionFactor ?? 1)]));
     return lines.map(l => ({
       lineId: l.id,
       description: l.description,
-      unitPrice: Number(l.unitPrice),
+      unitPrice: Number(l.unitPriceSnapshot ?? l.unitPrice),
       productId: l.productId,
       warehouseId: l.warehouseId,
       quantity: Number(l.quantity),
-      receivedQuantity: l.receivedQuantity ? Number(l.receivedQuantity) : null,
+      receivedQuantity: l.receivedQuantity == null ? null : Number(l.receivedQuantity),
+      damagedQuantity: Number(l.damagedQuantity ?? 0),
       unitOfMeasure: l.unitOfMeasure,
+      taxRate: Number(l.taxRate ?? 0),
+      taxAmount: Number(l.taxAmount ?? 0),
+      lineTotal: Number(l.lineTotal),
+      conversionFactor: Number(l.purchaseConversionFactor ?? factors.get(l.productId ?? '') ?? 1),
+      priceSource: l.purchasePriceSource === 'LIST' || l.purchasePriceSource === 'MANUAL'
+        ? l.purchasePriceSource
+        : null,
+      priceListRevisionId: l.purchasePriceRevisionId ?? null,
+      discountRate: l.discountRate == null ? null : Number(l.discountRate),
+      discountAmount: Number(l.discountAmount ?? 0),
       note: l.note,
       taxes: taxes.filter(tax => tax.lineId === l.id).map(tax => ({
         taxType: tax.taxType,
@@ -321,6 +373,8 @@ export class PrismaPurchasingRepository implements IPurchasingRepository {
       const canonical = JSON.stringify({ complete: !!request.complete, dispatchGuide, lines: (request.lines ?? []).map(l => ({
         lineId: l.lineId, quantity: l.quantity, productId: l.productId ?? null, warehouseId: l.warehouseId ?? null,
         damagedQuantity: l.damagedQuantity ?? 0, unitCost: l.unitCost ?? null,
+        lotNumber: l.lotNumber?.trim() ?? null, serialNumber: l.serialNumber?.trim() ?? null,
+        expirationDate: normalizeExpirationDate(l.expirationDate),
       })).sort((a, b) => a.lineId.localeCompare(b.lineId)) });
       const previous = await tx.documentEvent.findUnique({ where: { id: request.operationId } });
       if (previous) {
@@ -343,7 +397,11 @@ export class PrismaPurchasingRepository implements IPurchasingRepository {
       if (!incoming.length) throw new BadRequestException('At least one received line is required');
 
       const seen = new Set<string>();
-      const normalized: Array<ReceiptLine & { line: any; productId: string; warehouseId: string; damaged: Prisma.Decimal; unitCost: number; net: Prisma.Decimal }> = [];
+      const normalized: Array<Omit<ReceiptLine, 'lotNumber' | 'serialNumber' | 'expirationDate'> & {
+        line: any; productId: string; warehouseId: string; damaged: Prisma.Decimal;
+        unitCost: number; net: Prisma.Decimal; conversionFactor: number;
+        lotNumber: string; serialNumber: string | null; expirationDate: string | null;
+      }> = [];
       for (const delta of incoming) {
         if (seen.has(delta.lineId) || !Number.isFinite(delta.quantity) || delta.quantity <= 0 ||
           new Prisma.Decimal(delta.quantity).decimalPlaces() > 4) throw new BadRequestException('Invalid receipt quantity or duplicate line');
@@ -363,10 +421,24 @@ export class PrismaPurchasingRepository implements IPurchasingRepository {
         if (!productId || !warehouseId) throw new BadRequestException('Every received line requires a product and destination warehouse');
         if (line.productId && productId !== line.productId) throw new BadRequestException('Receipt product must match the ordered product');
         await this.validateResources(tx, context.tenantId, productId, warehouseId);
+        const product = await tx.product.findUniqueOrThrow({ where: { id: productId }, select: { conversionFactor: true } });
+        const conversionFactor = normalizeConversionFactor(line.purchaseConversionFactor ?? product.conversionFactor);
         const received = new Prisma.Decimal(line.receivedQuantity ?? 0);
         const next = received.plus(delta.quantity);
         if (next.gt(line.quantity)) throw new BadRequestException('Received quantity exceeds the unreceived quantity');
-        normalized.push({ ...delta, line, productId, warehouseId, damaged, unitCost, net: new Prisma.Decimal(delta.quantity).minus(damaged) });
+        normalized.push({
+          ...delta,
+          line,
+          productId,
+          warehouseId,
+          damaged,
+          unitCost,
+          net: new Prisma.Decimal(delta.quantity).minus(damaged),
+          conversionFactor,
+          lotNumber: delta.lotNumber?.trim() || `RECV-${request.operationId}-${line.id}`,
+          serialNumber: delta.serialNumber?.trim() || null,
+          expirationDate: normalizeExpirationDate(delta.expirationDate),
+        });
       }
 
       normalized.sort((a, b) => a.productId.localeCompare(b.productId) || a.warehouseId.localeCompare(b.warehouseId) || a.lineId.localeCompare(b.lineId));
@@ -376,7 +448,7 @@ export class PrismaPurchasingRepository implements IPurchasingRepository {
 
       const eventLines: ReceiptEvent['metadata']['lines'] = [];
       for (const item of normalized) {
-        const { line, productId, warehouseId, damaged, unitCost, net } = item;
+        const { line, productId, warehouseId, damaged, unitCost, net, conversionFactor, lotNumber, serialNumber, expirationDate } = item;
         const received = new Prisma.Decimal(line.receivedQuantity ?? 0);
         const next = received.plus(item.quantity);
         const result = await tx.documentLine.updateMany({
@@ -388,21 +460,37 @@ export class PrismaPurchasingRepository implements IPurchasingRepository {
         line.receivedQuantity = next;
 
         if (net.gt(0)) {
-          await this.applyWeightedAverageCost(tx, context.tenantId, productId, net, unitCost, context.userId, request.operationId);
+          await this.applyWeightedAverageCost(
+            tx, context.tenantId, productId, net, unitCost, conversionFactor, context.userId, request.operationId,
+          );
           await this.inventory.adjustStockInTransaction(tx, {
             tenantId: context.tenantId,
             productId,
             warehouseId,
             type: 'in',
-            quantity: net.toNumber(),
+            quantity: toBaseQuantity(net.toNumber(), conversionFactor),
             userId: context.userId,
             operationId: `purchase-receipt:${request.operationId}:${line.id}`,
             referenceType: 'purchase_order',
             referenceId: id,
+            lotNumber,
+            ...(serialNumber ? { serialNumber } : {}),
+            ...(expirationDate ? { expirationDate } : {}),
+            lotProvenance: {
+              supplierId: order.vendorId,
+              purchaseOrderId: id,
+              purchaseLineId: line.id,
+              purchaseOperationId: request.operationId,
+              unitCost,
+              currency: order.currency,
+              conversionFactor,
+              receivedQuantity: net.toNumber(),
+            },
           });
         }
         eventLines.push({ lineId: line.id, productId, warehouseId, quantity: item.quantity,
-          damagedQuantity: damaged.toNumber(), unitCost, netQuantity: net.toNumber() });
+          damagedQuantity: damaged.toNumber(), unitCost, netQuantity: net.toNumber(),
+          lotNumber, serialNumber, expirationDate });
       }
 
       const status = lines.every(l => new Prisma.Decimal(l.receivedQuantity ?? 0).gte(l.quantity)) ? 'received' : 'partial';
@@ -433,6 +521,7 @@ export class PrismaPurchasingRepository implements IPurchasingRepository {
     productId: string,
     receivedQuantity: Prisma.Decimal,
     unitCost: number,
+    conversionFactor: number,
     userId: string,
     operationId: string,
   ): Promise<void> {
@@ -444,9 +533,8 @@ export class PrismaPurchasingRepository implements IPurchasingRepository {
     await tx.$queryRaw`SELECT id FROM products WHERE id = ${productId}::uuid AND tenant_id = ${tenantId}::uuid FOR UPDATE`;
     const product = await tx.product.findUniqueOrThrow({
       where: { id: productId },
-      select: { costPrice: true, costCurrency: true, conversionFactor: true },
+      select: { costPrice: true, costCurrency: true },
     });
-    const conversionFactor = Number(product.conversionFactor ?? 1);
     const receivedQuantityBase = toBaseQuantity(receivedQuantity.toNumber(), conversionFactor);
     const unitCostBase = toBaseUnitCost(unitCost, conversionFactor);
     const currentQuantity = balances.reduce((sum, row) => sum + row.quantity, 0);
@@ -478,22 +566,23 @@ export class PrismaPurchasingRepository implements IPurchasingRepository {
     if (!product || !warehouse) throw new BadRequestException('Product and active warehouse must belong to the effective tenant');
   }
 
-  async validateReturnLines(tenantId: string, lines: Array<{ productId: string; warehouseId: string; quantity: number }>): Promise<void> {
-    if (!lines.length) throw new BadRequestException('Return lines are required');
-    for (const line of lines) {
-      if (!Number.isFinite(line.quantity) || line.quantity <= 0) throw new BadRequestException('Return quantities must be positive');
-      await this.validateResources(this.prisma, tenantId, line.productId, line.warehouseId);
-    }
-  }
-
-  async validateOrderLines(tenantId: string, vendorId: string, lines: Array<{ productId: string; warehouseId: string; quantity: number }>): Promise<void> {
+  async validateOrderLines(
+    tenantId: string,
+    vendorId: string,
+    lines: Array<{
+      productId: string; warehouseId: string; quantity: number; unitOfMeasure?: string;
+      conversionFactor?: number; priceSource?: 'LIST' | 'MANUAL'; priceListRevisionId?: string;
+    }>,
+  ): Promise<void> {
     if (!lines.length) throw new BadRequestException('Order lines are required');
     const seen = new Set<string>();
     for (const line of lines) {
       if (!Number.isFinite(line.quantity) || line.quantity <= 0 || new Prisma.Decimal(line.quantity).decimalPlaces() > 4) {
         throw new BadRequestException('Order quantities must be positive with at most four decimals');
       }
-      const lineKey = `${line.productId}:${line.warehouseId}`;
+      const conversionFactor = normalizeConversionFactor(line.conversionFactor);
+      if (!line.unitOfMeasure?.trim()) throw new BadRequestException('Purchase unit is required');
+      const lineKey = `${line.productId}:${line.warehouseId}:${line.unitOfMeasure}:${conversionFactor}`;
       if (seen.has(lineKey)) throw new BadRequestException('Duplicate product and warehouse lines are not allowed');
       seen.add(lineKey);
 
@@ -501,7 +590,7 @@ export class PrismaPurchasingRepository implements IPurchasingRepository {
         where: { id: line.productId, tenantId, isActive: true, deletedAt: null },
         select: { id: true, primarySupplierId: true, baseUnit: true },
       });
-      if (!allowsFractionalQuantity(product?.baseUnit) && !Number.isInteger(line.quantity)) {
+      if (!allowsFractionalQuantity(line.unitOfMeasure) && !Number.isInteger(line.quantity)) {
         throw new BadRequestException('Order quantities for this product must be whole units');
       }
       const warehouse = await this.prisma.warehouse.findFirst({
@@ -522,10 +611,104 @@ export class PrismaPurchasingRepository implements IPurchasingRepository {
 
   async transitionReturnStatus(id: string, tenantId: string, expectedStatus: string, status: string): Promise<PurchaseReturn | null> {
     return this.prisma.$transaction(async tx => {
+      const current = await tx.purchaseReturn.findFirst({ where: { id, tenantId, status: expectedStatus } });
+      if (!current) return null;
+      if (status === 'approved') {
+        await tx.$queryRaw`SELECT id FROM purchase_orders WHERE id = ${current.purchaseOrderId}::uuid
+          AND tenant_id = ${tenantId}::uuid FOR UPDATE`;
+        await this.validateReturnLinesInTransaction(
+          tx, tenantId, current.purchaseOrderId, (current.lines ?? []) as any[], current.id,
+        );
+      }
       const changed = await tx.purchaseReturn.updateMany({ where: { id, tenantId, status: expectedStatus }, data: { status } });
       if (!changed.count) return null;
       return this.mapReturn(await tx.purchaseReturn.findUniqueOrThrow({ where: { id } }));
     });
+  }
+
+  async validateReturnLines(
+    tenantId: string,
+    purchaseOrderId: string,
+    lines: Array<{ purchaseOrderLineId: string; productId?: string; warehouseId?: string; quantity: number }>,
+    excludeReturnId?: string,
+  ): Promise<void> {
+    await this.prisma.$transaction(async (tx) => {
+      await tx.$queryRaw`SELECT id FROM purchase_orders WHERE id = ${purchaseOrderId}::uuid
+        AND tenant_id = ${tenantId}::uuid FOR UPDATE`;
+      await this.validateReturnLinesInTransaction(tx, tenantId, purchaseOrderId, lines, excludeReturnId);
+    });
+  }
+
+  private async validateReturnLinesInTransaction(
+    tx: Prisma.TransactionClient,
+    tenantId: string,
+    purchaseOrderId: string,
+    lines: Array<{ purchaseOrderLineId: string; productId?: string; warehouseId?: string; quantity: number }>,
+    excludeReturnId?: string,
+  ): Promise<void> {
+    if (!lines.length) throw new BadRequestException('Return lines are required');
+    const order = await tx.purchaseOrder.findFirst({
+      where: { id: purchaseOrderId, tenantId },
+      select: { documentId: true, status: true },
+    });
+    if (!order || !['partial', 'received', 'invoiced'].includes(order.status)) {
+      throw new BadRequestException('Returns require a partially or fully received purchase order');
+    }
+
+    const orderLines = await this.findOrderLines(purchaseOrderId, tenantId, tx);
+    const priorReturns = await tx.purchaseReturn.findMany({
+      where: {
+        tenantId,
+        purchaseOrderId,
+        status: { notIn: ['rejected', 'cancelled'] },
+        ...(excludeReturnId ? { id: { not: excludeReturnId } } : {}),
+      },
+      select: { lines: true },
+    });
+    const returnedByLine = new Map<string, number>();
+    const legacyReturnedByProduct = new Map<string, number>();
+    for (const ret of priorReturns) {
+      for (const prior of (ret.lines ?? []) as Array<any>) {
+        const quantity = Number(prior.quantity ?? 0);
+        if (prior.purchaseOrderLineId) {
+          returnedByLine.set(prior.purchaseOrderLineId, (returnedByLine.get(prior.purchaseOrderLineId) ?? 0) + quantity);
+        } else if (prior.productId && prior.warehouseId) {
+          const key = `${prior.productId}:${prior.warehouseId}`;
+          legacyReturnedByProduct.set(key, (legacyReturnedByProduct.get(key) ?? 0) + quantity);
+        }
+      }
+    }
+
+    const requestedByLine = new Map<string, number>();
+    for (const line of lines) {
+      if (!Number.isFinite(line.quantity) || line.quantity <= 0 ||
+        new Prisma.Decimal(line.quantity).decimalPlaces() > 4) {
+        throw new BadRequestException('Return quantities must be positive with at most four decimals');
+      }
+      const orderLine = orderLines.find((candidate) => candidate.lineId === line.purchaseOrderLineId);
+      if (!orderLine?.productId || !orderLine.warehouseId ||
+        (line.productId && orderLine.productId !== line.productId) ||
+        (line.warehouseId && orderLine.warehouseId !== line.warehouseId)) {
+        throw new BadRequestException('Return line must match a received purchase order line');
+      }
+      await this.validateResources(tx, tenantId, orderLine.productId, orderLine.warehouseId);
+      const received = new Prisma.Decimal(orderLine.receivedQuantity ?? 0);
+      const damaged = new Prisma.Decimal(orderLine.damagedQuantity ?? 0);
+      const productKey = `${orderLine.productId}:${orderLine.warehouseId}`;
+      const alreadyReturned = new Prisma.Decimal(returnedByLine.get(line.purchaseOrderLineId) ?? 0)
+        .plus(legacyReturnedByProduct.get(productKey) ?? 0)
+        .plus(requestedByLine.get(line.purchaseOrderLineId) ?? 0);
+      const available = received.minus(damaged).minus(alreadyReturned);
+      if (available.isNegative() || new Prisma.Decimal(line.quantity).gt(available)) {
+        throw new BadRequestException(
+          `Return quantity exceeds the net received quantity (available: ${available.toString()})`,
+        );
+      }
+      requestedByLine.set(
+        line.purchaseOrderLineId,
+        (requestedByLine.get(line.purchaseOrderLineId) ?? 0) + line.quantity,
+      );
+    }
   }
 
   async updateLineReceivedQuantity(lineId: string, quantity: number): Promise<void> {
@@ -551,6 +734,9 @@ export class PrismaPurchasingRepository implements IPurchasingRepository {
         currency: data.currency,
         exchangeRate: data.exchangeRate,
         baseCurrency: data.baseCurrency,
+        supplierAcceptedCurrency: data.supplierAcceptedCurrency ?? false,
+        supplierCurrencyAcceptedAt: data.supplierCurrencyAcceptedAt ?? null,
+        supplierCurrencyAcceptedByUserId: data.supplierCurrencyAcceptedByUserId ?? null,
         subtotal: data.subtotal,
         taxAmount: data.taxAmount,
         discountAmount: data.discountAmount,
@@ -677,11 +863,21 @@ export class PrismaPurchasingRepository implements IPurchasingRepository {
     return lines.map((line) => this.mapInvoiceLine(line));
   }
 
-  async findInvoiceQuantitiesByOrderLines(tenantId: string, lineIds: string[], tx?: Prisma.TransactionClient): Promise<Map<string, number>> {
+  async findInvoiceQuantitiesByOrderLines(
+    tenantId: string,
+    lineIds: string[],
+    tx?: Prisma.TransactionClient,
+    excludeInvoiceId?: string,
+  ): Promise<Map<string, number>> {
     if (!lineIds.length) return new Map();
     const db = tx ?? this.prisma;
     const lines = await db.purchaseInvoiceLine.findMany({
-      where: { tenantId, purchaseOrderLineId: { in: lineIds } },
+      where: {
+        tenantId,
+        purchaseOrderLineId: { in: lineIds },
+        ...(excludeInvoiceId ? { invoiceId: { not: excludeInvoiceId } } : {}),
+        invoice: { tenantId, deletedAt: null, status: { not: 'cancelled' } },
+      },
       select: { purchaseOrderLineId: true, quantity: true },
     });
     return lines.reduce((map, line) => {
@@ -744,16 +940,70 @@ export class PrismaPurchasingRepository implements IPurchasingRepository {
 
   async markOrderInvoiced(id: string, tenantId: string, tx?: Prisma.TransactionClient): Promise<PurchaseOrder | null> {
     const db = tx ?? this.prisma;
-    await db.purchaseOrder.updateMany({
-      where: { id, tenantId, status: { in: ['partial', 'received'] } },
-      data: { status: 'invoiced', invoicedAt: new Date() },
+    const order = await db.purchaseOrder.findFirst({
+      where: { id, tenantId },
+      select: { documentId: true, status: true },
     });
-    const order = await db.purchaseOrder.findFirst({ where: { id, tenantId } });
-    return order ? this.mapWithVendorName(order) : null;
+    if (!order) return null;
+    if (!['approved', 'in_transit', 'partial', 'received', 'invoiced'].includes(order.status)) {
+      return this.mapWithVendorName(await db.purchaseOrder.findFirstOrThrow({ where: { id, tenantId } }));
+    }
+
+    const lines = await db.documentLine.findMany({
+      where: { documentId: order.documentId },
+      select: { id: true, productId: true, quantity: true, receivedQuantity: true, damagedQuantity: true },
+    });
+    const eligible = lines.map((line) => ({
+      id: line.id,
+      received: line.productId
+        ? new Prisma.Decimal(line.receivedQuantity ?? 0)
+        : new Prisma.Decimal(line.quantity),
+      netReceived: line.productId
+        ? (() => {
+            const net = new Prisma.Decimal(line.receivedQuantity ?? 0).minus(line.damagedQuantity ?? 0);
+            return net.isNegative() ? new Prisma.Decimal(0) : net;
+          })()
+        : new Prisma.Decimal(line.quantity),
+    }));
+    const allReceived = eligible.every((line) => {
+      const source = lines.find((candidate) => candidate.id === line.id)!;
+      return line.received.gte(source.quantity);
+    });
+    const invoiceLines = await db.purchaseInvoiceLine.findMany({
+      where: {
+        tenantId,
+        purchaseOrderLineId: { in: eligible.map((line) => line.id) },
+        invoice: { tenantId, deletedAt: null, status: { in: ['matched', 'partially_paid', 'paid', 'closed'] } },
+      },
+      select: { purchaseOrderLineId: true, quantity: true },
+    });
+    const invoicedByLine = new Map<string, Prisma.Decimal>();
+    for (const invoiceLine of invoiceLines) {
+      if (!invoiceLine.purchaseOrderLineId) continue;
+      invoicedByLine.set(
+        invoiceLine.purchaseOrderLineId,
+        (invoicedByLine.get(invoiceLine.purchaseOrderLineId) ?? new Prisma.Decimal(0))
+          .plus(invoiceLine.quantity),
+      );
+    }
+    const allNetReceivedInvoiced = eligible.every((line) =>
+      (invoicedByLine.get(line.id) ?? new Prisma.Decimal(0)).gte(line.netReceived));
+    if (allReceived && allNetReceivedInvoiced) {
+      await db.purchaseOrder.updateMany({
+        where: { id, tenantId, status: { in: ['approved', 'in_transit', 'partial', 'received', 'invoiced'] } },
+        data: { status: 'invoiced', invoicedAt: new Date() },
+      });
+    }
+    const updated = await db.purchaseOrder.findFirst({ where: { id, tenantId } });
+    return updated ? this.mapWithVendorName(updated) : null;
   }
 
   async markOrderClosed(id: string, tenantId: string, tx?: Prisma.TransactionClient): Promise<PurchaseOrder | null> {
     const db = tx ?? this.prisma;
+    if (await this.hasOpenInvoicesForOrder(tenantId, id, tx) ||
+      await this.hasOpenReturnsForOrder(tenantId, id, tx)) {
+      return null;
+    }
     await db.purchaseOrder.updateMany({
       where: { id, tenantId, status: 'invoiced' },
       data: { status: 'closed', closedAt: new Date() },
@@ -762,13 +1012,34 @@ export class PrismaPurchasingRepository implements IPurchasingRepository {
     return order ? this.mapWithVendorName(order) : null;
   }
 
-  async hasOpenInvoicesForOrder(tenantId: string, purchaseOrderId: string): Promise<boolean> {
-    const count = await this.prisma.purchaseInvoice.count({
+  async hasOpenInvoicesForOrder(
+    tenantId: string,
+    purchaseOrderId: string,
+    tx?: Prisma.TransactionClient,
+  ): Promise<boolean> {
+    const db = tx ?? this.prisma;
+    const count = await db.purchaseInvoice.count({
       where: {
         tenantId,
         purchaseOrderId,
         deletedAt: null,
         status: { notIn: ['closed', 'cancelled'] },
+      },
+    });
+    return count > 0;
+  }
+
+  async hasOpenReturnsForOrder(
+    tenantId: string,
+    purchaseOrderId: string,
+    tx?: Prisma.TransactionClient,
+  ): Promise<boolean> {
+    const db = tx ?? this.prisma;
+    const count = await db.purchaseReturn.count({
+      where: {
+        tenantId,
+        purchaseOrderId,
+        status: { notIn: ['completed', 'rejected', 'cancelled'] },
       },
     });
     return count > 0;

@@ -44,6 +44,9 @@ export interface PurchaseInvoice {
   currency: string;
   exchangeRate: number;
   baseCurrency: string;
+  supplierAcceptedCurrency: boolean;
+  supplierCurrencyAcceptedAt: string | null;
+  supplierCurrencyAcceptedByUserId: string | null;
   subtotal: number;
   taxAmount: number;
   discountAmount: number;
@@ -75,6 +78,7 @@ export interface CreatePurchaseInvoiceInput {
   issueDate: string;
   dueDate?: string;
   currency: string;
+  supplierAcceptedCurrency?: boolean;
   baseCurrency?: string;
   subtotal: number;
   taxAmount: number;
@@ -88,8 +92,8 @@ export interface CreatePurchaseInvoiceInput {
     unitPrice: number;
     taxRate?: number;
     description?: string;
-    productId?: string;
-    warehouseId?: string;
+    productId?: string | null;
+    warehouseId?: string | null;
     unitOfMeasure?: string;
     note?: string;
     discountRate?: number;

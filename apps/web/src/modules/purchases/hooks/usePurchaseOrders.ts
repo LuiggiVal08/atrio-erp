@@ -14,12 +14,16 @@ export interface PurchaseOrderLineTax {
 export interface PurchaseOrderLine {
   lineId: string;
   description: string;
-  productId: string;
-  warehouseId: string;
+  productId: string | null;
+  warehouseId: string | null;
   quantity: number;
   receivedQuantity: number | null;
   damagedQuantity?: number | null;
   unitPrice: number;
+  unitOfMeasure?: string | null;
+  conversionFactor?: number;
+  priceSource?: 'LIST' | 'MANUAL' | null;
+  priceListRevisionId?: string | null;
   discountRate?: number | null;
   discountAmount?: number | null;
   taxRate?: number | null;
@@ -85,6 +89,9 @@ export interface ReceivePurchaseOrderInput {
     quantity: number;
     damagedQuantity?: number;
     unitCost?: number;
+    lotNumber?: string;
+    serialNumber?: string;
+    expirationDate?: string;
   }>;
 }
 
@@ -123,6 +130,9 @@ export interface CreatePurchaseOrderInput {
     discountRate?: number;
     description?: string;
     unitOfMeasure?: string;
+    conversionFactor?: number;
+    priceSource?: 'LIST' | 'MANUAL';
+    priceListRevisionId?: string;
     note?: string;
     taxes?: Array<{
       taxType: string;

@@ -7,6 +7,7 @@ export interface ReceiptContext { tenantId: string; userId: string }
 export interface ReceiptLine {
   lineId: string; quantity: number; productId?: string; warehouseId?: string;
   damagedQuantity?: number; unitCost?: number;
+  lotNumber?: string; serialNumber?: string; expirationDate?: string;
 }
 export interface ReceiptGuide {
   type: string;
@@ -16,12 +17,18 @@ export interface ReceiptGuide {
   note?: string | null;
 }
 export interface ReceiptRequest { operationId: string; lines?: ReceiptLine[]; complete?: boolean; dispatchGuide?: ReceiptGuide }
+export interface ReceiptEventLine {
+  lineId: string; productId: string; warehouseId: string; quantity: number;
+  damagedQuantity: number; unitCost: number; netQuantity: number;
+  lotNumber: string; serialNumber: string | null; expirationDate: string | null;
+}
+
 export interface ReceiptEvent {
   eventType: 'document.received'; tenantId: string; documentId: string;
   documentType: 'purchase_order'; timestamp: string; triggeredBy: string;
   metadata: {
     operationId: string;
-    lines: Array<Required<ReceiptLine> & { netQuantity: number; unitCost: number }>;
+    lines: ReceiptEventLine[];
     dispatchGuide?: ReceiptGuide;
   };
 }
@@ -42,7 +49,16 @@ export interface OrderLineInfo {
   warehouseId: string | null;
   quantity: number;
   receivedQuantity: number | null;
+  damagedQuantity: number;
   unitOfMeasure?: string | null;
+  taxRate?: number;
+  taxAmount?: number;
+  lineTotal?: number;
+  conversionFactor: number;
+  priceSource?: 'LIST' | 'MANUAL' | null;
+  priceListRevisionId?: string | null;
+  discountRate?: number | null;
+  discountAmount?: number;
   note?: string | null;
   taxes?: OrderLineTaxInfo[];
 }
@@ -88,6 +104,9 @@ export interface CreatePurchaseInvoiceData {
   currency: string;
   exchangeRate: Prisma.Decimal;
   baseCurrency: string;
+  supplierAcceptedCurrency?: boolean;
+  supplierCurrencyAcceptedAt?: Date | null;
+  supplierCurrencyAcceptedByUserId?: string | null;
   baseTotal: number;
   subtotal: number;
   taxAmount: number;
@@ -155,13 +174,26 @@ export interface IPurchasingRepository {
   receiveOrder(id: string, request: ReceiptRequest, context: ReceiptContext): Promise<{ order: PurchaseOrder; event: ReceiptEvent }>;
   transitionOrderStatus(id: string, tenantId: string, expectedStatus: string, status: string): Promise<PurchaseOrder | null>;
   transitionReturnStatus(id: string, tenantId: string, expectedStatus: string, status: string): Promise<PurchaseReturn | null>;
-  validateReturnLines(tenantId: string, lines: Array<{ productId: string; warehouseId: string; quantity: number }>): Promise<void>;
-  validateOrderLines(tenantId: string, vendorId: string, lines: Array<{ productId: string; warehouseId: string; quantity: number }>): Promise<void>;
+  validateReturnLines(
+    tenantId: string,
+    purchaseOrderId: string,
+    lines: Array<{ purchaseOrderLineId: string; productId?: string; warehouseId?: string; quantity: number }>,
+    excludeReturnId?: string,
+  ): Promise<void>;
+  validateOrderLines(tenantId: string, vendorId: string, lines: Array<{
+    productId: string; warehouseId: string; quantity: number; unitOfMeasure?: string;
+    conversionFactor?: number; priceSource?: 'LIST' | 'MANUAL'; priceListRevisionId?: string;
+  }>): Promise<void>;
   createInvoice(data: CreatePurchaseInvoiceData): Promise<PurchaseInvoice>;
   findInvoicesByTenant(tenantId: string): Promise<PurchaseInvoice[]>;
   findInvoiceById(id: string, tx?: Prisma.TransactionClient): Promise<PurchaseInvoice | null>;
   findInvoiceLines(invoiceId: string, tenantId?: string, tx?: Prisma.TransactionClient): Promise<PurchaseInvoiceLineData[]>;
-  findInvoiceQuantitiesByOrderLines(tenantId: string, lineIds: string[], tx?: Prisma.TransactionClient): Promise<Map<string, number>>;
+  findInvoiceQuantitiesByOrderLines(
+    tenantId: string,
+    lineIds: string[],
+    tx?: Prisma.TransactionClient,
+    excludeInvoiceId?: string,
+  ): Promise<Map<string, number>>;
   updateInvoice(id: string, data: Partial<{
     status: PurchaseInvoiceStatus;
     paidAmount: number;
@@ -193,6 +225,7 @@ export interface IPurchasingRepository {
   ): Promise<PurchaseInvoice | null>;
   markOrderInvoiced(id: string, tenantId: string, tx?: Prisma.TransactionClient): Promise<PurchaseOrder | null>;
   markOrderClosed(id: string, tenantId: string, tx?: Prisma.TransactionClient): Promise<PurchaseOrder | null>;
-  hasOpenInvoicesForOrder(tenantId: string, purchaseOrderId: string): Promise<boolean>;
+  hasOpenInvoicesForOrder(tenantId: string, purchaseOrderId: string, tx?: Prisma.TransactionClient): Promise<boolean>;
+  hasOpenReturnsForOrder(tenantId: string, purchaseOrderId: string, tx?: Prisma.TransactionClient): Promise<boolean>;
   appendOutboxEvent(event: OutboxEventData, tx?: Prisma.TransactionClient): Promise<void>;
 }

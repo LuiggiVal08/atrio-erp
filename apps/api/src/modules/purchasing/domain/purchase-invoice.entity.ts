@@ -80,6 +80,9 @@ export class PurchaseInvoice {
     public readonly updatedAt: Date,
     public readonly deletedAt: Date | null = null,
     public readonly lines: PurchaseInvoiceLineData[] = [],
+    public readonly supplierAcceptedCurrency: boolean = false,
+    public readonly supplierCurrencyAcceptedAt: Date | null = null,
+    public readonly supplierCurrencyAcceptedByUserId: string | null = null,
   ) {}
 
   get balance(): number {

@@ -212,6 +212,60 @@ describe('Atomic purchase receipts (service + actual repository)', () => {
     expect(h.costHistory()[0]).toMatchObject({ averageCost: 2.29, lastCost: 1 });
   });
 
+  it('records stock and lot quantities in the base unit when a purchase unit has a conversion factor', async () => {
+    const h = harness();
+    h.setConversionFactor(12);
+    await h.service.receive('po-1', { operationId: op2, lines: [{ lineId: 'l1', quantity: 1, lotNumber: 'L-BOX' }] }, context);
+
+    expect(h.inventory.adjustStockInTransaction).toHaveBeenCalledWith(h.tx, expect.objectContaining({
+      quantity: 12,
+      lotNumber: 'L-BOX',
+      lotProvenance: expect.objectContaining({ conversionFactor: 12, receivedQuantity: 1, unitCost: 12 }),
+    }));
+  });
+
+  it('creates a tracked lot with receipt provenance for each received line', async () => {
+    const h = harness();
+    await h.service.receive('po-1', {
+      operationId: op1,
+      lines: [{ lineId: 'l1', quantity: 3, lotNumber: 'L-100', serialNumber: 'SN-1', expirationDate: '2027-06-30' }],
+    }, context);
+
+    expect(h.inventory.adjustStockInTransaction).toHaveBeenCalledWith(h.tx, expect.objectContaining({
+      lotNumber: 'L-100',
+      serialNumber: 'SN-1',
+      expirationDate: new Date('2027-06-30').toISOString(),
+      lotProvenance: expect.objectContaining({
+        supplierId: 'v1',
+        purchaseOrderId: 'po-1',
+        purchaseLineId: 'l1',
+        purchaseOperationId: op1,
+        unitCost: 12,
+        currency: 'VES',
+        conversionFactor: 1,
+        receivedQuantity: 3,
+      }),
+    }));
+    expect(h.events().get(op1).payload.event.metadata.lines[0]).toMatchObject({
+      lotNumber: 'L-100', serialNumber: 'SN-1', expirationDate: new Date('2027-06-30').toISOString(),
+    });
+  });
+
+  it('generates a deterministic lot number when the receipt omits lot metadata', async () => {
+    const h = harness();
+    await h.service.receive('po-1', { operationId: op1, lines: [{ lineId: 'l1', quantity: 2 }] }, context);
+    expect(h.inventory.adjustStockInTransaction).toHaveBeenCalledWith(h.tx, expect.objectContaining({
+      lotNumber: `RECV-${op1}-l1`,
+    }));
+  });
+
+  it('rejects replaying an operation with different lot metadata', async () => {
+    const h = harness();
+    await h.service.receive('po-1', { operationId: op1, lines: [{ lineId: 'l1', quantity: 2, lotNumber: 'L-1' }] }, context);
+    await expect(h.service.receive('po-1', { operationId: op1, lines: [{ lineId: 'l1', quantity: 2, lotNumber: 'L-2' }] }, context))
+      .rejects.toThrow('different receipt');
+  });
+
   it('persists the dispatch guide in receipt event and outbox metadata', async () => {
     const h = harness();
     const dispatchGuide = { type: 'guide', number: 'G-001', country: 'VE', issuedAt: '2026-01-15T00:00:00.000Z', note: 'Entrega parcial' };

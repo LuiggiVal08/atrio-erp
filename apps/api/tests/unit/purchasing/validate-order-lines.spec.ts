@@ -19,13 +19,15 @@ function harness() {
 }
 
 describe('PurchasingRepository.validateOrderLines', () => {
-  const line = { productId, warehouseId, quantity: 2 };
+  const line = { productId, warehouseId, quantity: 2, unitOfMeasure: 'unidad', conversionFactor: 1 };
 
   it('accepts a valid line scoped to the active tenant and supplied by the vendor', async () => {
     const h = harness();
     h.productFindFirst.mockResolvedValueOnce({ id: productId, primarySupplierId: vendorId, baseUnit: 'metro' } as any);
 
-    await expect(h.repo.validateOrderLines(tenantId, vendorId, [{ ...line, quantity: 1.1234 }])).resolves.toBeUndefined();
+    await expect(h.repo.validateOrderLines(tenantId, vendorId, [
+      { ...line, unitOfMeasure: 'metro', quantity: 1.1234 },
+    ])).resolves.toBeUndefined();
     expect(h.productFindFirst).toHaveBeenCalledWith({
       where: { id: productId, tenantId, isActive: true, deletedAt: null },
       select: { id: true, primarySupplierId: true, baseUnit: true },
@@ -65,7 +67,9 @@ describe('PurchasingRepository.validateOrderLines', () => {
     const h = harness();
     h.productFindFirst.mockResolvedValueOnce({ id: productId, primarySupplierId: vendorId, baseUnit: 'metro' } as any);
 
-    await expect(h.repo.validateOrderLines(tenantId, vendorId, [{ ...line, quantity: 1.5 }])).resolves.toBeUndefined();
+    await expect(h.repo.validateOrderLines(tenantId, vendorId, [
+      { ...line, unitOfMeasure: 'metro', quantity: 1.5 },
+    ])).resolves.toBeUndefined();
   });
 
   it.each(['product', 'warehouse'])('rejects a %s outside the active tenant', async (resource) => {

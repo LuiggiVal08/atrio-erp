@@ -17,7 +17,7 @@ describe('SupplierPaymentPolicyService', () => {
       tenant: { findUnique: jest.fn().mockResolvedValue({ baseCurrency: 'VES' }) },
     };
     currencies = {
-      assertCurrencyEnabled: jest.fn().mockResolvedValue('USD'),
+      assertCurrencyEnabled: jest.fn().mockImplementation((_tenantId, currency) => Promise.resolve(currency)),
     };
     service = new SupplierPaymentPolicyService(prisma, currencies);
   });
@@ -38,10 +38,46 @@ describe('SupplierPaymentPolicyService', () => {
       service.resolve('tenant-1', 'partner-1', 'USD'),
     ).resolves.toEqual({
       currency: 'USD',
+      settlementCurrency: 'USD',
       settlementMode: 'SAME_AS_INVOICE',
       rateBasis: 'INVOICE_RATE',
       appliesIgtf: true,
       requiresRateReason: false,
+      isDefault: true,
+    });
+  });
+
+  it('resolves an explicitly accepted alternate payment currency', async () => {
+    prisma.partnerPaymentCurrency.findMany.mockResolvedValue([
+      {
+        currency: 'USD',
+        settlementCurrency: 'EUR',
+        settlementMode: 'ALTERNATE_CURRENCY',
+        rateBasis: 'OFFICIAL_AT_PAYMENT',
+        isEnabled: true,
+        appliesIgtf: true,
+        requiresRateReason: false,
+        validFrom: null,
+        validTo: null,
+      },
+    ]);
+
+    await expect(service.resolve('tenant-1', 'partner-1', 'USD', 'EUR')).resolves.toEqual({
+      currency: 'USD',
+      settlementCurrency: 'EUR',
+      settlementMode: 'ALTERNATE_CURRENCY',
+      rateBasis: 'OFFICIAL_AT_PAYMENT',
+      appliesIgtf: true,
+      requiresRateReason: false,
+      isDefault: false,
+    });
+  });
+
+  it('does not accept an alternate payment currency that is not configured', async () => {
+    await expect(service.resolve('tenant-1', 'partner-1', 'USD', 'EUR')).resolves.toMatchObject({
+      currency: 'USD',
+      settlementCurrency: 'USD',
+      settlementMode: 'SAME_AS_INVOICE',
       isDefault: true,
     });
   });

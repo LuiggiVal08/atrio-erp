@@ -216,6 +216,38 @@ describe('PurchaseOrderDetailView receiving', () => {
     );
   });
 
+  it('sends lot metadata with the receipt payload', async () => {
+    vi.stubGlobal('crypto', { randomUUID: () => 'op-lot' });
+    order.status = 'approved';
+    (order as { lines?: unknown }).lines = [
+      {
+        lineId: 'line-1',
+        description: 'Tubo PVC',
+        quantity: 10,
+        receivedQuantity: null,
+        productId: 'p1',
+        warehouseId: 'w1',
+        unitPrice: 12,
+      },
+    ];
+
+    renderDetail();
+    fireEvent.click(screen.getByRole('button', { name: 'Recibir' }));
+    fireEvent.change(document.querySelector('#receipt-line-1')!, { target: { value: '2' } });
+    fireEvent.change(document.querySelector('#receipt-lot-line-1')!, { target: { value: 'L-100' } });
+    fireEvent.change(document.querySelector('#receipt-serial-line-1')!, { target: { value: 'SN-1' } });
+    fireEvent.change(document.querySelector('#receipt-expiration-line-1')!, { target: { value: '2027-06-30' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Confirmar recepción' }));
+
+    await waitFor(() =>
+      expect(receiveMutateAsync).toHaveBeenCalledWith({
+        id: 'po-1',
+        operationId: 'op-lot',
+        lines: [{ lineId: 'line-1', productId: 'p1', warehouseId: 'w1', quantity: 2, lotNumber: 'L-100', serialNumber: 'SN-1', expirationDate: '2027-06-30' }],
+      }),
+    );
+  });
+
   it('sends the dispatch guide with the receipt payload', async () => {
     vi.stubGlobal('crypto', { randomUUID: () => 'op-2' });
     order.status = 'approved';

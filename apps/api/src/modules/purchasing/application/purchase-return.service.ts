@@ -27,8 +27,13 @@ export class PurchaseReturnService {
       draft: ['approved', 'rejected', 'cancelled'], pending: ['approved', 'rejected', 'cancelled'], approved: ['completed'],
     };
     if (!transitions[ret.status]?.includes(status)) throw new BadRequestException('Invalid purchase return transition');
-    const lines = ret.lines as Array<{ productId: string; warehouseId: string; quantity: number }>;
-    if (status === 'approved') await this.repo.validateReturnLines(ret.tenantId, lines);
+    const lines = ret.lines as Array<{
+      purchaseOrderLineId: string;
+      productId: string;
+      warehouseId: string;
+      quantity: number;
+      conversionFactor?: number;
+    }>;
     const updated = await this.repo.transitionReturnStatus(id, ret.tenantId, ret.status, status);
     if (!updated) throw new ConflictException('Purchase return status changed');
     if (status === 'approved') {
@@ -36,9 +41,17 @@ export class PurchaseReturnService {
         eventType: 'document.returned', tenantId: ret.tenantId, documentId: ret.id, documentType: 'purchase_return',
         timestamp: new Date().toISOString(), triggeredBy: userId ?? ret.userId ?? null,
         metadata: { operationId: ret.id, purchaseOrderId: ret.purchaseOrderId,
-          lines: lines.map((line, index) => ({ ...line, lineId: String(index) })),
+          lines: lines.map((line) => ({
+            ...line,
+            lineId: line.purchaseOrderLineId,
+            baseQuantity: line.quantity * (line.conversionFactor ?? 1),
+          })),
           reasonCode: ret.reasonCode, resolution: ret.resolution, supplierCreditNo: ret.supplierCreditNo },
       });
+    }
+    if (['completed', 'rejected', 'cancelled'].includes(status) &&
+      !await this.repo.hasOpenInvoicesForOrder(ret.tenantId, ret.purchaseOrderId)) {
+      await this.repo.markOrderClosed(ret.purchaseOrderId, ret.tenantId);
     }
     return updated;
   }

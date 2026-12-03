@@ -1,11 +1,13 @@
 import { PurchaseReturnService } from '../../../src/modules/purchasing/application/purchase-return.service';
 
 describe('PurchaseReturnService lifecycle', () => {
-  const lines = [{ productId: 'p1', warehouseId: 'w1', quantity: 2, unitPrice: 3 }];
+  const lines = [{ purchaseOrderLineId: 'line-1', productId: 'p1', warehouseId: 'w1', quantity: 2, unitPrice: 3 }];
   function setup(status = 'draft') {
     let ret: any = { id: 'ret-1', tenantId: 't1', purchaseOrderId: 'po-1', status, lines, userId: 'creator', resolution: 'supplier_credit' };
     const repo = {
       findReturnById: jest.fn(async () => ret), validateReturnLines: jest.fn(), deleteReturn: jest.fn(),
+      hasOpenInvoicesForOrder: jest.fn().mockResolvedValue(true),
+      markOrderClosed: jest.fn(),
       transitionReturnStatus: jest.fn(async (_id, _tenant, expected, next) => {
         if (ret.status !== expected) return null;
         ret = { ...ret, status: next }; return ret;
@@ -24,7 +26,7 @@ describe('PurchaseReturnService lifecycle', () => {
     expect(h.emitter.emit).toHaveBeenCalledTimes(1);
     expect(h.emitter.emit).toHaveBeenCalledWith('document.returned', expect.objectContaining({
       documentId: 'ret-1', triggeredBy: 'actor', documentType: 'purchase_return',
-      metadata: expect.objectContaining({ operationId: 'ret-1', lines: [expect.objectContaining({ lineId: '0', quantity: 2 })] }),
+      metadata: expect.objectContaining({ operationId: 'ret-1', lines: [expect.objectContaining({ lineId: 'line-1', quantity: 2, baseQuantity: 2 })] }),
     }));
   });
 

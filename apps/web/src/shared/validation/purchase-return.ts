@@ -2,8 +2,7 @@ import { z } from 'zod';
 
 export const purchaseReturnSchema = z.object({
   orderId: z.string().min(1, 'Selecciona la orden recibida'),
-  warehouseId: z.string().min(1, 'Selecciona el almacén'),
-  productId: z.string().min(1, 'Selecciona el producto'),
+  purchaseOrderLineId: z.string().min(1, 'Selecciona una línea recibida'),
   quantity: z
     .union([z.number(), z.undefined()])
     .refine((value) => typeof value === 'number' && Number.isFinite(value) && value > 0, {
@@ -17,6 +16,9 @@ export const purchaseReturnSchema = z.object({
       message: 'El valor devuelto no puede ser negativo.',
     }),
   supplierCreditNo: z.string(),
+  lotNumber: z.string().trim().regex(/^[A-Za-z0-9\-/.]*$/, 'Lote inválido').optional(),
+  serialNumber: z.string().trim().regex(/^[A-Za-z0-9\-/.]*$/, 'Serial inválido').optional(),
+  expirationDate: z.union([z.string().refine((value) => !Number.isNaN(new Date(value).getTime()), 'Fecha de vencimiento inválida'), z.literal('')]).optional(),
 });
 
 export type PurchaseReturnValues = z.infer<typeof purchaseReturnSchema>;

@@ -47,6 +47,7 @@ export interface CreatePurchaseInvoiceInput {
   issueDate: string;
   dueDate?: string;
   currency: string;
+  supplierAcceptedCurrency?: boolean;
   manualRate?: number;
   rateReason?: string;
   approvedByUserId?: string | null;
@@ -193,6 +194,11 @@ export class PurchaseInvoiceService {
     if (!order || order.tenantId !== actor.tenantId) throw new NotFoundException('Purchase order not found');
 
     const currency = normalizeCurrency(data.currency);
+    const supplierAcceptedCurrency = currency !== normalizeCurrency(order.currency) &&
+      Boolean(data.supplierAcceptedCurrency);
+    if (currency !== normalizeCurrency(order.currency) && !supplierAcceptedCurrency) {
+      throw new BadRequestException('Supplier acceptance is required for an invoice in a different currency');
+    }
     const fx = await this.fx.resolve({
       tenantId: actor.tenantId,
       currency,
@@ -201,6 +207,9 @@ export class PurchaseInvoiceService {
       approvedByUserId: data.approvedByUserId,
     });
     const baseCurrency = normalizeCurrency(fx.baseCurrency ?? data.baseCurrency);
+    if (baseCurrency !== normalizeCurrency(order.baseCurrency ?? order.currency)) {
+      throw new BadRequestException('Purchase order and invoice must use the same base currency');
+    }
     const baseTotal = this.round(new Prisma.Decimal(data.total).mul(new Prisma.Decimal(fx.exchangeRate.toString())).toNumber());
 
     const document = await this.createDocument.execute({
@@ -233,6 +242,10 @@ export class PurchaseInvoiceService {
       const match = await this.match.evaluate({
         tenantId: actor.tenantId,
         orderId: order.id,
+        invoiceCurrency: currency,
+        invoiceBaseCurrency: baseCurrency,
+        invoiceExchangeRate: Number(fx.exchangeRate.toString()),
+        supplierAcceptedCurrency,
         lines: data.lines,
         permissions: actor.permissions,
         varianceReason: actor.varianceReason,
@@ -253,6 +266,9 @@ export class PurchaseInvoiceService {
         currency,
         exchangeRate: fx.exchangeRate,
         baseCurrency,
+        supplierAcceptedCurrency,
+        supplierCurrencyAcceptedAt: supplierAcceptedCurrency ? new Date() : null,
+        supplierCurrencyAcceptedByUserId: supplierAcceptedCurrency ? actor.userId : null,
         baseTotal,
         subtotal: data.subtotal,
         taxAmount: data.taxAmount,
@@ -305,11 +321,30 @@ export class PurchaseInvoiceService {
         tx,
       });
 
-      await this.repo.markOrderInvoiced(order.id, actor.tenantId, tx);
+      if (supplierAcceptedCurrency) {
+        await this.audit.log({
+          tenantId: actor.tenantId,
+          userId: actor.userId,
+          action: 'PURCHASE_INVOICE_CURRENCY_ACCEPTANCE',
+          entityType: 'PurchaseInvoice',
+          entityId: invoice.id,
+          resource: 'purchasing/invoices',
+          before: { orderCurrency: order.currency, invoiceCurrency: currency },
+          after: {
+            supplierAcceptedCurrency: true,
+            acceptedAt: invoice.supplierCurrencyAcceptedAt,
+            acceptedByUserId: actor.userId,
+            exchangeRate: invoice.exchangeRate,
+            baseCurrency,
+          },
+          tx,
+        });
+      }
       await this.appendEvent('purchase.invoice.created', invoice, actor, {
         status: invoice.status,
         matchStatus: invoice.matchStatus,
         total: invoice.total,
+        supplierAcceptedCurrency,
       }, tx);
       return invoice;
     }, { isolationLevel: 'Serializable' });
@@ -328,22 +363,35 @@ export class PurchaseInvoiceService {
   async approve(id: string, actor: InvoiceActorContext) {
     const invoice = await this.getInvoice(id, actor.tenantId);
     this.assertTransition(invoice.status, 'matched');
-    const lines = await this.repo.findInvoiceLines(id, actor.tenantId);
-    const match = await this.match.evaluate({
-      tenantId: actor.tenantId,
-      orderId: invoice.purchaseOrderId,
-      lines: lines.map((line) => ({
-        documentLineId: line.documentLineId,
-        quantity: line.quantity,
-        unitPrice: line.unitPrice,
-        taxRate: line.taxRate,
-        taxes: line.taxes,
-      })),
-      permissions: actor.permissions,
-      varianceReason: actor.varianceReason,
-    });
 
     return this.prisma.$transaction(async (tx) => {
+      await tx.$queryRaw`SELECT id FROM purchase_orders WHERE id = ${invoice.purchaseOrderId}::uuid
+        AND tenant_id = ${actor.tenantId}::uuid FOR UPDATE`;
+      const current = await this.repo.findInvoiceById(id, tx);
+      if (!current) throw new NotFoundException('Purchase invoice not found');
+      this.assertTransition(current.status, 'matched');
+      const lines = await this.repo.findInvoiceLines(id, actor.tenantId, tx);
+      const match = await this.match.evaluate({
+        tenantId: actor.tenantId,
+        orderId: current.purchaseOrderId,
+        invoiceCurrency: current.currency,
+        invoiceBaseCurrency: current.baseCurrency,
+        invoiceExchangeRate: current.exchangeRate,
+        supplierAcceptedCurrency: current.supplierAcceptedCurrency,
+        excludeInvoiceId: current.id,
+        lines: lines.map((line) => ({
+          documentLineId: line.documentLineId,
+          quantity: line.quantity,
+          unitPrice: line.unitPrice,
+          discountRate: line.discountRate,
+          discountAmount: line.discountAmount,
+          taxRate: line.taxRate,
+          taxes: line.taxes,
+        })),
+        permissions: actor.permissions,
+        varianceReason: actor.varianceReason,
+        tx,
+      });
       const updated = await this.repo.transitionInvoiceStatus(id, actor.tenantId, 'pending', 'matched', {
         matchStatus: 'matched',
         matchDetails: {
@@ -358,6 +406,7 @@ export class PurchaseInvoiceService {
         updatedById: actor.userId,
       }, tx);
       if (!updated) throw new ConflictException('Purchase invoice status changed; reload and retry');
+      await this.repo.markOrderInvoiced(current.purchaseOrderId, actor.tenantId, tx);
       await this.appendEvent('purchase.invoice.matched', updated, actor, {
         approvedVariances: match.variances,
       }, tx);
@@ -387,7 +436,13 @@ export class PurchaseInvoiceService {
     if (this.currencyConfig) {
       await this.currencyConfig.assertCurrencyEnabled(actor.tenantId, currency, branchId);
     }
-    const policy = await this.resolvePaymentPolicy(actor.tenantId, invoice.vendorId, currency, branchId);
+    const policy = await this.resolvePaymentPolicy(
+      actor.tenantId,
+      invoice.vendorId,
+      normalizeCurrency(invoice.currency),
+      currency,
+      branchId,
+    );
     this.assertPolicyAllowsPayment(policy, invoice, currency, data);
     if (invoice.balance <= 0) throw new BadRequestException('Purchase invoice has no outstanding balance');
 
@@ -529,11 +584,12 @@ export class PurchaseInvoiceService {
   private async resolvePaymentPolicy(
     tenantId: string,
     partnerId: string,
-    currency: string,
+    referenceCurrency: string,
+    paymentCurrency: string,
     branchId: string | null,
   ): Promise<ResolvedSupplierPaymentPolicy> {
-    if (!this.supplierPolicies) return this.defaultPaymentPolicy(currency, 'VES');
-    return this.supplierPolicies.resolve(tenantId, partnerId, currency, branchId);
+    if (!this.supplierPolicies) return this.defaultPaymentPolicy(referenceCurrency, 'VES');
+    return this.supplierPolicies.resolve(tenantId, partnerId, referenceCurrency, paymentCurrency, branchId);
   }
 
   private async resolvePaymentBranchId(data: PayPurchaseInvoiceInput, tenantId: string) {
@@ -553,6 +609,9 @@ export class PurchaseInvoiceService {
     data: PayPurchaseInvoiceInput,
   ) {
     const invoiceCurrency = normalizeCurrency(invoice.currency);
+    if (policy.settlementCurrency && currency !== policy.settlementCurrency) {
+      throw new BadRequestException('This supplier does not accept payment in the selected currency');
+    }
     if (policy.settlementMode === 'SAME_AS_INVOICE' && currency !== invoiceCurrency) {
       throw new BadRequestException('This supplier only accepts payment in the invoice currency');
     }
@@ -746,7 +805,7 @@ export class PurchaseInvoiceService {
         updatedById: actor.userId,
       }, tx);
       if (!updated) throw new ConflictException('Purchase invoice status changed; reload and retry');
-      const hasOpen = await this.repo.hasOpenInvoicesForOrder(actor.tenantId, invoice.purchaseOrderId);
+      const hasOpen = await this.repo.hasOpenInvoicesForOrder(actor.tenantId, invoice.purchaseOrderId, tx);
       if (!hasOpen) await this.repo.markOrderClosed(invoice.purchaseOrderId, actor.tenantId, tx);
       await this.appendEvent('purchase.invoice.closed', updated, actor, {}, tx);
       await this.audit.log({

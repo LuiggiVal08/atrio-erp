@@ -29,6 +29,9 @@ export class CreatePurchaseOrderLineDto {
   @IsOptional() @IsNumber() @Min(0) @Max(100) discountRate?: number;
   @IsOptional() @IsString() description?: string;
   @IsOptional() @IsString() unitOfMeasure?: string;
+  @IsOptional() @IsNumber() @Min(0.000001) conversionFactor?: number;
+  @IsOptional() @IsIn(['LIST', 'MANUAL']) priceSource?: 'LIST' | 'MANUAL';
+  @IsOptional() @IsUUID() priceListRevisionId?: string;
   @IsOptional() @IsString() note?: string;
   @IsOptional() @IsArray() @ValidateNested({ each: true }) @Type(() => CreatePurchaseOrderLineTaxDto)
   taxes?: CreatePurchaseOrderLineTaxDto[];
@@ -69,10 +72,14 @@ export class CreatePurchaseOrderDto {
 }
 
 export class ReturnLineDto {
-  @IsUUID() productId!: string;
-  @IsUUID() warehouseId!: string;
+  @IsUUID() purchaseOrderLineId!: string;
+  @IsOptional() @IsUUID() productId?: string;
+  @IsOptional() @IsUUID() warehouseId?: string;
   @IsNumber({ maxDecimalPlaces: 4 }) @IsPositive() quantity!: number;
   @IsNumber() @Min(0) unitPrice!: number;
+  @IsOptional() @IsString() @Length(1, 64) @Matches(/^[A-Za-z0-9\-/.]+$/) lotNumber?: string;
+  @IsOptional() @IsString() @Length(1, 64) @Matches(/^[A-Za-z0-9\-/.]+$/) serialNumber?: string;
+  @IsOptional() @IsDateString() expirationDate?: string;
 }
 
 export class CreatePurchaseReturnDto {
@@ -103,6 +110,9 @@ export class ReceiveLineDto {
   @IsNumber({ maxDecimalPlaces: 4 }) @IsPositive() quantity!: number;
   @IsOptional() @IsNumber({ maxDecimalPlaces: 4 }) @Min(0) damagedQuantity?: number;
   @IsOptional() @IsNumber({ maxDecimalPlaces: 4 }) @IsPositive() unitCost?: number;
+  @IsOptional() @IsString() @Length(1, 64) @Matches(/^[A-Za-z0-9\-/.]+$/) lotNumber?: string;
+  @IsOptional() @IsString() @Length(1, 64) @Matches(/^[A-Za-z0-9\-/.]+$/) serialNumber?: string;
+  @IsOptional() @IsDateString() expirationDate?: string;
 }
 
 export class DispatchGuideDto {
@@ -127,7 +137,7 @@ export class CreatePurchaseInvoiceLineTaxDto {
   @IsString() taxType!: string;
   @IsNumber({ maxDecimalPlaces: 4 }) @Min(0) percentage!: number;
   @IsNumber() @Min(0) amount!: number;
-  @IsOptional() @IsNumber() @Min(0) baseImponible?: number;
+  @IsNumber() @Min(0) baseImponible!: number;
   @IsOptional() @IsBoolean() isWithholding?: boolean;
   @IsOptional() @IsBoolean() isCreditFiscal?: boolean;
 }
@@ -168,6 +178,7 @@ export class CreatePurchaseInvoiceDto {
   @IsOptional() @IsString() supplierFiscalCondition?: string;
   @IsOptional() @IsString() paymentTerms?: string;
   @IsOptional() @IsString() notes?: string;
+  @IsOptional() @IsBoolean() supplierAcceptedCurrency?: boolean;
   @IsOptional() @IsString() varianceReason?: string;
   @IsOptional() @IsUUID() approvedByUserId?: string;
   @IsOptional() @IsString() operationId?: string;
@@ -195,6 +206,7 @@ export class PayPurchaseInvoiceDto {
 
 export class UpsertPartnerPaymentCurrencyDto {
   @IsString() @Length(3, 3) @Matches(/^[A-Z]{3}$/) currency!: string;
+  @IsOptional() @IsString() @Length(3, 3) @Matches(/^[A-Z]{3}$/) settlementCurrency?: string;
   @IsIn(['SAME_AS_INVOICE', 'BASE_CURRENCY', 'ALTERNATE_CURRENCY']) settlementMode!: 'SAME_AS_INVOICE' | 'BASE_CURRENCY' | 'ALTERNATE_CURRENCY';
   @IsIn(['INVOICE_RATE', 'OFFICIAL_AT_PAYMENT']) rateBasis!: 'INVOICE_RATE' | 'OFFICIAL_AT_PAYMENT';
   @IsOptional() @IsBoolean() isEnabled?: boolean;

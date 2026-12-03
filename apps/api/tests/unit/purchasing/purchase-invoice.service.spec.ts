@@ -131,7 +131,7 @@ const createInput = {
 };
 
 describe('PurchaseInvoiceService', () => {
-  it('creates a pending invoice and marks the purchase order as invoiced', async () => {
+  it('creates a pending invoice without prematurely marking the purchase order as invoiced', async () => {
     const { service, repo } = buildHarness();
     const result = await service.create(createInput, actor);
 
@@ -143,7 +143,7 @@ describe('PurchaseInvoiceService', () => {
       matchStatus: 'matched',
       creditFiscalAmount: 138,
     }));
-    expect(repo.markOrderInvoiced).toHaveBeenCalledWith('po-1', 'tenant-1', expect.anything());
+    expect(repo.markOrderInvoiced).not.toHaveBeenCalled();
     expect(repo.appendOutboxEvent).toHaveBeenCalledWith(expect.objectContaining({
       eventType: 'purchase.invoice.created',
     }), expect.anything());
@@ -201,6 +201,7 @@ describe('PurchaseInvoiceService', () => {
     const result = await service.approve('invoice-1', actor);
 
     expect(result.status).toBe('matched');
+    expect(repo.markOrderInvoiced).toHaveBeenCalledWith('po-1', 'tenant-1', expect.anything());
     expect(repo.transitionInvoiceStatus).toHaveBeenCalledWith(
       'invoice-1', 'tenant-1', 'pending', 'matched', expect.objectContaining({ matchStatus: 'matched' }), expect.anything(),
     );
@@ -387,7 +388,7 @@ describe('PurchaseInvoiceService', () => {
     const result = await service.close('invoice-1', actor);
 
     expect(result.status).toBe('closed');
-    expect(repo.hasOpenInvoicesForOrder).toHaveBeenCalledWith('tenant-1', 'po-1');
+    expect(repo.hasOpenInvoicesForOrder).toHaveBeenCalledWith('tenant-1', 'po-1', expect.anything());
     expect(repo.markOrderClosed).toHaveBeenCalledWith('po-1', 'tenant-1', expect.anything());
   });
 });

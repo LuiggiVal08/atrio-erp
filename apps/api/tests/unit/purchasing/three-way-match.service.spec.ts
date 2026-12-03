@@ -11,8 +11,8 @@ const orderLine = {
   unitOfMeasure: 'm',
   note: null,
   taxes: [
-    { taxType: 'IVA_DEBIT', baseImponible: 800, percentage: 16, amount: 128, isWithholding: false },
-    { taxType: 'RETE_IVA', baseImponible: 128, percentage: 75, amount: 96, isWithholding: true },
+    { taxType: 'IVA_DEBIT', baseImponible: 1000, percentage: 16, amount: 160, isWithholding: false },
+    { taxType: 'RETE_IVA', baseImponible: 160, percentage: 75, amount: 120, isWithholding: true },
   ],
 };
 
@@ -72,6 +72,34 @@ describe('ThreeWayMatchService', () => {
       permissions: [],
       lines: [{ documentLineId: 'line-1', quantity: 1, unitPrice: 110 }],
     })).rejects.toThrow('requires purchasing:invoice:approve-variance');
+  });
+
+  it('requires supplier acceptance for a different invoice currency and compares using frozen official rates', async () => {
+    const { service, prisma } = buildHarness();
+    prisma.purchaseOrder.findFirst.mockResolvedValue({
+      id: 'po-1',
+      status: 'received',
+      currency: 'USD',
+      exchangeRate: 5,
+      officialRate: 4,
+      baseCurrency: 'VES',
+    });
+    const context = {
+      tenantId: 'tenant-1',
+      orderId: 'po-1',
+      invoiceCurrency: 'EUR',
+      invoiceBaseCurrency: 'VES',
+      invoiceExchangeRate: 8,
+      lines: [{ documentLineId: 'line-1', quantity: 1, unitPrice: 50 }],
+      permissions: ['purchasing:invoice:approve-variance'],
+      varianceReason: 'Supplier confirmed alternate settlement currency',
+    };
+
+    await expect(service.evaluate(context)).rejects.toThrow('Supplier acceptance is required');
+
+    const result = await service.evaluate({ ...context, supplierAcceptedCurrency: true });
+    expect(result.matchDetails).toMatchObject({ orderExchangeRate: 4, invoiceExchangeRate: 8 });
+    expect(result.variances.some((variance) => variance.type === 'PRICE')).toBe(false);
   });
 
   it('reports blocked matching when an authorized tax variance is supplied', async () => {

@@ -2,7 +2,7 @@
 
 **Status**: Accepted
 **Date**: 2026-11-19
-**Amended**: 2026-11-20 (bank-backed purchase invoice payments)
+**Amended**: 2026-12-02 (supplier pricing, currency acceptance and receipt limits)
 **Context**: Purchasing / Accounts Payable (CXP)
 
 ## Decision
@@ -25,9 +25,10 @@ received ──all received quantity invoiced──> invoiced ──commercial/f
 ```
 
 - `received` was previously terminal. This ADR supersedes that rule.
-- `invoiced` is **not** terminal. It means every net received quantity is
-  covered by approved invoices, but payment or administrative closing may
-  still be pending.
+- `invoiced` is **not** terminal. For inventory lines, all ordered quantity
+  must have been received and every net received quantity must be covered by
+  approved invoices. Non-inventory lines can be invoiced without a stock
+  receipt. Payment or administrative closing may still be pending.
 - `closed` is terminal. It is reached only when:
   - all approved invoices are `paid`, `closed`, or resolved by an approved
     credit note;
@@ -84,6 +85,26 @@ A blocked match is persisted as `matchStatus: 'blocked'` with machine-readable
 `matchDetails`; it is not a separate document status. The invoice remains
 `pending` and cannot be approved until the mismatch is corrected or an
 authorized variance is recorded. Every block and override emits an audit event.
+
+### Supplier prices, units and invoice currency
+
+- The active price-list revision for the supplier and product is the default
+  purchase price. The order snapshots its revision, purchase unit, conversion
+  factor, currency and unit price. Later catalog changes do not alter an
+  existing order.
+- If no active supplier price exists, the buyer may enter a quoted price only
+  with a quote reference or override reason. Historical product cost is
+  reference information, not a supplier price.
+- Inventory receipts convert the ordered purchase unit to the product base
+  unit using the factor frozen on the order line. They do not read a potentially
+  changed product conversion factor.
+- An invoice in a currency different from the order currency requires
+  recorded supplier acceptance and actor/time audit data. Its totals and
+  variances are compared in the shared base currency using the official
+  exchange-rate snapshots frozen on each document.
+- A purchase return cannot exceed the net received quantity on its referenced
+  order line, less quantities already returned. Stock movements convert the
+  return with the same frozen order-line factor.
 
 ### Fiscal snapshot
 

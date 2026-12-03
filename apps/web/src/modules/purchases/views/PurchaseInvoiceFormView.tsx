@@ -5,7 +5,6 @@ import { useNavigate, useSearchParams } from 'react-router-dom';
 import { Skeleton } from '@/core/components/Skeleton';
 import {
   useCreatePurchaseInvoice,
-  type CreatePurchaseInvoiceInput,
 } from '@/modules/purchases/hooks/usePurchaseInvoices';
 import {
   usePurchaseOrder,
@@ -16,6 +15,7 @@ import {
 import { FormInput, applyServerErrors, resolveServerErrorMessage } from '@/shared/form';
 import { formatMoney } from '@/shared/lib/format';
 import { useBaseCurrency } from '@/shared/hooks/useBaseCurrency';
+import { useTranslation } from '@/shared/hooks/useTranslation';
 import {
   purchaseInvoiceFormSchema,
   type PurchaseInvoiceFormValues,
@@ -24,7 +24,8 @@ import {
 const round = (value: number) => Math.round((value + Number.EPSILON) * 100) / 100;
 
 function netReceivedQuantity(line: PurchaseOrderLine): number {
-  return Math.max(0, (line.receivedQuantity ?? line.quantity) - (line.damagedQuantity ?? 0));
+  if (!line.productId) return line.quantity;
+  return Math.max(0, (line.receivedQuantity ?? 0) - (line.damagedQuantity ?? 0));
 }
 
 function vatRate(line: PurchaseOrderLine): number {
@@ -32,10 +33,34 @@ function vatRate(line: PurchaseOrderLine): number {
   return round(tax?.percentage ?? line.taxRate ?? 0);
 }
 
-function withholdingRate(line: PurchaseOrderLine): number {
-  return round(
-    line.taxes?.filter((tax) => tax.isWithholding).reduce((sum, tax) => sum + tax.percentage, 0) ?? 0,
-  );
+function lineTaxAmounts(
+  line: Pick<PurchaseInvoiceFormValues['lines'][number], 'quantity' | 'unitPrice' | 'discountRate' | 'discountAmount' | 'taxRate'>,
+  source: PurchaseOrderLine | undefined,
+) {
+  const gross = line.quantity * line.unitPrice;
+  const taxableBase = round(Math.max(
+    0,
+    gross - gross * ((line.discountRate ?? 0) / 100) - (line.discountAmount ?? 0),
+  ));
+  const taxes = source?.taxes?.length
+    ? source.taxes
+    : (line.taxRate ?? 0) > 0
+      ? [{ taxType: 'IVA_DEBIT', percentage: line.taxRate ?? 0, isWithholding: false }]
+      : [];
+  const vatAmount = round(taxableBase * ((line.taxRate ?? 0) / 100));
+  const taxAmount = round(taxes.reduce(
+    (sum, tax) => sum + (!tax.isWithholding
+      ? tax.taxType === 'IVA_DEBIT' ? vatAmount : taxableBase * (tax.percentage / 100)
+      : 0),
+    0,
+  ));
+  const withholdingAmount = round(taxes.reduce(
+    (sum, tax) => sum + (tax.isWithholding
+      ? (tax.taxType === 'RETE_IVA' ? vatAmount : taxableBase) * (tax.percentage / 100)
+      : 0),
+    0,
+  ));
+  return { taxableBase, taxes, taxAmount, withholdingAmount };
 }
 
 function buildLineValues(order: PurchaseOrder): PurchaseInvoiceFormValues['lines'] {
@@ -43,25 +68,27 @@ function buildLineValues(order: PurchaseOrder): PurchaseInvoiceFormValues['lines
     const quantity = round(netReceivedQuantity(line));
     if (quantity <= 0) return [];
     const unitPrice = line.unitPrice;
-    const base = round(quantity * unitPrice);
-    const discount = round(base * ((line.discountRate ?? 0) / 100) + (line.discountAmount ?? 0));
-    const taxable = round(base - discount);
-    const taxAmount = round(taxable * (vatRate(line) / 100));
-    const withholdingAmount = round(taxable * (withholdingRate(line) / 100));
+    const taxBreakdown = lineTaxAmounts({
+      quantity,
+      unitPrice,
+      discountRate: line.discountRate ?? undefined,
+      discountAmount: line.discountAmount ?? undefined,
+      taxRate: vatRate(line),
+    }, line);
     return [{
       documentLineId: line.lineId,
       quantity,
       unitPrice,
       taxRate: vatRate(line),
       description: line.description,
-      productId: line.productId,
-      warehouseId: line.warehouseId,
-      unitOfMeasure: undefined,
+      productId: line.productId ?? undefined,
+      warehouseId: line.warehouseId ?? undefined,
+      unitOfMeasure: line.unitOfMeasure ?? undefined,
       note: undefined,
       taxes: undefined,
       discountRate: line.discountRate ?? undefined,
       discountAmount: line.discountAmount ?? undefined,
-      lineTotal: round(taxable + taxAmount - withholdingAmount),
+      lineTotal: round(taxBreakdown.taxableBase + taxBreakdown.taxAmount - taxBreakdown.withholdingAmount),
     }];
   }) ?? [];
 }
@@ -71,25 +98,14 @@ function computeTotals(
   sourceLines: PurchaseOrderLine[],
 ) {
   const subtotal = round(lines.reduce((sum, line) => sum + line.quantity * line.unitPrice, 0));
-  const discountAmount = round(
-    lines.reduce(
-      (sum, line) => sum + line.quantity * line.unitPrice * ((line.discountRate ?? 0) / 100) + (line.discountAmount ?? 0),
-      0,
-    ),
-  );
-  const taxAmount = round(
-    lines.reduce(
-      (sum, line) =>
-        sum + Math.max(0, line.quantity * line.unitPrice - line.quantity * line.unitPrice * ((line.discountRate ?? 0) / 100)) * ((line.taxRate ?? 0) / 100),
-      0,
-    ),
-  );
-  const withholdingAmount = round(
-    lines.reduce((sum, line, index) => {
-      const source = sourceLines[index];
-      return sum + (source ? Math.max(0, line.quantity * line.unitPrice) * (withholdingRate(source) / 100) : 0);
-    }, 0),
-  );
+  const discountAmount = round(lines.reduce(
+    (sum, line) =>
+      sum + line.quantity * line.unitPrice * ((line.discountRate ?? 0) / 100) + (line.discountAmount ?? 0),
+    0,
+  ));
+  const lineTaxes = lines.map((line, index) => lineTaxAmounts(line, sourceLines[index]));
+  const taxAmount = round(lineTaxes.reduce((sum, line) => sum + line.taxAmount, 0));
+  const withholdingAmount = round(lineTaxes.reduce((sum, line) => sum + line.withholdingAmount, 0));
   const total = round(subtotal - discountAmount + taxAmount - withholdingAmount);
   return { subtotal, discountAmount, taxAmount, withholdingAmount, total };
 }
@@ -98,32 +114,22 @@ function invoiceTaxes(
   line: PurchaseInvoiceFormValues['lines'][number],
   orderLine: PurchaseOrderLine | undefined,
 ) {
-  const base = round(line.quantity * line.unitPrice * (1 - (line.discountRate ?? 0) / 100));
-  const taxes: NonNullable<CreatePurchaseInvoiceInput['lines'][number]['taxes']> = [];
-  if ((line.taxRate ?? 0) > 0) {
-    const amount = round(base * ((line.taxRate ?? 0) / 100));
-    taxes.push({
-      taxType: 'IVA_DEBIT',
-      baseImponible: base,
-      percentage: line.taxRate ?? 0,
-      amount,
-      isWithholding: false,
-      isCreditFiscal: true,
-    });
-  }
-  orderLine?.taxes
-    ?.filter((tax) => tax.isWithholding)
-    .forEach((tax) => {
-      taxes.push({
-        taxType: tax.taxType,
-        baseImponible: base,
-        percentage: tax.percentage,
-        amount: round(base * (tax.percentage / 100)),
-        isWithholding: true,
-        isCreditFiscal: false,
-      });
-    });
-  return taxes;
+  const breakdown = lineTaxAmounts(line, orderLine);
+  const vatAmount = round(breakdown.taxableBase * ((line.taxRate ?? 0) / 100));
+  return breakdown.taxes.map((tax) => {
+    const isWithholding = Boolean(tax.isWithholding);
+    const baseImponible = isWithholding && tax.taxType === 'RETE_IVA'
+      ? vatAmount
+      : breakdown.taxableBase;
+    return {
+      taxType: tax.taxType,
+      baseImponible,
+      percentage: tax.percentage,
+      amount: round(baseImponible * (tax.percentage / 100)),
+      isWithholding,
+      isCreditFiscal: !isWithholding && tax.taxType === 'IVA_DEBIT',
+    };
+  });
 }
 
 function today() {
@@ -132,10 +138,12 @@ function today() {
 }
 
 function PurchaseInvoiceForm({ order }: { order: PurchaseOrder }) {
+  const { t } = useTranslation();
   const baseCurrency = useBaseCurrency();
   const navigate = useNavigate();
   const createInvoice = useCreatePurchaseInvoice();
   const [serverError, setServerError] = useState('');
+  const [supplierAcceptedCurrency, setSupplierAcceptedCurrency] = useState(false);
   const eligibleLines = useMemo(
     () => order.lines?.filter((line) => netReceivedQuantity(line) > 0) ?? [],
     [order.lines],
@@ -170,6 +178,7 @@ function PurchaseInvoiceForm({ order }: { order: PurchaseOrder }) {
           issueDate: value.issueDate,
           dueDate: value.dueDate || undefined,
           currency: value.currency,
+          supplierAcceptedCurrency: value.currency !== order.currency && supplierAcceptedCurrency,
           subtotal: totals.subtotal,
           taxAmount: totals.taxAmount,
           withholdingAmount: totals.withholdingAmount,
@@ -203,6 +212,7 @@ function PurchaseInvoiceForm({ order }: { order: PurchaseOrder }) {
   });
 
   const lines = useStore(form.store, (state) => state.values.lines ?? []);
+  const invoiceCurrency = useStore(form.store, (state) => state.values.currency);
   const totals = useMemo(() => computeTotals(lines, eligibleLines), [lines, eligibleLines]);
 
   if (eligibleLines.length === 0) {
@@ -252,6 +262,21 @@ function PurchaseInvoiceForm({ order }: { order: PurchaseOrder }) {
               <FormInput form={form} name="currency" label="Moneda" required maxLength={3} />
               <FormInput form={form} name="varianceReason" label="Motivo de discrepancia" />
             </div>
+            {invoiceCurrency !== order.currency && (
+              <label className="mt-4 flex items-start gap-2 text-sm text-text-secondary">
+                <input
+                  type="checkbox"
+                  checked={supplierAcceptedCurrency}
+                  onChange={(event) => setSupplierAcceptedCurrency(event.target.checked)}
+                  required
+                  className="mt-0.5"
+                />
+                <span>
+                  {t('purchasing.supplierCurrencyAcceptanceLabel')}
+                  <span className="mt-1 block text-xs">{t('purchasing.supplierCurrencyAcceptanceHelp')}</span>
+                </span>
+              </label>
+            )}
             <div className="mt-4">
               <FormInput form={form} name="notes" label="Notas" multiline />
             </div>
@@ -374,14 +399,14 @@ export function PurchaseInvoiceFormView() {
   }
 
   const available = (orders ?? []).filter((order) =>
-    ['received', 'partial', 'invoiced'].includes(order.status) && (order.lines ?? []).some((line) => netReceivedQuantity(line) > 0),
+    ['approved', 'in_transit', 'received', 'partial', 'invoiced'].includes(order.status),
   );
 
   return (
     <div className="flex h-full flex-col">
       <div className="border-b border-border px-6 py-3">
         <h1 className="text-lg font-bold text-text-primary">Nueva factura de compra</h1>
-        <p className="text-xs text-text-secondary">Selecciona una orden recibida para facturar</p>
+        <p className="text-xs text-text-secondary">Selecciona una orden con cantidades recibidas o conceptos no inventariables</p>
       </div>
       <div className="flex-1 overflow-auto p-6">
         <div className="mx-auto max-w-3xl space-y-3">
