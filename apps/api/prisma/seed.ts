@@ -196,6 +196,540 @@ async function ensureStorageLocations(
   }
 }
 
+async function seedDemoTransactionScenarios(input: {
+  tenantId: string;
+  userId: string;
+  vendorId: string;
+  clientId: string;
+  product: {
+    id: string;
+    sku: string;
+    name: string;
+    unitPrice: number;
+    costPrice: number;
+    baseUnit: string;
+    conversionFactor: number;
+    purchaseUnit: string | null;
+  };
+  priceRevisionId: string;
+  purchaseWarehouseId: string;
+  salesWarehouseId: string;
+  cashRegisterId: string;
+}) {
+  const { tenantId, userId, vendorId, clientId, product } = input;
+  const purchaseQuantity = 2;
+  const purchaseUnitPrice = product.costPrice;
+  const purchaseTaxRate = 16;
+  const conversionFactor = Number(product.conversionFactor) > 0 ? Number(product.conversionFactor) : 1;
+  const purchaseUnit = product.purchaseUnit?.trim() || product.baseUnit || 'unidad';
+
+  const ensurePurchaseOrder = async (
+    documentNumber: string,
+    status: 'approved' | 'received',
+    quantity: number,
+    received: boolean,
+  ) => {
+    const existing = await prisma.document.findUnique({
+      where: { tenantId_documentNumber: { tenantId, documentNumber } },
+      include: { purchaseOrders: true, lines: true },
+    });
+    if (existing?.purchaseOrders[0] && existing.lines[0]) {
+      return { order: existing.purchaseOrders[0], line: existing.lines[0] };
+    }
+
+    return prisma.$transaction(async (tx) => {
+      const subtotal = quantity * purchaseUnitPrice;
+      const taxAmount = Math.round(subtotal * purchaseTaxRate) / 100;
+      const total = subtotal + taxAmount;
+      const document = await tx.document.create({
+        data: {
+          tenantId,
+          documentType: 'purchase_order',
+          status: 'approved',
+          documentNumber,
+          currency: 'USD',
+          exchangeRate: 54.5,
+          subtotal,
+          taxTotal: taxAmount,
+          discountTotal: 0,
+          grandTotal: total,
+          notes: 'Escenario de práctica — documento demo',
+          createdById: userId,
+          lines: {
+            create: {
+              lineNumber: 1,
+              description: product.name,
+              quantity,
+              unitPrice: purchaseUnitPrice,
+              unitPriceSnapshot: purchaseUnitPrice,
+              priceCurrency: 'USD',
+              exchangeRateSnapshot: 54.5,
+              taxRate: purchaseTaxRate,
+              taxLiability: 'GRAVADO',
+              taxAmount,
+              discountAmount: 0,
+              lineTotal: total,
+              productId: product.id,
+              warehouseId: input.purchaseWarehouseId,
+              receivedQuantity: received ? quantity : null,
+              damagedQuantity: 0,
+              unitOfMeasure: purchaseUnit,
+              purchaseConversionFactor: conversionFactor,
+              purchasePriceSource: 'LIST',
+              purchasePriceRevisionId: input.priceRevisionId,
+            },
+          },
+        },
+        include: { lines: true },
+      });
+      const order = await tx.purchaseOrder.create({
+        data: {
+          tenantId,
+          documentId: document.id,
+          vendorId,
+          status,
+          subtotal,
+          taxAmount,
+          total,
+          currency: 'USD',
+          notes: 'Escenario de práctica — documento demo',
+          expectedDate: new Date(Date.now() + 3 * 24 * 60 * 60 * 1000),
+          baseCurrency: 'VES',
+          baseTotal: total * 54.5,
+          exchangeRate: 54.5,
+          rateSource: 'OFFICIAL',
+          rateFrozenAt: new Date(),
+          supplierQuoteReference: `DEMO-${documentNumber}`,
+          createdById: userId,
+          updatedById: userId,
+          ...(received ? { receivedAt: new Date() } : {}),
+        },
+      });
+      const line = document.lines[0];
+      await tx.purchaseOrderLineTax.create({
+        data: {
+          tenantId,
+          lineId: line.id,
+          taxType: 'IVA',
+          baseImponible: subtotal,
+          percentage: purchaseTaxRate,
+          amount: taxAmount,
+          isWithholding: false,
+        },
+      });
+
+      if (received) {
+        const baseQuantity = quantity * conversionFactor;
+        const lotNumber = 'DEMO-RECEIPT-001';
+        const stockBefore = await tx.stock.findUnique({
+          where: {
+            productId_warehouseId: {
+              productId: product.id,
+              warehouseId: input.purchaseWarehouseId,
+            },
+          },
+          select: { quantity: true },
+        });
+        const stockAfter = await tx.stock.upsert({
+          where: {
+            productId_warehouseId: {
+              productId: product.id,
+              warehouseId: input.purchaseWarehouseId,
+            },
+          },
+          update: { quantity: { increment: baseQuantity } },
+          create: {
+            productId: product.id,
+            warehouseId: input.purchaseWarehouseId,
+            quantity: baseQuantity,
+          },
+        });
+        const lot = await tx.stockLot.create({
+          data: {
+            tenantId,
+            productId: product.id,
+            warehouseId: input.purchaseWarehouseId,
+            lotNumber,
+            quantity: baseQuantity,
+            supplierId: vendorId,
+            purchaseOrderId: order.id,
+            purchaseLineId: line.id,
+            purchaseOperationId: `demo-seed:${documentNumber}`,
+            unitCost: purchaseUnitPrice,
+            currency: 'USD',
+            conversionFactor,
+            receivedQuantity: quantity,
+          },
+        });
+        await tx.stockMovement.create({
+          data: {
+            productId: product.id,
+            warehouseId: input.purchaseWarehouseId,
+            type: 'in',
+            quantity: baseQuantity,
+            referenceType: 'purchase_order',
+            referenceId: order.id,
+            userId,
+            lotId: lot.id,
+            balanceBefore: stockBefore?.quantity ?? 0,
+            balanceAfter: stockAfter.quantity,
+            operationKey: `demo-seed:${documentNumber}:stock-in`,
+          },
+        });
+      }
+
+      return { order, line };
+    });
+  };
+
+  const receivedOrder = await ensurePurchaseOrder(
+    'DEMO-PO-RECEIVED-001',
+    'received',
+    purchaseQuantity,
+    true,
+  );
+  await ensurePurchaseOrder('DEMO-PO-TO-RECEIVE-001', 'approved', 3, false);
+
+  const purchaseInvoiceNumber = 'DEMO-PINV-001';
+  const existingPurchaseInvoice = await prisma.purchaseInvoice.findFirst({
+    where: { tenantId, vendorId, invoiceNumber: purchaseInvoiceNumber },
+  });
+  if (!existingPurchaseInvoice) {
+    await prisma.$transaction(async (tx) => {
+      const quantity = purchaseQuantity;
+      const subtotal = quantity * purchaseUnitPrice;
+      const taxAmount = Math.round(subtotal * purchaseTaxRate) / 100;
+      const total = subtotal + taxAmount;
+      const document = await tx.document.create({
+        data: {
+          tenantId,
+          documentType: 'purchase_invoice',
+          status: 'pending_approval',
+          documentNumber: purchaseInvoiceNumber,
+          currency: 'USD',
+          exchangeRate: 54.5,
+          subtotal,
+          taxTotal: taxAmount,
+          discountTotal: 0,
+          grandTotal: total,
+          notes: 'Escenario de práctica — factura de proveedor pendiente',
+          createdById: userId,
+          lines: {
+            create: {
+              lineNumber: 1,
+              description: product.name,
+              quantity,
+              unitPrice: purchaseUnitPrice,
+              taxRate: purchaseTaxRate,
+              taxLiability: 'GRAVADO',
+              taxAmount,
+              discountAmount: 0,
+              lineTotal: total,
+              productId: product.id,
+              warehouseId: input.purchaseWarehouseId,
+              unitOfMeasure: purchaseUnit,
+            },
+          },
+        },
+        include: { lines: true },
+      });
+      await tx.purchaseInvoice.create({
+        data: {
+          tenantId,
+          documentId: document.id,
+          purchaseOrderId: receivedOrder.order.id,
+          vendorId,
+          status: 'pending',
+          invoiceNumber: purchaseInvoiceNumber,
+          issueDate: new Date(),
+          currency: 'USD',
+          exchangeRate: 54.5,
+          baseCurrency: 'VES',
+          subtotal,
+          taxAmount,
+          creditFiscalAmount: taxAmount,
+          total,
+          matchStatus: 'MATCHED',
+          matchDetails: { status: 'MATCHED', demo: true },
+          notes: 'Escenario de práctica — factura de proveedor pendiente',
+          createdById: userId,
+          updatedById: userId,
+          lines: {
+            create: {
+              tenantId,
+              documentLineId: document.lines[0].id,
+              purchaseOrderLineId: receivedOrder.line.id,
+              lineNumber: 1,
+              description: product.name,
+              quantity,
+              unitPrice: purchaseUnitPrice,
+              taxRate: purchaseTaxRate,
+              discountAmount: 0,
+              lineTotal: total,
+              matchedQuantity: quantity,
+              productId: product.id,
+              warehouseId: input.purchaseWarehouseId,
+              unitOfMeasure: purchaseUnit,
+              taxes: {
+                create: {
+                  tenantId,
+                  taxType: 'IVA_DEBIT',
+                  baseImponible: subtotal,
+                  percentage: purchaseTaxRate,
+                  amount: taxAmount,
+                  isWithholding: false,
+                  isCreditFiscal: true,
+                },
+              },
+            },
+          },
+        },
+      });
+    });
+  }
+
+  const purchaseReturnReason = 'Demo: devolución pendiente de procesamiento';
+  const existingPurchaseReturn = await prisma.purchaseReturn.findFirst({
+    where: { tenantId, purchaseOrderId: receivedOrder.order.id, reason: purchaseReturnReason },
+  });
+  const purchaseReturnTax = Math.round(purchaseUnitPrice * purchaseTaxRate) / 100;
+  if (existingPurchaseReturn?.status === 'draft') {
+    await prisma.purchaseReturn.update({
+      where: { id: existingPurchaseReturn.id },
+      data: {
+        subtotal: purchaseUnitPrice,
+        taxAmount: purchaseReturnTax,
+        total: purchaseUnitPrice + purchaseReturnTax,
+      },
+    });
+  } else if (!existingPurchaseReturn) {
+    await prisma.purchaseReturn.create({
+      data: {
+        tenantId,
+        purchaseOrderId: receivedOrder.order.id,
+        reason: purchaseReturnReason,
+        reasonCode: 'factory_defect',
+        resolution: 'supplier_credit',
+        warehouseId: input.purchaseWarehouseId,
+        userId,
+        createdById: userId,
+        updatedById: userId,
+        subtotal: purchaseUnitPrice,
+        taxAmount: purchaseReturnTax,
+        total: purchaseUnitPrice + purchaseReturnTax,
+        status: 'draft',
+        lines: [{
+          purchaseOrderLineId: receivedOrder.line.id,
+          productId: product.id,
+          warehouseId: input.purchaseWarehouseId,
+          quantity: 1,
+          unitPrice: purchaseUnitPrice,
+          unitOfMeasure: purchaseUnit,
+          conversionFactor,
+        }],
+      },
+    });
+  }
+
+  const saleDocumentNumber = 'DEMO-SALE-PAID-001';
+  const existingSale = await prisma.document.findUnique({
+    where: { tenantId_documentNumber: { tenantId, documentNumber: saleDocumentNumber } },
+    include: { salesInvoices: true },
+  });
+  if (!existingSale?.salesInvoices[0]) {
+    await prisma.$transaction(async (tx) => {
+      const quantity = 1;
+      const subtotal = product.unitPrice * quantity;
+      const taxAmount = Math.round(subtotal * purchaseTaxRate) / 100;
+      const total = subtotal + taxAmount;
+      const document = await tx.document.create({
+        data: {
+          tenantId,
+          documentType: 'sales_invoice',
+          status: 'posted',
+          documentNumber: saleDocumentNumber,
+          currency: 'USD',
+          exchangeRate: 54.5,
+          subtotal,
+          taxTotal: taxAmount,
+          discountTotal: 0,
+          grandTotal: total,
+          notes: 'Escenario de práctica POS — venta demo pagada',
+          createdById: userId,
+          approvedById: userId,
+          approvedAt: new Date(),
+          lines: {
+            create: {
+              lineNumber: 1,
+              description: product.name,
+              quantity,
+              unitPrice: product.unitPrice,
+              taxRate: purchaseTaxRate,
+              taxLiability: 'GRAVADO',
+              taxAmount,
+              discountAmount: 0,
+              lineTotal: total,
+              productId: product.id,
+              warehouseId: input.salesWarehouseId,
+              unitOfMeasure: product.baseUnit,
+              costSnapshot: product.costPrice,
+            },
+          },
+        },
+      });
+      const order = await tx.salesOrder.create({
+        data: {
+          tenantId,
+          documentId: document.id,
+          clientId,
+          status: 'approved',
+          subtotal,
+          taxAmount,
+          total,
+          currency: 'USD',
+          exchangeRate: 54.5,
+          notes: 'Escenario de práctica POS — venta demo pagada',
+          type: 'pos',
+        },
+      });
+      await tx.salesOrderLine.create({
+        data: {
+          salesOrderId: order.id,
+          lineNumber: 1,
+          productId: product.id,
+          productName: product.name,
+          productSku: product.sku,
+          quantity,
+          unitPrice: product.unitPrice,
+          unitPriceSnapshot: product.unitPrice,
+          priceCurrency: 'USD',
+          costSnapshot: product.costPrice,
+          lineTotal: subtotal,
+        },
+      });
+      const invoice = await tx.salesInvoice.create({
+        data: {
+          tenantId,
+          documentId: document.id,
+          salesOrderId: order.id,
+          clientId,
+          status: 'paid',
+          subtotal,
+          taxAmount,
+          total,
+          currency: 'USD',
+          currencyRate: 54.5,
+          paidAt: new Date(),
+          notes: 'Escenario de práctica POS — venta demo pagada',
+        },
+      });
+      const stock = await tx.stock.findUnique({
+        where: {
+          productId_warehouseId: {
+            productId: product.id,
+            warehouseId: input.salesWarehouseId,
+          },
+        },
+      });
+      if (!stock || stock.quantity < quantity) {
+        throw new Error(`Insufficient seed stock for sale scenario (${product.sku})`);
+      }
+      const updatedStock = await tx.stock.update({
+        where: { id: stock.id },
+        data: { quantity: { decrement: quantity } },
+      });
+      await tx.stockMovement.create({
+        data: {
+          productId: product.id,
+          warehouseId: input.salesWarehouseId,
+          type: 'out',
+          quantity,
+          referenceType: 'sales_order',
+          referenceId: order.id,
+          userId,
+          balanceBefore: stock.quantity,
+          balanceAfter: updatedStock.quantity,
+          operationKey: 'demo-seed:DEMO-SALE-PAID-001:stock-out',
+        },
+      });
+
+      const session = await tx.posSession.findFirst({
+        where: { tenantId, cashRegisterId: input.cashRegisterId, status: 'open' },
+      });
+      if (!session) throw new Error('An open demo POS session is required for the sale scenario');
+      await tx.paymentLine.create({
+        data: {
+          tenantId,
+          documentType: 'sales_order',
+          documentId: order.id,
+          cashSessionId: session.id,
+          cashRegisterId: input.cashRegisterId,
+          method: 'cash',
+          destinationType: 'CASH_DRAWER',
+          currency: 'USD',
+          amount: total,
+          exchangeRate: 54.5,
+          baseAmount: total * 54.5,
+          appliedDocumentAmount: total,
+        },
+      });
+      await tx.cashMovement.create({
+        data: {
+          registerId: input.cashRegisterId,
+          type: 'in',
+          amount: total,
+          currency: 'USD',
+          exchangeRate: 54.5,
+          baseAmount: total * 54.5,
+          paymentMethod: 'cash',
+          destinationType: 'CASH_DRAWER',
+          sessionId: session.id,
+          referenceType: 'sales_order',
+          referenceId: order.id,
+          description: `Demo POS sale ${saleDocumentNumber}`,
+          userId,
+        },
+      });
+      await tx.cashRegister.update({
+        where: { id: input.cashRegisterId },
+        data: { balance: { increment: total } },
+      });
+      await tx.cashRegisterBalance.upsert({
+        where: { registerId_currency: { registerId: input.cashRegisterId, currency: 'USD' } },
+        update: { balance: { increment: total } },
+        create: { tenantId, registerId: input.cashRegisterId, currency: 'USD', balance: total },
+      });
+
+      await tx.salesReturn.create({
+        data: {
+          tenantId,
+          invoiceId: invoice.id,
+          reason: 'Demo: devolución pendiente de procesamiento',
+          reasonCode: 'customer_request',
+          productCondition: 'saleable',
+          destination: 'sellable_stock',
+          resolution: 'credit_note',
+          warehouseId: input.salesWarehouseId,
+          cashRegisterId: input.cashRegisterId,
+          userId,
+          subtotal: product.unitPrice,
+          taxAmount,
+          total,
+          status: 'draft',
+          lines: [{
+            productId: product.id,
+            warehouseId: input.salesWarehouseId,
+            quantity,
+            unitPrice: product.unitPrice,
+          }],
+        },
+      });
+    });
+  }
+
+  console.log('✓ Seeded demo scenarios: sale, pending receipt, received purchase and returns');
+}
+
 async function main() {
   console.log('--- Iniciando Seed de Atrio ERP ---');
 
@@ -345,6 +879,7 @@ async function main() {
     { name: 'IVA General 16%', rate: 16.0, type: 'VAT', country: 'VE' },
     { name: 'IVA Reducido 8%', rate: 8.0, type: 'VAT', country: 'VE' },
     { name: 'Exento 0%', rate: 0.0, type: 'VAT', country: 'VE' },
+    { name: 'IGTF 3%', rate: 3.0, type: 'TRANSACTION_TAX', country: 'VE' },
   ];
 
   const taxes: Record<string, any> = {};
@@ -1696,17 +2231,17 @@ async function main() {
   }
   console.log(`✓ Seeded ${Object.keys(registers).length} cash registers`);
 
-  for (const [currency, values] of [
-    ['USD', [100, 50, 20, 10, 5, 2, 1]],
-    ['VES', [500, 200, 100, 50, 20, 10, 5, 1, 0.5]],
-  ] as const) {
-    for (const denomValue of values) {
-      await prisma.cashDenomination.upsert({
-        where: { tenantId_currency_denomValue: { tenantId: DEMO_TENANT_ID, currency, denomValue } },
-        update: { isActive: true },
-        create: { tenantId: DEMO_TENANT_ID, currency, denomValue, isActive: true },
-      });
-    }
+  for (const { currency, denomValue, isActive } of [
+    ...[100, 50, 20, 10, 5, 2, 1].map((value) => ({ currency: 'USD', denomValue: value, isActive: true })),
+    ...[500, 200, 100, 50, 20, 10, 5].map((value) => ({ currency: 'VES', denomValue: value, isActive: true })),
+    { currency: 'VES', denomValue: 1, isActive: false },
+    { currency: 'VES', denomValue: 0.5, isActive: false },
+  ]) {
+    await prisma.cashDenomination.upsert({
+      where: { tenantId_currency_denomValue: { tenantId: DEMO_TENANT_ID, currency, denomValue } },
+      update: { isActive },
+      create: { tenantId: DEMO_TENANT_ID, currency, denomValue, isActive },
+    });
   }
   console.log('✓ Seeded cash denominations');
 
@@ -1732,27 +2267,38 @@ async function main() {
   }
 
   const paymentMethodsData = [
-    { name: 'Efectivo USD', type: 'cash', currency: 'USD', commissionRate: 0.0 },
-    { name: 'Efectivo VES', type: 'cash', currency: 'VES', commissionRate: 0.0 },
-    { name: 'Punto de Venta / Débito', type: 'card', currency: 'VES', commissionRate: 1.5 },
-    { name: 'Pago Móvil Interbancario', type: 'mobile_payment', currency: 'VES', commissionRate: 0.3 },
-    { name: 'Transferencia Bancaria USD', type: 'bank_transfer', currency: 'USD', commissionRate: 0.0 },
+    { name: 'Efectivo', type: 'cash', commissionRate: 0, isSystem: true },
+    { name: 'Punto de Venta / Débito', type: 'card', commissionRate: 1.5, isSystem: false },
+    { name: 'Pago Móvil Interbancario', type: 'mobile_payment', commissionRate: 0.3, isSystem: false },
+    { name: 'Transferencia Bancaria USD', type: 'bank_transfer', commissionRate: 0, isSystem: false },
   ];
 
   for (const pm of paymentMethodsData) {
     await prisma.paymentMethod.upsert({
       where: { tenantId_name: { tenantId: DEMO_TENANT_ID, name: pm.name } },
-      update: { type: pm.type, currency: pm.currency, commissionRate: pm.commissionRate, isActive: true },
+      update: {
+        type: pm.type,
+        commissionRate: pm.commissionRate,
+        isActive: true,
+        isSystem: pm.isSystem,
+        ...(pm.isSystem ? { destinationType: 'CASH_DRAWER' } : {}),
+      },
       create: {
         tenantId: DEMO_TENANT_ID,
         name: pm.name,
         type: pm.type,
-        currency: pm.currency,
         commissionRate: pm.commissionRate,
         isActive: true,
+        isSystem: pm.isSystem,
+        ...(pm.isSystem ? { destinationType: 'CASH_DRAWER' } : {}),
       },
     });
   }
+
+  await prisma.paymentMethod.updateMany({
+    where: { tenantId: DEMO_TENANT_ID, name: { in: ['Efectivo USD', 'Efectivo VES'] } },
+    data: { isActive: false, isSystem: false },
+  });
   console.log(`✓ Seeded ${paymentMethodsData.length} payment methods`);
 
   const bankAccountsData = [
@@ -1794,6 +2340,63 @@ async function main() {
     }
   }
   console.log(`✓ Seeded ${bankAccountsData.length} bank accounts`);
+
+  const walletsData = [
+    { name: 'Paypal - Luis A Valencia', provider: 'PAYPAL', currency: 'USD' },
+  ];
+
+  for (const wallet of walletsData) {
+    await prisma.wallet.upsert({
+      where: { tenantId_name: { tenantId: DEMO_TENANT_ID, name: wallet.name } },
+      update: { provider: wallet.provider, currency: wallet.currency, isActive: true },
+      create: {
+        tenantId: DEMO_TENANT_ID,
+        name: wallet.name,
+        provider: wallet.provider,
+        currency: wallet.currency,
+        isActive: true,
+      },
+    });
+  }
+  console.log(`✓ Seeded ${walletsData.length} wallets`);
+
+  const defaultDestinations = [
+    { name: 'Punto de Venta / Débito', accountNumber: '0134-0123-45-0001234567' },
+    { name: 'Punto de Venta / Credito', accountNumber: '0134-0123-45-0001234567' },
+    { name: 'Pago Móvil Mercantil', accountNumber: '0105-0987-65-0007654321' },
+    { name: 'PayPal', walletName: 'Paypal - Luis A Valencia' },
+  ];
+
+  for (const destination of defaultDestinations) {
+    const method = await prisma.paymentMethod.findUnique({
+      where: { tenantId_name: { tenantId: DEMO_TENANT_ID, name: destination.name } },
+    });
+    if (!method) continue;
+
+    if ('accountNumber' in destination && !method.defaultAccountId) {
+      const account = await prisma.bankAccount.findFirst({
+        where: { tenantId: DEMO_TENANT_ID, accountNumber: destination.accountNumber },
+      });
+      if (account) {
+        await prisma.paymentMethod.update({
+          where: { id: method.id },
+          data: { destinationType: 'BANK_ACCOUNT', defaultAccountId: account.id },
+        });
+      }
+    }
+
+    if ('walletName' in destination && destination.walletName && !method.defaultWalletId) {
+      const wallet = await prisma.wallet.findUnique({
+        where: { tenantId_name: { tenantId: DEMO_TENANT_ID, name: destination.walletName } },
+      });
+      if (wallet) {
+        await prisma.paymentMethod.update({
+          where: { id: method.id },
+          data: { destinationType: 'WALLET', defaultWalletId: wallet.id },
+        });
+      }
+    }
+  }
 
   // 10. Organization & HR: Departments, Positions, Employees
   const departmentsData = [
@@ -1978,6 +2581,7 @@ async function main() {
   if (ferreteraSupplier) {
     let priceList = await prisma.priceList.findFirst({
       where: { tenantId: DEMO_TENANT_ID, vendorId: ferreteraSupplier.id },
+      include: { revisions: { where: { supersededBy: null } } },
     });
 
     if (!priceList) {
@@ -1986,12 +2590,32 @@ async function main() {
           tenantId: DEMO_TENANT_ID,
           name: 'Lista de Precios Mayorista - Ferretera Nacional 2026',
           vendorId: ferreteraSupplier.id,
-          validFrom: new Date('2026-01-01'),
-          validTo: new Date('2026-12-31'),
-          isActive: true,
+          revisions: {
+            create: {
+              tenantId: DEMO_TENANT_ID,
+              revisionNumber: 1,
+              currency: 'USD',
+              validFrom: new Date('2026-01-01'),
+              validTo: new Date('2026-12-31'),
+              isActive: true,
+            },
+          },
         },
+        include: { revisions: { where: { supersededBy: null } } },
       });
     }
+
+    const revision = priceList.revisions[0] ?? await prisma.priceRevision.create({
+      data: {
+        tenantId: DEMO_TENANT_ID,
+        priceListId: priceList.id,
+        revisionNumber: 1,
+        currency: 'USD',
+        validFrom: new Date('2026-01-01'),
+        validTo: new Date('2026-12-31'),
+        isActive: true,
+      },
+    });
 
     const itemsToLink = [
       { sku: 'BOS-GSB-550', price: 42.0 },
@@ -2002,19 +2626,49 @@ async function main() {
 
     for (const it of itemsToLink) {
       const prod = seededProducts[it.sku];
-      if (prod) {
-        await prisma.priceListItem.upsert({
-          where: { priceListId_productId: { priceListId: priceList.id, productId: prod.id } },
-          update: { unitPrice: it.price },
-          create: {
-            priceListId: priceList.id,
-            productId: prod.id,
-            unitPrice: it.price,
-          },
-        });
-      }
+      if (!prod) continue;
+      const conversionFactor = Number(prod.conversionFactor ?? 1) > 0 ? Number(prod.conversionFactor) : 1;
+      const purchaseUnit = prod.purchaseUnit?.trim() || prod.baseUnit || 'unidad';
+      await prisma.priceRevisionItem.upsert({
+        where: { revisionId_productId: { revisionId: revision.id, productId: prod.id } },
+        update: {
+          unitPrice: it.price * conversionFactor,
+          purchaseUnit,
+          conversionFactor,
+          baseUnitCost: it.price,
+        },
+        create: {
+          tenantId: DEMO_TENANT_ID,
+          revisionId: revision.id,
+          productId: prod.id,
+          unitPrice: it.price * conversionFactor,
+          purchaseUnit,
+          conversionFactor,
+          baseUnitCost: it.price,
+        },
+      });
     }
     console.log('✓ Seeded purchasing price list');
+
+    const demoClient = await prisma.client.findFirst({
+      where: { tenantId: DEMO_TENANT_ID, documentId: 'J-40123456-7' },
+    });
+    const scenarioProduct = seededProducts['BOS-GSB-550'];
+    const mainRegister = registers['Caja Principal 01'];
+    if (!demoClient || !scenarioProduct || !mainRegister) {
+      throw new Error('Missing demo client, product or cash register for transaction scenarios');
+    }
+    await seedDemoTransactionScenarios({
+      tenantId: DEMO_TENANT_ID,
+      userId: adminUser.id,
+      vendorId: ferreteraSupplier.id,
+      clientId: demoClient.id,
+      product: scenarioProduct,
+      priceRevisionId: revision.id,
+      purchaseWarehouseId: warehouses['ALM-PRI'].id,
+      salesWarehouseId: warehouses['ALM-DESP'].id,
+      cashRegisterId: mainRegister.id,
+    });
 
     await prisma.loginHistory.deleteMany({ where: { tenantId: DEMO_TENANT_ID } });
     await prisma.loginHistory.createMany({
@@ -2120,7 +2774,8 @@ async function main() {
   console.log('   - Productos, Stock, Lotes, Reorder Points y Alertas');
   console.log('   - Caja y Medios de Pago (Cajas, POS Abierto, Bancos)');
   console.log('   - Recursos Humanos (Estructura, Cargos, Empleados)');
-  console.log('   - Compras (Listas de precios y órdenes de compra)');
+  console.log('   - Compras (Listas de precios, órdenes, recepción, factura y devolución demo)');
+  console.log('   - Ventas (Venta POS pagada y devolución demo)');
   console.log('=================================================\n');
 }
 
