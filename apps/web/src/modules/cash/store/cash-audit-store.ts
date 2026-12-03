@@ -15,6 +15,7 @@ export interface CashAudit {
   countedCard: number | null;
   countedTransfer: number | null;
   expectedCashByCurrency: Record<string, number>;
+  expectedDigitalByCurrency: Record<string, { amount: number; baseAmount: number }>;
   countedCashByCurrency: Record<string, number>;
   difference: number | null;
   isBalanced: boolean | null;
@@ -27,6 +28,7 @@ export interface ExpectedAmounts {
   card: number;
   transfer: number;
   cashByCurrency?: Record<string, number>;
+  digitalByCurrency?: Array<{ currency: string; amount: number; baseAmount: number }>;
 }
 
 export interface CountedAmounts {
@@ -67,6 +69,9 @@ export const useCashAuditStore = create<CashAuditState>((set) => ({
         countedCard: null,
         countedTransfer: null,
         expectedCashByCurrency: expected.cashByCurrency ?? { VES: expected.cash },
+        expectedDigitalByCurrency: Object.fromEntries(
+          (expected.digitalByCurrency ?? []).map((entry) => [entry.currency, entry]),
+        ),
         countedCashByCurrency: {},
         difference: null,
         isBalanced: null,

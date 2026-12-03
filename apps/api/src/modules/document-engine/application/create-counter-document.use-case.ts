@@ -2,7 +2,13 @@ import { PrismaService } from '@/infrastructure/database/prisma.service';
 import { DocumentRepository } from '../domain/document.repository.interface';
 import { DocumentEventRepository } from '../domain/document-event.repository.interface';
 import { DocumentStateMachine } from '../domain/document-state-machine';
-import { DocumentStatus, DocumentType, calculateLineTotals, calculateDocumentTotals } from '../domain/document.entity';
+import {
+  DocumentStatus,
+  DocumentType,
+  canonicalDocumentLineTaxRate,
+  calculateLineTotals,
+  calculateDocumentTotals,
+} from '../domain/document.entity';
 import { DocumentEventEmitter } from '../infrastructure/document-event-emitter';
 
 export interface CreateCounterDocumentInput {
@@ -13,6 +19,8 @@ export interface CreateCounterDocumentInput {
     quantity: number;
     unitPrice: number;
     taxRate: number;
+    taxes?: Array<{ taxType: string; percentage: number; isWithholding?: boolean }>;
+    isIncludedInPrice?: boolean;
     discountRate?: number;
     productId?: string;
   }>;
@@ -51,18 +59,21 @@ export class CreateCounterDocumentUseCase {
     }
 
     const lineCalculations = dto.lines.map((line, index) => {
+      const taxRate = canonicalDocumentLineTaxRate(line.taxRate, line.taxes);
       const totals = calculateLineTotals({
         quantity: line.quantity,
         unitPrice: line.unitPrice,
-        taxRate: line.taxRate,
+        taxRate,
         discountRate: line.discountRate,
+        isIncludedInPrice: line.isIncludedInPrice,
       });
       return {
         lineNumber: index + 1,
         description: line.description,
         quantity: line.quantity,
         unitPrice: line.unitPrice,
-        taxRate: line.taxRate,
+        taxRate,
+        isIncludedInPrice: line.isIncludedInPrice ?? false,
         taxAmount: totals.taxAmount,
         discountRate: line.discountRate ?? null,
         discountAmount: totals.discountAmount,

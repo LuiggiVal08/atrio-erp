@@ -1,9 +1,9 @@
 import { Navigate, Route, Routes } from 'react-router-dom';
-import { DepartmentListView } from '@/modules/inventory/views/DepartmentListView';
-import { EmployeeDetailView } from '@/modules/inventory/views/EmployeeDetailView';
-import { EmployeeFormView } from '@/modules/inventory/views/EmployeeFormView';
-import { EmployeeListView } from '@/modules/inventory/views/EmployeeListView';
-import { EmployeeWorkspaceLayout } from '@/modules/inventory/views/EmployeeWorkspaceLayout';
+import { DepartmentListView } from '@/modules/hr/views/DepartmentListView';
+import { EmployeeDetailView } from '@/modules/hr/views/EmployeeDetailView';
+import { EmployeeFormView } from '@/modules/hr/views/EmployeeFormView';
+import { EmployeeListView } from '@/modules/hr/views/EmployeeListView';
+import { EmployeeWorkspaceLayout } from '@/modules/hr/views/EmployeeWorkspaceLayout';
 import { PayrollConceptsView } from '@/modules/payroll/views/PayrollConceptsView';
 import { PayrollDetailView } from '@/modules/payroll/views/PayrollDetailView';
 import { PayrollListView } from '@/modules/payroll/views/PayrollListView';

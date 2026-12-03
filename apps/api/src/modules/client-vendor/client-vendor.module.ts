@@ -8,6 +8,7 @@ import { COMPATIBILITY_METRICS_REPOSITORY } from './infrastructure/compatibility
 import { CompatibilityMetricsService } from './infrastructure/compatibility-metrics.service';
 import { LegacyApiInterceptor } from './infrastructure/legacy-api.interceptor';
 import { ClientService } from './application/client.service';
+import { ClientInsightsService } from './application/client-insights.service';
 import { VendorService } from './application/vendor.service';
 
 @Module({
@@ -15,6 +16,7 @@ import { VendorService } from './application/vendor.service';
   controllers: [ClientVendorController],
   providers: [
     ClientService,
+    ClientInsightsService,
     VendorService,
     PartnerToClientMapper,
     PartnerToVendorMapper,

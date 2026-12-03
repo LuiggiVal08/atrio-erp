@@ -45,6 +45,35 @@ export function useLowStock() {
   });
 }
 
+export interface ReplenishmentTransfer {
+  fromWarehouseId: string;
+  fromWarehouseName: string;
+  availableQuantity: number;
+  protectedQuantity: number;
+  transferableQuantity: number;
+  quantity: number;
+}
+
+export interface ReplenishmentAdvice {
+  productId: string;
+  warehouseId: string;
+  need: number;
+  action: 'none' | 'transfer' | 'transfer+buy' | 'buy';
+  transfers: ReplenishmentTransfer[];
+  buyQuantity: number;
+}
+
+export function useReplenishmentAdvice() {
+  const tenantId = useTenantStore((state) => state.activeTenantId);
+  return useQuery<ReplenishmentAdvice[]>({
+    queryKey: ['reorder-points', 'replenishment-advice', tenantId],
+    queryFn: async ({ signal }) =>
+      (await api.get('/inventory/reorder-points/replenishment-advice', { signal })).data,
+    enabled: !!tenantId,
+    ...txQueryOptions(),
+  });
+}
+
 export function useSetReorderPoint() {
   const qc = useQueryClient();
   return useMutation({

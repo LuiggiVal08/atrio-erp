@@ -1,20 +1,42 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import api from '@/shared/lib/api/client';
+import { useTenantStore } from '@/core/tenant/store';
+import { useTenant } from '@/modules/settings/hooks/useTenant';
+import { normalizeCurrency } from '@/shared/lib/currency';
+
+export interface PurchaseOrderLineTax {
+  taxType: string;
+  percentage: number;
+  amount: number;
+  isWithholding: boolean;
+}
 
 export interface PurchaseOrderLine {
   lineId: string;
   description: string;
-  productId: string;
-  warehouseId: string;
+  productId: string | null;
+  warehouseId: string | null;
   quantity: number;
   receivedQuantity: number | null;
+  damagedQuantity?: number | null;
   unitPrice: number;
+  unitOfMeasure?: string | null;
+  conversionFactor?: number;
+  priceSource?: 'LIST' | 'MANUAL' | null;
+  priceListRevisionId?: string | null;
+  discountRate?: number | null;
+  discountAmount?: number | null;
+  taxRate?: number | null;
+  taxAmount?: number | null;
+  withholdingAmount?: number | null;
+  taxes?: PurchaseOrderLineTax[];
 }
 
 export interface PurchaseOrder {
   id: string;
   documentId: string;
   vendorId: string;
+  vendorName?: string | null;
   subtotal: number;
   taxAmount: number;
   total: number;
@@ -24,13 +46,53 @@ export interface PurchaseOrder {
   expectedDate?: string;
   receivedAt?: string;
   createdAt: string;
+  supplierTaxIdValue?: string | null;
+  supplierTaxIdCountry?: string | null;
+  supplierTaxIdType?: string | null;
+  supplierFiscalCondition?: string | null;
+  supplierTaxRegime?: string | null;
+  paymentTerms?: string | null;
+  issueDate?: string;
+  supplierQuoteReference?: string | null;
+  baseCurrency?: string;
+  baseTotal?: number;
+  globalDiscountRate?: number;
+  globalDiscountAmount?: number;
+  withholdingAmount?: number;
+  supplierNotes?: string | null;
+  internalNotes?: string | null;
+  exchangeRate?: number;
+  officialRate?: number | null;
+  rateVariancePct?: number | null;
+  rateSource?: string;
+  rateFrozenAt?: string;
+  rateReason?: string | null;
   lines?: PurchaseOrderLine[];
+}
+
+export interface ReceiptDispatchGuide {
+  type: string;
+  number: string;
+  country: string;
+  issuedAt: string;
+  note: string;
 }
 
 export interface ReceivePurchaseOrderInput {
   id: string;
   operationId: string;
-  lines: Array<{ lineId: string; productId: string; warehouseId: string; quantity: number }>;
+  dispatchGuide?: ReceiptDispatchGuide;
+  lines: Array<{
+    lineId: string;
+    productId: string;
+    warehouseId: string;
+    quantity: number;
+    damagedQuantity?: number;
+    unitCost?: number;
+    lotNumber?: string;
+    serialNumber?: string;
+    expirationDate?: string;
+  }>;
 }
 
 export interface CreatePurchaseOrderInput {
@@ -39,8 +101,46 @@ export interface CreatePurchaseOrderInput {
   taxAmount: number;
   total: number;
   currency?: string;
+  status?: 'draft' | 'pending' | 'issued';
+  manualRate?: number;
+  rateReason?: string;
   notes?: string;
+  supplierTaxIdValue?: string;
+  supplierTaxIdCountry?: string;
+  supplierTaxIdType?: string;
+  supplierFiscalCondition?: string;
+  supplierTaxRegime?: string;
+  paymentTerms?: string;
+  issueDate?: string;
+  supplierQuoteReference?: string;
+  baseCurrency?: string;
+  baseTotal?: number;
+  globalDiscountRate?: number;
+  globalDiscountAmount?: number;
+  withholdingAmount?: number;
+  supplierNotes?: string;
+  internalNotes?: string;
   expectedDate?: string;
+  lines?: Array<{
+    productId: string;
+    warehouseId: string;
+    quantity: number;
+    unitCost: number;
+    taxRate?: number;
+    discountRate?: number;
+    description?: string;
+    unitOfMeasure?: string;
+    conversionFactor?: number;
+    priceSource?: 'LIST' | 'MANUAL';
+    priceListRevisionId?: string;
+    note?: string;
+    taxes?: Array<{
+      taxType: string;
+      percentage: number;
+      isWithholding?: boolean;
+      base?: 'LINE' | 'IVA';
+    }>;
+  }>;
 }
 
 export interface UpdatePurchaseOrderInput {
@@ -52,6 +152,21 @@ export interface UpdatePurchaseOrderInput {
   notes?: string;
   expectedDate?: string;
   status?: string;
+  supplierTaxIdValue?: string;
+  supplierTaxIdCountry?: string;
+  supplierTaxIdType?: string;
+  supplierFiscalCondition?: string;
+  supplierTaxRegime?: string;
+  paymentTerms?: string;
+  issueDate?: string;
+  supplierQuoteReference?: string;
+  baseCurrency?: string;
+  baseTotal?: number;
+  globalDiscountRate?: number;
+  globalDiscountAmount?: number;
+  withholdingAmount?: number;
+  supplierNotes?: string;
+  internalNotes?: string;
 }
 
 export function usePurchaseOrders() {
@@ -77,12 +192,15 @@ export function usePurchaseOrder(id: string | undefined) {
 
 export function useCreatePurchaseOrder() {
   const queryClient = useQueryClient();
+  const tenantId = useTenantStore((state) => state.activeTenantId);
+  const { data: tenant } = useTenant(tenantId);
+  const currency = normalizeCurrency(tenant?.baseCurrency);
 
   return useMutation({
     mutationFn: async (input: CreatePurchaseOrderInput) => {
       const res = await api.post('/purchasing/orders', {
         ...input,
-        currency: input.currency ?? 'VED',
+        currency: input.currency ?? currency,
       });
       return res.data;
     },
@@ -134,12 +252,27 @@ export function useApprovePurchaseOrder() {
   });
 }
 
+export function useMarkPurchaseOrderInTransit() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async (id: string) => {
+      const res = await api.patch(`/purchasing/orders/${id}/in-transit`);
+      return res.data;
+    },
+    onSuccess: (_data, id) => {
+      queryClient.invalidateQueries({ queryKey: ['purchase-orders'] });
+      queryClient.invalidateQueries({ queryKey: ['purchase-orders', id] });
+    },
+  });
+}
+
 export function useReceivePurchaseOrder() {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: async ({ id, operationId, lines }: ReceivePurchaseOrderInput) => {
-      const res = await api.patch(`/purchasing/orders/${id}/receive`, { operationId, lines });
+    mutationFn: async ({ id, operationId, dispatchGuide, lines }: ReceivePurchaseOrderInput) => {
+      const res = await api.patch(`/purchasing/orders/${id}/receive`, { operationId, ...(dispatchGuide ? { dispatchGuide } : {}), lines });
       return res.data;
     },
     onSuccess: (_data, variables) => {

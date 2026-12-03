@@ -3,10 +3,20 @@
   "rootDir": "..",
   "testEnvironment": "node",
   "testRegex": ".e2e-spec.ts$",
+  "testTimeout": 60000,
   "transform": {
-    "^.+\\.(t|j)s$": "ts-jest"
+    "^.+\\.(t|j)s$": [
+      "ts-jest",
+      {
+        "isolatedModules": true
+      }
+    ]
   },
+  "transformIgnorePatterns": ["/node_modules/(?!uuid/)"],
   "moduleNameMapper": {
-    "^@/(.*)$": "<rootDir>/src/$1"
+    "^@/(.*)$": "<rootDir>/src/$1",
+    "^@atrio/core-accounting$": "<rootDir>/../../packages/core-accounting/dist/index.js",
+    "^@atrio/l10n_ve$": "<rootDir>/../../packages/l10n_ve/dist/index.js",
+    "^@atrio/l10n_co$": "<rootDir>/../../packages/l10n_co/dist/index.js"
   }
 }

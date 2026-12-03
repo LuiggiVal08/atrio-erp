@@ -1,5 +1,6 @@
-import { Routes, Route, Navigate, useNavigate, useLocation } from 'react-router-dom';
+import { Routes, Route, Navigate } from 'react-router-dom';
 import { BarChart3, History, Clock } from 'lucide-react';
+import { Tabs } from '@/core/components/Tabs';
 import { DashboardView } from './views/DashboardView';
 import { ReportHistoryView } from './views/ReportHistoryView';
 import { ReportDefinitionsView } from './views/ReportDefinitionsView';
@@ -11,29 +12,18 @@ const tabs = [
 ];
 
 export function ReportsModule() {
-  const navigate = useNavigate();
-  const location = useLocation();
-
-  const currentTab = tabs.find((t) => location.pathname.endsWith(t.id));
-
   return (
     <div className="flex h-full flex-col">
-      <div className="flex items-center gap-1 border-b border-border px-6">
-        {tabs.map((tab) => (
-          <button
-            key={tab.id}
-            onClick={() => navigate(tab.path)}
-            className={`flex items-center gap-1.5 border-b-2 px-4 py-3 text-sm font-medium transition-colors ${
-              currentTab?.id === tab.id
-                ? 'border-accent text-accent'
-                : 'border-transparent text-text-secondary hover:text-text-primary'
-            }`}
-          >
-            <tab.icon size={16} />
-            {tab.label}
-          </button>
-        ))}
-      </div>
+      <Tabs
+        items={tabs.map((tab) => ({
+          id: tab.id,
+          label: tab.label,
+          icon: tab.icon,
+          to: tab.path,
+        }))}
+        ariaLabel="Reports"
+        className="px-6"
+      />
       <div className="flex-1 overflow-auto">
         <Routes>
           <Route path="dashboard" element={<DashboardView />} />

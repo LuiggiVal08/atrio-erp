@@ -35,7 +35,7 @@ const ALL_PERMISSIONS = [
   'client-vendor:client:create', 'client-vendor:client:read', 'client-vendor:client:update', 'client-vendor:client:delete',
   'client-vendor:vendor:create', 'client-vendor:vendor:read', 'client-vendor:vendor:update', 'client-vendor:vendor:delete',
   'localization:tax:create', 'localization:tax:read', 'localization:tax:update', 'localization:tax:delete',
-  'localization:currency-rate:create', 'localization:currency-rate:read',
+  'localization:currency-rate:create', 'localization:currency-rate:read', 'localization:currency-rate:update',
   'cash-payments:register:create', 'cash-payments:register:read', 'cash-payments:register:delete',
   'employee:bank-details:read', 'employee:bank-details:update',
   'cash-payments:payment-method:create', 'cash-payments:payment-method:read', 'cash-payments:payment-method:delete',
@@ -43,6 +43,7 @@ const ALL_PERMISSIONS = [
   'sales:order:create', 'sales:order:read', 'sales:order:update', 'sales:order:delete',
   'sales:invoice:create', 'sales:invoice:read', 'sales:invoice:update', 'sales:invoice:delete', 'sales:invoice:approve', 'sales:invoice:pay',
   'purchasing:order:create', 'purchasing:order:read', 'purchasing:order:update', 'purchasing:order:delete', 'purchasing:order:approve', 'purchasing:order:receive', 'purchasing:order:return',
+  'purchasing:invoice:create', 'purchasing:invoice:read', 'purchasing:invoice:update', 'purchasing:invoice:delete', 'purchasing:invoice:approve', 'purchasing:invoice:approve-variance', 'purchasing:invoice:pay', 'purchasing:invoice:close',
   'purchasing:price-list:create', 'purchasing:price-list:read', 'purchasing:price-list:update', 'purchasing:price-list:delete',
   'documents:create', 'documents:read', 'documents:submit', 'documents:approve', 'documents:reject',
   'documents:transition', 'documents:counter', 'documents:delete',
@@ -50,6 +51,7 @@ const ALL_PERMISSIONS = [
   'reports:export:request', 'reports:export:view',
   'reports:history:view', 'reports:history:delete',
   'reports:definitions:view', 'reports:definitions:manage', 'reports:definitions:execute',
+  'audit:read',
 ];
 
 export async function seedTestData(

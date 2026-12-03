@@ -105,8 +105,8 @@ export function WeekCalendarWidget({ now = new Date() }: WeekCalendarWidgetProps
   }
 
   return (
-    <div>
-      <div className="flex items-center justify-between gap-2">
+    <div className="flex h-full flex-col">
+      <div className="flex shrink-0 items-center justify-between gap-2">
         <h3 className="text-sm font-semibold text-text-primary">{formatMonthYear(selectedDate)}</h3>
         <div className="flex items-center gap-1">
           {weekOffset !== 0 && (
@@ -134,7 +134,7 @@ export function WeekCalendarWidget({ now = new Date() }: WeekCalendarWidgetProps
         </div>
       </div>
 
-      <div className="mt-4 grid grid-cols-7 gap-1">
+      <div className="mt-4 grid shrink-0 grid-cols-7 gap-1">
         {weekDays.map((date, index) => {
           const isSelected = isSameDay(date, selectedDate);
           const isToday = isSameDay(date, now);
@@ -164,10 +164,10 @@ export function WeekCalendarWidget({ now = new Date() }: WeekCalendarWidgetProps
         })}
       </div>
 
-      <div className="my-4 border-t border-border" aria-hidden="true" />
+      <div className="my-4 shrink-0 border-t border-border" aria-hidden="true" />
 
       {events.length > 0 ? (
-        <ul>
+        <ul className="min-h-0 flex-1 overflow-auto">
           {events.map((event, index) => (
             <TimelineItem
               key={`${event.type}-${event.startTime}-${event.title}`}
@@ -177,7 +177,7 @@ export function WeekCalendarWidget({ now = new Date() }: WeekCalendarWidgetProps
           ))}
         </ul>
       ) : (
-        <div className="flex items-center gap-2 border-l border-border pl-5 text-text-secondary">
+        <div className="flex min-h-0 flex-1 items-center gap-2 border-l border-border pl-5 text-text-secondary">
           <CalendarOff size={14} className="shrink-0" aria-hidden="true" />
           <p className="text-xs">Sin eventos programados para este día</p>
         </div>
@@ -191,11 +191,11 @@ function TimelineItem({ event, isLast }: { event: CalendarEvent; isLast: boolean
   const Icon = visual.icon;
 
   return (
-    <li className="grid grid-cols-[7.5rem_1fr]">
-      <p className="whitespace-nowrap py-0.5 pr-3 text-right text-[11px] font-medium leading-relaxed text-text-secondary">
+    <li className="grid grid-cols-[8.5rem_1fr] gap-4">
+      <p className="whitespace-nowrap py-0.5 pr-2 text-right text-[11px] font-medium leading-relaxed text-text-secondary">
         {formatTime(event.startTime)} – {formatTime(event.endTime)}
       </p>
-      <div className={`relative border-l border-border pl-5 ${isLast ? 'pb-1' : 'pb-6'}`}>
+      <div className={`relative border-l border-border pl-6 ${isLast ? 'pb-1' : 'pb-6'}`}>
         <span
           className="absolute -left-[5px] top-[9px] size-2.5 rounded-full border-2 border-surface bg-accent"
           aria-hidden="true"

@@ -1,4 +1,5 @@
-import { useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { formatMoney } from '@/shared/lib/format';
 import { useForm, useStore } from '@tanstack/react-form';
 import { useQueryClient, useIsFetching } from '@tanstack/react-query';
 import { FormInput, FormSelect, FormCombobox, applyServerErrors, resolveServerErrorMessage } from '@/shared/form';
@@ -7,16 +8,14 @@ import { productFormSchema, productDefaults, productPayload } from '@/shared/val
 import { brandFormSchema } from '@/shared/validation/brand';
 import { categoryFormSchema } from '@/shared/validation/category';
 import { usePermission } from '@/core/auth/usePermission';
-import { useAuthStore } from '@/core/auth/store';
-import { useTenantStore } from '@/core/tenant/store';
-import { useTenant } from '@/modules/settings/hooks/useTenant';
+import { useReferenceCurrency } from '@/shared/hooks/useReferenceCurrency';
 import { useProductSuppliers } from '../hooks/useProduct';
 import { useInventoryStore, type InventoryProduct } from '../store/inventory-store';
 import { useInventoryList } from '../hooks/useInventoryList';
 import { useCreateProduct } from '../hooks/useCreateProduct';
 import { useCategories } from '@/shared/hooks/useCategories';
 import { useCreateCategory } from '../hooks/useCreateCategory';
-import { useTaxes } from '../hooks/useTaxes';
+import { useTaxes } from '@/modules/localization/hooks/useTaxes';
 import { useBrands, useCreateBrand } from '../hooks/useBrands';
 import { Drawer } from '@heroui/react';
 import { VirtualGrid, type GridColumn } from '@/core/components/VirtualGrid';
@@ -24,28 +23,31 @@ import { ListPage } from '@/core/components/ListPage';
 import { ListPagination } from '@/core/components/ListPagination';
 import { InventorySummaryCards } from '../components/InventorySummaryCards';
 import { ProductImagePicker } from '../components/ProductImagePicker';
-import { useUploadProductImages } from '../hooks/useProductImage';
+import { useProductImages, useUploadProductImages, type ProductImage } from '../hooks/useProductImage';
 import { useTranslation } from '@/shared/hooks/useTranslation';
 import { ReadErrorAlert } from '@/core/components/ReadErrorAlert';
 import { toastService } from '@/core/services/toast-service';
-import { ChevronRight, Plus, Tags, X } from 'lucide-react';
+import { ChevronRight, Image as ImageIcon, Plus, X } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 
 export function InventoryListView() {
-  const { t, locale } = useTranslation();
+  const { t } = useTranslation();
   const client = useQueryClient();
   const refreshing = useIsFetching({ queryKey: ['inventory'] }) > 0;
   const canCreate = usePermission('inventory:product:create');
   const canCreateCategory = usePermission('inventory:category:create');
   const canCreateBrand = usePermission('inventory:brand:create');
-  const tenantId = useTenantStore((state) => state.activeTenantId);
-  const authTenantId = useAuthStore((state) => state.user?.tenantId);
-  const { data: tenant } = useTenant(tenantId ?? authTenantId ?? null);
-  const currency = tenant?.baseCurrency === 'VED' ? 'VES' : tenant?.baseCurrency;
+  const currency = useReferenceCurrency();
   const suppliers = useProductSuppliers();
   const {
     filter,
     setFilter,
+    categoryFilter,
+    setCategoryFilter,
+    brandFilter,
+    setBrandFilter,
+    statusFilter,
+    setStatusFilter,
     sortColumn,
     sortDirection,
     setSort,
@@ -64,10 +66,10 @@ export function InventoryListView() {
   } = useInventoryList();
   const createProduct = useCreateProduct();
   const uploadProductImages = useUploadProductImages();
-  const { data: categories } = useCategories();
+  const { data: categories = [] } = useCategories();
   const createCategory = useCreateCategory();
   const { data: taxes } = useTaxes();
-  const { data: brands } = useBrands();
+  const { data: brands = [] } = useBrands();
   const createBrand = useCreateBrand();
 
   const navigate = useNavigate();
@@ -76,6 +78,7 @@ export function InventoryListView() {
   const [groupByCategory, setGroupByCategory] = useState(false);
   const [showBrandForm, setShowBrandForm] = useState(false);
   const [productImages, setProductImages] = useState<File[]>([]);
+  const [selectedProductIds, setSelectedProductIds] = useState<Set<string>>(new Set());
   const [error, setError] = useState<string | null>(null);
   const [inlineError, setInlineError] = useState<string | null>(null);
   const form = useForm({
@@ -141,9 +144,64 @@ export function InventoryListView() {
     },
   });
 
+  useEffect(() => {
+    setSelectedProductIds(new Set());
+  }, [page, pageSize, filter, categoryFilter, brandFilter, statusFilter, sortColumn, sortDirection]);
+
+  const gridSelection = {
+    getRowKey: (row: InventoryProduct) => row.id,
+    isSelected: (row: InventoryProduct) => selectedProductIds.has(row.id),
+    onToggleRow: (row: InventoryProduct) => setSelectedProductIds((previous) => {
+      const next = new Set(previous);
+      if (next.has(row.id)) next.delete(row.id);
+      else next.add(row.id);
+      return next;
+    }),
+    onToggleAll: (rows: InventoryProduct[]) => setSelectedProductIds((previous) => {
+      const next = new Set(previous);
+      const allSelected = rows.length > 0 && rows.every((row) => next.has(row.id));
+      for (const row of rows) {
+        if (allSelected) next.delete(row.id);
+        else next.add(row.id);
+      }
+      return next;
+    }),
+    selectAllLabel: t('inventory.product.selectAll'),
+    getRowLabel: (row: InventoryProduct) => t('inventory.product.selectRow').replace('{product}', row.name),
+  };
+
   const columns: GridColumn<InventoryProduct>[] = [
-    { key: 'sku', label: t('inventory.product.sku'), width: 120, sortable: true },
-    { key: 'name', label: t('inventory.product.name'), sortable: true },
+    {
+      key: 'image',
+      label: t('inventory.product.image'),
+      width: 64,
+      align: 'center',
+      render: (_value, row) => {
+        const productRow = row as InventoryProduct & {
+          images?: Array<ProductImage | string>;
+          imageUrl?: string | null;
+        };
+        const legacyUrl = productRow.imageUrl;
+        const rowImages = productRow.images?.length
+          ? productRow.images
+          : legacyUrl
+            ? [legacyUrl]
+            : undefined;
+        return <ProductImageCell productId={row.id} productName={row.name} rowImages={rowImages} />;
+      },
+    },
+    {
+      key: 'name',
+      label: t('inventory.product.name'),
+      width: 220,
+      sortable: true,
+      render: (_value, row) => (
+        <span className="block min-w-0">
+          <span className="block truncate font-medium" title={row.name}>{row.name}</span>
+          <span className="block truncate text-[11px] font-normal text-text-secondary" title={row.sku}>{row.sku}</span>
+        </span>
+      ),
+    },
     { key: 'category', label: t('inventory.categories'), width: 140 },
     { key: 'stock', label: t('inventory.stock'), width: 100, align: 'right' },
     {
@@ -152,7 +210,7 @@ export function InventoryListView() {
       width: 120,
       align: 'right',
       sortable: true,
-      render: (value) => `${Number(value).toLocaleString(locale, { minimumFractionDigits: 2 })} ${currency ?? ''}`,
+      render: (value) => formatMoney(Number(value), currency),
     },
     {
       key: 'unitPrice',
@@ -160,7 +218,7 @@ export function InventoryListView() {
       width: 120,
       align: 'right',
       sortable: true,
-      render: (value) => `${Number(value).toLocaleString(locale, { minimumFractionDigits: 2 })} ${currency ?? ''}`,
+      render: (value) => formatMoney(Number(value), currency),
     },
     {
       key: 'isActive',
@@ -216,18 +274,44 @@ export function InventoryListView() {
           <FormInput form={form} name="costPrice" label={t('inventory.product.purchaseCost')} id="product-cost" type="number" min={0} step={0.01} required />
           <FormInput form={form} name="unitPrice" label={t('inventory.product.salePrice')} id="product-price" type="number" min={0} step={0.01} required />
           <FormSelect form={form} name="taxId" label={t('inventory.tax')} id="product-tax" placeholder={t('common.select')} options={(taxes ?? []).map((tax) => ({ value: tax.id, label: `${tax.name} (${tax.type === 'fixed' ? `${tax.rate} ${currency ?? '—'}` : `${tax.rate * 100}%`})` }))} />
-          <FormCheckbox form={form} name="isService" label={t('inventory.product.isService')} />
+          <FormSelect
+            form={form}
+            name="inventoryBehavior"
+            label={t('inventory.product.inventoryBehavior')}
+            id="product-inventory-behavior"
+            options={(['RESALE', 'INPUT', 'ELABORATED', 'SERVICE'] as const).map((behavior) => ({
+              value: behavior,
+              label: t(`inventory.product.behavior.${behavior}`),
+            }))}
+          />
+          {values.inventoryBehavior !== 'SERVICE' && (
+            <FormSelect
+              form={form}
+              name="inputBehavior"
+              label={t('inventory.product.inputBehavior')}
+              id="product-input-behavior"
+              options={(values.inventoryBehavior === 'INPUT' ? ['SOLO_CONSUMO', 'AMBOS'] : ['SOLO_VENTA', 'AMBOS']).map((behavior) => ({
+                value: behavior,
+                label: t(`inventory.product.behavior.${behavior}`),
+              }))}
+            />
+          )}
+          <FormCheckbox form={form} name="blockOnNoStock" label={t('inventory.product.blockOnNoStock')} />
         </div>
       </fieldset>
       <fieldset disabled={submitting} className="space-y-4">
         <legend className="mb-1 text-xs font-semibold uppercase tracking-wider text-text-secondary">{t('inventory.product.groupUnits')}</legend>
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <FormSelect form={form} name="baseUnit" label={t('inventory.product.baseUnit')} id="product-base-unit" options={['unidad', 'metro', 'gramo', 'litro', 'caja'].map((unit) => ({ value: unit, label: t(`inventory.units.${unit}`) }))} />
-          <FormInput form={form} name="purchaseUnit" label={t('inventory.product.purchaseUnit')} id="product-purchase-unit" placeholder={t('inventory.product.purchaseUnitPlaceholder')} />
-          <FormInput form={form} name="conversionFactor" label={t('inventory.product.conversionFactor')} id="product-conversion" type="number" min={0.000001} step={0.000001} />
-          <FormInput form={form} name="reorderPoint" label={t('inventory.product.reorderPoint')} id="product-reorder" type="number" min={0} step={0.01} />
-          <FormInput form={form} name="minStock" label={t('inventory.product.minStock')} id="product-min-stock" type="number" min={0} step={0.01} />
-          <FormInput form={form} name="maxStock" label={t('inventory.product.maxStock')} id="product-max-stock" type="number" min={0} step={0.01} />
+          {values.inventoryBehavior !== 'SERVICE' && (
+            <>
+              <FormInput form={form} name="purchaseUnit" label={t('inventory.product.purchaseUnit')} id="product-purchase-unit" placeholder={t('inventory.product.purchaseUnitPlaceholder')} />
+              <FormInput form={form} name="conversionFactor" label={t('inventory.product.conversionFactor')} id="product-conversion" type="number" min={0.000001} step={0.01} />
+              <FormInput form={form} name="reorderPoint" label={t('inventory.product.reorderPoint')} id="product-reorder" type="number" min={0} step={0.01} />
+              <FormInput form={form} name="minStock" label={t('inventory.product.minStock')} id="product-min-stock" type="number" min={0} step={0.01} />
+              <FormInput form={form} name="maxStock" label={t('inventory.product.maxStock')} id="product-max-stock" type="number" min={0} step={0.01} />
+            </>
+          )}
         </div>
       </fieldset>
     </form>
@@ -281,12 +365,71 @@ export function InventoryListView() {
             onChange={(e) => setFilter(e.target.value)}
             placeholder={t('common.search')}
             aria-label={t('common.search')}
-            className="w-full rounded-lg border border-border bg-surface px-3 py-1.5 text-xs text-text-primary placeholder:text-text-secondary focus:border-accent focus:outline-none sm:w-64"
+            className="min-w-[12rem] flex-1 rounded-lg border border-border bg-surface px-3 py-1.5 text-xs text-text-primary placeholder:text-text-secondary focus:border-accent focus:outline-none"
           />
+          <select
+            value={categoryFilter}
+            onChange={(e) => setCategoryFilter(e.target.value)}
+            aria-label={t('inventory.filter.category')}
+            className="min-w-[9rem] rounded-lg border border-border bg-surface px-2 py-1.5 text-xs text-text-primary focus:border-accent focus:outline-none"
+          >
+            <option value="">{t('inventory.filter.allCategories')}</option>
+            {categories.map((category) => (
+              <option key={category.id} value={category.id}>{category.name}</option>
+            ))}
+          </select>
+          <select
+            value={brandFilter}
+            onChange={(e) => setBrandFilter(e.target.value)}
+            aria-label={t('inventory.filter.brand')}
+            className="min-w-[9rem] rounded-lg border border-border bg-surface px-2 py-1.5 text-xs text-text-primary focus:border-accent focus:outline-none"
+          >
+            <option value="">{t('inventory.filter.allBrands')}</option>
+            {brands.map((brand) => (
+              <option key={brand.id} value={brand.id}>{brand.name}</option>
+            ))}
+          </select>
+          <select
+            value={statusFilter}
+            onChange={(e) => setStatusFilter(e.target.value as 'all' | 'active' | 'inactive')}
+            aria-label={t('inventory.filter.status')}
+            className="min-w-[9rem] rounded-lg border border-border bg-surface px-2 py-1.5 text-xs text-text-primary focus:border-accent focus:outline-none"
+          >
+            <option value="all">{t('inventory.filter.allStatuses')}</option>
+            <option value="active">{t('inventory.filter.active')}</option>
+            <option value="inactive">{t('inventory.filter.inactive')}</option>
+          </select>
+          {(categoryFilter || brandFilter || statusFilter !== 'all') && (
+            <button
+              type="button"
+              onClick={() => {
+                setCategoryFilter('');
+                setBrandFilter('');
+                setStatusFilter('all');
+              }}
+              className="text-xs font-semibold text-accent hover:underline"
+            >
+              {t('inventory.filter.clear')}
+            </button>
+          )}
           <div className="ml-auto flex flex-wrap items-center gap-3">
             <span className="text-xs text-text-secondary">
               {t('inventory.productsCount').replace('{count}', String(total))}
             </span>
+            {selectedProductIds.size > 0 && (
+              <>
+                <span className="text-xs font-semibold text-accent">
+                  {t('inventory.product.selectedCount').replace('{count}', String(selectedProductIds.size))}
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setSelectedProductIds(new Set())}
+                  className="text-xs font-semibold text-accent hover:underline"
+                >
+                  {t('inventory.product.clearSelection')}
+                </button>
+              </>
+            )}
             <button
               onClick={() => setGroupByCategory(!groupByCategory)}
               aria-pressed={groupByCategory}
@@ -297,13 +440,6 @@ export function InventoryListView() {
               }`}
             >
               {t('inventory.groupByCategory')}
-            </button>
-            <button
-              onClick={() => navigate('/inventory/categories')}
-              className="flex items-center gap-1.5 rounded-lg border border-border px-3 py-1.5 text-xs font-semibold text-text-secondary hover:text-text-primary transition-colors"
-            >
-              <Tags size={14} aria-hidden="true" />
-              {t('inventory.categories')}
             </button>
             {canCreate && <button
               onClick={() => setShowForm(true)}
@@ -332,6 +468,7 @@ export function InventoryListView() {
                         <VirtualGrid
                           data={items}
                           columns={columns}
+                          selection={gridSelection}
                           loading={loading}
                           onRowClick={(row) => navigate(`/inventory/${row.id}`)}
                           emptyMessage=""
@@ -347,6 +484,7 @@ export function InventoryListView() {
             <VirtualGrid
               data={products}
               columns={columns}
+              selection={gridSelection}
               loading={loading}
               sortColumn={sortColumn as keyof InventoryProduct | undefined}
               sortDirection={sortDirection}
@@ -388,6 +526,75 @@ export function InventoryListView() {
         </Drawer.Backdrop>
       </Drawer.Root>
     </>
+  );
+}
+
+function ProductImageCell({
+  productId,
+  productName,
+  rowImages,
+}: {
+  productId: string;
+  productName: string;
+  rowImages?: Array<ProductImage | string>;
+}) {
+  const { t } = useTranslation();
+  const { data: fetchedImages } = useProductImages(productId);
+  const images: ProductImage[] = (rowImages?.length ? rowImages : fetchedImages ?? []).map(
+    (image, index) =>
+      typeof image === 'string'
+        ? { id: `row-image-${index}`, url: image, originalName: '' }
+        : image,
+  );
+  const [index, setIndex] = useState(0);
+  const intervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
+
+  const stopRotation = useCallback(() => {
+    if (intervalRef.current !== null) {
+      clearInterval(intervalRef.current);
+      intervalRef.current = null;
+    }
+  }, []);
+
+  useEffect(() => stopRotation, [stopRotation]);
+
+  const startRotation = () => {
+    if (images.length < 2 || intervalRef.current !== null) return;
+    intervalRef.current = setInterval(() => {
+      setIndex((current) => (current + 1) % images.length);
+    }, 1000);
+  };
+
+  const handleMouseLeave = () => {
+    stopRotation();
+    setIndex(0);
+  };
+
+  const currentImage = images[index];
+  return (
+    <div
+      className="flex h-8 w-8 items-center justify-center overflow-hidden rounded-md border border-border bg-surface-hover"
+      onMouseEnter={startRotation}
+      onMouseLeave={handleMouseLeave}
+    >
+      {currentImage ? (
+        <img
+          src={currentImage.url}
+          alt={productName}
+          title={productName}
+          className="h-full w-full object-cover"
+          loading="lazy"
+        />
+      ) : (
+        <ImageIcon
+          size={16}
+          role="img"
+          aria-label={t('inventory.product.noImage')}
+          className="text-text-secondary"
+          data-testid="product-image-placeholder"
+        />
+      )}
+    </div>
   );
 }
 

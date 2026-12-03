@@ -8,6 +8,7 @@ import { RequireModule } from '@/common/guards/require-module.decorator';
 import { CurrentUser } from '@/common/decorators/current-user.decorator';
 import { PrismaService } from '@/infrastructure/database/prisma.service';
 import { ClientService } from '../application/client.service';
+import { ClientInsightsService } from '../application/client-insights.service';
 import { VendorService } from '../application/vendor.service';
 import { CreateClientDto, UpdateClientDto, CreateVendorDto, UpdateVendorDto, PartnerListDto } from './dto/client-vendor.dto';
 import { LegacyApiInterceptor } from './legacy-api.interceptor';
@@ -22,6 +23,7 @@ import type { CompatibilityMetricsRepository } from './compatibility-metrics.rep
 export class ClientVendorController {
   constructor(
     private readonly clientService: ClientService,
+    private readonly clientInsightsService: ClientInsightsService,
     private readonly vendorService: VendorService,
     private readonly prisma: PrismaService,
     @Inject(COMPATIBILITY_METRICS_REPOSITORY) private readonly metrics: CompatibilityMetricsRepository,
@@ -49,6 +51,13 @@ export class ClientVendorController {
     return this.clientService.findById(id, user.effectiveTenantId);
   }
 
+  @Get('clients/:id/insights')
+  @RequirePermission('client-vendor:client:read')
+  @ApiOperation({ summary: 'Commercial and behavioral insights for a client' })
+  async getClientInsights(@Param('id') id: string, @CurrentUser() user: any) {
+    return this.clientInsightsService.getInsights(user.effectiveTenantId, id);
+  }
+
   @Patch('clients/:id')
   @RequirePermission('client-vendor:client:update')
   @ApiOperation({ summary: 'Update client' })
@@ -67,7 +76,7 @@ export class ClientVendorController {
   @RequirePermission('client-vendor:vendor:create')
   @ApiOperation({ summary: 'Create vendor' })
   async createVendor(@Body() dto: CreateVendorDto, @CurrentUser() user: any) {
-    return this.vendorService.create({ tenantId: user.effectiveTenantId, createdById: user.id, ...dto });
+    return this.vendorService.create({ tenantId: user.effectiveTenantId, createdById: user.id, ...dto, taxRegime: dto.taxRegime as any });
   }
 
   @Get('vendors')
@@ -113,7 +122,7 @@ export class ClientVendorController {
   @RequirePermission('client-vendor:vendor:update')
   @ApiOperation({ summary: 'Update vendor' })
   async updateVendor(@Param('id') id: string, @Body() dto: UpdateVendorDto, @CurrentUser() user: any) {
-    return this.vendorService.update(id, { ...dto, tenantId: user.effectiveTenantId, updatedById: user.id });
+    return this.vendorService.update(id, { ...dto, tenantId: user.effectiveTenantId, updatedById: user.id, taxRegime: dto.taxRegime as any });
   }
 
   @Delete('vendors/:id')

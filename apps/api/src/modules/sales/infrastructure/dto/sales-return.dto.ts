@@ -1,4 +1,4 @@
-import { IsString, IsNumber, IsOptional, Min, IsUUID, IsArray, ValidateNested, ArrayMinSize } from 'class-validator';
+import { IsString, IsNumber, IsOptional, Min, IsUUID, IsArray, ValidateNested, ArrayMinSize, IsDateString } from 'class-validator';
 import { Type } from 'class-transformer';
 
 export class SalesReturnLineDto {
@@ -8,6 +8,7 @@ export class SalesReturnLineDto {
   @IsOptional() @IsNumber() @Min(0) unitPrice?: number;
   @IsOptional() @IsString() lotNumber?: string;
   @IsOptional() @IsString() serialNumber?: string;
+  @IsOptional() @IsDateString() expirationDate?: string;
 }
 
 export class CreateSalesReturnDto {

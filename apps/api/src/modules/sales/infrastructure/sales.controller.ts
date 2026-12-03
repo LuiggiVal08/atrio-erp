@@ -10,7 +10,7 @@ import { SalesOrderService } from '../application/sales-order.service';
 import { SalesInvoiceService } from '../application/sales-invoice.service';
 import { CommissionService } from '../application/commission.service';
 import { SalesReturnService } from '../application/sales-return.service';
-import { CreateSalesOrderDto, UpdateSalesOrderDto, UpdateSalesOrderStatusDto, CreateSalesInvoiceDto, UpdateSalesInvoiceDto, PayInvoiceDto } from './dto/sales.dto';
+import { CreateSalesOrderDto, AddSalesOrderLineDto, UpdateSalesOrderDto, UpdateSalesOrderStatusDto, CreateSalesInvoiceDto, UpdateSalesInvoiceDto, PayInvoiceDto } from './dto/sales.dto';
 import { PayCommissionDto } from './dto/commission.dto';
 import { CreateSalesReturnDto, UpdateSalesReturnStatusDto } from './dto/sales-return.dto';
 
@@ -49,6 +49,13 @@ export class SalesController {
     return this.orderService.findById(id);
   }
 
+  @Post('orders/:id/lines')
+  @RequirePermission('sales:order:update')
+  @ApiOperation({ summary: 'Add a sales order line with margin validation' })
+  async addOrderLine(@Param('id') id: string, @Body() dto: AddSalesOrderLineDto) {
+    return this.orderService.addLine(id, dto);
+  }
+
   @Patch('orders/:id')
   @RequirePermission('sales:order:update')
   @ApiOperation({ summary: 'Update sales order' })
@@ -77,7 +84,11 @@ export class SalesController {
   @RequirePermission('sales:invoice:create')
   @ApiOperation({ summary: 'Create sales invoice' })
   async createInvoice(@Body() dto: CreateSalesInvoiceDto, @CurrentUser() user: any) {
-    return this.invoiceService.create({ tenantId: user.effectiveTenantId, ...dto });
+    return this.invoiceService.create({
+      tenantId: user.effectiveTenantId,
+      ...dto,
+      dueDate: dto.dueDate ? new Date(dto.dueDate) : undefined,
+    });
   }
 
   @Get('invoices')
@@ -119,8 +130,12 @@ export class SalesController {
   @Patch('invoices/:id/pay')
   @RequirePermission('sales:invoice:pay')
   @ApiOperation({ summary: 'Register payment for invoice' })
-  async payInvoice(@Param('id') id: string, @Body() dto: PayInvoiceDto) {
-    return this.invoiceService.pay(id, dto.paymentMethodId);
+  async payInvoice(@Param('id') id: string, @Body() dto: PayInvoiceDto, @CurrentUser() user: any) {
+    return this.invoiceService.pay(id, dto.paymentMethodId, {
+      cashSessionId: dto.cashSessionId,
+      cashRegisterId: dto.cashRegisterId,
+      userId: user.id,
+    });
   }
 
   // ---- COMMISSIONS ----

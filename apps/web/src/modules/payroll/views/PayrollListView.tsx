@@ -190,7 +190,7 @@ export function PayrollListView({ mode = 'process' }: { mode?: 'process' | 'hist
             <button
               type="submit"
               disabled={!startDate || !endDate || createPeriod.isPending}
-              className="rounded-lg bg-accent px-4 py-2 text-xs font-medium text-white hover:bg-accent/90 disabled:opacity-50"
+              className="rounded-lg bg-accent min-h-10 px-5 py-2.5 text-sm font-medium text-white hover:bg-accent/90 disabled:opacity-50"
             >
               {t('common.save')}
             </button>

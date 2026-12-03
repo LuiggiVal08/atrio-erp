@@ -11,20 +11,25 @@ import {
   BarChart3,
   Shield,
   Package,
+  ScrollText,
+  Receipt,
 } from 'lucide-react';
 import { useAuthStore } from '@/core/auth/store';
 import { useSidebarStore } from '@/core/store/sidebar-store';
+import api from '@/shared/lib/api/client';
 import { Layout } from '@/core/components/Layout';
 import { ModuleSkeleton } from '@/core/components/ModuleSkeleton';
 import { ErrorBoundary } from '@/core/components/ErrorBoundary';
 import { LoginView } from '@/core/auth/LoginView';
 import { ProfileView } from '@/core/auth/ProfileView';
+import { HelpCenterView } from '@/core/help/HelpCenterView';
 import { LandingPage } from '@/landing/LandingPage';
 import { lazyWithRetry } from '@/shared/lib/lazy-with-retry';
 import { LegacyRouteRedirect } from './LegacyRouteRedirect';
 
 const InventoryModule = lazyWithRetry(() => import('@/modules/inventory'));
 const PurchasingModule = lazyWithRetry(() => import('@/modules/purchases'));
+const ServicesModule = lazyWithRetry(() => import('@/modules/services'));
 const CashModule = lazyWithRetry(() => import('@/modules/cash'));
 const ReportsModule = lazyWithRetry(() => import('@/modules/reports'));
 const SettingsModule = lazyWithRetry(() => import('@/modules/settings'));
@@ -39,6 +44,7 @@ const VendorsModule = lazyWithRetry(() =>
 );
 const LocalizationModule = lazyWithRetry(() => import('@/modules/localization'));
 const HrModule = lazyWithRetry(() => import('@/modules/hr'));
+const AuditModule = lazyWithRetry(() => import('@/modules/audit'));
 
 function getModuleName(pathname: string) {
   if (pathname.startsWith('/pos') || pathname.startsWith('/sales')) return 'Ventas';
@@ -48,20 +54,38 @@ function getModuleName(pathname: string) {
   if (pathname.startsWith('/localization')) return 'Localización';
   if (pathname.startsWith('/inventory')) return 'Inventario';
   if (pathname.startsWith('/purchasing')) return 'Compras';
+  if (pathname.startsWith('/services')) return 'Servicios';
   if (pathname.startsWith('/cash')) return 'Caja';
   if (pathname.startsWith('/reports')) return 'Reportes';
   if (pathname.startsWith('/rbac')) return 'Permisos';
   if (pathname.startsWith('/users')) return 'Usuarios';
+  if (pathname.startsWith('/audit')) return 'Auditoría';
   if (pathname.startsWith('/settings')) return 'Configuración';
   if (pathname.startsWith('/profile')) return 'Perfil';
+  if (pathname.startsWith('/help')) return 'Centro de ayuda';
   return 'módulo';
 }
 
 export function AppRoutes() {
-  const { token, user } = useAuthStore();
+  const { token, user, setUser } = useAuthStore();
   const { setModules } = useSidebarStore();
   const location = useLocation();
   const moduleName = getModuleName(location.pathname);
+
+  useEffect(() => {
+    if (!token || !user?.tenantId) return;
+    let cancelled = false;
+    api
+      .get(`/admin/tenants/${user.tenantId}/modules`)
+      .then((res) => {
+        const enabledModules: unknown = res.data?.enabledModules;
+        if (!cancelled && Array.isArray(enabledModules)) setUser({ enabledModules: enabledModules as string[] });
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [token, user?.tenantId, setUser]);
 
   useEffect(() => {
     if (!token) return;
@@ -87,6 +111,13 @@ export function AppRoutes() {
         icon: ShoppingBag,
         route: '/purchasing',
         permissions: ['purchasing:read'],
+      },
+      {
+        id: 'services',
+        label: 'sidebar.services.label',
+        icon: Receipt,
+        route: '/services',
+        permissions: ['services:bill:read'],
       },
       { id: 'inventory', label: 'Inventario', icon: Package, route: '/inventory', permissions: [] },
       {
@@ -138,12 +169,20 @@ export function AppRoutes() {
         route: '/users',
         permissions: ['user:read'],
       },
+      {
+        id: 'audit',
+        label: 'sidebar.audit.label',
+        icon: ScrollText,
+        route: '/audit/logs',
+        permissions: ['audit:read'],
+      },
     ];
 
     const enabledByModule: Record<string, string[]> = {
       pos: ['sales'],
       reports: ['reports'],
       purchasing: ['purchasing'],
+      services: ['services'],
       inventory: ['inventory'],
       cash: ['cash', 'cash-payments'],
       clients: ['clients', 'client-vendor'],
@@ -275,6 +314,14 @@ export function AppRoutes() {
                   }
                 />
                 <Route
+                  path="/services/*"
+                  element={
+                    <ErrorBoundary moduleName="Services">
+                      <ServicesModule />
+                    </ErrorBoundary>
+                  }
+                />
+                <Route
                   path="/cash/*"
                   element={
                     <ErrorBoundary moduleName="Cash">
@@ -306,6 +353,14 @@ export function AppRoutes() {
                     </ErrorBoundary>
                   }
                 />
+                <Route
+                  path="/audit/*"
+                  element={
+                    <ErrorBoundary moduleName="Audit">
+                      <AuditModule />
+                    </ErrorBoundary>
+                  }
+                />
                 <Route path="/payroll/:id" element={<LegacyPayrollPeriodRedirect />} />
                 <Route path="/payroll/*" element={<Navigate to="/employees/process" replace />} />
                 <Route
@@ -317,6 +372,7 @@ export function AppRoutes() {
                   }
                 />
                 <Route path="/profile" element={<ProfileView />} />
+                <Route path="/help" element={<HelpCenterView />} />
                 <Route path="/" element={<Navigate to="/reports/dashboard" replace />} />
                 <Route
                   path="*"

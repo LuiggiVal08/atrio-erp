@@ -10,6 +10,7 @@ import { VirtualGrid, type GridColumn } from '@/core/components/VirtualGrid';
 import { DocumentStateBadge } from '@/core/components/DocumentStateBadge';
 import { ListPagination } from '@/core/components/ListPagination';
 import { usePagination } from '@/shared/hooks/usePagination';
+import { formatMoney } from '@/shared/lib/format';
 import { RotateCw } from 'lucide-react';
 
 export function PurchaseOrderListView() {
@@ -23,7 +24,12 @@ export function PurchaseOrderListView() {
 
   const columns: GridColumn<PurchaseOrder>[] = [
     { key: 'documentId', label: t('purchasing.orderNumber'), width: 140, sortable: true },
-    { key: 'vendorId', label: t('purchasing.vendor'), sortable: true },
+    {
+      key: 'vendorName',
+      label: t('purchasing.vendor'),
+      sortable: true,
+      render: (_, row) => row.vendorName || row.vendorId,
+    },
     {
       key: 'expectedDate',
       label: t('purchasing.expectedDate'),
@@ -37,7 +43,7 @@ export function PurchaseOrderListView() {
       width: 120,
       sortable: true,
       align: 'right',
-      render: (v) => (v as number).toLocaleString('es-VE', { minimumFractionDigits: 2 }),
+      render: (v, row) => formatMoney(Number(v), row.currency),
     },
     {
       key: 'status',

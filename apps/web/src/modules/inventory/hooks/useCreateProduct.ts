@@ -8,8 +8,9 @@ export function useCreateProduct() {
       const res = await api.post('/inventory/products', data);
       return res.data;
     },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['inventory'] });
-    },
+    onSuccess: () => Promise.all([
+      queryClient.invalidateQueries({ queryKey: ['inventory'] }),
+      queryClient.invalidateQueries({ queryKey: ['product'] }),
+    ]),
   });
 }

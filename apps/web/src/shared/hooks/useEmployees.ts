@@ -8,6 +8,7 @@ export interface EmployeeOption {
   middleName?: string | null;
   lastName: string;
   secondLastName?: string | null;
+  position?: string | null;
   status?: string;
   deletedAt?: string | null;
 }

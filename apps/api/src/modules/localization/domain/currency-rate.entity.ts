@@ -9,5 +9,6 @@ export class CurrencyRate {
     public readonly createdAt: Date,
     public readonly source: string = 'manual',
     public readonly provider: string | null = null,
+    public readonly validTo: Date | null = null,
   ) {}
 }

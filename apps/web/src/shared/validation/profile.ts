@@ -29,8 +29,13 @@ export const passwordChangeSchema = z
     }
   });
 
+export const verifyPasswordSchema = z.object({
+  password: z.string().min(1, 'La contraseña actual es obligatoria'),
+});
+
 export const securityQuestionsSchema = z
   .object({
+    currentPassword: z.string().min(1, 'Verifica tu contraseña antes de guardar'),
     answers: z.array(securityAnswerSchema).length(3),
   })
   .superRefine((value, ctx) => {
@@ -51,4 +56,5 @@ export const securityQuestionsSchema = z
 
 export type ProfileInfoValues = z.infer<typeof profileInfoSchema>;
 export type PasswordChangeValues = z.infer<typeof passwordChangeSchema>;
+export type VerifyPasswordValues = z.infer<typeof verifyPasswordSchema>;
 export type SecurityQuestionsValues = z.infer<typeof securityQuestionsSchema>;

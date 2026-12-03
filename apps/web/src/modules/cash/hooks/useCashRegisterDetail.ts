@@ -21,11 +21,25 @@ export interface CashRegisterDetail {
     cashPayments: number;
     cashOut: number;
     expectedCash: number;
+    expectedCashBase: number;
+    expectedCashByCurrency: Record<string, number>;
+    ratesToBase: Record<string, number>;
+    unpricedCurrencies: string[];
+    digitalBase: number;
     currentBalance: number;
-    payments: Array<{ method: string; currency: string; amount: number }>;
+    payments: Array<{ method: string; currency: string; amount: number; baseAmount: number }>;
+    digitalByCurrency: Array<{ currency: string; amount: number; baseAmount: number }>;
     cashByCurrency: Array<{ currency: string; amount: number }>;
     cashPaymentsByCurrency: Array<{ currency: string; amount: number }>;
     cashOutByCurrency: Array<{ currency: string; amount: number }>;
+    destinationBreakdown: Array<{
+      destinationType: 'CASH_DRAWER' | 'BANK_ACCOUNT' | 'WALLET';
+      destinationId: string | null;
+      destinationName: string | null;
+      currency: string;
+      amount: number;
+      baseAmount: number;
+    }>;
   };
   movements: Array<{
     id: string;
@@ -34,6 +48,8 @@ export interface CashRegisterDetail {
     currency: string;
     exchangeRate: number;
     baseAmount: number;
+    igtfAmount?: number | null;
+    igtfBaseAmount?: number | null;
     paymentMethod: string;
     description: string | null;
     category?: string | null;

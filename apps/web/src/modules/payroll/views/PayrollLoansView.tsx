@@ -2,6 +2,8 @@ import { useEffect, useState } from 'react';
 import { useForm, useStore } from '@tanstack/react-form';
 import { HandCoins } from 'lucide-react';
 import { useTranslation } from '@/shared/hooks/useTranslation';
+import { useBaseCurrency } from '@/shared/hooks/useBaseCurrency';
+import { formatMoney } from '@/shared/lib/format';
 import { applyServerErrors, resolveServerErrorMessage, FormInput, FormSelect } from '@/shared/form';
 import {
   payrollLoanFormSchema,
@@ -13,16 +15,17 @@ import {
   usePayrollEmployees,
 } from '../hooks/usePayrolls';
 
-const defaultValues: PayrollLoanFormValues = {
+const defaultValuesFor = (baseCurrency: string): PayrollLoanFormValues => ({
   relationshipId: '',
   principal: undefined as unknown as number,
   installmentCount: 1,
-  currency: 'VED',
+  currency: baseCurrency,
   reason: '',
-};
+});
 
 export function PayrollLoansView() {
   const { t } = useTranslation();
+  const baseCurrency = useBaseCurrency();
   const employeesQuery = usePayrollEmployees();
   const loansQuery = useEmployeeLoans();
   const createLoan = useCreateEmployeeLoan();
@@ -32,7 +35,7 @@ export function PayrollLoansView() {
   const employeeNames = new Map(employees.map((employee) => [employee.relationshipId, employee.employeeName]));
 
   const form = useForm({
-    defaultValues,
+    defaultValues: defaultValuesFor(baseCurrency),
     validators: { onSubmit: payrollLoanFormSchema },
     onSubmit: async ({ value }) => {
       setServerError('');
@@ -129,7 +132,7 @@ export function PayrollLoansView() {
           <button
             type="submit"
             disabled={!employees.length || createLoan.isPending}
-            className="self-end rounded-lg bg-accent px-4 py-2 text-xs font-medium text-white hover:bg-accent/90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:opacity-50"
+            className="self-end rounded-lg bg-accent min-h-10 px-5 py-2.5 text-sm font-medium text-white hover:bg-accent/90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:opacity-50"
           >
             {createLoan.isPending ? t('common.loading') : t('payroll.registerLoan')}
           </button>
@@ -159,10 +162,10 @@ export function PayrollLoansView() {
               ) : loans.map((loan) => (
                 <tr key={loan.id} className="border-b border-border last:border-0">
                   <td className="px-4 py-3 text-text-primary">{employeeNames.get(loan.relationshipId) ?? loan.relationshipId}</td>
-                  <td className="px-4 py-3 text-right font-mono text-text-primary">{loan.currency} {loan.principal.toLocaleString()}</td>
-                  <td className="px-4 py-3 text-right font-mono text-text-secondary">{loan.currency} {loan.installmentAmount.toLocaleString()}</td>
+                  <td className="px-4 py-3 text-right font-mono text-text-primary">{formatMoney(loan.principal, loan.currency)}</td>
+                  <td className="px-4 py-3 text-right font-mono text-text-secondary">{formatMoney(loan.installmentAmount, loan.currency)}</td>
                   <td className="px-4 py-3 text-text-secondary">{loan.paidInstallments} / {loan.installmentCount}</td>
-                  <td className="px-4 py-3 text-right font-mono text-text-primary">{loan.currency} {loan.outstandingBalance.toLocaleString()}</td>
+                  <td className="px-4 py-3 text-right font-mono text-text-primary">{formatMoney(loan.outstandingBalance, loan.currency)}</td>
                   <td className="max-w-64 truncate px-4 py-3 text-text-secondary" title={loan.reason}>{loan.reason}</td>
                   <td className="px-4 py-3">
                     <span className={`rounded px-2 py-1 text-[10px] ${loan.isActive ? 'bg-amber-500/10 text-amber-500' : 'bg-emerald-500/10 text-emerald-500'}`}>

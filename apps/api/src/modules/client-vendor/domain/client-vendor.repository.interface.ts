@@ -1,3 +1,4 @@
+import type { PartnerTaxRegime } from '@/core/business-partners/domain/partner.entity';
 import { Client } from './client.entity';
 import { Vendor } from './vendor.entity';
 
@@ -27,8 +28,11 @@ export interface VendorAddressInput {
   country: string;
   state: string;
   city: string;
+  stateCode?: string;
+  cityId?: string;
   addressLine: string;
   reference?: string;
+  postalCode?: string;
 }
 
 export type UpdateVendorData = Partial<Omit<Vendor, 'id' | 'tenantId' | 'createdAt' | 'contacts' | 'address'>> & {
@@ -105,9 +109,13 @@ export interface CreateVendorData {
   website?: string;
   metadataNotes?: string;
   paymentTerms?: string;
+  fiscalCondition?: string;
+  taxRegime?: PartnerTaxRegime;
   deliveryDays?: number;
   categoryTags?: string[];
   categoryIds?: string[];
+  brandIds?: string[];
+  defaultCurrency?: string;
   contacts?: CreateVendorContactData[];
   contactFirstName?: string;
   contactMiddleName?: string;

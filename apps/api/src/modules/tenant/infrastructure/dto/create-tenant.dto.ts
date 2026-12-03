@@ -22,7 +22,7 @@ export class CreateTenantDto {
 
   @IsString()
   @IsOptional()
-  baseCurrency? = 'VED';
+  baseCurrency? = 'VES';
 
   @IsString()
   @IsOptional()

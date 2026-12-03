@@ -1,40 +1,68 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useForm } from '@tanstack/react-form';
 import { useTranslation } from '@/shared/hooks/useTranslation';
+import { useReferenceCurrency } from '@/shared/hooks/useReferenceCurrency';
+import { useVendors } from '@/shared/hooks/useVendors';
+import { getCurrencyOptions, normalizeCurrency } from '@/shared/lib/currency';
 import {
   usePriceLists,
   useCreatePriceList,
   type PriceList,
 } from '@/modules/purchases/hooks/usePriceLists';
+import { Drawer } from '@/core/components/Drawer';
 import { VirtualGrid, type GridColumn } from '@/core/components/VirtualGrid';
 import { ListPagination } from '@/core/components/ListPagination';
 import { usePagination } from '@/shared/hooks/usePagination';
-import { applyServerErrors, resolveServerErrorMessage, clearServerErrors, FormInput, FormSelect } from '@/shared/form';
+import { applyServerErrors, resolveServerErrorMessage, clearServerErrors, FormCheckbox, FormInput, FormSelect } from '@/shared/form';
 import {
   priceListFormSchema,
   type PriceListFormValues,
 } from '@/shared/validation/price-list';
 import { RotateCw } from 'lucide-react';
 
-const defaultValues: PriceListFormValues = { name: '', type: 'purchase' };
+const defaultValuesFor = (referenceCurrency: string): PriceListFormValues => ({
+  name: '',
+  vendorId: '',
+  currency: referenceCurrency,
+  validFrom: '',
+  validTo: '',
+  isActive: true,
+});
 
 export function PriceListListView() {
-  const { t } = useTranslation();
+  const { t, locale } = useTranslation();
+  const referenceCurrency = useReferenceCurrency();
   const navigate = useNavigate();
-  const { data: priceLists, isLoading, refetch, isFetching } = usePriceLists();
+  const [vendorFilter, setVendorFilter] = useState('');
+  const { data: priceLists, isLoading, refetch, isFetching } = usePriceLists({
+    vendorId: vendorFilter || undefined,
+  });
+  const { data: vendors } = useVendors();
   const createMutation = useCreatePriceList();
   const [showForm, setShowForm] = useState(false);
   const [serverError, setServerError] = useState('');
+  const currencyOptions = useMemo(() => getCurrencyOptions(locale || 'es'), [locale]);
+  const vendorNameById = useMemo(
+    () => new Map((vendors ?? []).map((vendor) => [vendor.id, vendor.legalName])),
+    [vendors],
+  );
 
   const form = useForm({
-    defaultValues,
+    defaultValues: defaultValuesFor(referenceCurrency),
     validators: { onSubmit: priceListFormSchema },
     onSubmit: async ({ value }) => {
       setServerError('');
       try {
-        await createMutation.mutateAsync({ name: value.name.trim(), type: value.type });
-        form.reset();
+        await createMutation.mutateAsync({
+          name: value.name.trim(),
+          vendorId: value.vendorId,
+          currency: value.currency,
+          validFrom: value.validFrom || undefined,
+          validTo: value.validTo || undefined,
+          isActive: value.isActive,
+        });
+        form.reset(defaultValuesFor(referenceCurrency));
         setShowForm(false);
       } catch (error) {
         const result = applyServerErrors(form, error);
@@ -53,8 +81,32 @@ export function PriceListListView() {
 
   const columns: GridColumn<PriceList>[] = [
     { key: 'name', label: t('purchasing.priceListName'), sortable: true },
-    { key: 'type', label: t('purchasing.priceListType'), width: 100 },
-    { key: 'currency', label: t('purchasing.priceListCurrency'), width: 80 },
+    {
+      key: 'vendorName',
+      label: t('purchasing.priceListVendor'),
+      render: (_, row) => row.vendorName ?? vendorNameById.get(row.vendorId) ?? t('purchasing.priceListNoVendor'),
+    },
+    { key: 'currency', label: t('purchasing.priceListCurrency'), width: 80, render: (v) => normalizeCurrency(String(v)) },
+    {
+      key: 'revisionNumber',
+      label: t('purchasing.priceListRevisionPreview'),
+      width: 150,
+      render: (_, row) => t('purchasing.priceListRevisionPreviewCell')
+        .replace('{revision}', String(row.revisionNumber ?? 1))
+        .replace('{count}', String(row.itemCount ?? row.items?.length ?? 0)),
+    },
+    {
+      key: 'validFrom',
+      label: t('purchasing.priceListValidFrom'),
+      width: 110,
+      render: (v) => (v ? new Date(v as string).toLocaleDateString() : '—'),
+    },
+    {
+      key: 'validTo',
+      label: t('purchasing.priceListValidTo'),
+      width: 110,
+      render: (v) => (v ? new Date(v as string).toLocaleDateString() : '—'),
+    },
     {
       key: 'isActive',
       label: t('purchasing.priceListActive'),
@@ -74,6 +126,22 @@ export function PriceListListView() {
       <div className="flex items-center justify-between border-b border-border px-6 py-3">
         <h1 className="text-lg font-bold text-text-primary">{t('purchasing.priceLists')}</h1>
         <div className="flex items-center gap-2">
+          <label className="flex items-center gap-2 text-xs text-text-secondary">
+            {t('purchasing.priceListVendor')}
+            <select
+              aria-label={t('purchasing.priceListVendor')}
+              value={vendorFilter}
+              onChange={(event) => setVendorFilter(event.target.value)}
+              className="rounded-lg border border-border bg-surface px-2 py-1.5 text-xs text-text-primary"
+            >
+              <option value="">{t('purchasing.priceListAllVendors')}</option>
+              {(vendors ?? []).map((vendor) => (
+                <option key={vendor.id} value={vendor.id}>
+                  {vendor.legalName}
+                </option>
+              ))}
+            </select>
+          </label>
           <button
             type="button"
             onClick={() => void refetch()}
@@ -93,34 +161,73 @@ export function PriceListListView() {
         </div>
       </div>
       <div className="flex-1 overflow-auto p-6">
-        {showForm && (
+        <Drawer
+          open={showForm}
+          onClose={toggleForm}
+          title={t('purchasing.createPriceList')}
+        >
           <form
             onSubmit={(event) => {
               event.preventDefault();
               void form.handleSubmit();
             }}
-            className="mb-4 rounded-xl border border-border bg-surface p-4"
+            className="space-y-5"
           >
-            <div className="flex items-end gap-3">
-              <div className="flex-1">
-                <FormInput
-                  form={form}
-                  name="name"
-                  label={t('purchasing.priceListName')}
-                  required
-                />
-              </div>
-              <div className="w-32">
+            <div className="space-y-4">
+              <FormInput
+                form={form}
+                name="name"
+                label={t('purchasing.priceListName')}
+                required
+              />
+              <FormSelect
+                form={form}
+                name="vendorId"
+                label={t('purchasing.priceListVendor')}
+                required
+                options={[
+                  { value: '', label: t('purchasing.priceListVendorPlaceholder') },
+                  ...(vendors ?? []).map((vendor) => ({
+                    value: vendor.id,
+                    label: vendor.legalName,
+                  })),
+                ]}
+              />
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
                 <FormSelect
                   form={form}
-                  name="type"
-                  label={t('purchasing.priceListType')}
-                  options={[
-                    { value: 'purchase', label: t('purchasing.priceListTypes.purchase') },
-                    { value: 'sale', label: t('purchasing.priceListTypes.sale') },
-                  ]}
+                  name="currency"
+                  label={t('purchasing.priceListCurrency')}
+                  options={currencyOptions}
+                />
+                <FormInput
+                  form={form}
+                  name="validFrom"
+                  type="date"
+                  label={t('purchasing.priceListValidFrom')}
+                />
+                <FormInput
+                  form={form}
+                  name="validTo"
+                  type="date"
+                  label={t('purchasing.priceListValidTo')}
                 />
               </div>
+              <FormCheckbox form={form} name="isActive" label={t('purchasing.priceListActive')} />
+            </div>
+            {serverError && (
+              <p role="alert" className="text-xs text-red-500">
+                {serverError}
+              </p>
+            )}
+            <div className="flex justify-end gap-2 border-t border-border pt-4">
+              <button
+                type="button"
+                onClick={toggleForm}
+                className="rounded-lg border border-border px-4 py-2 text-sm text-text-secondary hover:text-text-primary"
+              >
+                {t('common.cancel')}
+              </button>
               <button
                 type="submit"
                 disabled={createMutation.isPending}
@@ -129,13 +236,8 @@ export function PriceListListView() {
                 {t('common.create')}
               </button>
             </div>
-            {serverError && (
-              <p role="alert" className="mt-2 text-xs text-red-500">
-                {serverError}
-              </p>
-            )}
           </form>
-        )}
+        </Drawer>
 
         <VirtualGrid
           data={pagination.pageItems}

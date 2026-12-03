@@ -137,4 +137,45 @@ describe('BranchService', () => {
       errors: [{ field: 'code', message: expect.any(String) }],
     });
   });
+
+  it('persists the tax regime, timezone and fiscal cutoff of a branch', async () => {
+    (mockRepo.createBranch as jest.Mock).mockResolvedValue({
+      ...baseBranch,
+      taxRegimeId: 'regime-1',
+      timezone: 'America/Caracas',
+      fiscalCutoffTime: '22:00',
+    });
+
+    await service.create({
+      tenantId: 'tenant-1',
+      name: 'Sede Principal',
+      taxRegimeId: 'regime-1',
+      timezone: 'America/Caracas',
+      fiscalCutoffTime: '22:00',
+    });
+
+    expect(mockRepo.createBranch).toHaveBeenCalledWith(
+      expect.objectContaining({
+        taxRegimeId: 'regime-1',
+        timezone: 'America/Caracas',
+        fiscalCutoffTime: '22:00',
+      }),
+    );
+  });
+
+  it('rejects an invalid fiscal cutoff and timezone', async () => {
+    await expect(service.create({
+      tenantId: 'tenant-1',
+      name: 'Sede',
+      timezone: 'not/a-zone',
+    })).rejects.toBeInstanceOf(BadRequestException);
+
+    await expect(service.create({
+      tenantId: 'tenant-1',
+      name: 'Sede',
+      fiscalCutoffTime: '25:99',
+    })).rejects.toBeInstanceOf(BadRequestException);
+
+    expect(mockRepo.createBranch).not.toHaveBeenCalled();
+  });
 });

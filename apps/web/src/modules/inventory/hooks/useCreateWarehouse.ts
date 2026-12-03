@@ -8,11 +8,14 @@ export function useCreateWarehouse() {
   return useMutation({
     mutationFn: async (data: { name: string; code?: string; branchId?: string }) => {
       const res = await api.post('/inventory/warehouses', data);
-      return res.data;
+      return res.data as { id?: string };
     },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['warehouses', tenantId] });
-      queryClient.invalidateQueries({ queryKey: ['branches', tenantId] });
-    },
+    onSuccess: (created) => Promise.all([
+      queryClient.invalidateQueries({ queryKey: ['warehouses', tenantId] }),
+      queryClient.invalidateQueries({ queryKey: ['branches', tenantId] }),
+      queryClient.invalidateQueries({ queryKey: ['warehouses', tenantId, 'summary', created?.id] }),
+      queryClient.invalidateQueries({ queryKey: ['stock-balances', tenantId] }),
+      queryClient.invalidateQueries({ queryKey: ['inventory'] }),
+    ]),
   });
 }

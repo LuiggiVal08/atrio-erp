@@ -1,29 +1,24 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   DollarSign,
   TrendingUp,
-  Users,
+  Receipt,
+  ShoppingBag,
   Package,
   BarChart3,
   PieChart,
   CalendarDays,
+  Flame,
+  Wallet,
+  Landmark,
 } from 'lucide-react';
-import {
-  DndContext,
-  KeyboardSensor,
-  PointerSensor,
-  closestCenter,
-  useSensor,
-  useSensors,
-  type DragEndEvent,
-} from '@dnd-kit/core';
-import {
-  SortableContext,
-  sortableKeyboardCoordinates,
-  verticalListSortingStrategy,
-} from '@dnd-kit/sortable';
+import { Responsive, useContainerWidth } from 'react-grid-layout';
+import { verticalCompactor } from 'react-grid-layout/core';
+import 'react-grid-layout/css/styles.css';
+import 'react-resizable/css/styles.css';
 import { useAuthStore } from '@/core/auth/store';
 import { useTranslation } from '@/shared/hooks/useTranslation';
+import { useBaseCurrency } from '@/shared/hooks/useBaseCurrency';
 import { CardSkeleton } from '@/core/components/CardSkeleton';
 import { DeferredMount } from '@/core/components/DeferredMount';
 import { useDashboardSummary } from '../hooks/useDashboard';
@@ -31,12 +26,28 @@ import { KpiCard } from '../components/KpiCard';
 import { DateRangeFilter } from '../components/DateRangeFilter';
 import { SalesTrendChart } from '../components/SalesTrendChart';
 import { TopProductsChart } from '../components/TopProductsChart';
-import { LowStockTable } from '../components/LowStockTable';
+import { HotProductsWidget } from '../components/HotProductsWidget';
+import { FinancialSummaryWidget } from '../components/FinancialSummaryWidget';
+import { DestinationMixWidget } from '../components/DestinationMixWidget';
+import { StockOverview } from '../components/StockOverview';
+import { ReportBanner } from '../components/ReportBanner';
 import { WeekCalendarWidget } from '../components/WeekCalendarWidget';
-import { SortableDashboardSection } from '../components/SortableDashboardSection';
+import { DashboardSectionShell } from '../components/DashboardSectionShell';
+import { formatMoney } from '@/shared/lib/format';
 import {
+  DASHBOARD_COLS,
+  kpiGridClassName,
+  toDashboardLayout,
+} from '../lib/dashboard-layout';
+import {
+  DASHBOARD_SPANS,
   DEFAULT_DASHBOARD_LAYOUT,
+  RESPONSIVE_COLS,
+  fromResponsiveLayout,
+  getResponsiveLayouts,
+  sortDashboardLayout,
   useReportsStore,
+  type DashboardBreakpoint,
   type DashboardSection,
 } from '../store/reports-store';
 
@@ -45,7 +56,17 @@ const sectionLabelKeys: Record<DashboardSection, string> = {
   calendar: 'reports.dashboard.calendar',
   trend: 'reports.dashboard.trend',
   products: 'reports.dashboard.topProducts',
+  hotProducts: 'reports.dashboard.hotProducts',
+  financial: 'reports.dashboard.financial',
   stock: 'reports.dashboard.lowStock',
+  destinationMix: 'reports.dashboard.destinationMix',
+};
+
+const widthLabelKeys: Record<number, string> = {
+  12: 'reports.dashboard.width.full',
+  6: 'reports.dashboard.width.half',
+  4: 'reports.dashboard.width.third',
+  8: 'reports.dashboard.width.twoThirds',
 };
 
 function greetingKey(hour: number): string {
@@ -59,33 +80,43 @@ const sectionIcons: Record<DashboardSection, React.ReactNode> = {
   calendar: <CalendarDays size={14} />,
   trend: <TrendingUp size={14} />,
   products: <PieChart size={14} />,
+  hotProducts: <Flame size={14} />,
+  financial: <Wallet size={14} />,
   stock: <Package size={14} />,
+  destinationMix: <Landmark size={14} />,
 };
 
 export function DashboardView() {
   const { data: summary, isLoading: summaryLoading } = useDashboardSummary();
   const { t } = useTranslation();
+  const baseCurrency = useBaseCurrency();
   const tenantId = useAuthStore((state) => state.user?.tenantId ?? 'anonymous');
   const userId = useAuthStore((state) => state.user?.id ?? 'anonymous');
   const userName = useAuthStore((state) => state.user?.name ?? '');
   const scopeKey = `${tenantId}:${userId}`;
   const sectionLabel = (section: DashboardSection) => t(sectionLabelKeys[section]);
+  const widthOptions = useMemo(
+    () => DASHBOARD_SPANS.map((span) => ({ value: span, label: t(widthLabelKeys[span]) })),
+    [t],
+  );
 
   const layout = useReportsStore(
     (state) => state.dashboardLayouts[scopeKey] ?? DEFAULT_DASHBOARD_LAYOUT,
   );
+  const setDashboardLayout = useReportsStore((state) => state.setDashboardLayout);
   const reorderDashboardSection = useReportsStore((state) => state.reorderDashboardSection);
+  const setDashboardSectionWidth = useReportsStore((state) => state.setDashboardSectionWidth);
   const toggleDashboardSection = useReportsStore((state) => state.toggleDashboardSection);
 
   const [showWidgetMenu, setShowWidgetMenu] = useState(false);
+  const [breakpoint, setBreakpoint] = useState<DashboardBreakpoint>('lg');
   const widgetMenuRef = useRef<HTMLDivElement>(null);
   const widgetButtonRef = useRef<HTMLButtonElement>(null);
   const firstWidgetCheckboxRef = useRef<HTMLInputElement>(null);
 
-  const sensors = useSensors(
-    useSensor(PointerSensor, { activationConstraint: { distance: 8 } }),
-    useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }),
-  );
+  const { width, containerRef, mounted } = useContainerWidth({ initialWidth: 1200 });
+  const responsiveLayouts = useMemo(() => getResponsiveLayouts(layout), [layout]);
+  const orderedLayout = useMemo(() => sortDashboardLayout(layout), [layout]);
 
   function toggleSection(section: DashboardSection) {
     toggleDashboardSection(scopeKey, section);
@@ -93,17 +124,12 @@ export function DashboardView() {
 
   function moveSection(index: number, delta: number) {
     const target = index + delta;
-    if (target < 0 || target >= layout.length) return;
+    if (target < 0 || target >= orderedLayout.length) return;
     reorderDashboardSection(scopeKey, index, target);
   }
 
-  function handleDragEnd(event: DragEndEvent) {
-    const { active, over } = event;
-    if (!over || active.id === over.id) return;
-
-    const from = layout.indexOf(active.id as DashboardSection);
-    const to = layout.indexOf(over.id as DashboardSection);
-    if (from !== -1 && to !== -1) reorderDashboardSection(scopeKey, from, to);
+  function persistGridLayout(nextLayout: unknown) {
+    setDashboardLayout(scopeKey, fromResponsiveLayout(toDashboardLayout(nextLayout), breakpoint));
   }
 
   function closeWidgetMenu() {
@@ -139,49 +165,57 @@ export function DashboardView() {
     };
   }, [showWidgetMenu]);
 
-  function renderSection(section: DashboardSection) {
+  function renderSection(section: DashboardSection, fullWidth: boolean) {
     switch (section) {
       case 'kpis':
         return summaryLoading ? (
-          <div className="grid grid-cols-2 gap-4 md:grid-cols-4">
-            {Array.from({ length: 6 }).map((_, i) => (
-              <CardSkeleton key={i} lines={2} className="h-28" />
+          <div className={kpiGridClassName(fullWidth)}>
+            {Array.from({ length: 4 }).map((_, i) => (
+              <CardSkeleton key={i} lines={2} className={fullWidth ? 'h-36' : 'h-full'} />
             ))}
           </div>
         ) : (
-          <div className="grid grid-cols-2 gap-4 md:grid-cols-4">
-            <KpiCard
-              title={t('reports.dashboard.todaySales')}
-              value={summary?.todaySales ?? 0}
-              icon={DollarSign}
-              color="accent"
-            />
+          <div className={kpiGridClassName(fullWidth)}>
             <KpiCard
               title={t('reports.dashboard.monthSales')}
               value={summary?.monthSales ?? 0}
               change={summary?.salesChange}
-              icon={TrendingUp}
-              color="success"
+              comparisonLabel={`${t('reports.dashboard.vsPreviousMonth')} (${formatMoney(summary?.monthSalesPrev ?? 0, baseCurrency)})`}
+              icon={DollarSign}
+              color="secondary"
+              featured
+              className={fullWidth ? 'h-fit' : 'h-full'}
             />
             <KpiCard
-              title={t('reports.dashboard.activeClients')}
-              value={summary?.activeClients ?? 0}
-              icon={Users}
+              title={t('reports.dashboard.ticketAverage')}
+              value={summary?.ticketAverage ?? 0}
+              icon={Receipt}
               color="accent"
+              className={fullWidth ? 'h-fit' : 'h-full'}
+            />
+            <KpiCard
+              title={t('reports.dashboard.todayOrders')}
+              value={summary?.todayOrderCount ?? 0}
+              format="number"
+              icon={ShoppingBag}
+              color="accent"
+              className={fullWidth ? 'h-fit' : 'h-full'}
             />
             <KpiCard
               title={t('reports.dashboard.lowStockCount')}
               value={summary?.lowStockProducts ?? 0}
+              format="number"
               icon={Package}
               color="warning"
+              className={fullWidth ? 'h-fit' : 'h-full'}
             />
           </div>
         );
 
       case 'calendar':
         return (
-          <DeferredMount placeholder={<div className="h-72" />}>
-            <div className="max-w-md rounded-2xl border border-white/10 bg-surface p-4">
+          <DeferredMount className="h-full" placeholder={<div className="h-full" />}>
+            <div className="h-full rounded-2xl border border-white/10 bg-surface p-4">
               <WeekCalendarWidget />
             </div>
           </DeferredMount>
@@ -189,8 +223,8 @@ export function DashboardView() {
 
       case 'trend':
         return (
-          <DeferredMount placeholder={<div className="h-64" />}>
-            <div className="rounded-2xl border border-white/10 bg-surface p-4">
+          <DeferredMount className="h-full" placeholder={<div className="h-full" />}>
+            <div className="h-full rounded-2xl border border-white/10 bg-surface p-4">
               <SalesTrendChart />
             </div>
           </DeferredMount>
@@ -198,23 +232,51 @@ export function DashboardView() {
 
       case 'products':
         return (
-          <DeferredMount placeholder={<div className="h-64" />}>
-            <div className="rounded-2xl border border-white/10 bg-surface p-4">
+          <DeferredMount className="h-full" placeholder={<div className="h-full" />}>
+            <div className="h-full rounded-2xl border border-white/10 bg-surface p-4">
               <TopProductsChart />
+            </div>
+          </DeferredMount>
+        );
+
+      case 'hotProducts':
+        return (
+          <DeferredMount className="h-full" placeholder={<div className="h-full" />}>
+            <div className="h-full rounded-2xl border border-white/10 bg-surface p-4">
+              <HotProductsWidget />
+            </div>
+          </DeferredMount>
+        );
+
+      case 'financial':
+        return (
+          <DeferredMount className="h-full" placeholder={<div className="h-full" />}>
+            <div className="h-full rounded-2xl border border-white/10 bg-surface p-4">
+              <FinancialSummaryWidget />
             </div>
           </DeferredMount>
         );
 
       case 'stock':
         return (
-          <DeferredMount placeholder={<div className="h-64" />}>
-            <div className="rounded-2xl border border-white/10 bg-surface p-4">
-              <LowStockTable />
+          <DeferredMount className="h-full" placeholder={<div className="h-full" />}>
+            <div className="h-full rounded-2xl border border-white/10 bg-surface p-4">
+              <StockOverview />
+            </div>
+          </DeferredMount>
+        );
+
+      case 'destinationMix':
+        return (
+          <DeferredMount className="h-full" placeholder={<div className="h-full" />}>
+            <div className="h-full rounded-2xl border border-white/10 bg-surface p-4">
+              <DestinationMixWidget />
             </div>
           </DeferredMount>
         );
     }
   }
+
   const greeting = `${t(greetingKey(new Date().getHours()))}, ${userName || t('reports.dashboard.userFallback')}`;
 
   return (
@@ -257,7 +319,7 @@ export function DashboardView() {
                       type="checkbox"
                       role="menuitemcheckbox"
                       aria-label={sectionLabel(section)}
-                      checked={layout.includes(section)}
+                      checked={layout.some((item) => item.i === section)}
                       onChange={() => toggleSection(section)}
                       className="size-4 rounded border-border text-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
                     />
@@ -272,25 +334,52 @@ export function DashboardView() {
           </div>
         </div>
       </div>
-      <div className="flex-1 space-y-6 overflow-auto py-4">
-        <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleDragEnd}>
-          <SortableContext items={layout} strategy={verticalListSortingStrategy}>
-            {layout.map((section, index) => (
-              <SortableDashboardSection
-                key={section}
-                id={section}
-                title={sectionLabel(section)}
-                icon={sectionIcons[section]}
-                canMoveUp={index > 0}
-                canMoveDown={index < layout.length - 1}
-                onMoveUp={() => moveSection(index, -1)}
-                onMoveDown={() => moveSection(index, 1)}
-              >
-                {renderSection(section)}
-              </SortableDashboardSection>
-            ))}
-          </SortableContext>
-        </DndContext>
+      <div className="min-h-0 flex-1 overflow-auto px-4 py-4 md:px-6">
+        <ReportBanner />
+        <div ref={containerRef} className="mt-4">
+          {mounted ? (
+            <Responsive
+              layouts={responsiveLayouts}
+              breakpoints={{ lg: 1100, md: 820, sm: 560, xs: 300, xxs: 0 }}
+              cols={RESPONSIVE_COLS}
+              width={width}
+              rowHeight={32}
+              margin={[16, 16]}
+              containerPadding={[0, 0]}
+              dragConfig={{ enabled: true, handle: '.dashboard-drag-handle' }}
+              resizeConfig={{ enabled: true, handles: ['se'] }}
+              compactor={verticalCompactor}
+              onBreakpointChange={(next) => setBreakpoint(next as DashboardBreakpoint)}
+              onDragStop={(nextLayout) => persistGridLayout(nextLayout)}
+              onResizeStop={(nextLayout) => persistGridLayout(nextLayout)}
+            >
+              {layout.map((item) => {
+                const section = item.i;
+                const index = orderedLayout.findIndex((ordered) => ordered.i === section);
+                return (
+                  <div key={section} className="h-full min-h-0 overflow-hidden">
+                    <DashboardSectionShell
+                      id={section}
+                      title={sectionLabel(section)}
+                      icon={sectionIcons[section]}
+                      width={item.w}
+                      widthOptions={widthOptions}
+                      canMoveUp={index > 0}
+                      canMoveDown={index >= 0 && index < orderedLayout.length - 1}
+                      onMoveUp={() => moveSection(index, -1)}
+                      onMoveDown={() => moveSection(index, 1)}
+                      onWidthChange={(width) => setDashboardSectionWidth(scopeKey, section, width)}
+                    >
+                      {renderSection(section, item.w === DASHBOARD_COLS)}
+                    </DashboardSectionShell>
+                  </div>
+                );
+              })}
+            </Responsive>
+          ) : (
+            <div className="h-96" />
+          )}
+        </div>
       </div>
     </div>
   );

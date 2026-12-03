@@ -1,4 +1,7 @@
+import { Optional } from '@nestjs/common';
+import { normalizeCurrency } from '@/common/utils/currency';
 import { PrismaService } from '@/infrastructure/database/prisma.service';
+import { CurrencyRateService } from '@/modules/localization/application/currency-rate.service';
 import { DocumentRepository } from '../domain/document.repository.interface';
 import { DocumentStateMachine } from '../domain/document-state-machine';
 import { DocumentStatus } from '../domain/document.entity';
@@ -15,6 +18,7 @@ export class ApproveDocumentUseCase {
     private readonly stateMachine: DocumentStateMachine,
     private readonly eventEmitter: DocumentEventEmitter,
     private readonly prisma: PrismaService,
+    @Optional() private readonly rates?: CurrencyRateService,
   ) {}
 
   async execute(documentId: string, ctx: ApproveDocumentContext) {
@@ -34,8 +38,20 @@ export class ApproveDocumentUseCase {
     });
 
     let exchangeRate: number | null = null;
-    if (tenant && doc.currency !== tenant.baseCurrency) {
-      exchangeRate = 1;
+    const baseCurrency = normalizeCurrency(tenant?.baseCurrency);
+    if (tenant && normalizeCurrency(doc.currency) !== baseCurrency) {
+      const existingRate = Number(doc.exchangeRate);
+      if (Number.isFinite(existingRate) && existingRate > 0) {
+        exchangeRate = existingRate;
+      } else if (this.rates) {
+        const registered = await this.rates.getRateAtDate(
+          ctx.tenantId,
+          normalizeCurrency(doc.currency),
+          baseCurrency,
+          now,
+        );
+        exchangeRate = registered.rate;
+      }
     }
 
     const payload = {

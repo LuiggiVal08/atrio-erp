@@ -290,7 +290,7 @@ export function WarehouseListView() {
             onChange={(event) => setSearch(event.target.value)}
             placeholder={t('inventory.warehouseView.searchPlaceholder')}
             aria-label={t('inventory.warehouseView.searchPlaceholder')}
-            className="w-full rounded-lg border border-border bg-surface px-3 py-1.5 text-xs text-text-primary placeholder:text-text-secondary focus:border-accent focus:outline-none sm:w-64"
+            className="w-full rounded-lg border border-border bg-surface min-h-10 px-5 py-2.5 text-sm text-text-primary placeholder:text-text-secondary focus:border-accent focus:outline-none sm:w-64"
           />
           <select
             value={branchFilter}
@@ -300,7 +300,7 @@ export function WarehouseListView() {
               setSearchParams(value ? { branch: value } : {}, { replace: true });
             }}
             aria-label={t('inventory.warehouseView.filterBranch')}
-            className="max-w-[10rem] rounded-lg border border-border bg-surface px-3 py-1.5 text-xs text-text-primary focus:border-accent focus:outline-none"
+            className="max-w-[10rem] rounded-lg border border-border bg-surface min-h-10 px-5 py-2.5 text-sm text-text-primary focus:border-accent focus:outline-none"
           >
             <option value="">{t('inventory.warehouseView.allBranches')}</option>
             {branches.map((branch) => (
@@ -311,7 +311,7 @@ export function WarehouseListView() {
           </select>
           <button
             onClick={toggleForm}
-            className="ml-auto inline-flex items-center gap-1.5 whitespace-nowrap rounded-lg bg-accent px-3 py-1.5 text-xs font-semibold text-white hover:bg-accent-hover"
+            className="ml-auto inline-flex items-center gap-1.5 whitespace-nowrap rounded-lg bg-accent min-h-10 px-5 py-2.5 text-sm font-semibold text-white hover:bg-accent-hover"
           >
             <Plus size={14} aria-hidden="true" />
             {t('inventory.warehouseView.createTitle')}
@@ -406,7 +406,7 @@ export function WarehouseListView() {
                 type="submit"
                 disabled={createWarehouse.isPending || branchesQuery.isPending || branchesQuery.isError || !branchAllowed(selectedBranchId)}
                 aria-busy={createWarehouse.isPending}
-                className="rounded-lg bg-accent px-3 py-2 text-xs font-semibold text-white disabled:opacity-50"
+                className="rounded-lg bg-accent min-h-10 px-5 py-2.5 text-sm font-semibold text-white disabled:opacity-50"
               >
                 {t('common.save')}
               </button>

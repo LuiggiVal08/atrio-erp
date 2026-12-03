@@ -113,6 +113,48 @@ describe('PrismaInventoryRepository findProductById', () => {
 });
 
 describe('PrismaInventoryRepository findAllProducts', () => {
+  it('maps brand and category names from the product list query', async () => {
+    const prisma = {
+      product: {
+        findMany: jest.fn().mockResolvedValue([record]),
+        count: jest.fn().mockResolvedValue(1),
+      },
+      $transaction: jest.fn().mockImplementation(async (operations) => Promise.all(operations)),
+    } as unknown as PrismaService;
+    const repository = new PrismaInventoryRepository(prisma);
+
+    const result = await repository.findAllProducts('tenant-1');
+
+    expect(prisma.product.findMany).toHaveBeenCalledWith(expect.objectContaining({
+      include: expect.objectContaining({
+        brand: { select: { name: true } },
+        category: { select: { name: true } },
+      }),
+    }));
+    expect(result.items[0]).toMatchObject({
+      brandId: 'brand-1',
+      brand: 'Truper',
+      category: 'Herramientas',
+    });
+  });
+
+  it('filters products by brand id', async () => {
+    const prisma = {
+      product: {
+        findMany: jest.fn().mockResolvedValue([]),
+        count: jest.fn().mockResolvedValue(0),
+      },
+      $transaction: jest.fn().mockImplementation(async (operations) => Promise.all(operations)),
+    } as unknown as PrismaService;
+    const repository = new PrismaInventoryRepository(prisma);
+
+    await repository.findAllProducts('tenant-1', { brandId: 'brand-2' });
+
+    expect(prisma.product.findMany).toHaveBeenLastCalledWith(expect.objectContaining({
+      where: expect.objectContaining({ tenantId: 'tenant-1', brandId: 'brand-2' }),
+    }));
+  });
+
   it('maps supported sorts and adds a stable id tie-breaker', async () => {
     const prisma = {
       product: {

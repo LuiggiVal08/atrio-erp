@@ -2,6 +2,7 @@ import { SalesInvoiceService } from '../../../src/modules/sales/application/sale
 import { SalesRepository } from '../../../src/modules/sales/domain/sales.repository.interface';
 
 const mockCommissionService = { createFromInvoice: jest.fn() };
+const mockAdvances = { applyAdvanceDiscount: jest.fn(), openReceivable: jest.fn() };
 
 describe('SalesInvoiceService', () => {
   let service: SalesInvoiceService;
@@ -25,14 +26,51 @@ describe('SalesInvoiceService', () => {
   };
 
   beforeEach(() => {
-    service = new SalesInvoiceService(mockRepo, mockCommissionService as any);
+    service = new SalesInvoiceService(mockRepo, mockCommissionService as any, undefined, undefined, undefined, mockAdvances as any);
     jest.clearAllMocks();
+    mockAdvances.applyAdvanceDiscount.mockResolvedValue(0);
+    mockAdvances.openReceivable.mockResolvedValue({ id: 'rec-1', status: 'OPEN' });
   });
 
   it('should create an invoice', async () => {
     (mockRepo.createInvoice as jest.Mock).mockResolvedValue({ id: 'inv-1', status: 'pending' });
     const result = await service.create({ tenantId: 't1', documentId: 'doc-2', clientId: 'c1', subtotal: 862, taxAmount: 138, total: 1000, currency: 'VED' });
     expect(result).toHaveProperty('id', 'inv-1');
+  });
+
+  it('applies order advances as a discount on the invoice', async () => {
+    mockAdvances.applyAdvanceDiscount.mockResolvedValueOnce(150);
+    (mockRepo.createInvoice as jest.Mock).mockResolvedValue({ id: 'inv-1', status: 'pending' });
+
+    await service.create({
+      tenantId: 't1', documentId: 'doc-2', salesOrderId: 'order-1', clientId: 'c1',
+      subtotal: 862, taxAmount: 138, total: 1000, currency: 'VED',
+    });
+
+    expect(mockAdvances.applyAdvanceDiscount).toHaveBeenCalledWith(expect.objectContaining({
+      tenantId: 't1', salesOrderId: 'order-1', documentId: 'doc-2', total: 1000, currency: 'VED',
+    }));
+    expect(mockRepo.createInvoice).toHaveBeenCalledWith(expect.objectContaining({
+      total: 1000, advanceAppliedTotal: 150, receivableTotal: 0,
+    }));
+  });
+
+  it('opens a receivable for the credit balance when due terms are supplied', async () => {
+    const dueDate = new Date('2026-12-15T00:00:00.000Z');
+    mockAdvances.applyAdvanceDiscount.mockResolvedValueOnce(150);
+    (mockRepo.createInvoice as jest.Mock).mockResolvedValue({ id: 'inv-1', status: 'pending' });
+
+    await service.create({
+      tenantId: 't1', documentId: 'doc-2', salesOrderId: 'order-1', clientId: 'c1',
+      subtotal: 862, taxAmount: 138, total: 1000, currency: 'VED', dueDate,
+    });
+
+    expect(mockRepo.createInvoice).toHaveBeenCalledWith(expect.objectContaining({
+      advanceAppliedTotal: 150, receivableTotal: 850, creditDueDate: dueDate,
+    }));
+    expect(mockAdvances.openReceivable).toHaveBeenCalledWith(expect.objectContaining({
+      tenantId: 't1', customerId: 'c1', documentId: 'doc-2', amount: 850, dueDate,
+    }));
   });
 
   it('should list invoices', async () => {

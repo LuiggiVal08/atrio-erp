@@ -6,6 +6,7 @@ describe('ProductService', () => {
   const mockRepo: InventoryRepository = {
     createCategory: jest.fn(),
     findAllCategories: jest.fn(),
+    findCategoryById: jest.fn(),
     updateCategory: jest.fn(),
     deleteCategory: jest.fn(),
     createProduct: jest.fn(),
@@ -39,11 +40,14 @@ describe('ProductService', () => {
     employeeBelongsToTenant: jest.fn(),
     getStock: jest.fn(),
     adjustStockAtomic: jest.fn(),
+    adjustStockInTransaction: jest.fn(),
     generateStorageLocations: jest.fn(),
     rewriteStorageLocation: jest.fn(),
     findReorderPointById: jest.fn(),
     findMovements: jest.fn(),
     findAllMovements: jest.fn(),
+    findAllStockLots: jest.fn(),
+    findStockLotById: jest.fn(),
     findStockBalances: jest.fn(),
     createTransfer: jest.fn(),
     findTransfersByTenant: jest.fn(),
@@ -57,6 +61,7 @@ describe('ProductService', () => {
     updateReorderPoint: jest.fn(),
     deleteReorderPoint: jest.fn(),
     countProductsByCategory: jest.fn(),
+    countProductsByCategoryIds: jest.fn(),
     countChildCategories: jest.fn(),
     findLowStock: jest.fn(),
   };
@@ -75,7 +80,44 @@ describe('ProductService', () => {
     (mockRepo.createProduct as jest.Mock).mockImplementation(async (data) => ({ id: 'prod-1', ...data }));
     const result = await service.create(validProduct);
     expect(result).toHaveProperty('id', 'prod-1');
-    expect(mockRepo.createProduct).toHaveBeenCalledWith(validProduct);
+    expect(mockRepo.createProduct).toHaveBeenCalledWith(expect.objectContaining(validProduct));
+  });
+
+  it('derives inventory behavior from legacy isService', async () => {
+    (mockRepo.createProduct as jest.Mock).mockImplementation(async (data) => ({ id: 'prod-1', ...data }));
+    await service.create({
+      tenantId: 'tenant-1', sku: 'SERVICE-001', name: 'Test Service',
+      unitPrice: 100, costPrice: 0, isService: true,
+    });
+    expect(mockRepo.createProduct).toHaveBeenCalledWith(expect.objectContaining({
+      isService: true, inventoryBehavior: 'SERVICE',
+    }));
+  });
+
+  it('uses inventory behavior as the source of truth and rejects invalid values', async () => {
+    (mockRepo.createProduct as jest.Mock).mockImplementation(async (data) => ({ id: 'prod-1', ...data }));
+    await service.create({ ...validProduct, isService: false, inventoryBehavior: 'ELABORATED', blockOnNoStock: false });
+    expect(mockRepo.createProduct).toHaveBeenCalledWith(expect.objectContaining({
+      isService: false, inventoryBehavior: 'ELABORATED', blockOnNoStock: false,
+    }));
+    await expect(service.create({ ...validProduct, inventoryBehavior: 'INVALID' as any })).rejects.toThrow('Invalid inventory behavior');
+  });
+
+  it('derives isSellable from the input behavior', async () => {
+    (mockRepo.createProduct as jest.Mock).mockImplementation(async (data) => ({ id: 'prod-1', ...data }));
+    await service.create({ ...validProduct, inventoryBehavior: 'INPUT', inputBehavior: 'SOLO_CONSUMO' });
+    expect(mockRepo.createProduct).toHaveBeenCalledWith(expect.objectContaining({ isSellable: false }));
+    await service.create({ ...validProduct, sku: 'PROD-002', inventoryBehavior: 'INPUT', inputBehavior: 'AMBOS' });
+    expect(mockRepo.createProduct).toHaveBeenLastCalledWith(expect.objectContaining({ isSellable: true }));
+    await expect(service.create({ ...validProduct, inventoryBehavior: 'INPUT', inputBehavior: 'INVALID' as any })).rejects.toThrow('Invalid input behavior');
+  });
+
+  it('keeps services sellable in the unified catalog', async () => {
+    (mockRepo.createProduct as jest.Mock).mockImplementation(async (data) => ({ id: 'prod-1', ...data }));
+    await service.create({ ...validProduct, inventoryBehavior: 'SERVICE' });
+    expect(mockRepo.createProduct).toHaveBeenCalledWith(expect.objectContaining({
+      inventoryBehavior: 'SERVICE', isService: true, isSellable: true,
+    }));
   });
 
   it('should keep provided barcode when creating a product', async () => {
@@ -111,6 +153,12 @@ describe('ProductService', () => {
     (mockRepo.findAllProducts as jest.Mock).mockResolvedValue([{ id: 'prod-1' }]);
     const result = await service.findAll('tenant-1');
     expect(result).toHaveLength(1);
+  });
+
+  it('should forward the brand filter to the repository', async () => {
+    (mockRepo.findAllProducts as jest.Mock).mockResolvedValue([]);
+    await service.findAll('tenant-1', { brandId: 'brand-9' });
+    expect(mockRepo.findAllProducts).toHaveBeenCalledWith('tenant-1', expect.objectContaining({ brandId: 'brand-9' }));
   });
 
   it('should find product by id', async () => {

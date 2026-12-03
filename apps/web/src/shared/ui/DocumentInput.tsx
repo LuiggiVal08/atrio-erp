@@ -103,10 +103,10 @@ export function DocumentInput({
           onChange={handleChange}
           placeholder={placeholder ?? (def ? def.mask : 'Número de documento')}
           disabled={disabled || !identificationType}
-          className={inputClass + (error ? ' border-red-500' : '')}
+          className={inputClass + (error ? ' border-error' : '')}
         />
       </div>
-      {error && <p className="mt-1 text-xs text-red-500">{error}</p>}
+      {error && <p className="mt-1 text-xs text-error">{error}</p>}
     </div>
   )
 }

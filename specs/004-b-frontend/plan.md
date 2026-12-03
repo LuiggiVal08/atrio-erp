@@ -109,3 +109,6 @@ apps/web/
 | POS offline stock conflict | Last-write-wins | Server accepts latest timestamp; stock puede ir a negativo, se reconcilia manualmente vía ajuste de inventario |
 | Locale selection | Browser `navigator.language` + tenant override | Detecta idioma del navegador al primer ingreso, tenant puede sobreescribir, persiste por usuario |
 | Timeline data source | Incrustado en payload del documento (`document.timeline[]`) | Un solo request, timeline es inmutable, TanStack Query lo cachea automáticamente |
+| POS customer selector | Shared `CustomerPanel` styled as an input (`Sin cliente`, user icon, chevron) in cart and payment views | El selector anterior era texto plano y pasaba desapercibido; fina lo trata como campo en ambos pasos del flujo |
+| Payment currency filtering | Currency is filtered by the selected destination, never by `PaymentMethod.currency` | ADR-0015: la moneda pertenece al destino; el campo legacy del método no debe usar para validar |
+| POS payment surcharge | Charged to customer, added to the payable total, applied server-side from `PaymentMethod.commissionRate`, any method with rate > 0 | ADR-0016: el backend es la fuente de verdad y evita pagos rechazados por no cubrir el recargo |

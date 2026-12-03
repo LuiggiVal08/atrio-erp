@@ -1,5 +1,6 @@
-import { Injectable, Inject, NotFoundException, BadRequestException, ForbiddenException } from '@nestjs/common';
+import { Injectable, Inject, NotFoundException, BadRequestException, ConflictException, ForbiddenException, Optional } from '@nestjs/common';
 import { EventEmitter2 } from '@nestjs/event-emitter';
+import { normalizeCurrency } from '@/common/utils/currency';
 import { SalesRepository } from '@/modules/sales/domain/sales.repository.interface';
 import { SalesOrder } from '@/modules/sales/domain/sales-order.entity';
 import { Money } from '@/modules/sales/domain/money.vo';
@@ -21,6 +22,9 @@ import {
 import { AuditService } from '@/common/audit/audit.service';
 import { PrismaService } from '@/infrastructure/database/prisma.service';
 import { BusinessMetricsService } from '@/common/metrics/business-metrics.service';
+import { OperationIdempotencyService } from '@/common/idempotency/operation-idempotency.service';
+import { TaxPolicyService } from '@/modules/localization/application/tax-policy.service';
+import { resolveSaleMovementReason } from '@/modules/inventory/domain/stock-movement-reason';
 
 @Injectable()
 export class PosSaleService {
@@ -34,6 +38,8 @@ export class PosSaleService {
     private readonly approveDocumentUseCase: ApproveDocumentUseCase,
     private readonly transitionDocumentUseCase: TransitionDocumentUseCase,
     private readonly metrics: BusinessMetricsService,
+    private readonly idempotency?: OperationIdempotencyService,
+    @Optional() private readonly taxPolicy?: TaxPolicyService,
   ) {}
 
   async createDraft(data: {
@@ -61,7 +67,7 @@ export class PosSaleService {
       data.partnerPhone ?? null,
     );
 
-    const lineEntities = await this.resolveLines(data.lines ?? [], 'VED');
+    const lineEntities = await this.resolveLines(data.lines ?? [], 'VES');
 
     const sale = SalesOrder.draft({
       tenantId: data.tenantId,
@@ -85,7 +91,7 @@ export class PosSaleService {
         email: customerSnapshot.email,
         phone: customerSnapshot.phone,
       },
-      currency: 'VED',
+      currency: 'VES',
       notes: data.notes ?? null,
       type: 'pos',
       lines: lineEntities.length > 0 ? lineEntities.map(l => ({
@@ -300,8 +306,26 @@ export class PosSaleService {
     userId: string,
     tenantId: string,
     warehouseId: string,
+    operationId?: string,
   ): Promise<{ saleId: string; documentId: string; status: string; grandTotal: number }> {
     const start = performance.now();
+    const claim = operationId && this.idempotency
+      ? {
+          tenantId,
+          operationType: 'pos.checkout',
+          operationId,
+          payloadHash: OperationIdempotencyService.hashPayload({ saleId, userId, tenantId, warehouseId }),
+        }
+      : null;
+    if (claim) {
+      const { replay, resultRef } = await this.idempotency!.claim(claim);
+      if (replay) {
+        if (!resultRef) throw new ConflictException('operationId is still being processed');
+        const cached = OperationIdempotencyService.parseResult<{ saleId: string; documentId: string; status: string; grandTotal: number }>(resultRef);
+        if (cached) return cached;
+        throw new ConflictException('operationId was already used for a different result');
+      }
+    }
     const sale = await this.salesRepo.findOrderById(saleId);
     if (!sale) throw new NotFoundException('POS sale not found');
     sale.checkTenant(tenantId);
@@ -316,7 +340,13 @@ export class PosSaleService {
     const productIds = [...new Set(sale.lines.map(l => l.productId))];
     const products = await this.prisma.product.findMany({
       where: { id: { in: productIds }, isActive: true, deletedAt: null },
-      select: { id: true, name: true, unitPrice: true, taxId: true },
+      select: {
+        id: true,
+        name: true,
+        unitPrice: true,
+        taxId: true,
+        category: { select: { defaultTaxId: true } },
+      },
     });
     const productMap = new Map(products.map(p => [p.id, p]));
 
@@ -329,21 +359,31 @@ export class PosSaleService {
       : [];
     const taxMap = new Map(taxes.map(t => [t.id, Number(t.rate)]));
 
-    const docLines = sale.lines.map(line => {
+    const docLines = await Promise.all(sale.lines.map(async (line) => {
       const product = productMap.get(line.productId);
       if (!product) throw new NotFoundException(`Product not found or inactive: ${line.productName}`);
       const finalUnitPrice = Number(product.unitPrice);
-      const taxRate = product.taxId ? (taxMap.get(product.taxId) ?? 0) : 0;
+      const resolvedTax = this.taxPolicy
+        ? await this.taxPolicy.resolve({
+          tenantId,
+          productTaxId: product.taxId,
+          categoryTaxId: product.category?.defaultTaxId,
+        })
+        : null;
+      const taxRate = resolvedTax
+        ? resolvedTax.taxRate
+        : product.taxId ? (taxMap.get(product.taxId) ?? 0) : 0;
 
       return {
         description: product.name,
         quantity: line.quantity,
         unitPrice: finalUnitPrice,
         taxRate,
+        liability: resolvedTax?.liability ?? 'GRAVADO' as const,
         productId: line.productId,
         warehouseId,
       };
-    });
+    }));
 
     const document = await this.createDocumentUseCase.execute(
       { documentType: DocumentType.SALES_INVOICE, lines: docLines },
@@ -376,7 +416,9 @@ export class PosSaleService {
     });
 
     this.metrics.observeCheckout(tenantId, performance.now() - start);
-    return { saleId, documentId: document.id, status: SalesOrderStatus.PENDING_PAYMENT, grandTotal };
+    const result = { saleId, documentId: document.id, status: SalesOrderStatus.PENDING_PAYMENT, grandTotal };
+    if (claim) await this.idempotency!.complete(claim, JSON.stringify(result));
+    return result;
   }
 
   async pay(
@@ -445,16 +487,41 @@ export class PosSaleService {
         throw new BadRequestException('Document is not in PENDING_APPROVAL status');
       }
 
+      const productIds = [...new Set(doc.lines.map((line) => line.productId).filter((id): id is string => !!id))];
+      const productRows = productIds.length
+        ? await tx.product.findMany({
+            where: { id: { in: productIds }, tenantId },
+            select: { id: true, inventoryBehavior: true, isService: true, isSellable: true, blockOnNoStock: true },
+          })
+        : [];
+      const behaviorById = new Map<string, { behavior: string; isSellable: boolean; blockOnNoStock: boolean }>(
+        productRows.map((row) => [
+          row.id,
+          {
+            behavior: row.inventoryBehavior ?? (row.isService ? 'SERVICE' : 'RESALE'),
+            isSellable: row.isSellable ?? true,
+            blockOnNoStock: row.blockOnNoStock ?? true,
+          },
+        ]),
+      );
+
       // Lock stock rows with FOR UPDATE — prevents race conditions
       for (const line of doc.lines) {
         if (!line.productId || !line.warehouseId) continue;
+        const product = behaviorById.get(line.productId);
+        const behavior = product?.behavior ?? 'RESALE';
+        if (behavior === 'INPUT' && product?.isSellable === false) {
+          throw new BadRequestException(`Input products configured only for consumption cannot be sold: ${line.productId}`);
+        }
+        if (behavior === 'SERVICE') continue;
         const [stockRow] = await tx.$queryRawUnsafe<Array<{ quantity: number; committed_quantity: number }>>(
           `SELECT quantity, committed_quantity FROM stock WHERE product_id = $1 AND warehouse_id = $2 FOR UPDATE`,
           line.productId,
           line.warehouseId,
         );
-        const available = stockRow ? Number(stockRow.quantity) - Number(stockRow.committed_quantity ?? 0) : 0;
-        if (available < Number(line.quantity)) {
+        const available = Math.max(0, stockRow ? Number(stockRow.quantity) - Number(stockRow.committed_quantity ?? 0) : 0);
+        const strict = behavior === 'RESALE' && (product?.blockOnNoStock ?? true);
+        if (strict && available < Number(line.quantity)) {
           throw new BadRequestException(`Insufficient stock for product ${line.description}`);
         }
       }
@@ -484,16 +551,29 @@ export class PosSaleService {
       // Deduct stock (safe because FOR UPDATE is held)
       for (const line of doc.lines) {
         if (!line.productId || !line.warehouseId) continue;
+        const product = behaviorById.get(line.productId);
+        const behavior = product?.behavior ?? 'RESALE';
+        if (behavior === 'SERVICE') continue;
+        const [stockRow] = await tx.$queryRawUnsafe<Array<{ quantity: number; committed_quantity: number }>>(
+          `SELECT quantity, committed_quantity FROM stock WHERE product_id = $1 AND warehouse_id = $2`,
+          line.productId,
+          line.warehouseId,
+        );
+        const available = Math.max(0, stockRow ? Number(stockRow.quantity) - Number(stockRow.committed_quantity ?? 0) : 0);
+        const strict = behavior === 'RESALE' && (product?.blockOnNoStock ?? true);
+        const decrementQty = strict ? Number(line.quantity) : Math.min(Number(line.quantity), available);
+        if (decrementQty <= 0) continue;
         await tx.stock.update({
           where: { productId_warehouseId: { productId: line.productId, warehouseId: line.warehouseId } },
-          data: { quantity: { decrement: Number(line.quantity) } },
+          data: { quantity: { decrement: decrementQty } },
         });
         await tx.stockMovement.create({
           data: {
             productId: line.productId,
             warehouseId: line.warehouseId,
             type: 'out',
-            quantity: Number(line.quantity),
+            quantity: decrementQty,
+            reason: resolveSaleMovementReason(behavior as any) ?? 'ADJUSTMENT_OUT',
             referenceType: 'sales_invoice',
             referenceId: documentId,
             userId,

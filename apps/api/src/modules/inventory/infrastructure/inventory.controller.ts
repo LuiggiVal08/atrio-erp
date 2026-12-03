@@ -17,7 +17,7 @@ import { ReorderPointService } from '../application/reorder-point.service';
 import { BranchService } from '../application/branch.service';
 import { InventorySummaryService } from '../application/inventory-summary.service';
 import { ProductBrandService } from '../application/product-brand.service';
-import { CreateProductCategoryDto, UpdateProductCategoryDto, CreateProductBrandDto, UpdateProductBrandDto, CreateProductDto, UpdateProductDto, CreateWarehouseDto, UpdateWarehouseDto, CreateBranchDto, UpdateBranchDto, StockMovementQueryDto, AdjustStockDto, CreateTransferDto, ReceiveTransferDto, SetReorderPointDto, UpdateReorderPointDto, CreateStorageLocationDto, UpdateStorageLocationDto, GenerateStorageLocationsDto } from './dto/inventory.dto';
+import { CreateProductCategoryDto, UpdateProductCategoryDto, CreateProductBrandDto, UpdateProductBrandDto, CreateProductDto, UpdateProductDto, CreateWarehouseDto, UpdateWarehouseDto, CreateBranchDto, UpdateBranchDto, StockMovementQueryDto, StockLotQueryDto, AdjustStockDto, CreateTransferDto, ReceiveTransferDto, SetReorderPointDto, UpdateReorderPointDto, CreateStorageLocationDto, UpdateStorageLocationDto, GenerateStorageLocationsDto } from './dto/inventory.dto';
 
 @ApiTags('Inventory')
 @Controller('inventory')
@@ -94,7 +94,14 @@ export class InventoryController {
   @RequirePermission('inventory:category:read')
   @ApiOperation({ summary: 'List product categories' })
   async listCategories(@CurrentUser() user: any) {
-    return this.categoryService.findAll(this.tenantId(user));
+    return this.categoryService.listWithCounts(this.tenantId(user));
+  }
+
+  @Get('categories/:id')
+  @RequirePermission('inventory:category:read')
+  @ApiOperation({ summary: 'Get product category detail' })
+  async getCategory(@Param('id') id: string, @CurrentUser() user: any) {
+    return this.categoryService.getDetail(this.tenantId(user), id);
   }
 
   @Patch('categories/:id')
@@ -125,8 +132,11 @@ export class InventoryController {
   async listProducts(
     @CurrentUser() user: any,
     @Query('categoryId') categoryId?: string,
+    @Query('brandId') brandId?: string,
     @Query('isActive') isActive?: string,
     @Query('search') search?: string,
+    @Query('supplierId') supplierId?: string,
+    @Query('sellableOnly') sellableOnly?: string,
     @Query('page') page?: string,
     @Query('pageSize') pageSize?: string,
     @Query('sortBy') sortBy?: string,
@@ -134,8 +144,11 @@ export class InventoryController {
   ) {
     return this.productService.findAll(this.tenantId(user), {
       categoryId,
+      brandId,
       isActive: isActive !== undefined ? isActive === 'true' : undefined,
       search,
+      supplierId,
+      sellableOnly: sellableOnly === 'true',
       page: page ? parseInt(page, 10) : undefined,
       pageSize: pageSize ? parseInt(pageSize, 10) : undefined,
       sortBy,
@@ -316,6 +329,20 @@ export class InventoryController {
     return this.stockService.getAllMovements(this.tenantId(user), query);
   }
 
+  @Get('stock-lots')
+  @RequirePermission('inventory:stock:read')
+  @ApiOperation({ summary: 'List stock lots' })
+  async listStockLots(@CurrentUser() user: any, @Query() query: StockLotQueryDto) {
+    return this.stockService.getAllStockLots(this.tenantId(user), query);
+  }
+
+  @Get('stock-lots/:id')
+  @RequirePermission('inventory:stock:read')
+  @ApiOperation({ summary: 'Get stock lot detail' })
+  async getStockLot(@Param('id') id: string, @CurrentUser() user: any) {
+    return this.stockService.getStockLot(this.tenantId(user), id);
+  }
+
   @Get('stock/:productId/:warehouseId')
   @RequirePermission('inventory:stock:read')
   @ApiOperation({ summary: 'Get stock balance' })
@@ -430,6 +457,13 @@ export class InventoryController {
   @ApiOperation({ summary: 'List products below reorder point' })
   async listLowStock(@CurrentUser() user: any) {
     return this.reorderPointService.findLowStock(this.tenantId(user));
+  }
+
+  @Get('reorder-points/replenishment-advice')
+  @RequirePermission('inventory:reorder-point:read')
+  @ApiOperation({ summary: 'Recommend transfer or purchase quantities for low stock' })
+  async listReplenishmentAdvice(@CurrentUser() user: any) {
+    return this.reorderPointService.getReplenishmentAdvice(this.tenantId(user));
   }
 
   @Get('reorder-points/:productId/:warehouseId')

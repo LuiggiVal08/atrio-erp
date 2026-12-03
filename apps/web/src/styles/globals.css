@@ -23,10 +23,22 @@
   --color-accent-hover: var(--accent-main-hover, #C06448);
   --color-accent-alpha: var(--accent-alpha, rgba(212, 120, 92, 0.12));
   --color-accent-glow: var(--accent-glow, rgba(212, 120, 92, 0.25));
+  --color-on-accent: var(--on-accent, #0D0F14);
+  --color-accent-secondary: var(--accent-secondary, #2F6F7E);
+  --color-accent-secondary-hover: var(--accent-secondary-hover, #265B67);
+  --color-on-accent-secondary: var(--on-accent-secondary, #FFFFFF);
+  --color-accent-secondary-alpha: var(--accent-secondary-alpha, rgba(47, 111, 126, 0.12));
+  --color-accent-secondary-glow: var(--accent-secondary-glow, rgba(47, 111, 126, 0.2));
   --color-success: var(--status-success, #3DA06B);
   --color-error: var(--status-error, #D45C5C);
   --color-warning: var(--status-warning, #D4A04A);
+  --color-on-warning: var(--on-warning, #0D0F14);
   --color-info: var(--status-info, #5C8DD4);
+  --color-urgency: var(--urgency-bg, #161A24);
+  --color-urgency-fg: var(--urgency-fg, #E8EAED);
+  --color-urgency-muted: var(--urgency-muted, #5C637A);
+  --color-urgency-cta: var(--urgency-cta-bg, #D4785C);
+  --color-urgency-cta-fg: var(--urgency-cta-fg, #0D0F14);
   --font-brand: 'Plus Jakarta Sans', 'Inter', sans-serif;
   --font-mono: 'JetBrains Mono', 'Menlo', monospace;
 }
@@ -51,8 +63,8 @@ body {
 }
 
 :focus-visible {
-  outline: 1px solid var(--accent-main, #D4785C);
-  outline-offset: 1px;
+  outline: 2px solid var(--border-focus, var(--accent-main, #D4785C));
+  outline-offset: 2px;
 }
 
 .print-sheet {
@@ -65,7 +77,9 @@ body {
   }
 
   .print-sheet,
-  .print-sheet * {
+  .print-sheet *,
+  .thermal-ticket,
+  .thermal-ticket * {
     visibility: visible;
   }
 
@@ -75,6 +89,21 @@ body {
     left: 0;
     top: 0;
     width: 100%;
+  }
+
+  .thermal-ticket {
+    display: block;
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 80mm;
+    max-width: none;
+    margin: 0;
+    padding: 4mm;
+    box-shadow: none;
+    color: #000;
+    background: #fff;
+    font-size: 10pt;
   }
 
   .print-sheet .print-label {

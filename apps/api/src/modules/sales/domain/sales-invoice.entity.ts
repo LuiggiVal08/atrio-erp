@@ -18,5 +18,12 @@ export class SalesInvoice {
     public readonly paymentMethodId: string | null,
     public readonly createdAt: Date,
     public readonly updatedAt: Date,
+    public readonly advanceAppliedTotal: number = 0,
+    public readonly receivableTotal: number = 0,
+    public readonly creditDueDate: Date | null = null,
   ) {}
+
+  get payableTotal(): number {
+    return Math.round((this.total - this.advanceAppliedTotal) * 100) / 100;
+  }
 }

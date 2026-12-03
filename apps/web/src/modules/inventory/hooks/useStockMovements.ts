@@ -45,6 +45,59 @@ export interface MovementFilters {
   dateTo?: string;
 }
 
+export type StockLotExpirationStatus = 'ACTIVE' | 'EXPIRING' | 'EXPIRED' | 'NO_EXPIRATION';
+
+export interface StockLot {
+  id: string;
+  productId: string;
+  warehouseId: string;
+  lotNumber: string | null;
+  serialNumber: string | null;
+  expirationDate: string | null;
+  expirationStatus: StockLotExpirationStatus;
+  quantity: number;
+  supplierId: string | null;
+  supplierName: string | null;
+  purchaseOrderId: string | null;
+  purchaseOrderNumber: string | null;
+  purchaseLineId: string | null;
+  purchaseOperationId: string | null;
+  unitCost: number | null;
+  currency: string | null;
+  conversionFactor: number | null;
+  receivedQuantity: number | null;
+  createdAt: string;
+  updatedAt: string;
+  product: { id: string; name: string; sku: string; baseUnit?: string | null } | null;
+  warehouse: { id: string; name: string; code: string | null; branchId: string | null } | null;
+  movements?: Array<{
+    id: string; type: string; quantity: number; referenceType: string | null;
+    referenceId: string | null; createdAt: string; reason: string | null;
+  }>;
+}
+
+export interface StockLotFilters {
+  page?: number;
+  pageSize?: number;
+  search?: string;
+  productId?: string;
+  warehouseId?: string;
+  branchId?: string;
+  supplierId?: string;
+  purchaseOrderId?: string;
+  lotNumber?: string;
+  serialNumber?: string;
+  expirationStatus?: StockLotExpirationStatus;
+  expiringWithinDays?: number;
+}
+
+export interface StockLotPage {
+  items: StockLot[];
+  total: number;
+  page: number;
+  pageSize: number;
+}
+
 export interface MovementPage {
   items: Array<StockMovement & {
     product?: { id: string; name: string; sku: string };
@@ -82,6 +135,26 @@ export function useAllStockMovements(filters: MovementFilters = {}) {
     queryFn: async ({ signal }) => (await api.get('/inventory/stock/movements', { params: filters, signal })).data,
     enabled: !!tenantId,
     ...listQueryOptions(txQueryOptions()),
+  });
+}
+
+export function useAllStockLots(filters: StockLotFilters = {}) {
+  const tenantId = useTenantStore((state) => state.activeTenantId);
+  return useQuery<StockLotPage>({
+    queryKey: ['stock-lots-all', tenantId, filters],
+    queryFn: async ({ signal }) => (await api.get('/inventory/stock-lots', { params: filters, signal })).data,
+    enabled: !!tenantId,
+    ...listQueryOptions(txQueryOptions()),
+  });
+}
+
+export function useStockLot(id: string) {
+  const tenantId = useTenantStore((state) => state.activeTenantId);
+  return useQuery<StockLot>({
+    queryKey: ['stock-lot', tenantId, id],
+    queryFn: async ({ signal }) => (await api.get(`/inventory/stock-lots/${id}`, { signal })).data,
+    enabled: !!tenantId && !!id,
+    ...txQueryOptions(),
   });
 }
 

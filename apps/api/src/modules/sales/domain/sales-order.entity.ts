@@ -72,7 +72,7 @@ export class SalesOrder {
       tenantId: props.tenantId,
       status: SalesOrderStatus.DRAFT,
       customerSnapshot: props.customerSnapshot,
-      currencySnapshot: props.currencySnapshot ?? new CurrencySnapshot('VED', null),
+      currencySnapshot: props.currencySnapshot ?? new CurrencySnapshot('VES', null),
       lines: props.lines ?? [],
       subtotal: 0,
       taxAmount: 0,

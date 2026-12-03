@@ -1,4 +1,5 @@
 import { Injectable } from '@nestjs/common';
+import { normalizeCurrency } from '@/common/utils/currency';
 import { PrismaService } from '@/infrastructure/database/prisma.service';
 
 const COVERAGE_PERIOD_DAYS = 30;
@@ -33,7 +34,7 @@ export class InventorySummaryService {
     const [tenant, products, soldLines] = await Promise.all([
       this.prisma.tenant.findUniqueOrThrow({
         where: { id: tenantId },
-        select: { baseCurrency: true },
+        select: { baseCurrency: true, referenceCurrency: true },
       }),
       this.prisma.product.findMany({
         where: { tenantId, deletedAt: null, isActive: true, isService: false },
@@ -123,7 +124,7 @@ export class InventorySummaryService {
       totalProducts: products.length,
       stockHealth,
       valuation: {
-        currency: tenant.baseCurrency,
+        currency: normalizeCurrency(tenant.referenceCurrency, tenant.baseCurrency),
         totalValue: round2(totalValue),
         categories: Array.from(categoryValues.values())
           .map((c) => ({ ...c, value: round2(c.value) }))

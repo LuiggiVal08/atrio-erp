@@ -12,12 +12,11 @@ export class PrismaPartnerRepository implements PartnerRepository {
   }
 
   async create(data: CreatePartnerData): Promise<Partner> {
-    const { roles, tags, categoryIds, taxId, contacts, addresses, clientIdentity, ...fields } = data;
+    const { roles, tags, categoryIds, brandIds, taxId, contacts, addresses, clientIdentity, ...fields } = data;
     const partner = await this.prisma.partner.create({
       data: {
         ...fields,
         contacts: contacts?.length ? { create: contacts } : undefined,
-        addresses: addresses?.length ? { create: addresses } : undefined,
         events: clientIdentity ? { create: {
           eventType: 'compatibility.client.identity', payload: clientIdentity, createdById: data.createdById,
         } } : undefined,
@@ -33,8 +32,31 @@ export class PrismaPartnerRepository implements PartnerRepository {
         categories: categoryIds?.length
           ? { create: categoryIds.map((categoryId) => ({ categoryId })) }
           : undefined,
+        brands: brandIds?.length
+          ? { create: brandIds.map((brandId) => ({ brandId })) }
+          : undefined,
       },
     });
+    for (const address of addresses ?? []) {
+      await this.prisma.address.create({
+        data: {
+          tenantId: partner.tenantId,
+          partnerId: partner.id,
+          type: address.type,
+          country: address.country,
+          stateCode: address.stateCode ?? null,
+          cityId: address.cityId ?? null,
+          state: address.state,
+          city: address.city,
+          addressLine: address.line1,
+          reference: address.line2 ?? null,
+          postalCode: address.postalCode ?? null,
+          isPrimary: address.isPrimary ?? false,
+          createdById: address.createdById,
+          updatedById: address.updatedById,
+        },
+      });
+    }
     return partner as any;
   }
 
@@ -46,12 +68,16 @@ export class PrismaPartnerRepository implements PartnerRepository {
         tags: true,
         events: { where: { eventType: 'compatibility.client.identity' }, orderBy: [{ occurredAt: 'desc' }, { id: 'desc' }], take: 1 },
         categories: { include: { category: { select: { id: true, name: true } } } },
+        brands: { include: { brand: { select: { id: true, name: true } } } },
         contacts: { where: { deletedAt: null } },
-        addresses: { where: { deletedAt: null } },
       },
     });
     if (!row) return null;
-    return this.toPartnerWithRelations(row);
+    const addresses = await this.prisma.address.findMany({
+      where: { partnerId: id, deletedAt: null },
+      orderBy: [{ isPrimary: 'desc' }, { createdAt: 'asc' }],
+    });
+    return this.toPartnerWithRelations(row, addresses);
   }
 
   async findMany(filters: PartnerFilters): Promise<{ data: PartnerSummary[]; total: number; page: number; pageSize: number }> {
@@ -86,6 +112,7 @@ export class PrismaPartnerRepository implements PartnerRepository {
           roles: true,
           tags: true,
           categories: { include: { category: { select: { id: true, name: true } } } },
+          brands: { include: { brand: { select: { id: true, name: true } } } },
           contacts: { where: { deletedAt: null, isPrimary: true }, take: 1 },
         },
         orderBy: [orderBy, { id: 'asc' }] as any,
@@ -104,7 +131,7 @@ export class PrismaPartnerRepository implements PartnerRepository {
   }
 
   async update(id: string, data: UpdatePartnerData): Promise<Partner> {
-    const { taxId, categoryIds, ...fields } = data;
+    const { taxId, categoryIds, brandIds, ...fields } = data;
     const updateData: any = { ...fields };
     if (taxId !== undefined) {
       updateData.taxIdValue = taxId?.value ?? null;
@@ -117,6 +144,15 @@ export class PrismaPartnerRepository implements PartnerRepository {
       if (categoryIds.length) {
         await this.prisma.partnerCategory.createMany({
           data: categoryIds.map((categoryId) => ({ partnerId: id, categoryId })),
+          skipDuplicates: true,
+        });
+      }
+    }
+    if (brandIds !== undefined) {
+      await this.prisma.partnerBrand.deleteMany({ where: { partnerId: id } });
+      if (brandIds.length) {
+        await this.prisma.partnerBrand.createMany({
+          data: brandIds.map((brandId) => ({ partnerId: id, brandId })),
           skipDuplicates: true,
         });
       }
@@ -176,9 +212,27 @@ export class PrismaPartnerRepository implements PartnerRepository {
   }
 
   async addAddress(data: CreateAddressData): Promise<{ id: string }> {
-    const address = await this.prisma.partnerAddress.create({ data: data as any, select: { id: true } });
+    const address = await this.prisma.address.create({
+      data: {
+        tenantId: data.tenantId ?? (await this.getPartnerTenantId(data.partnerId)),
+        partnerId: data.partnerId,
+        type: data.type,
+        country: data.country,
+        stateCode: data.stateCode ?? null,
+        cityId: data.cityId ?? null,
+        state: data.state,
+        city: data.city,
+        addressLine: data.line1,
+        reference: data.line2 ?? null,
+        postalCode: data.postalCode ?? null,
+        isPrimary: data.isPrimary ?? false,
+        createdById: data.createdById,
+        updatedById: data.updatedById,
+      },
+      select: { id: true },
+    });
     if (data.isPrimary) {
-      await this.prisma.partnerAddress.updateMany({
+      await this.prisma.address.updateMany({
         where: { partnerId: data.partnerId, id: { not: address.id }, isPrimary: true },
         data: { isPrimary: false },
       });
@@ -187,11 +241,41 @@ export class PrismaPartnerRepository implements PartnerRepository {
   }
 
   async updateAddress(id: string, data: UpdateAddressData): Promise<void> {
-    await this.prisma.partnerAddress.update({ where: { id }, data: data as any });
+    await this.prisma.address.update({
+      where: { id },
+      data: {
+        type: data.type,
+        country: data.country,
+        stateCode: data.stateCode ?? undefined,
+        cityId: data.cityId ?? undefined,
+        state: data.state,
+        city: data.city,
+        addressLine: data.line1,
+        reference: data.line2,
+        postalCode: data.postalCode,
+        isPrimary: data.isPrimary,
+        updatedById: data.updatedById,
+      },
+    });
+    if (data.isPrimary) {
+      const address = await this.prisma.address.findUnique({ where: { id }, select: { partnerId: true } });
+      if (address?.partnerId) {
+        await this.prisma.address.updateMany({
+          where: { partnerId: address.partnerId, id: { not: id }, isPrimary: true },
+          data: { isPrimary: false },
+        });
+      }
+    }
   }
 
   async softDeleteAddress(id: string): Promise<void> {
-    await this.prisma.partnerAddress.update({ where: { id }, data: { deletedAt: new Date() } });
+    await this.prisma.address.update({ where: { id }, data: { deletedAt: new Date() } });
+  }
+
+  private async getPartnerTenantId(partnerId: string): Promise<string> {
+    const partner = await this.prisma.partner.findUnique({ where: { id: partnerId }, select: { tenantId: true } });
+    if (!partner) throw new Error(`Partner ${partnerId} not found`);
+    return partner.tenantId;
   }
 
   async addEvent(partnerId: string, eventType: string, payload: Record<string, unknown>, createdById: string): Promise<void> {
@@ -213,7 +297,7 @@ export class PrismaPartnerRepository implements PartnerRepository {
     return row as any;
   }
 
-  private toPartnerWithRelations(row: any): PartnerWithRelations {
+  private toPartnerWithRelations(row: any, addresses: any[] = []): PartnerWithRelations {
     return {
       id: row.id,
       tenantId: row.tenantId,
@@ -223,8 +307,11 @@ export class PrismaPartnerRepository implements PartnerRepository {
       commercialName: row.commercialName,
       website: row.website,
       paymentTerms: row.paymentTerms,
-      deliveryDays: row.deliveryDays,
-      status: row.status,
+      fiscalCondition: row.fiscalCondition,
+      taxRegime: row.taxRegime,
+       deliveryDays: row.deliveryDays,
+       defaultCurrency: row.defaultCurrency,
+       status: row.status,
       metadataSource: row.metadataSource,
       metadataNotes: row.metadataNotes,
       externalId: row.externalId,
@@ -237,13 +324,14 @@ export class PrismaPartnerRepository implements PartnerRepository {
       roles: (row.roles ?? []).map((r: any): PartnerRoleRelation => ({ role: r.role, assignedAt: r.assignedAt })),
       tags: (row.tags ?? []).map((t: any): PartnerTagRelation => ({ value: t.value })),
       categories: (row.categories ?? []).map((c: any): PartnerCategoryRelation => ({ categoryId: c.categoryId, name: c.category?.name ?? '' })),
+      brands: (row.brands ?? []).map((b: any) => ({ brandId: b.brandId, name: b.brand?.name ?? '' })),
       contacts: (row.contacts ?? []).map((c: any): ContactRelation => ({
         id: c.id, fullName: c.fullName, position: c.position, email: c.email, phone: c.phone, mobile: c.mobile,
         identificationType: c.identificationType ?? null, identificationNumber: c.identificationNumber ?? null,
         isPrimary: c.isPrimary, deletedAt: c.deletedAt,
       })),
-      addresses: (row.addresses ?? []).map((a: any): AddressRelation => ({
-        id: a.id, type: a.type, line1: a.line1, line2: a.line2, city: a.city, state: a.state, country: a.country, postalCode: a.postalCode, isPrimary: a.isPrimary, deletedAt: a.deletedAt,
+      addresses: addresses.map((a: any): AddressRelation => ({
+        id: a.id, type: a.type ?? 'OTHER', line1: a.addressLine, line2: a.reference, city: a.city, state: a.state, country: a.country, stateCode: a.stateCode, cityId: a.cityId, postalCode: a.postalCode, isPrimary: a.isPrimary, deletedAt: a.deletedAt,
       })),
     };
   }
@@ -260,6 +348,7 @@ export class PrismaPartnerRepository implements PartnerRepository {
       roles: (row.roles ?? []).map((r: any) => r.role),
       tags: (row.tags ?? []).map((t: any) => t.value),
       categories: (row.categories ?? []).map((c: any) => ({ categoryId: c.categoryId, name: c.category?.name ?? '' })),
+      brands: (row.brands ?? []).map((b: any) => ({ brandId: b.brandId, name: b.brand?.name ?? '' })),
       primaryContact: primaryContact ? { fullName: primaryContact.fullName, email: primaryContact.email, phone: primaryContact.phone } : null,
       createdAt: row.createdAt,
     };

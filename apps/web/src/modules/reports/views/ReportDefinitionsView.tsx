@@ -205,7 +205,7 @@ export function ReportDefinitionsView() {
               <button
                 type="submit"
                 disabled={createMutation.isPending || updateMutation.isPending}
-                className="rounded-lg bg-accent px-3 py-1.5 text-sm font-medium text-white hover:bg-accent-hover disabled:opacity-50"
+                className="rounded-lg bg-accent min-h-10 px-5 py-2.5 text-sm font-medium text-white hover:bg-accent-hover disabled:opacity-50"
               >
                 {editing ? 'Actualizar' : 'Crear'}
               </button>

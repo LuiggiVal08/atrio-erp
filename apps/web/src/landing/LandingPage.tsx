@@ -1,1247 +1,2070 @@
-import { useState, useEffect, useRef, useCallback } from 'react';
-import { Logo } from '@/core/components/Logo';
 import {
-  ShoppingCart, Package, CreditCard, Globe,
-  ArrowRight, Check, Send, Menu, X, Database, Zap, Shield,
-  Layers, Server, Languages, ChevronDown, Sun, Moon,
-} from 'lucide-react';
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  type FormEvent,
+  type ReactNode,
+} from 'react';
 
-type NavLink = { labelKey: string; labelEs: string; labelEn: string; href: string };
+import { Link } from 'react-router-dom';
+import { Moon, Send, Sun, X } from 'lucide-react';
+import { getCurrencySymbol } from '@/shared/lib/currency';
+import { useThemeStore, type ThemeMode } from '@/core/store/theme-store';
+import { Logo } from '@/core/components/Logo';
 
-const NAV_LINKS: NavLink[] = [
-  { labelKey: 'modules', labelEs: 'Módulos', labelEn: 'Modules', href: '#modules' },
-  { labelKey: 'plans', labelEs: 'Planes', labelEn: 'Plans', href: '#plans' },
-  { labelKey: 'workflow', labelEs: 'Flujo', labelEn: 'Workflow', href: '#workflow' },
-  { labelKey: 'platform', labelEs: 'Plataforma', labelEn: 'Platform', href: '#platform' },
-  { labelKey: 'contact', labelEs: 'Contacto', labelEn: 'Contact', href: '#contact' },
-];
+type Locale = 'es' | 'en';
+type LegalKind = 'terms' | 'privacy';
 
-const MODULES = [
+const CURRENCY_SYMBOL = getCurrencySymbol('USD');
+const COOKIE_CONSENT_KEY = 'atrio-cookie-consent';
+
+function hasCookieConsent() {
+  try {
+    return typeof window !== 'undefined' && window.localStorage.getItem(COOKIE_CONSENT_KEY) !== null;
+  } catch {
+    return false;
+  }
+}
+
+const HERO_IMAGES = ['/img/office.webp', '/img/2office.webp', '/img/3office.webp'];
+
+const PAINS = [
   {
-    id: 'sales',
-    icon: ShoppingCart,
-    nameEs: 'Ventas',
-    nameEn: 'Sales',
-    descEs: 'Gestión completa del ciclo de ventas — cotizaciones, facturas, devoluciones y comisiones.',
-    descEn: 'Full sales cycle management — quotes, invoices, returns, and commissions.',
-    accent: '#4A8EFF',
-    featuresEs: ['Cotizaciones y facturas', 'Comisiones de ventas', 'Gestión de clientes', 'Seguimiento de pagos'],
-    featuresEn: ['Quotes & invoices', 'Sales commissions', 'Client management', 'Payment tracking'],
+    es: 'La caja no cuadra al cierre',
+    en: 'The register does not balance at close',
+    detailEs: 'Cobros, métodos de pago y movimientos quedan registrados en la misma operación.',
+    detailEn: 'Payments, methods, and movements are recorded in the same operation.',
   },
   {
+    es: 'El stock no refleja lo vendido',
+    en: 'Stock does not reflect what was sold',
+    detailEs: 'Al confirmar la venta, el inventario se descuenta y deja rastro trazable.',
+    detailEn: 'When a sale is confirmed, inventory is reduced with a traceable record.',
+  },
+  {
+    es: 'Productos y servicios van por separado',
+    en: 'Products and services are handled separately',
+    detailEs: 'Puedes cobrar productos, servicios y artículos elaborados en un solo flujo de mostrador.',
+    detailEn: 'You can charge products, services, and made items in one counter flow.',
+  },
+  {
+    es: 'Comprar insumos y producir es difícil de controlar',
+    en: 'Buying inputs and producing is hard to control',
+    detailEs: 'Registra consumo de insumos y salida por tanda para mantener la operación visible.',
+    detailEn: 'Record input consumption and batch output to keep the operation visible.',
+  },
+];
+
+const INDUSTRIES = [
+  {
+    es: 'Alimentos y bebidas',
+    en: 'Food and beverage',
+    image: '/img/cafe.jpg',
+    detailEs: 'Panaderías, cafeterías y restaurantes con operación ágil de mostrador.',
+    detailEn: 'Bakeries, cafés, and restaurants with fast counter operations.',
+    bulletsEs: ['Compra de insumos y control de inventario', 'Elaboración ligera y salida por tanda', 'Venta rápida con caja y comprobante'],
+    bulletsEn: ['Input purchasing and inventory control', 'Light production and batch output', 'Fast sales with cash and receipt'],
+  },
+  {
+    es: 'Sublimación y personalizados',
+    en: 'Sublimation and custom work',
+    image: '/img/sublimation.jpg',
+    detailEs: 'Compra materia prima, transforma y cobra el trabajo realizado.',
+    detailEn: 'Buy materials, transform them, and charge for the work done.',
+    bulletsEs: ['Materia prima, producto final y servicio en el mismo cobro', 'Trazabilidad de lo vendido y lo consumido'],
+    bulletsEn: ['Materials, finished product, and service in one charge', 'Traceability of what was sold and consumed'],
+  },
+  {
+    es: 'Talleres y servicios técnicos',
+    en: 'Workshops and technical services',
+    image: '/img/workshop.jpg',
+    detailEs: 'Cobra mano de obra y repuestos sin separar la operación.',
+    detailEn: 'Charge labor and parts without splitting the operation.',
+    bulletsEs: ['Servicios sin stock y repuestos con stock', 'Comprobante y pagos en el mismo flujo'],
+    bulletsEn: ['Services without stock and parts with stock', 'Receipt and payments in the same flow'],
+  },
+  {
+    es: 'Ferreterías y repuestos',
+    en: 'Hardware and parts stores',
+    image: '/img/hardware.jpg',
+    detailEs: 'Controla referencias, unidades y ventas de alto volumen.',
+    detailEn: 'Control references, units, and high-volume sales.',
+    bulletsEs: ['Búsqueda por SKU o nombre en mostrador', 'Movimientos de inventario con rastro'],
+    bulletsEn: ['Search by SKU or name at the counter', 'Inventory movements with traceability'],
+  },
+  {
+    es: 'Abastos y minimarkets',
+    en: 'Groceries and minimarkets',
+    image: '/img/grocery.jpg',
+    detailEs: 'Mantén la rotación diaria y el cierre de caja bajo control.',
+    detailEn: 'Keep daily rotation and cash close under control.',
+    bulletsEs: ['Ventas rápidas y stock bajo visible', 'Cierre diario con operaciones registradas'],
+    bulletsEn: ['Fast sales and visible low stock', 'Daily close with recorded operations'],
+  },
+  {
+    es: 'Distribuidoras y mayoristas',
+    en: 'Distributors and wholesalers',
+    image: '/img/wholesale.jpg',
+    detailEs: 'Gestiona compras, stock por almacén y ventas con mayor volumen.',
+    detailEn: 'Manage purchasing, warehouse stock, and higher-volume sales.',
+    bulletsEs: ['Compras, proveedores y recepción de mercancía', 'Inventario multi-almacén y documentos comerciales'],
+    bulletsEn: ['Purchasing, suppliers, and goods receiving', 'Multi-warehouse inventory and commercial documents'],
+  },
+];
+
+const MODULE_BLOCKS = [
+  {
     id: 'inventory',
-    icon: Package,
-    nameEs: 'Inventario',
-    nameEn: 'Inventory',
-    descEs: 'Control de stock multi-almacén con transferencias, puntos de reorden y categorías.',
-    descEn: 'Multi-warehouse stock control with transfers, reorder points, and categories.',
-    accent: '#34D399',
-    featuresEs: ['Multi-almacén', 'Transferencias de stock', 'Alertas de reorden', 'Categorías de productos'],
-    featuresEn: ['Multi-warehouse', 'Stock transfers', 'Reorder alerts', 'Product categories'],
+    es: 'Inventario',
+    en: 'Inventory',
+    manualImage: '/img/manual-inventory.jpg',
+    painEs: 'Cuando el stock se lleva de memoria o en hojas sueltas, vender se vuelve una apuesta: faltan productos, sobran otros y nadie sabe dónde está el quiebre.',
+    painEn: 'When stock lives in memory or loose sheets, selling becomes a gamble: products run out, others pile up, and no one knows where the break happened.',
+  },
+  {
+    id: 'pos',
+    es: 'Ventas y POS',
+    en: 'Sales and POS',
+    manualImage: '/img/manual-pos.jpg',
+    painEs: 'Cobrar lento, anotar mal o separar productos de servicios hace que cada venta tome más tiempo y deje errores que aparecen al cierre.',
+    painEn: 'Slow checkout, bad notes, or splitting products from services makes every sale take longer and leaves errors that show up at close.',
   },
   {
     id: 'cash',
-    icon: CreditCard,
-    nameEs: 'Caja y Pagos',
-    nameEn: 'Cash & Payments',
-    descEs: 'Gestión de caja registradora y reconciliación de pagos multi-método.',
-    descEn: 'Cash register management and multi-method payment reconciliation.',
-    accent: '#D4785C',
-    featuresEs: ['Cajas registradoras', 'Multi-moneda', 'Métodos de pago', 'Cierres diarios'],
-    featuresEn: ['Cash registers', 'Multi-currency', 'Payment methods', 'Daily closures'],
+    es: 'Caja y pagos',
+    en: 'Cash and payments',
+    manualImage: '/img/manual-cash.jpg',
+    painEs: 'Si la caja se cuadra al final del día "más o menos", el negocio pierde visibilidad: no sabes qué entró, qué salió ni dónde se fue la diferencia.',
+    painEn: 'If the register is balanced "more or less" at day end, the business loses visibility: you don’t know what came in, what went out, or where the difference went.',
   },
   {
-    id: 'localization',
-    icon: Globe,
-    nameEs: 'Localización',
-    nameEn: 'Localization',
-    descEs: 'Adáptese a las regulaciones locales — requisitos fiscales, impuestos y controles de moneda.',
-    descEn: 'Adapt to local regulations — fiscal requirements, taxes, and currency controls.',
-    accent: '#A78BFA',
-    featuresEs: ['Cumplimiento fiscal', 'Impuestos locales', 'Tasas de cambio', 'Documentos legales'],
-    featuresEn: ['Fiscal compliance', 'Local tax rules', 'Currency rates', 'Legal documents'],
+    id: 'purchasing',
+    es: 'Compras',
+    en: 'Purchasing',
+    manualImage: '/img/manual-purchasing.jpg',
+    painEs: 'Comprar sin comparar costos, proveedores y recepciones convierte el reabastecimiento en gasto ciego y erosiona el margen sin que lo notes.',
+    painEn: 'Buying without comparing costs, suppliers, and receipts turns restocking into blind spending and erodes margin before you notice.',
+  },
+  {
+    id: 'production',
+    es: 'Producción ligera',
+    en: 'Light production',
+    manualImage: '/img/manual-production.jpg',
+    painEs: 'Cuando transformas insumos sin registrar consumo y salida, no sabes cuánto te cuesta producir ni si la venta realmente dejó ganancia.',
+    painEn: 'When you transform inputs without recording consumption and output, you don’t know what production costs or whether the sale actually made profit.',
+  },
+  {
+    id: 'hr',
+    es: 'RRHH y nómina',
+    en: 'HR and payroll',
+    manualImage: '/img/manual-hr.jpg',
+    painEs: 'Llevar personas, pagos y registros por mensajes o planillas dispersas genera errores, reclamos y tiempo perdido en tareas que deberían ser simples.',
+    painEn: 'Managing people, payments, and records through messages or scattered spreadsheets creates errors, claims, and wasted time on tasks that should be simple.',
   },
 ];
 
-const DOCUMENT_STATES = [
-  { id: 'draft', labelEs: 'Borrador', labelEn: 'Draft', color: '#52525B' },
-  { id: 'approved', labelEs: 'Aprobado', labelEn: 'Approved', color: '#4A8EFF' },
-  { id: 'paid', labelEs: 'Pagado', labelEn: 'Paid', color: '#34D399' },
-  { id: 'cancelled', labelEs: 'Cancelado', labelEn: 'Cancelled', color: '#EF4444' },
+const FAQS = [
+  {
+    qEs: '¿Funciona para mi país?',
+    qEn: 'Does it work for my country?',
+    aEs: 'Atrio es multi-tenant y está pensado para operar en distintos países. La configuración fiscal y operativa depende de la localización activa y las capacidades disponibles.',
+    aEn: 'Atrio is multi-tenant and designed to operate across countries. Fiscal and operational setup depends on the active localization and available capabilities.',
+  },
+  {
+    qEs: '¿Puedo vender productos y servicios en la misma operación?',
+    qEn: 'Can I sell products and services in the same operation?',
+    aEs: 'Sí. Atrio puede manejar productos, servicios y artículos elaborados dentro del flujo de venta de mostrador, según la configuración del catálogo.',
+    aEn: 'Yes. Atrio can handle products, services, and made items within the counter sales flow, depending on catalog configuration.',
+  },
+  {
+    qEs: '¿Puedo controlar insumos y producción?',
+    qEn: 'Can I control inputs and production?',
+    aEs: 'Sí, para transformación ligera: puedes registrar consumo de insumos y salida por tanda. No se plantea como MRP complejo ni receta exacta por unidad.',
+    aEn: 'Yes, for light transformation: you can record input consumption and batch output. It is not positioned as complex MRP or exact per-unit recipes.',
+  },
+  {
+    qEs: '¿Cómo maneja impuestos y facturación?',
+    qEn: 'How does it handle taxes and invoicing?',
+    aEs: 'Atrio soporta configuración de impuestos y documentos comerciales. El cumplimiento fiscal específico depende del país, la localización y los requisitos aplicables.',
+    aEn: 'Atrio supports tax and commercial document configuration. Specific fiscal compliance depends on the country, localization, and applicable requirements.',
+  },
+  {
+    qEs: '¿Mis datos están separados por empresa?',
+    qEn: 'Is my data separated by company?',
+    aEs: 'La plataforma está diseñada como multi-tenant, con separación por empresa/tenant. Los detalles de despliegue y acceso se definen según la implementación.',
+    aEn: 'The platform is designed as multi-tenant, with separation by company/tenant. Deployment and access details are defined per implementation.',
+  },
+  {
+    qEs: '¿Cómo puedo obtener acceso o conocer el modelo comercial?',
+    qEn: 'How can I get access or learn about the commercial model?',
+    aEs: 'El modelo comercial está en definición. Escríbenos por el formulario de contacto y te contamos la opción más adecuada para tu operación.',
+    aEn: 'The commercial model is being defined. Contact us through the form and we will discuss the most suitable option for your operation.',
+  },
 ];
 
-const DOC_STATE_DESCS_ES = [
-  'El documento se está creando. Se permiten ediciones y nada es definitivo.',
-  'El documento ha sido validado y aprobado. Está listo para ser procesado.',
-  'El pago ha sido recibido y el documento está completamente liquidado.',
-  'El documento ha sido cancelado. Todas las transacciones asociadas han sido revertidas.',
+const FEATURE_GROUPS = [
+  {
+    es: 'Vender',
+    en: 'Sell',
+    itemsEs: [
+      'Punto de venta',
+      'Cotizaciones',
+      'Facturas',
+      'Devoluciones',
+      'Clientes',
+      'Listas de precios',
+      'Descuentos',
+      'Comisiones',
+    ],
+    itemsEn: [
+      'Point of sale',
+      'Quotes',
+      'Invoices',
+      'Returns',
+      'Customers',
+      'Price lists',
+      'Discounts',
+      'Commissions',
+    ],
+    summaryEs: 'La venta nace, se cobra y se deja contada en un solo lugar.',
+    summaryEn: 'The sale is created, paid and recorded in one place.',
+  },
+  {
+    es: 'Controlar',
+    en: 'Control',
+    itemsEs: [
+      'Inventario',
+      'Movimientos',
+      'Compras',
+      'Proveedores',
+      'Traspasos',
+      'Conteos',
+      'Alertas',
+      'Reportes',
+    ],
+    itemsEn: [
+      'Inventory',
+      'Movements',
+      'Purchasing',
+      'Suppliers',
+      'Transfers',
+      'Stock counts',
+      'Alerts',
+      'Reports',
+    ],
+    summaryEs: 'Cada producto dice dónde está y de dónde viene.',
+    summaryEn: 'Every item says where it is and where it came from.',
+  },
+  {
+    es: 'Decidir',
+    en: 'Decide',
+    itemsEs: [
+      'Caja',
+      'Conciliación',
+      'Ventas por día',
+      'Productos top',
+      'Márgenes',
+      'Impuestos',
+      'Auditoría',
+      'Exportación',
+    ],
+    itemsEn: [
+      'Cash',
+      'Reconciliation',
+      'Sales by day',
+      'Top products',
+      'Margins',
+      'Taxes',
+      'Audit trail',
+      'Export',
+    ],
+    summaryEs: 'El cierre del día llega con los números ya ordenados.',
+    summaryEn: 'Closing time arrives with the numbers already in order.',
+  },
 ];
 
-const DOC_STATE_DESCS_EN = [
-  'The document is being created. Edits are allowed and nothing is final.',
-  'The document has been validated and approved. It is ready for processing.',
-  'Payment has been received and the document is fully settled.',
-  'The document has been cancelled. All associated transactions are reversed.',
-];
+function formatMoney(value: number, locale: Locale): string {
+  const formatted = new Intl.NumberFormat(locale === 'es' ? 'es-VE' : 'en-US', {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  }).format(value);
+  return `${CURRENCY_SYMBOL}${formatted}`;
+}
 
-const KPI_DATA = {
-  es: [
-    { label: 'Ingresos Mensuales', value: '$48.250', change: '+12,3%', positive: true },
-    { label: 'Órdenes Activas', value: '143', change: '+8,1%', positive: true },
-    { label: 'Alertas de Stock', value: '7', change: '-3', positive: true },
-    { label: 'Pagos Pendientes', value: '$12.400', change: '+5,2%', positive: false },
-  ],
-  en: [
-    { label: 'Monthly Revenue', value: '$48,250', change: '+12.3%', positive: true },
-    { label: 'Active Orders', value: '143', change: '+8.1%', positive: true },
-    { label: 'Stock Alerts', value: '7', change: '-3', positive: true },
-    { label: 'Pending Payments', value: '$12,400', change: '+5.2%', positive: false },
-  ],
-};
+function readAmount(value: string): number {
+  const parsed = Number(value.replace(',', '.'));
+  return Number.isFinite(parsed) && parsed > 0 ? parsed : 0;
+}
 
-const TABLE_DATA = {
-  es: [
-    { client: 'Comercial CA', amount: '$4.200', status: 'Pagado', statusClass: 'paid', date: '2026-07-05' },
-    { client: 'Distribuidora ABC', amount: '$2.850', status: 'Pendiente', statusClass: 'pending', date: '2026-07-04' },
-    { client: 'Inversiones XYZ', amount: '$6.100', status: 'Aprobado', statusClass: 'approved', date: '2026-07-03' },
-    { client: 'Grupo Nova', amount: '$1.950', status: 'Borrador', statusClass: 'draft', date: '2026-07-03' },
-    { client: 'Servicios RL', amount: '$3.400', status: 'Pagado', statusClass: 'paid', date: '2026-07-02' },
-  ],
-  en: [
-    { client: 'Comercial CA', amount: '$4,200', status: 'Paid', statusClass: 'paid', date: '2026-07-05' },
-    { client: 'Distribuidora ABC', amount: '$2,850', status: 'Pending', statusClass: 'pending', date: '2026-07-04' },
-    { client: 'Inversiones XYZ', amount: '$6,100', status: 'Approved', statusClass: 'approved', date: '2026-07-03' },
-    { client: 'Grupo Nova', amount: '$1,950', status: 'Draft', statusClass: 'draft', date: '2026-07-03' },
-    { client: 'Servicios RL', amount: '$3,400', status: 'Paid', statusClass: 'paid', date: '2026-07-02' },
-  ],
-};
-
-const STATUS_STYLES: Record<string, string> = {
-  paid: 'bg-[#34D399]/10 text-[#34D399]',
-  pending: 'bg-[#F59E0B]/10 text-[#F59E0B]',
-  approved: 'bg-[#4A8EFF]/10 text-[#4A8EFF]',
-  draft: 'bg-[#52525B]/10 text-[var(--lp-text-secondary)]',
-};
-
-function getLocale(): string {
-  return typeof window !== 'undefined' ? localStorage.getItem('lp-locale') || 'es' : 'es';
+function getDemoAmounts(amount: string) {
+  const value = readAmount(amount);
+  const cash = Math.max(30, Math.ceil(value / 10) * 10);
+  return { value, cash, change: cash - value };
 }
 
 function useLocale() {
-  const [locale, setLocaleState] = useState(getLocale);
-  const toggle = useCallback(() => {
-    setLocaleState((prev) => {
-      const next = prev === 'es' ? 'en' : 'es';
-      localStorage.setItem('lp-locale', next);
-      return next;
-    });
-  }, []);
-  const setLocale = useCallback((next: string) => {
-    if (next !== 'es' && next !== 'en') return;
-    localStorage.setItem('lp-locale', next);
+  const [locale, setLocaleState] = useState<Locale>(() =>
+    typeof window !== 'undefined' && localStorage.getItem('atrio-locale') === 'en' ? 'en' : 'es',
+  );
+  const setLocale = useCallback((next: Locale) => {
+    localStorage.setItem('atrio-locale', next);
     setLocaleState(next);
   }, []);
-  return { locale, toggle, setLocale };
+  return { locale, setLocale };
 }
 
-function useScrollReveal(threshold = 0.15) {
+function Reveal({
+  children,
+  className = '',
+  delay = 0,
+}: {
+  children: ReactNode;
+  className?: string;
+  delay?: number;
+}) {
   const ref = useRef<HTMLDivElement>(null);
   const [visible, setVisible] = useState(false);
 
   useEffect(() => {
     const el = ref.current;
     if (!el) return;
+    if (typeof IntersectionObserver === 'undefined') {
+      setVisible(true);
+      return;
+    }
     const observer = new IntersectionObserver(
-      ([entry]) => { if (entry.isIntersecting) { setVisible(true); observer.disconnect(); } },
-      { threshold },
+      ([entry]) => {
+        if (entry.isIntersecting) {
+          setVisible(true);
+          observer.disconnect();
+        }
+      },
+      { rootMargin: '0px 0px -8% 0px', threshold: 0.08 },
     );
     observer.observe(el);
     return () => observer.disconnect();
-  }, [threshold]);
+  }, []);
 
-  return { ref, visible };
-}
-
-function FadeIn({ children, className = '' }: { children: React.ReactNode; className?: string }) {
-  const { ref, visible } = useScrollReveal(0.1);
   return (
     <div
       ref={ref}
-      className={`transition-all duration-700 ${visible ? 'translate-y-0 opacity-100' : 'translate-y-8 opacity-0'} ${className}`}
+      className={`reveal ${visible ? 'is-visible' : ''} ${className}`}
+      style={{
+        transitionDelay: `${delay}ms`,
+        transitionDuration: `${Math.min(600 + delay, 900)}ms`,
+      }}
     >
       {children}
     </div>
   );
 }
 
-const LANGUAGES = [
-  { code: 'es', label: 'Español' },
-  { code: 'en', label: 'English' },
-];
 
-const THEMES = [
-  { id: 'premium-dark', labelEs: 'Oscuro', labelEn: 'Dark', icon: Moon },
-  { id: 'obsidian-emerald', labelEs: 'Esmeralda', labelEn: 'Emerald', icon: Moon },
-  { id: 'nordic-light', labelEs: 'Claro Nórdico', labelEn: 'Nordic Light', icon: Sun },
-  { id: 'warm-light', labelEs: 'Claro Cálido', labelEn: 'Warm Light', icon: Sun },
-];
 
-function Navbar({ locale, onChangeLocale, theme, onChangeTheme }: { locale: string; onChangeLocale: (locale: string) => void; theme: string; onChangeTheme: (id: string) => void }) {
+function TopBar({
+  locale,
+  setLocale,
+  mode,
+  setMode,
+  onNav,
+}: {
+  locale: Locale;
+  setLocale: (locale: Locale) => void;
+  mode: ThemeMode;
+  setMode: (mode: ThemeMode) => void;
+  onNav: (href: string) => void;
+}) {
   const [scrolled, setScrolled] = useState(false);
-  const [mobileOpen, setMobileOpen] = useState(false);
-  const [langOpen, setLangOpen] = useState(false);
-  const [themeOpen, setThemeOpen] = useState(false);
-  const langRef = useRef<HTMLDivElement>(null);
-  const themeRef = useRef<HTMLDivElement>(null);
+  const isDark =
+    mode === 'dark' ||
+    (mode === 'system' && window.matchMedia('(prefers-color-scheme: dark)').matches);
+  const es = locale === 'es';
 
   useEffect(() => {
-    const onScroll = () => setScrolled(window.scrollY > 40);
+    const onScroll = () => setScrolled(window.scrollY > 12);
+    onScroll();
     window.addEventListener('scroll', onScroll, { passive: true });
     return () => window.removeEventListener('scroll', onScroll);
   }, []);
 
-  useEffect(() => {
-    function handleClick(e: MouseEvent) {
-      if (langRef.current && !langRef.current.contains(e.target as Node)) setLangOpen(false);
-      if (themeRef.current && !themeRef.current.contains(e.target as Node)) setThemeOpen(false);
-    }
-    function handleKeyDown(e: KeyboardEvent) {
-      if (e.key === 'Escape') {
-        setLangOpen(false);
-        setThemeOpen(false);
-        setMobileOpen(false);
-      }
-    }
-    document.addEventListener('mousedown', handleClick);
-    document.addEventListener('keydown', handleKeyDown);
-    return () => {
-      document.removeEventListener('mousedown', handleClick);
-      document.removeEventListener('keydown', handleKeyDown);
-    };
-  }, []);
-
-  const handleNav = (href: string) => {
-    setMobileOpen(false);
-    const el = document.querySelector(href);
-    el?.scrollIntoView({ behavior: 'smooth' });
-  };
-
-  const currentLang = LANGUAGES.find((l) => l.code === locale) || LANGUAGES[0];
-
   return (
-    <nav
-      className={`fixed top-0 left-0 right-0 z-50 transition-all duration-300 bg-[var(--lp-surface)]/80 backdrop-blur-lg border-b border-[var(--lp-border)] ${
-        scrolled ? 'shadow-sm' : ''
+    <header
+      className={`fixed inset-x-0 top-0 z-50 transition-colors duration-200 ${
+        scrolled ? 'bg-canvas/95' : 'bg-transparent'
       }`}
     >
-      <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-6">
-        <a href="#" className="flex items-center gap-2.5">
-          <Logo variant="isologo" className="h-8 w-auto" edgeColor="var(--lp-text)" />
-          <Logo variant="logotipo" className="h-6 w-auto hidden sm:block" edgeColor="var(--lp-text)" />
-        </a>
-
-        <div className="hidden items-center gap-6 md:flex">
-          {NAV_LINKS.map((link) => (
-            <a
-              key={link.href}
-              href={link.href}
-              onClick={(e) => { e.preventDefault(); handleNav(link.href); }}
-              className="text-sm font-medium text-[var(--lp-text-secondary)] transition-colors hover:text-[var(--lp-text)]"
-            >
-              {locale === 'es' ? link.labelEs : link.labelEn}
-            </a>
-          ))}
-          <div ref={themeRef} className="relative">
-            <button
-              onClick={() => setThemeOpen(!themeOpen)}
-              aria-expanded={themeOpen}
-              aria-haspopup="menu"
-              className="flex items-center gap-1.5 rounded-lg border border-[var(--lp-border-hover)] px-3 py-1.5 text-xs font-medium text-[var(--lp-text-secondary)] transition-colors hover:border-[var(--lp-border-hover-alt)] hover:text-[var(--lp-text)]"
-            >
-              {theme.includes('light') ? <Sun size={14} /> : <Moon size={14} />}
-              {THEMES.find((t) => t.id === theme) ? (locale === 'es' ? THEMES.find((t) => t.id === theme)!.labelEs : THEMES.find((t) => t.id === theme)!.labelEn) : theme}
-              <ChevronDown size={12} className={`transition-transform ${themeOpen ? 'rotate-180' : ''}`} />
-            </button>
-            {themeOpen && (
-              <div className="absolute right-0 top-full mt-1 w-44 overflow-hidden rounded-xl border border-[var(--lp-border)] bg-[var(--lp-surface)] py-1 shadow-2xl">
-                {THEMES.map((t) => {
-                  const TIcon = t.icon;
-                  return (
-                    <button
-                      key={t.id}
-                      onClick={() => { onChangeTheme(t.id); setThemeOpen(false); }}
-                      className={`flex w-full items-center gap-2 px-3 py-2 text-left text-xs transition-colors hover:bg-[var(--lp-elevated)] ${
-                        t.id === theme ? 'text-[#4A8EFF] font-medium' : 'text-[var(--lp-text-secondary)]'
-                      }`}
-                    >
-                      <TIcon size={14} />
-                      {locale === 'es' ? t.labelEs : t.labelEn}
-                    </button>
-                  );
-                })}
-              </div>
-            )}
-          </div>
-          <div ref={langRef} className="relative">
-            <button
-              onClick={() => setLangOpen(!langOpen)}
-              aria-expanded={langOpen}
-              aria-haspopup="menu"
-              className="flex items-center gap-1.5 rounded-lg border border-[var(--lp-border-hover)] px-3 py-1.5 text-xs font-medium text-[var(--lp-text-secondary)] transition-colors hover:border-[var(--lp-border-hover-alt)] hover:text-[var(--lp-text)]"
-            >
-              <Languages size={14} />
-              {currentLang.label}
-              <ChevronDown size={12} className={`transition-transform ${langOpen ? 'rotate-180' : ''}`} />
-            </button>
-            {langOpen && (
-              <div className="absolute right-0 top-full mt-1 w-36 overflow-hidden rounded-xl border border-[var(--lp-border)] bg-[var(--lp-surface)] py-1 shadow-2xl">
-                {LANGUAGES.map((lang) => (
-                  <button
-                    key={lang.code}
-                    onClick={() => { onChangeLocale(lang.code); setLangOpen(false); }}
-                    className={`flex w-full items-center gap-2 px-3 py-2 text-left text-xs transition-colors hover:bg-[var(--lp-elevated)] ${
-                      lang.code === locale ? 'text-[#4A8EFF] font-medium' : 'text-[var(--lp-text-secondary)]'
-                    }`}
-                  >
-                    <span>{lang.code === 'es' ? '🇪🇸' : '🇺🇸'}</span>
-                    {lang.label}
-                  </button>
-                ))}
-              </div>
-            )}
-          </div>
-          <a
-            href="#dashboard"
-            onClick={(e) => { e.preventDefault(); document.querySelector('#dashboard')?.scrollIntoView({ behavior: 'smooth' }); }}
-            className="rounded-lg bg-[#4A8EFF] px-5 py-2 text-sm font-semibold text-white transition-all hover:bg-[#3B7EEF]"
+      <div
+        className={`flex items-center justify-between px-6 transition-[padding] duration-200 md:px-10 ${
+          scrolled ? 'py-4' : 'py-8'
+        }`}
+      >
+        <span className="flex items-center gap-1.5 font-brand text-[20px] font-medium tracking-tight text-text-primary">
+          <Logo variant="isologo" className="size-8 shrink-0" />
+          <img
+            src="/logos/logotipo.svg"
+            alt="Atrio"
+            className="h-[36px] w-auto shrink-0 object-contain"
+          />
+          <span className="leading-none">ERP</span>
+        </span>
+        <div className="flex items-center gap-2">
+          <Link
+            to="/login"
+            className={`hidden min-h-[44px] items-center px-4 text-[14px] font-medium transition-colors duration-150 md:inline-flex ${
+              scrolled
+                ? 'text-text-primary hover:text-accent'
+                : 'bg-black/45 text-white/90 hover:text-white'
+            }`}
           >
-            {locale === 'es' ? 'Iniciar sesión' : 'Sign in'}
+            {es ? 'Iniciar sesión' : 'Sign in'}
+          </Link>
+          <a
+            href="#contact"
+            onClick={(event) => {
+              event.preventDefault();
+              onNav('#contact');
+            }}
+            className={`hidden min-h-[44px] items-center px-4 text-[14px] font-medium transition-colors duration-150 md:inline-flex ${
+              scrolled
+                ? 'bg-accent text-on-accent hover:bg-accent-hover'
+                : 'bg-black/45 text-white/90 hover:text-white'
+            }`}
+          >
+            {es ? 'Contáctanos' : 'Contact us'}
+          </a>
+          <div className="inline-flex items-center gap-1 bg-black/45 p-1 text-[14px] text-white/85">
+            <button
+              type="button"
+              onClick={() => setLocale(locale === 'es' ? 'en' : 'es')}
+              aria-label={locale === 'es' ? 'Switch to English' : 'Cambiar a español'}
+              className="inline-flex size-[44px] items-center justify-center transition-colors duration-150 hover:text-white"
+            >
+              {locale.toUpperCase()}
+            </button>
+            <button
+              type="button"
+              onClick={() => setMode(isDark ? 'light' : 'dark')}
+              aria-label={isDark ? 'Usar tema claro' : 'Usar tema oscuro'}
+              className="inline-flex size-[44px] items-center justify-center transition-colors duration-150 hover:text-white"
+            >
+              {isDark ? (
+                <Moon size={15} aria-hidden="true" />
+              ) : (
+                <Sun size={15} aria-hidden="true" />
+              )}
+            </button>
+          </div>
+        </div>
+      </div>
+      {scrolled && (
+        <span aria-hidden="true" className="absolute inset-x-0 bottom-0 h-[1px] bg-border-light" />
+      )}
+    </header>
+  );
+}
+
+function Hero({
+  locale,
+  amount,
+  onNav,
+  cookiesVisible,
+}: {
+  locale: Locale;
+  amount: string;
+  onNav: (href: string) => void;
+  cookiesVisible: boolean;
+}) {
+  const es = locale === 'es';
+  const total = formatMoney(readAmount(amount), locale);
+  const [activeImage, setActiveImage] = useState(0);
+
+  useEffect(() => {
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const timer = window.setInterval(
+      () => setActiveImage((current) => (current + 1) % HERO_IMAGES.length),
+      5500,
+    );
+    return () => window.clearInterval(timer);
+  }, []);
+
+  return (
+    <section className="relative grid min-h-svh grid-cols-1 md:grid-cols-2">
+      <div
+        className={`order-1 flex flex-col px-6 pb-14 md:order-1 md:px-10 md:pb-20 ${
+          cookiesVisible ? 'justify-start pt-[240px]' : 'justify-end pt-20'
+        }`}
+      >
+        <h1 className="max-w-[18ch] font-brand text-[40px] font-extrabold leading-[1.05] tracking-tight text-text-primary md:text-[48px]">
+          {es ? 'Una venta, todo conectado' : 'One sale, everything connected'}
+        </h1>
+        <p className="mt-5 max-w-[44ch] text-[16px] leading-normal text-text-primary">
+          {es
+            ? 'Atrio ERP conecta caja, inventario, productos y servicios en una sola operación de mostrador.'
+            : 'Atrio ERP connects till, inventory, products and services in one counter operation.'}
+        </p>
+        <div className="mt-8 flex flex-wrap items-center gap-4">
+          <a
+            href="#contact"
+            onClick={(event) => {
+              event.preventDefault();
+              onNav('#contact');
+            }}
+            className="inline-flex h-[44px] w-fit items-center justify-center bg-accent px-6 text-[16px] font-medium text-on-accent transition-[background-color,transform] duration-150 hover:bg-accent-hover active:scale-[0.98]"
+          >
+            {es ? 'Contáctanos' : 'Contact us'}
+          </a>
+          <a
+            href="#workflow"
+            onClick={(event) => {
+              event.preventDefault();
+              onNav('#workflow');
+            }}
+            className="inline-flex min-h-[44px] w-fit items-center text-[16px] text-text-primary underline-offset-4 transition-colors duration-150 hover:text-accent hover:underline"
+          >
+            {es ? 'Ver cómo funciona' : 'See how it works'}
           </a>
         </div>
+        <p className="mt-6 max-w-[44ch] text-[14px] leading-normal text-text-secondary">
+          {es
+            ? 'Multi-tenant y multimoneda. Configuración operativa y fiscal según país y localización activa.'
+            : 'Multi-tenant and multi-currency. Operational and fiscal setup depends on country and active localization.'}
+        </p>
+      </div>
 
-        <div className="flex items-center gap-3 md:hidden">
-          <div ref={langRef} className="relative">
-            <button
-              onClick={() => setLangOpen(!langOpen)}
-              aria-expanded={langOpen}
-              aria-haspopup="menu"
-              aria-label={locale === 'es' ? 'Cambiar idioma' : 'Change language'}
-              className="flex items-center gap-1 rounded-lg border border-[var(--lp-border-hover)] px-2.5 py-1.5 text-xs font-medium text-[var(--lp-text-secondary)]"
-            >
-              <Languages size={14} />
-              {locale === 'es' ? 'ES' : 'EN'}
-            </button>
-            {langOpen && (
-              <div className="absolute right-0 top-full mt-1 w-32 overflow-hidden rounded-xl border border-[var(--lp-border)] bg-[var(--lp-surface)] py-1 shadow-2xl">
-                {LANGUAGES.map((lang) => (
-                  <button
-                    key={lang.code}
-                    onClick={() => { onChangeLocale(lang.code); setLangOpen(false); }}
-                    className={`flex w-full items-center gap-2 px-3 py-2 text-left text-xs transition-colors hover:bg-[var(--lp-elevated)] ${
-                      lang.code === locale ? 'text-[#4A8EFF] font-medium' : 'text-[var(--lp-text-secondary)]'
-                    }`}
+      <Reveal
+        className="relative order-2 flex min-h-[58svh] items-center justify-center px-6 py-24 md:order-2 md:min-h-0"
+        delay={120}
+      >
+        {HERO_IMAGES.map((src, index) => (
+          <span
+            key={src}
+            aria-hidden="true"
+            className={`absolute inset-0 bg-cover bg-center bg-no-repeat transition-opacity duration-700 ${
+              index === activeImage ? 'opacity-100' : 'opacity-0'
+            }`}
+            style={{ backgroundImage: `url(${src})` }}
+          />
+        ))}
+        <span aria-hidden="true" className="absolute inset-0 z-10 bg-black/55" />
+        <div className="absolute inset-x-6 bottom-6 z-20 md:inset-x-10 md:bottom-10">
+          <div className="bg-border-light p-px">
+            <div data-ui className="bg-canvas px-5 py-5 md:px-7 md:py-6">
+              <p className="text-[32px] font-medium tabular-nums text-text-primary md:text-[40px]">
+                {total}
+              </p>
+              <p className="mt-2 text-[14px] tabular-nums text-text-secondary">
+                {es
+                  ? 'Operación de ejemplo #2026-1148 · 12:42'
+                  : 'Example operation #2026-1148 · 12:42'}
+              </p>
+              <div className="mt-6 grid gap-4 md:grid-cols-3">
+                {[
+                  { label: es ? 'Caja' : 'Cash', value: es ? 'Registrado' : 'Recorded' },
+                  { label: es ? 'Inventario' : 'Inventory', value: es ? 'Descontado' : 'Reduced' },
+                  { label: es ? 'Factura' : 'Invoice', value: es ? 'Emitida' : 'Issued' },
+                ].map((item) => (
+                  <div
+                    key={item.label}
+                    className="flex items-baseline justify-between gap-3 md:block"
                   >
-                    {lang.label}
-                  </button>
+                    <p className="text-[14px] text-text-secondary">{item.label}</p>
+                    <p className="mt-1 text-[14px] text-text-primary md:mt-2">
+                      <span
+                        aria-hidden="true"
+                        className="mr-2 inline-block size-1.5 rounded-full bg-success align-middle"
+                      />
+                      {item.value}
+                    </p>
+                  </div>
                 ))}
               </div>
-            )}
-          </div>
-          <button
-            onClick={() => setMobileOpen(!mobileOpen)}
-            aria-expanded={mobileOpen}
-            aria-controls="landing-mobile-menu"
-            className="text-[var(--lp-text-secondary)] hover:text-[var(--lp-text)]"
-            aria-label={mobileOpen ? (locale === 'es' ? 'Cerrar menú' : 'Close menu') : (locale === 'es' ? 'Abrir menú' : 'Open menu')}
-          >
-            {mobileOpen ? <X size={22} /> : <Menu size={22} />}
-          </button>
-        </div>
-      </div>
-
-      {mobileOpen && (
-        <div id="landing-mobile-menu" className="border-t border-[var(--lp-border)] bg-[var(--lp-bg)] px-6 py-4 md:hidden">
-          <div className="flex flex-col gap-3">
-            {NAV_LINKS.map((link) => (
-              <a
-                key={link.href}
-                href={link.href}
-                onClick={(e) => { e.preventDefault(); handleNav(link.href); }}
-                className="text-sm font-medium text-[var(--lp-text-secondary)] transition-colors hover:text-[var(--lp-text)]"
-              >
-                {locale === 'es' ? link.labelEs : link.labelEn}
-              </a>
-            ))}
-            <a
-              href="/login"
-              className="mt-2 inline-flex items-center justify-center rounded-lg bg-[#4A8EFF] px-5 py-2 text-sm font-semibold text-white"
-            >
-              {locale === 'es' ? 'Iniciar sesión' : 'Sign in'}
-            </a>
-          </div>
-        </div>
-      )}
-    </nav>
-  );
-}
-
-function Hero({ locale }: { locale: string }) {
-  const isEs = locale === 'es';
-
-  return (
-    <section className="relative bg-[var(--lp-bg)] pt-16">
-      <div className="absolute inset-0 pointer-events-none">
-        <div className="absolute top-1/4 left-1/4 h-96 w-96 rounded-full bg-[#4A8EFF]/5 blur-[120px]" />
-        <div className="absolute bottom-1/4 right-1/4 h-80 w-80 rounded-full bg-[#34D399]/5 blur-[120px]" />
-        <div className="absolute inset-0 bg-[url('data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iNDAiIGhlaWdodD0iNDAiIHZpZXdCb3g9IjAgMCA0MCA0MCIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj48ZyBmaWxsPSJub25lIiBmaWxsLXJ1bGU9ImV2ZW5vZGQiPjxnIGZpbGw9IiMxRjFGMjQiIGZpbGwtb3BhY2l0eT0iMC40Ij48cGF0aCBkPSJNMjAgMjBhMjAgMjAgMCAwIDEgMjAgMjBIMHoiLz48L2c+PC9nPjwvc3ZnPg==')] opacity-30" />
-      </div>
-
-      <div className="relative mx-auto max-w-7xl px-4 sm:px-6">
-        <div className="flex min-h-[calc(100vh-64px)] flex-col items-center justify-center py-16 sm:py-20">
-          <div className="mx-auto max-w-4xl text-center">
-            <div className="mb-6 inline-flex items-center gap-2 rounded-full border border-[var(--lp-border)] bg-[var(--lp-surface)] px-3 py-1 md:px-4 md:py-1.5">
-              <span className="h-1.5 w-1.5 rounded-full bg-[#34D399] animate-pulse md:h-2 md:w-2" />
-              <span className="text-[10px] font-medium text-[var(--lp-text-secondary)] md:text-xs">
-                {isEs ? 'Diseñado para ventas rápidas' : 'Designed for fast sales'}
-              </span>
-            </div>
-
-            <h1 className="text-3xl font-extrabold leading-[1.05] tracking-tight text-[var(--lp-text)] md:text-6xl lg:text-7xl sm:text-4xl">
-              {isEs ? 'Una venta completa, sin fricción' : 'Complete a sale without friction'}
-            </h1>
-
-            <p className="mx-auto mt-4 max-w-2xl text-sm leading-relaxed text-[var(--lp-text-secondary)] md:mt-6 md:text-lg sm:text-base">
-              {isEs
-                ? 'Busque o escanee productos, cobre con el método adecuado y entregue la factura desde una sola caja.'
-                : 'Search or scan products, accept the right payment method, and issue the invoice from one checkout.'}
-            </p>
-
-            <div className="mt-8 flex flex-col items-center gap-3 sm:flex-row sm:justify-center md:mt-10">
-              <a
-                href="/login"
-                className="inline-flex w-full sm:w-auto items-center justify-center gap-2 rounded-lg bg-[#4A8EFF] px-6 py-2.5 text-sm font-semibold text-white transition-all hover:bg-[#3B7EEF] hover:shadow-lg hover:shadow-[#4A8EFF]/20 md:px-7 md:py-3"
-              >
-                {isEs ? 'Ver la caja en acción' : 'See checkout in action'}
-                <ArrowRight size={16} />
-              </a>
-              <a
-                href="#modules"
-                onClick={(e) => { e.preventDefault(); document.querySelector('#modules')?.scrollIntoView({ behavior: 'smooth' }); }}
-                className="inline-flex w-full sm:w-auto items-center justify-center gap-2 rounded-lg border border-[var(--lp-border-hover)] px-6 py-2.5 text-sm font-semibold text-[var(--lp-text-secondary)] transition-all hover:border-[var(--lp-border-hover-alt)] hover:text-[var(--lp-text)] md:px-7 md:py-3"
-              >
-                {isEs ? 'Explorar módulos' : 'Explore modules'}
-              </a>
             </div>
           </div>
-
-          <div className="mt-16 w-full max-w-7xl grid grid-cols-2 gap-2.5 sm:gap-3 md:grid-cols-4 md:gap-4 sm:px-0">
-            {MODULES.map((mod, i) => {
-              const Icon = mod.icon;
-              return (
-                <div
-                  key={mod.id}
-                  className="group relative overflow-hidden rounded-xl border border-[var(--lp-border)] bg-[var(--lp-surface)] p-3 transition-all duration-300 hover:-translate-y-1 hover:border-[var(--lp-border-hover)] hover:shadow-lg md:p-5 sm:p-4"
-                  style={{ animationDelay: `${i * 0.1}s` }}
-                >
-                  <div
-                    className="absolute inset-0 opacity-0 transition-opacity duration-300 group-hover:opacity-10"
-                    style={{ background: `radial-gradient(ellipse at top right, ${mod.accent}, transparent 70%)` }}
-                  />
-                  <Icon size={18} className={`mb-2 ${i === 0 ? 'animate-float' : i === 1 ? 'animate-float-delayed' : i === 2 ? 'animate-float-slow' : 'animate-float'} md:mb-3 md:h-[22px] md:w-[22px]`} style={{ color: mod.accent }} />
-                  <h3 className="text-xs font-semibold text-[var(--lp-text)] md:text-sm">{isEs ? mod.nameEs : mod.nameEn}</h3>
-                  <p className="mt-0.5 text-[10px] leading-relaxed text-[var(--lp-text-muted)] md:mt-1 md:text-xs sm:text-[11px]">{isEs ? mod.descEs : mod.descEn}</p>
-                </div>
-              );
-            })}
-          </div>
-        </div>
-      </div>
-    </section>
-  );
-}
-
-function StatsSection({ locale }: { locale: string }) {
-  const isEs = locale === 'es';
-  const stats = [
-    { value: 'POS', labelEs: 'Venta de mostrador', labelEn: 'Counter sales' },
-    { value: 'SKU', labelEs: 'Escaneo e inventario', labelEn: 'Scanning & inventory' },
-    { value: 'ERP', labelEs: 'Documentos conectados', labelEn: 'Connected documents' },
-    { value: 'ES/EN', labelEs: 'Interfaz bilingüe', labelEn: 'Bilingual interface' },
-  ];
-
-  return (
-    <section className="relative border-y border-[var(--lp-border)] bg-[var(--lp-bg-alt)] py-10 md:py-14">
-      <div className="mx-auto max-w-7xl px-6">
-        <div className="grid grid-cols-2 gap-6 md:grid-cols-4 md:gap-8">
-          {stats.map((s, i) => (
-            <div key={s.labelEs} className="text-center">
-              <p className="text-2xl font-extrabold text-[var(--lp-text)] md:text-3xl" style={{ color: i === 0 ? '#4A8EFF' : i === 1 ? '#34D399' : i === 2 ? '#D4785C' : '#A78BFA' }}>
-                {s.value}
-              </p>
-              <p className="mt-1 text-xs font-medium text-[var(--lp-text-muted)] md:text-sm">
-                {isEs ? s.labelEs : s.labelEn}
-              </p>
-            </div>
-          ))}
-        </div>
-      </div>
-    </section>
-  );
-}
-
-function ModulesSection({ locale }: { locale: string }) {
-  const isEs = locale === 'es';
-  const { ref, visible } = useScrollReveal(0.05);
-
-  return (
-    <section id="modules" className="bg-[var(--lp-bg-alt)] py-24 md:py-32">
-      <div ref={ref} className="mx-auto max-w-7xl px-4 sm:px-6">
-        <div className={`transition-all duration-700 ${visible ? 'translate-y-0 opacity-100' : 'translate-y-8 opacity-0'}`}>
-          <div className="mx-auto max-w-2xl text-center">
-            <span className="text-xs font-semibold uppercase tracking-widest text-[#4A8EFF]">
-              {isEs ? 'Módulos' : 'Modules'}
-            </span>
-            <h2 className="mt-3 text-2xl font-bold tracking-tight text-[var(--lp-text)] md:mt-4 md:text-4xl sm:text-3xl">
-              {isEs ? 'Conecte lo que necesita' : 'Plug in what you need'}
-            </h2>
-            <p className="mt-3 text-sm leading-relaxed text-[var(--lp-text-secondary)] md:mt-4 md:text-base">
-              {isEs
-                ? 'Cada módulo funciona de forma independiente. Actívelos a medida que su negocio crece — sin migraciones, sin tiempo de inactividad, sin complejidades innecesarias.'
-                : 'Every module works independently. Activate them as your business grows — no migrations, no downtime, no unnecessary complexity.'}
-            </p>
-          </div>
-        </div>
-
-        <div className="mt-12 grid gap-4 md:grid-cols-2 md:gap-6 sm:mt-16">
-          {MODULES.map((mod, i) => {
-            const Icon = mod.icon;
-            const { ref: cardRef, visible: cardVisible } = useScrollReveal(0.05);
-            const features = isEs ? mod.featuresEs : mod.featuresEn;
-            return (
-              <div
-                key={mod.id}
-                ref={cardRef}
-                className={`group relative overflow-hidden rounded-2xl border border-[var(--lp-border)] bg-[var(--lp-surface)] p-5 transition-all duration-700 sm:p-8 ${
-                  cardVisible ? 'translate-y-0 opacity-100' : 'translate-y-6 opacity-0'
-                }`}
-                style={{ transitionDelay: `${i * 100}ms` }}
-              >
-                <div
-                  className="absolute top-0 right-0 h-24 w-24 rounded-bl-full opacity-0 transition-opacity duration-300 group-hover:opacity-[0.07] sm:h-32 sm:w-32"
-                  style={{ background: mod.accent }}
+          <div className="mt-4 flex justify-end">
+            <span className="flex gap-2">
+              {HERO_IMAGES.map((src, index) => (
+                <span
+                  key={src}
+                  aria-hidden="true"
+                  className={`h-[3px] w-8 transition-colors duration-300 ${
+                    index === activeImage ? 'bg-white' : 'bg-white/40'
+                  }`}
                 />
-                <div className="flex items-start gap-3 sm:gap-4">
-                  <div
-                    className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl sm:h-12 sm:w-12"
-                    style={{ backgroundColor: `${mod.accent}15` }}
-                  >
-                    <Icon size={20} style={{ color: mod.accent }} className="sm:h-6 sm:w-6" />
-                  </div>
-                  <div className="min-w-0">
-                    <h3 className="text-base font-bold text-[var(--lp-text)] sm:text-lg">{isEs ? mod.nameEs : mod.nameEn}</h3>
-                    <p className="mt-1.5 text-sm leading-relaxed text-[var(--lp-text-secondary)] sm:mt-2">{isEs ? mod.descEs : mod.descEn}</p>
-                    <ul className="mt-3 space-y-1.5 sm:mt-4 sm:space-y-2">
-                      {features.map((feat) => (
-                        <li key={feat} className="flex items-center gap-2 text-xs text-[var(--lp-text-muted)] sm:text-sm">
-                          <Check size={12} className="shrink-0 sm:h-[14px] sm:w-[14px]" style={{ color: mod.accent }} />
-                          {feat}
-                        </li>
-                      ))}
-                    </ul>
-                  </div>
-                </div>
-              </div>
+              ))}
+            </span>
+          </div>
+        </div>
+      </Reveal>
+    </section>
+  );
+}
+
+function PainPointsSection({ locale }: { locale: Locale }) {
+  const es = locale === 'es';
+  return (
+    <section className="bg-surface px-6 py-[16svh] md:px-10">
+      <Reveal>
+        <div className="grid gap-12 md:grid-cols-12 md:gap-6">
+          <div className="md:col-span-4">
+            <span aria-hidden="true" className="mb-6 block h-1 w-10 bg-accent" />
+            <h2 className="font-brand text-[28px] font-bold leading-[1.15] tracking-tight text-text-primary md:text-[32px]">
+              {es ? 'Cuando el mostrador se complica' : 'When the counter gets complicated'}
+            </h2>
+            <p className="mt-5 max-w-[38ch] text-[16px] leading-normal text-text-secondary">
+              {es
+                ? 'Atrio está pensado para operaciones donde vender, cobrar, descontar stock y entregar comprobante deben ocurrir juntos.'
+                : 'Atrio is built for operations where selling, collecting, reducing stock, and issuing a receipt must happen together.'}
+            </p>
+          </div>
+          <div className="grid gap-4 sm:grid-cols-2 md:col-span-8">
+            {PAINS.map((pain, index) => (
+              <Reveal key={pain.es} delay={index * 60} className="bg-canvas px-5 py-6">
+                <p className="font-brand text-[18px] font-bold leading-[1.25] text-text-primary">
+                  {es ? pain.es : pain.en}
+                </p>
+                <p className="mt-3 text-[15px] leading-normal text-text-secondary">
+                  {es ? pain.detailEs : pain.detailEn}
+                </p>
+              </Reveal>
+            ))}
+          </div>
+        </div>
+      </Reveal>
+    </section>
+  );
+}
+
+function FeaturesSection({ locale }: { locale: Locale }) {
+  const es = locale === 'es';
+
+  return (
+    <section id="modules" className="bg-canvas px-6 py-[16svh] md:px-10">
+      <Reveal>
+        <h2 className="font-brand text-[28px] font-bold leading-[1.15] tracking-tight text-text-primary md:text-[32px]">
+          {es ? 'Todo lo que se mueve contigo' : 'Everything that moves with you'}
+        </h2>
+        <div className="mt-20 grid grid-cols-1 gap-10 md:mt-24 md:grid-cols-3 md:gap-6">
+          {FEATURE_GROUPS.map((group, index) => {
+            const items = es ? group.itemsEs : group.itemsEn;
+            const visible = items.slice(0, 4);
+            const extra = items.slice(4);
+
+            return (
+              <Reveal key={group.es} delay={index * 60}>
+                <h3 className="font-brand text-[16px] font-bold text-text-primary">
+                  {es ? group.es : group.en}
+                </h3>
+                <ul className="mt-6 space-y-1 text-[16px] leading-[1.25] text-text-primary">
+                  {visible.map((item) => (
+                    <li key={item} className="flex min-h-[28px] items-center">
+                      {item}
+                    </li>
+                  ))}
+                  <li>
+                    <details className="group">
+                      <summary className="inline-flex min-h-[44px] cursor-pointer list-none items-center text-[14px] text-text-secondary transition-colors duration-150 hover:text-text-primary focus-visible:ring-2 focus-visible:ring-focus">
+                        <span className="group-open:hidden">
+                          {es ? 'Ver los 4 restantes' : 'See 4 more'}
+                        </span>
+                        <span className="hidden group-open:inline">
+                          {es ? 'Ver menos' : 'See less'}
+                        </span>
+                      </summary>
+                      <ul className="space-y-1 pb-2">
+                        {extra.map((item) => (
+                          <li key={item} className="flex min-h-[28px] items-center">
+                            {item}
+                          </li>
+                        ))}
+                      </ul>
+                    </details>
+                  </li>
+                </ul>
+                <p className="mt-6 text-[15px] leading-[1.4] text-text-secondary">
+                  {es ? group.summaryEs : group.summaryEn}
+                </p>
+              </Reveal>
             );
           })}
         </div>
-      </div>
+      </Reveal>
     </section>
   );
 }
 
-const PLANS = [
-  {
-    id: 'free',
-    nameEs: 'Gratuito',
-    nameEn: 'Free',
-    priceEs: 'Por confirmar',
-    priceEn: 'To be confirmed',
-    periodEs: '',
-    periodEn: '',
-    accent: '#A1A1AA',
-    featuresEs: ['Hasta 5 usuarios', '1 almacén', 'Dashboard ejecutivo', 'Reportes básicos', 'Soporte por email'],
-    featuresEn: ['Up to 5 users', '1 warehouse', 'Executive dashboard', 'Basic reports', 'Email support'],
-    ctaEs: 'Comenzar gratis',
-    ctaEn: 'Start free',
-    highlighted: false,
-  },
-  {
-    id: 'starter',
-    nameEs: 'Starter',
-    nameEn: 'Starter',
-    priceEs: 'No publicado',
-    priceEn: 'Not published',
-    periodEs: '',
-    periodEn: '',
-    accent: '#4A8EFF',
-    featuresEs: ['Usuarios ilimitados', '3 almacenes', 'Ventas + Compras', 'Inventario completo', 'Múltiples monedas', 'Soporte prioritario'],
-    featuresEn: ['Unlimited users', '3 warehouses', 'Sales + Purchasing', 'Full inventory', 'Multi-currency', 'Priority support'],
-    ctaEs: 'Notificarme',
-    ctaEn: 'Notify me',
-    highlighted: true,
-  },
-  {
-    id: 'professional',
-    nameEs: 'Profesional',
-    nameEn: 'Professional',
-    priceEs: 'Próximamente',
-    priceEn: 'Coming soon',
-    periodEs: '',
-    periodEn: '',
-    accent: '#D4785C',
-    featuresEs: ['Todo lo de Starter', 'Almacenes ilimitados', 'Caja + Pagos', 'Localización fiscal', 'Comisiones', 'API pública', 'Canal de soporte prioritario'],
-    featuresEn: ['Everything in Starter', 'Unlimited warehouses', 'Cash + Payments', 'Fiscal localization', 'Commissions', 'Public API', 'Priority support channel'],
-    ctaEs: 'Notificarme',
-    ctaEn: 'Notify me',
-    highlighted: false,
-  },
-  {
-    id: 'enterprise',
-    nameEs: 'Enterprise',
-    nameEn: 'Enterprise',
-    priceEs: 'A medida',
-    priceEn: 'Custom',
-    periodEs: '',
-    periodEn: '',
-    accent: '#A78BFA',
-    featuresEs: ['Todo lo de Profesional', 'Nómina + RRHH', 'Multi-tenant', 'SLA garantizado', 'On-premise disponible', 'Gerente de cuenta dedicado'],
-    featuresEn: ['Everything in Professional', 'Payroll + HR', 'Multi-tenant', 'Guaranteed SLA', 'On-premise available', 'Dedicated account manager'],
-    ctaEs: 'Contactar',
-    ctaEn: 'Contact us',
-    highlighted: false,
-  },
-];
+function OperationPreview({
+  kind,
+  locale,
+  amount,
+}: {
+  kind: 'cart' | 'payment' | 'receipt';
+  locale: Locale;
+  amount: string;
+}) {
+  const es = locale === 'es';
+  const { value, cash, change } = getDemoAmounts(amount);
+  const money = formatMoney(value, locale);
 
-function PlansSection({ locale }: { locale: string }) {
-  const isEs = locale === 'es';
-
-  return (
-    <section id="plans" className="bg-[var(--lp-bg)] py-24 md:py-32">
-      <FadeIn>
-        <div className="mx-auto max-w-7xl px-4 sm:px-6">
-          <div className="mx-auto max-w-2xl text-center">
-            <span className="text-xs font-semibold uppercase tracking-widest text-[#F59E0B]">
-              {isEs ? 'Planes' : 'Plans'}
+  if (kind === 'cart') {
+    return (
+      <div className="flex min-h-[260px] flex-col justify-between">
+        <div>
+          <p className="text-[32px] font-medium tabular-nums text-text-primary md:text-[40px]">
+            {money}
+          </p>
+          <p className="mt-2 text-[14px] text-text-secondary">
+            {es ? 'Subtotal de la venta' : 'Sale subtotal'}
+          </p>
+        </div>
+        <div className="mt-8 space-y-3 text-[14px]">
+          <div className="flex items-baseline justify-between gap-4">
+            <span className="text-text-secondary">{es ? 'Producto' : 'Item'}</span>
+            <span className="text-text-primary">
+              {es ? 'Tubo PVC 1/2" · 3 und' : 'PVC pipe 1/2" · 3 units'}
             </span>
-            <h2 className="mt-3 text-2xl font-bold tracking-tight text-[var(--lp-text)] md:mt-4 md:text-4xl sm:text-3xl">
-              {isEs ? 'El plan perfecto para cada negocio' : 'The right plan for every business'}
-            </h2>
-            <p className="mt-3 text-sm leading-relaxed text-[var(--lp-text-secondary)] md:mt-4 md:text-base">
-              {isEs
-                ? 'Consulte la disponibilidad y el alcance real de cada opción antes de contratar.'
-                : 'Check the availability and actual scope of each option before purchasing.'}
-            </p>
           </div>
-
-          <div className="mt-12 grid gap-4 sm:grid-cols-2 lg:grid-cols-4 sm:mt-16 sm:gap-6">
-            {PLANS.map((plan) => (
-              <div
-                key={plan.id}
-                className={`relative flex flex-col rounded-2xl border p-5 transition-all duration-300 hover:-translate-y-1 sm:p-6 ${
-                  plan.highlighted
-                    ? 'border-[#4A8EFF] bg-[var(--lp-surface)] animate-pulse-glow'
-                    : 'border-[var(--lp-border)] bg-[var(--lp-surface)] hover:border-[var(--lp-border-hover)]'
-                }`}
-              >
-                {plan.highlighted && (
-                  <div className="absolute -top-3 left-1/2 -translate-x-1/2 rounded-full bg-[#4A8EFF] px-3 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-white sm:px-4">
-                    {isEs ? 'Recomendado' : 'Recommended'}
-                  </div>
-                )}
-                <div className="mb-2 flex items-center gap-2">
-                  <h3 className="text-base font-bold text-[var(--lp-text)]" style={{ color: plan.accent }}>{isEs ? plan.nameEs : plan.nameEn}</h3>
-                </div>
-                <div className="mb-4">
-                  <span className="text-xl font-extrabold text-[var(--lp-text)] sm:text-2xl">{isEs ? plan.priceEs : plan.priceEn}</span>
-                  {plan.periodEs && (
-                    <span className="ml-1 text-xs text-[var(--lp-text-muted)]">/{isEs ? plan.periodEs : plan.periodEn}</span>
-                  )}
-                </div>
-                <ul className="mb-6 flex-1 space-y-2">
-                  {(isEs ? plan.featuresEs : plan.featuresEn).map((feat) => (
-                    <li key={feat} className="flex items-start gap-2 text-xs text-[var(--lp-text-secondary)] sm:text-sm">
-                      <Check size={13} className="mt-0.5 shrink-0 text-[#34D399]" />
-                      {feat}
-                    </li>
-                  ))}
-                </ul>
-                <a
-                  href="#contact"
-                  className={`inline-flex w-full items-center justify-center rounded-lg py-2.5 text-sm font-semibold transition-all ${
-                    plan.highlighted
-                      ? 'bg-[#4A8EFF] text-white hover:bg-[#3B7EEF]'
-                      : 'border border-[var(--lp-border-hover)] text-[var(--lp-text-secondary)] hover:border-[var(--lp-border-hover-alt)] hover:text-[var(--lp-text)]'
-                  }`}
-                >
-                  {isEs ? plan.ctaEs : plan.ctaEn}
-                </a>
-              </div>
-            ))}
+          <div className="flex items-baseline justify-between gap-4">
+            <span className="text-text-secondary">SKU</span>
+            <span className="text-text-primary">SKU-0142</span>
           </div>
         </div>
-      </FadeIn>
-    </section>
+      </div>
+    );
+  }
+
+  if (kind === 'payment') {
+    return (
+      <div className="flex min-h-[260px] flex-col justify-between">
+        <div>
+          <p className="text-[32px] font-medium tabular-nums text-text-primary md:text-[40px]">
+            {money}
+          </p>
+          <p className="mt-2 text-[14px] text-text-secondary">
+            {es ? 'Total a cobrar' : 'Amount due'}
+          </p>
+        </div>
+        <div className="mt-8 space-y-3 text-[14px]">
+          <div className="flex items-baseline justify-between gap-4">
+            <span className="text-text-secondary">
+              {es ? 'Efectivo recibido' : 'Cash received'}
+            </span>
+            <span className="tabular-nums text-text-primary">{formatMoney(cash, locale)}</span>
+          </div>
+          <div className="flex items-baseline justify-between gap-4">
+            <span className="text-text-secondary">{es ? 'Cambio' : 'Change'}</span>
+            <span className="tabular-nums text-text-primary">{formatMoney(change, locale)}</span>
+          </div>
+          <div className="flex items-baseline justify-between gap-4">
+            <span className="text-text-secondary">
+              {es ? 'Caja abierta' : 'Register opened'}
+            </span>
+            <span className="text-text-primary">08:00</span>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="flex min-h-[260px] flex-col justify-between">
+      <div>
+        <p className="text-[32px] font-medium tabular-nums text-text-primary md:text-[40px]">
+          {money}
+        </p>
+        <p className="mt-2 text-[14px] text-text-secondary">
+          {es ? 'Venta #2026-1148 · 12:42' : 'Sale #2026-1148 · 12:42'}
+        </p>
+      </div>
+      <div className="mt-8 grid gap-3 text-[14px] text-success sm:grid-cols-3">
+        <span>{es ? 'Venta confirmada' : 'Sale confirmed'}</span>
+        <span>{es ? 'Inventario actualizado' : 'Inventory updated'}</span>
+        <span>{es ? 'Caja conciliada' : 'Cash reconciled'}</span>
+      </div>
+    </div>
   );
 }
 
-function DocumentStateSection({ locale }: { locale: string }) {
-  const isEs = locale === 'es';
-  const [activeState, setActiveState] = useState(0);
-  const descriptions = isEs ? DOC_STATE_DESCS_ES : DOC_STATE_DESCS_EN;
+function WorkflowSection({ locale, amount }: { locale: Locale; amount: string }) {
+  const es = locale === 'es';
+  const [activeStep, setActiveStep] = useState(0);
+  const { cash } = getDemoAmounts(amount);
+  const steps = [
+    {
+      title: es ? 'Registra el producto' : 'Register the item',
+      hint: es ? '3 und · SKU-0142' : '3 units · SKU-0142',
+      kind: 'cart' as const,
+    },
+    {
+      title: es ? 'Elige cómo cobrar' : 'Choose payment',
+      hint: `${es ? 'Efectivo' : 'Cash'} · ${formatMoney(cash, locale)}`,
+      kind: 'payment' as const,
+    },
+    {
+      title: es ? 'Queda todo escrito' : 'Everything is recorded',
+      hint: es ? 'Comprobante · 12:42' : 'Receipt · 12:42',
+      kind: 'receipt' as const,
+    },
+  ];
+  const active = steps[activeStep];
+
+  useEffect(() => {
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const timer = window.setTimeout(
+      () => setActiveStep((current) => (current + 1) % steps.length),
+      4500,
+    );
+    return () => window.clearTimeout(timer);
+  }, [activeStep, steps.length]);
 
   return (
-    <section id="workflow" className="bg-[var(--lp-bg)] py-24 md:py-32">
-      <FadeIn>
-        <div className="mx-auto max-w-7xl px-4 sm:px-6">
-          <div className="mx-auto max-w-2xl text-center">
-            <span className="text-xs font-semibold uppercase tracking-widest text-[#34D399]">
-              {isEs ? 'Flujo de trabajo' : 'Workflow'}
-            </span>
-            <h2 className="mt-3 text-2xl font-bold tracking-tight text-[var(--lp-text)] md:mt-4 md:text-4xl sm:text-3xl">
-              {isEs ? 'Máquina de estados' : 'Document state machine'}
+    <section id="workflow" className="bg-canvas-elevated px-6 py-[16svh] md:px-10">
+      <Reveal>
+        <div className="grid gap-12 md:grid-cols-12 md:gap-6">
+          <div className="md:col-span-4">
+            <span aria-hidden="true" className="mb-6 block h-1 w-10 bg-accent" />
+            <h2 className="font-brand text-[36px] font-bold leading-[1.1] tracking-tight text-text-primary md:text-[48px]">
+              {es ? 'Tres pasos, una venta' : 'Three steps, one sale'}
             </h2>
-            <p className="mt-3 text-sm leading-relaxed text-[var(--lp-text-secondary)] md:mt-4 md:text-base">
-              {isEs
-                ? 'Cada documento fluye a través de una máquina de estados clara y configurable. Sepa exactamente dónde está cada transacción de un vistazo.'
-                : 'Every document flows through a clear, configurable state machine. Know exactly where each transaction stands at a glance.'}
+            <p className="mt-5 max-w-[38ch] text-[18px] leading-normal text-text-secondary">
+              {es
+                ? 'Sigue una sola operación desde el producto hasta el comprobante.'
+                : 'Follow one operation from the item to the receipt.'}
             </p>
-          </div>
-
-          <div className="mt-12 md:mt-16">
-            <div className="flex items-center justify-center gap-0 overflow-x-auto px-2 pb-2">
-              {DOCUMENT_STATES.map((state, i) => (
-                <div key={state.id} className="flex items-center shrink-0">
-                  <button
-                    onClick={() => setActiveState(i)}
-                    className={`relative flex h-10 w-10 items-center justify-center rounded-full border-2 text-xs font-bold transition-all duration-300 md:h-16 md:w-16 md:text-sm sm:h-12 sm:w-12 ${
-                      activeState === i
-                        ? 'scale-110 border-current shadow-lg'
-                        : 'border-[var(--lp-border-hover)] text-[var(--lp-text-muted-alt)] hover:border-[var(--lp-border-hover-alt)]'
+            <div className="mt-10 space-y-2">
+              {steps.map((step, index) => (
+                <button
+                  key={step.kind}
+                  type="button"
+                  onClick={() => setActiveStep(index)}
+                  aria-pressed={activeStep === index}
+                  className={`flex min-h-[44px] w-full items-center gap-4 px-3 text-left transition-colors duration-150 ${
+                    activeStep === index
+                      ? 'bg-surface text-text-primary'
+                      : 'text-text-secondary hover:text-text-primary'
+                  }`}
+                >
+                  <span
+                    className={`flex size-8 shrink-0 items-center justify-center text-[14px] font-medium tabular-nums ${
+                      activeStep === index
+                        ? 'bg-accent text-on-accent'
+                        : 'bg-surface text-text-secondary'
                     }`}
-                    style={{
-                      borderColor: activeState === i ? state.color : undefined,
-                      color: activeState === i ? state.color : undefined,
-                      boxShadow: activeState === i ? `0 0 20px ${state.color}30` : undefined,
-                    }}
                   >
-                    {i + 1}
-                  </button>
-                  {i < DOCUMENT_STATES.length - 1 && (
-                    <div
-                      className={`h-0.5 w-6 transition-all duration-500 sm:w-12 md:w-24 ${
-                        i < activeState ? 'bg-[#34D399]' : 'bg-[#27272A]'
-                      }`}
-                    />
-                  )}
-                </div>
+                    {index + 1}
+                  </span>
+                  <span>
+                    <span className="block text-[16px] font-medium">{step.title}</span>
+                    <span className="mt-1 block text-[14px] text-text-secondary">{step.hint}</span>
+                  </span>
+                </button>
               ))}
             </div>
-
-            <div className="mt-8 mx-auto max-w-md rounded-2xl border border-[var(--lp-border)] bg-[var(--lp-surface)] p-6 text-center md:mt-10 md:p-8">
-              <div
-                className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-full text-xl font-bold md:mb-4 md:h-14 md:w-14 md:text-2xl sm:h-[52px] sm:w-[52px]"
-                style={{
-                  backgroundColor: `${DOCUMENT_STATES[activeState].color}15`,
-                  color: DOCUMENT_STATES[activeState].color,
-                }}
-              >
-                {activeState + 1}
-              </div>
-              <h3 className="text-lg font-bold text-[var(--lp-text)] sm:text-xl">
-                {isEs ? DOCUMENT_STATES[activeState].labelEs : DOCUMENT_STATES[activeState].labelEn}
-              </h3>
-              <p className="mt-2 text-sm leading-relaxed text-[var(--lp-text-secondary)] sm:mt-3">{descriptions[activeState]}</p>
-            </div>
           </div>
-        </div>
-      </FadeIn>
-    </section>
-  );
-}
-
-function DashboardPreviewSection({ locale }: { locale: string }) {
-  const isEs = locale === 'es';
-  const kpis = KPI_DATA[locale as keyof typeof KPI_DATA] || KPI_DATA.es;
-  const rows = TABLE_DATA[locale as keyof typeof TABLE_DATA] || TABLE_DATA.es;
-
-  return (
-    <section id="dashboard" className="bg-[var(--lp-bg-alt)] py-24 md:py-32">
-      <FadeIn>
-        <div className="mx-auto max-w-7xl px-4 sm:px-6">
-          <div className="mx-auto max-w-2xl text-center">
-            <span className="text-xs font-semibold uppercase tracking-widest text-[#A78BFA]">
-              {isEs ? 'Panel de control' : 'Dashboard'}
-            </span>
-            <h2 className="mt-3 text-2xl font-bold tracking-tight text-[var(--lp-text)] md:mt-4 md:text-4xl sm:text-3xl">
-              {isEs ? 'Vista ilustrativa del panel' : 'Illustrative dashboard preview'}
-            </h2>
-            <p className="mt-3 text-sm leading-relaxed text-[var(--lp-text-secondary)] md:mt-4 md:text-base">
-              {isEs
-                ? 'Ejemplo visual con datos ficticios. Los valores mostrados no representan resultados reales.'
-                : 'Visual example with fictional data. The displayed values do not represent real results.'}
-            </p>
-          </div>
-
-          <div className="mt-10 grid gap-3 sm:grid-cols-2 lg:grid-cols-4 md:gap-4 md:mt-12">
-            {kpis.map((kpi, i) => (
-              <div
-                key={kpi.label}
-                className="rounded-xl border border-[var(--lp-border)] bg-[var(--lp-surface)] p-4 transition-all duration-300 hover:border-[var(--lp-border-hover)] hover:-translate-y-0.5 md:p-5"
-                style={{ animationDelay: `${i * 0.1}s` }}
-              >
-                <p className="text-[10px] font-medium uppercase tracking-wider text-[var(--lp-text-muted)] md:text-xs">{kpi.label}</p>
-                <p className="mt-1.5 text-xl font-bold text-[var(--lp-text)] md:mt-2 md:text-2xl">{kpi.value}</p>
-                <span
-                  className={`mt-1 inline-flex items-center gap-1 text-xs font-medium ${
-                    kpi.positive ? 'text-[#34D399]' : 'text-[#EF4444]'
-                  }`}
-                >
-                  {kpi.change}
-                </span>
-              </div>
-            ))}
-          </div>
-
-          <div className="mt-8 overflow-hidden rounded-xl border border-[var(--lp-border)] bg-[var(--lp-surface)]">
-            <div className="overflow-x-auto">
-              <table className="w-full text-left text-sm">
-                <thead>
-                  <tr className="border-b border-[var(--lp-border)]">
-                    <th className="px-5 py-3 text-xs font-semibold uppercase tracking-wider text-[var(--lp-text-muted)]">
-                      {isEs ? 'Cliente' : 'Client'}
-                    </th>
-                    <th className="px-5 py-3 text-xs font-semibold uppercase tracking-wider text-[var(--lp-text-muted)]">
-                      {isEs ? 'Monto' : 'Amount'}
-                    </th>
-                    <th className="px-5 py-3 text-xs font-semibold uppercase tracking-wider text-[var(--lp-text-muted)]">
-                      {isEs ? 'Estado' : 'Status'}
-                    </th>
-                    <th className="px-5 py-3 text-xs font-semibold uppercase tracking-wider text-[var(--lp-text-muted)]">
-                      {isEs ? 'Fecha' : 'Date'}
-                    </th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {rows.map((row) => (
-                    <tr key={row.client} className="border-b border-[var(--lp-border)]/50 last:border-0 hover:bg-[var(--lp-elevated)]">
-                      <td className="px-5 py-3 font-medium text-[var(--lp-text)]">{row.client}</td>
-                      <td className="px-5 py-3 text-[var(--lp-text-secondary)]">{row.amount}</td>
-                      <td className="px-5 py-3">
-                        <span
-                          className={`inline-flex rounded-full px-2.5 py-0.5 text-xs font-medium ${STATUS_STYLES[row.statusClass] || ''}`}
-                        >
-                          {row.status}
-                        </span>
-                      </td>
-                      <td className="px-5 py-3 text-[var(--lp-text-muted)]">{row.date}</td>
-                    </tr>
+          <div className="md:col-span-7 md:col-start-6">
+            <div className="bg-border-light p-px">
+              <div data-ui className="bg-canvas px-6 py-6 md:px-8 md:py-8">
+                <div aria-hidden="true" className="flex gap-2">
+                  {steps.map((step, index) => (
+                    <span
+                      key={step.kind}
+                      className={`h-[3px] flex-1 transition-colors duration-300 ${
+                        index === activeStep ? 'bg-accent' : 'bg-border-light'
+                      }`}
+                    />
                   ))}
-                </tbody>
-              </table>
+                </div>
+                <div key={active.kind} className="step-enter mt-8">
+                  <OperationPreview kind={active.kind} locale={locale} amount={amount} />
+                </div>
+              </div>
             </div>
           </div>
         </div>
-      </FadeIn>
+      </Reveal>
     </section>
   );
 }
 
-function PlatformSection({ locale }: { locale: string }) {
-  const isEs = locale === 'es';
 
-  const items = [
+function OperationBenefitsSection({
+  locale,
+  amount,
+  setAmount,
+}: {
+  locale: Locale;
+  amount: string;
+  setAmount: (value: string) => void;
+}) {
+  const es = locale === 'es';
+  const benefits = [
     {
-      icon: Layers,
-      titleEs: 'Arquitectura modular',
-      titleEn: 'Modular architecture',
-      descEs: 'Cada módulo es un plugin independiente. Active solo lo que necesita — sin suites monolíticas.',
-      descEn: 'Each module is an independent plugin. Enable only what you need — no bloated all-in-one suites.',
-      accent: '#4A8EFF',
+      label: es ? 'Cobrar' : 'Collect',
+      textEs: 'El pago queda registrado con monto y método.',
+      textEn: 'The payment is recorded with amount and method.',
     },
     {
-      icon: Database,
-      titleEs: 'Multi-tenencia nativa',
-      titleEn: 'Multi-tenant by design',
-      descEs: 'Construido sobre PostgreSQL 16 con aislamiento de tenants. Sus datos están seguros y separados.',
-      descEn: 'Built on PostgreSQL 16 with tenant isolation. Your data stays secure and separate.',
-      accent: '#34D399',
+      label: es ? 'Descontar stock' : 'Reduce stock',
+      textEs: 'El inventario baja al confirmar la venta.',
+      textEn: 'Inventory drops when the sale is confirmed.',
     },
     {
-      icon: Zap,
-      titleEs: 'Rendimiento optimizado',
-      titleEn: 'Performance optimized',
-      descEs: 'React 19 + Vite 6 ofrecen carga de páginas en fracciones de segundo. TanStack Query mantiene los datos frescos sin parpadeos.',
-      descEn: 'React 19 + Vite 6 delivers sub-second page loads. TanStack Query keeps data fresh without flicker.',
-      accent: '#D4785C',
-    },
-    {
-      icon: Shield,
-      titleEs: 'Seguridad empresarial',
-      titleEn: 'Enterprise-grade security',
-      descEs: 'Autenticación JWT, control de acceso basado en roles y registro de auditoría listos para usar.',
-      descEn: 'JWT authentication, role-based access control, and audit logging out of the box.',
-      accent: '#A78BFA',
+      label: es ? 'Emitir comprobante' : 'Issue receipt',
+      textEs: 'El recibo o factura queda ligado a la misma operación.',
+      textEn: 'The receipt or invoice stays linked to the same operation.',
     },
   ];
 
   return (
-    <section id="platform" className="bg-[var(--lp-bg)] py-24 md:py-32">
-      <FadeIn>
-        <div className="mx-auto max-w-7xl px-4 sm:px-6">
-          <div className="mx-auto max-w-2xl text-center">
-            <span className="text-xs font-semibold uppercase tracking-widest text-[#D4785C]">
-              {isEs ? 'Plataforma' : 'Platform'}
-            </span>
-            <h2 className="mt-3 text-2xl font-bold tracking-tight text-[var(--lp-text)] md:mt-4 md:text-4xl sm:text-3xl">
-              {isEs ? 'Construido para rendir' : 'Built for performance'}
+    <section className="bg-canvas px-6 py-[16svh] md:px-10">
+      <Reveal>
+        <div className="grid gap-12 md:grid-cols-12 md:gap-6">
+          <div className="md:col-span-5">
+            <h2 className="font-brand text-[28px] font-bold leading-[1.15] tracking-tight text-text-primary md:text-[32px]">
+              {es ? 'Una venta, tres consecuencias' : 'One sale, three outcomes'}
             </h2>
-            <p className="mt-3 text-sm leading-relaxed text-[var(--lp-text-secondary)] md:mt-4 md:text-base">
-              {isEs ? 'Stack moderno, arquitectura limpia y obsesión por el detalle.' : 'Modern stack, clean architecture, and obsessive attention to detail.'}
+            <p className="mt-5 max-w-[42ch] text-[16px] leading-normal text-text-secondary">
+              {es
+                ? 'Cobrar, descontar stock y emitir el comprobante en la misma operación.'
+                : 'Collect payment, reduce stock and issue the receipt in the same operation.'}
             </p>
-          </div>
-
-          <div className="mt-12 grid gap-4 sm:grid-cols-2 md:gap-5 md:mt-16">
-            {items.map((item) => {
-              const Icon = item.icon;
-              return (
-                <div
-                  key={item.titleEs}
-                  className="group rounded-xl border border-[var(--lp-border)] bg-[var(--lp-surface)] p-5 transition-all duration-300 hover:border-[var(--lp-border-hover)] hover:-translate-y-0.5 md:p-6"
-                >
-                  <div
-                    className="mb-3 flex h-9 w-9 items-center justify-center rounded-lg transition-all duration-300 group-hover:scale-110 md:mb-4 md:h-10 md:w-10"
-                    style={{ backgroundColor: `${item.accent}15` }}
-                  >
-                    <Icon size={18} className="md:h-5 md:w-5" style={{ color: item.accent }} />
-                  </div>
-                  <h3 className="text-sm font-bold text-[var(--lp-text)] sm:text-base">{isEs ? item.titleEs : item.titleEn}</h3>
-                  <p className="mt-1.5 text-sm leading-relaxed text-[var(--lp-text-secondary)] sm:mt-2">{isEs ? item.descEs : item.descEn}</p>
-                </div>
-              );
-            })}
-          </div>
-
-          <div className="mt-10 rounded-2xl border border-[var(--lp-border)] bg-[var(--lp-surface)] p-6 md:p-12 sm:p-8 md:mt-12">
-            <div className="flex flex-col items-center gap-3 text-center">
-              <Server size={22} className="text-[#4A8EFF] md:h-6 md:w-6" />
-              <h3 className="text-lg font-bold text-[var(--lp-text)] sm:text-xl">
-                {isEs ? 'Stack tecnológico' : 'Technology stack'}
-              </h3>
+            <div data-ui className="mt-10 bg-surface px-5 py-5">
+              <p
+                aria-live="polite"
+                className="text-[32px] font-medium tabular-nums text-text-primary md:text-[40px]"
+              >
+                {formatMoney(readAmount(amount), locale)}
+              </p>
+              <label htmlFor="benefit-amount" className="sr-only">
+                {es ? 'Monto de ejemplo' : 'Example amount'}
+              </label>
+              <input
+                id="benefit-amount"
+                type="range"
+                min="0"
+                max="500"
+                step="0.5"
+                value={Math.min(readAmount(amount), 500)}
+                onChange={(event) => setAmount(event.target.value)}
+                className="mt-6 w-full accent-accent"
+              />
+              <p className="mt-3 text-[14px] text-text-secondary">
+                {es
+                  ? 'Ajusta el monto para ver la operación.'
+                  : 'Adjust the amount to preview the operation.'}
+              </p>
             </div>
-            <div className="mt-5 flex flex-wrap justify-center gap-2 md:mt-6">
-              {['NestJS 11', 'React 19', 'TypeScript 5', 'PostgreSQL 16', 'Prisma ORM', 'Redis', 'Tailwind CSS 4', 'Docker'].map((tech) => (
-                <span
-                  key={tech}
-                  className="rounded-lg border border-[var(--lp-border)] bg-[var(--lp-elevated)] px-2.5 py-1 text-xs font-medium text-[var(--lp-text-secondary)] transition-all hover:border-[var(--lp-border-hover)] md:px-3 md:py-1.5"
+          </div>
+          <div className="md:col-span-6 md:col-start-7">
+            <div className="space-y-4">
+              {benefits.map((benefit, index) => (
+                <Reveal
+                  key={benefit.label}
+                  delay={index * 60}
+                  className="bg-surface px-5 py-5 md:px-6 md:py-6"
                 >
-                  {tech}
-                </span>
+                  <div className="flex items-baseline justify-between gap-6">
+                    <p className="font-brand text-[20px] font-bold text-text-primary">
+                      {benefit.label}
+                    </p>
+                    <span className="text-[14px] text-accent">
+                      {index + 1}
+                    </span>
+                  </div>
+                  <p className="mt-3 max-w-[46ch] text-[16px] leading-normal text-text-primary">
+                    {es ? benefit.textEs : benefit.textEn}
+                  </p>
+                </Reveal>
               ))}
             </div>
+            <p className="mt-8 max-w-[46ch] text-[14px] leading-normal text-text-secondary">
+              {es
+                ? 'Cada movimiento queda asociado a la operación que lo originó.'
+                : 'Every movement stays linked to the operation that caused it.'}
+            </p>
           </div>
         </div>
-      </FadeIn>
+      </Reveal>
     </section>
   );
 }
 
-function ContactSection({ locale }: { locale: string }) {
-  const isEs = locale === 'es';
+
+function ModulesSection({ locale, onNav }: { locale: Locale; onNav: (href: string) => void }) {
+  const es = locale === 'es';
+  const [activeId, setActiveId] = useState(MODULE_BLOCKS[0]?.id ?? '');
+  const active = MODULE_BLOCKS.find((block) => block.id === activeId) ?? MODULE_BLOCKS[0];
+
+  return (
+    <section id="modules" className="bg-canvas px-6 py-[16svh] md:px-10">
+      <Reveal>
+        <div className="grid gap-12 md:grid-cols-12 md:gap-6">
+          <div className="md:col-span-4">
+            <span aria-hidden="true" className="mb-6 block h-1 w-10 bg-accent" />
+            <p className="text-[14px] font-medium text-text-secondary">{es ? 'Módulos' : 'Modules'}</p>
+            <h2 className="mt-3 font-brand text-[28px] font-bold leading-[1.15] tracking-tight text-text-primary md:text-[32px]">
+              {es ? 'Del proceso manual al control real' : 'From manual process to real control'}
+            </h2>
+            <p className="mt-5 max-w-[40ch] text-[16px] leading-normal text-text-secondary">
+              {es
+                ? 'Elige el área que te duele hoy y mira cómo Atrio cubre ese proceso cuando el sistema entre en operación.'
+                : 'Pick the area that hurts today and see how Atrio covers that process when the system is in place.'}
+            </p>
+
+            <div className="mt-8 space-y-2" role="tablist" aria-label={es ? 'Módulos' : 'Modules'}>
+              {MODULE_BLOCKS.map((block) => {
+                const selected = block.id === active.id;
+                return (
+                  <button
+                    key={block.id}
+                    type="button"
+                    role="tab"
+                    aria-selected={selected}
+                    onClick={() => setActiveId(block.id)}
+                    className={`flex min-h-[52px] w-full items-center justify-between px-4 text-left transition-colors duration-150 ${
+                      selected
+                        ? 'bg-surface text-text-primary'
+                        : 'bg-transparent text-text-secondary hover:bg-surface/60 hover:text-text-primary'
+                    }`}
+                  >
+                    <span className="font-brand text-[17px] font-bold">{es ? block.es : block.en}</span>
+                    <span aria-hidden="true" className={`text-[18px] ${selected ? 'text-accent' : 'text-text-muted'}`}>→</span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          <div className="md:col-span-8">
+            <div className="bg-border-light p-px">
+              <div className="relative aspect-[16/10] overflow-hidden bg-canvas">
+                <img
+                  src={active.manualImage}
+                  alt={es ? `Proceso manual de ${active.es.toLowerCase()}` : `Manual ${active.en.toLowerCase()} process`}
+                  className="absolute inset-0 h-full w-full object-cover"
+                  loading="lazy"
+                  decoding="async"
+                />
+                <div
+                  aria-hidden="true"
+                  className="absolute inset-0 bg-gradient-to-t from-canvas/75 via-canvas/20 to-transparent"
+                />
+                <div className="absolute inset-x-0 bottom-0 top-[18%] md:left-[18%]">
+                  <div className="relative h-full border-l border-t border-border-light bg-canvas shadow-[0_20px_60px_rgba(0,0,0,0.18)]">
+                    <div className="flex items-center justify-between border-b border-border-light bg-surface/95 px-4 py-3">
+                      <p className="font-brand text-[14px] font-bold text-text-primary">Atrio ERP</p>
+                      <span className="text-[12px] text-text-muted">{es ? 'Vista previa' : 'Preview'}</span>
+                    </div>
+                    <div className="relative h-[calc(100%-45px)]">
+                      <img
+                        src={active.manualImage}
+                        alt=""
+                        aria-hidden="true"
+                        className="absolute inset-0 h-full w-full object-cover"
+                        loading="lazy"
+                        decoding="async"
+                      />
+                      <img
+                        src="/img/captura-sistema.png"
+                        alt={es ? `Vista de ${active.es} en Atrio` : `${active.en} view in Atrio`}
+                        className="absolute inset-0 h-full w-full object-contain object-top"
+                        style={{
+                          maskImage: 'linear-gradient(to top, black 40%, rgba(0,0,0,0.7) 70%, transparent 100%)',
+                          WebkitMaskImage: 'linear-gradient(to top, black 40%, rgba(0,0,0,0.7) 70%, transparent 100%)',
+                        }}
+                        loading="lazy"
+                        decoding="async"
+                      />
+                      <div
+                        aria-hidden="true"
+                        className="absolute inset-0 bg-gradient-to-t from-canvas/55 via-transparent to-transparent"
+                      />
+                      <div className="absolute inset-x-0 bottom-0 px-5 pb-5 pt-16">
+                        <p className="font-brand text-[22px] font-bold text-text-primary md:text-[28px]">
+                          {es ? active.es : active.en}
+                        </p>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+                <div className="absolute left-4 top-4 bg-canvas/85 px-3 py-2 text-[12px] font-medium text-text-secondary backdrop-blur-sm">
+                  {es ? 'Proceso manual' : 'Manual process'}
+                </div>
+                <div className="absolute bottom-4 right-4 bg-accent px-3 py-2 text-[12px] font-medium text-on-accent">
+                  {es ? 'Con Atrio' : 'With Atrio'}
+                </div>
+              </div>
+            </div>
+
+            <div className="mt-6 bg-surface px-6 py-6">
+              <p className="text-[14px] font-medium text-accent">{es ? 'Dolor que resuelve' : 'Pain it solves'}</p>
+              <p className="mt-3 max-w-[62ch] font-brand text-[22px] font-bold leading-[1.3] text-text-primary md:text-[28px]">
+                {es ? active.painEs : active.painEn}
+              </p>
+            </div>
+          </div>
+        </div>
+
+        <div className="mt-10 flex justify-end">
+          <a
+            href="#contact"
+            onClick={(event) => {
+              event.preventDefault();
+              onNav('#contact');
+            }}
+            className="inline-flex min-h-[44px] w-fit items-center text-[15px] font-medium text-text-primary underline-offset-4 transition-colors duration-150 hover:text-accent hover:underline"
+          >
+            {es ? 'Consultar por módulos' : 'Ask about modules'}
+          </a>
+        </div>
+      </Reveal>
+    </section>
+  );
+}
+
+function IndustriesSection({ locale, onNav }: { locale: Locale; onNav: (href: string) => void }) {
+  const es = locale === 'es';
+  return (
+    <section id="industries" className="bg-surface px-6 py-[16svh] md:px-10">
+      <Reveal>
+        <div className="grid gap-12 md:grid-cols-12 md:gap-6">
+          <div className="md:col-span-4">
+            <span aria-hidden="true" className="mb-6 block h-1 w-10 bg-accent" />
+            <p className="text-[14px] font-medium text-text-secondary">{es ? 'Industrias' : 'Industries'}</p>
+            <h2 className="mt-3 font-brand text-[28px] font-bold leading-[1.15] tracking-tight text-text-primary md:text-[32px]">
+              {es ? 'Hecho para negocios que venden, elaboran o prestan servicios' : 'Built for businesses that sell, make, or provide services'}
+            </h2>
+            <p className="mt-5 max-w-[40ch] text-[16px] leading-normal text-text-secondary">
+              {es
+                ? 'Atrio se adapta a operaciones de mostrador: productos, insumos, elaboración ligera y servicios en un mismo flujo.'
+                : 'Atrio adapts to counter operations: products, inputs, light production, and services in one flow.'}
+            </p>
+          </div>
+          <div className="grid gap-4 sm:grid-cols-2 md:col-span-8 xl:grid-cols-3">
+            {INDUSTRIES.map((industry, index) => (
+              <Reveal key={industry.es} delay={index * 50} className="overflow-hidden bg-canvas">
+                <img
+                  src={industry.image}
+                  alt={es ? industry.es : industry.en}
+                  loading="lazy"
+                  decoding="async"
+                  className="aspect-[4/3] w-full object-cover"
+                />
+                <div className="px-5 py-5">
+                  <h3 className="font-brand text-[18px] font-bold text-text-primary">
+                    {es ? industry.es : industry.en}
+                  </h3>
+                  <p className="mt-2 text-[14px] leading-normal text-text-secondary">
+                    {es ? industry.detailEs : industry.detailEn}
+                  </p>
+                  <ul className="mt-4 space-y-2">
+                    {(es ? industry.bulletsEs : industry.bulletsEn).map((bullet) => (
+                      <li key={bullet} className="flex items-start gap-2 text-[14px] leading-normal text-text-primary">
+                        <span aria-hidden="true" className="mt-2 size-1 shrink-0 rounded-full bg-accent" />
+                        {bullet}
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              </Reveal>
+            ))}
+          </div>
+        </div>
+        <div className="mt-10 flex flex-col gap-4 border-t border-border-light pt-8 md:flex-row md:items-center md:justify-between">
+          <p className="max-w-[60ch] text-[15px] leading-normal text-text-secondary">
+            {es
+              ? '¿Tu rubro no aparece? Si vendes en mostrador, compras insumos, elaboras o prestas servicios, conversemos.'
+              : 'Don’t see your business? If you sell at a counter, buy inputs, make products, or provide services, let’s talk.'}
+          </p>
+          <a
+            href="#contact"
+            onClick={(event) => {
+              event.preventDefault();
+              onNav('#contact');
+            }}
+            className="inline-flex min-h-[44px] w-fit items-center text-[15px] font-medium text-text-primary underline-offset-4 transition-colors duration-150 hover:text-accent hover:underline"
+          >
+            {es ? 'Hablar sobre mi operación' : 'Talk about my operation'}
+          </a>
+        </div>
+      </Reveal>
+    </section>
+  );
+}
+
+function ExampleDashboardSection({ locale }: { locale: Locale }) {
+  const es = locale === 'es';
+  return (
+    <section className="bg-canvas px-6 py-[16svh] md:px-10">
+      <Reveal>
+        <div className="grid gap-12 md:grid-cols-12 md:gap-6">
+          <div className="md:col-span-4">
+            <span aria-hidden="true" className="mb-6 block h-1 w-10 bg-accent" />
+            <h2 className="font-brand text-[36px] font-bold leading-[1.1] tracking-tight text-text-primary md:text-[48px]">
+              {es ? 'Visibilidad para decidir' : 'Visibility to decide'}
+            </h2>
+            <p className="mt-5 max-w-[38ch] text-[18px] leading-normal text-text-secondary">
+              {es
+                ? 'Ventas, caja, productos y stock en una vista clara para el día a día.'
+                : 'Sales, cash, products, and stock in a clear view for daily operations.'}
+            </p>
+            <ul className="mt-8 space-y-3 text-[15px] text-text-primary">
+              {[
+                es ? 'Tendencia de ventas y productos con movimiento' : 'Sales trend and moving products',
+                es ? 'Alertas de stock bajo y actividad reciente' : 'Low-stock alerts and recent activity',
+                es ? 'Indicadores conectados a la operación real' : 'Indicators connected to real operations',
+              ].map((item) => (
+                <li key={item} className="flex items-start gap-2">
+                  <span aria-hidden="true" className="mt-2 size-1 shrink-0 rounded-full bg-accent" />
+                  {item}
+                </li>
+              ))}
+            </ul>
+          </div>
+          <div className="md:col-span-8">
+            <div className="bg-canvas">
+              <img
+                src="/img/captura-sistema.png"
+                alt={es ? 'Vista del dashboard de Atrio ERP' : 'Atrio ERP dashboard view'}
+                className="block aspect-[16/10] w-full object-contain object-top"
+                style={{
+                  maskImage: 'linear-gradient(to bottom, black 55%, rgba(0,0,0,0.4) 82%, transparent 100%)',
+                  WebkitMaskImage: 'linear-gradient(to bottom, black 55%, rgba(0,0,0,0.4) 82%, transparent 100%)',
+                }}
+                loading="lazy"
+                decoding="async"
+              />
+            </div>
+          </div>
+        </div>
+      </Reveal>
+    </section>
+  );
+}
+
+function AccessSection({ locale, onNav }: { locale: Locale; onNav: (href: string) => void }) {
+  const es = locale === 'es';
+  const items = [
+    {
+      title: es ? 'Alcance de operación' : 'Operational scope',
+      detail: es
+        ? 'Productos, servicios, inventario, caja, compras y reportes según lo que tu operación necesite.'
+        : 'Products, services, inventory, cash, purchasing, and reports based on what your operation needs.',
+    },
+    {
+      title: es ? 'Estructura del negocio' : 'Business structure',
+      detail: es
+        ? 'Usuarios, sucursales, almacenes y flujos de trabajo según la forma en que operas.'
+        : 'Users, branches, warehouses, and workflows based on how you operate.',
+    },
+    {
+      title: es ? 'Acompañamiento' : 'Support',
+      detail: es
+        ? 'Implementación, migración y soporte se definen según el alcance y el país de operación.'
+        : 'Implementation, migration, and support are defined based on scope and country of operation.',
+    },
+  ];
+
+  return (
+    <section id="access" className="bg-canvas-elevated px-6 py-[16svh] md:px-10">
+      <Reveal>
+        <div className="grid gap-12 md:grid-cols-12 md:gap-6">
+          <div className="md:col-span-4">
+            <span aria-hidden="true" className="mb-6 block h-1 w-10 bg-accent" />
+            <h2 className="font-brand text-[28px] font-bold leading-[1.15] tracking-tight text-text-primary md:text-[32px]">
+              {es ? 'Un modelo que se adapta a tu operación' : 'A model that adapts to your operation'}
+            </h2>
+            <p className="mt-5 max-w-[40ch] text-[16px] leading-normal text-text-secondary">
+              {es
+                ? 'El modelo comercial está en definición. Por ahora, el mejor siguiente paso es contarnos cómo trabajas y qué necesitas controlar.'
+                : 'The commercial model is being defined. For now, the best next step is to tell us how you work and what you need to control.'}
+            </p>
+            <a
+              href="#contact"
+              onClick={(event) => {
+                event.preventDefault();
+                onNav('#contact');
+              }}
+              className="mt-8 inline-flex h-[44px] items-center justify-center bg-accent px-6 text-[16px] font-medium text-on-accent transition-[background-color,transform] duration-150 hover:bg-accent-hover active:scale-[0.98]"
+            >
+              {es ? 'Cuéntanos tu operación' : 'Tell us about your operation'}
+            </a>
+          </div>
+          <div className="grid gap-4 md:col-span-7 md:col-start-6">
+            {items.map((item, index) => (
+              <Reveal key={item.title} delay={index * 60} className="bg-canvas px-6 py-6">
+                <p className="font-brand text-[20px] font-bold text-text-primary">{item.title}</p>
+                <p className="mt-3 max-w-[56ch] text-[15px] leading-normal text-text-secondary">{item.detail}</p>
+              </Reveal>
+            ))}
+            <p className="pt-2 text-[14px] leading-normal text-text-muted">
+              {es
+                ? 'Sin precios públicos por ahora. Te responderemos con una propuesta alineada a tu operación y país.'
+                : 'No public pricing for now. We will respond with a proposal aligned to your operation and country.'}
+            </p>
+          </div>
+        </div>
+      </Reveal>
+    </section>
+  );
+}
+
+function FaqSection({ locale }: { locale: Locale }) {
+  const es = locale === 'es';
+  return (
+    <section id="faq" className="bg-surface px-6 py-[16svh] md:px-10">
+      <Reveal>
+        <div className="grid gap-12 md:grid-cols-12 md:gap-6">
+          <div className="md:col-span-4">
+            <span aria-hidden="true" className="mb-6 block h-1 w-10 bg-accent" />
+            <h2 className="font-brand text-[28px] font-bold leading-[1.15] tracking-tight text-text-primary md:text-[32px]">
+              {es ? 'Preguntas frecuentes' : 'Frequently asked questions'}
+            </h2>
+            <p className="mt-5 max-w-[36ch] text-[16px] leading-normal text-text-secondary">
+              {es
+                ? 'Respuestas claras sobre alcance, países y operación. Si tu caso es específico, escríbenos.'
+                : 'Clear answers about scope, countries, and operations. If your case is specific, contact us.'}
+            </p>
+          </div>
+          <div className="md:col-span-7 md:col-start-6">
+            <div className="space-y-3">
+              {FAQS.map((faq, index) => (
+                <Reveal key={faq.qEs} delay={index * 40}>
+                  <details className="group bg-canvas px-5 py-4">
+                    <summary className="flex min-h-[44px] cursor-pointer list-none items-center justify-between gap-4 text-left font-brand text-[17px] font-bold text-text-primary focus-visible:ring-2 focus-visible:ring-focus">
+                      <span>{es ? faq.qEs : faq.qEn}</span>
+                      <span aria-hidden="true" className="shrink-0 text-[20px] leading-none text-text-secondary transition-transform duration-150 group-open:rotate-45">+</span>
+                    </summary>
+                    <p className="pb-2 pr-8 text-[15px] leading-normal text-text-secondary">
+                      {es ? faq.aEs : faq.aEn}
+                    </p>
+                  </details>
+                </Reveal>
+              ))}
+            </div>
+          </div>
+        </div>
+      </Reveal>
+    </section>
+  );
+}
+
+function ContactSection({ locale }: { locale: Locale }) {
+  const es = locale === 'es';
   const [form, setForm] = useState({ name: '', email: '', company: '', message: '' });
   const [sent, setSent] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
+  const sentTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const submittingRef = useRef(false);
+  const supportHint = es ? 'o escribe a support@atrioerp.com.' : 'or email support@atrioerp.com.';
 
-  const handleSubmit = useCallback(async (e: React.FormEvent) => {
-    e.preventDefault();
+  useEffect(
+    () => () => {
+      if (sentTimeoutRef.current) clearTimeout(sentTimeoutRef.current);
+    },
+    [],
+  );
+
+  const updateField = useCallback((field: keyof typeof form, value: string) => {
+    setForm((current) => ({ ...current, [field]: value }));
     setError('');
-    setSubmitting(true);
-    try {
-      const res = await fetch('/api/v1/contact', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(form),
-      });
-      if (res.ok) {
-        setSent(true);
-        setForm({ name: '', email: '', company: '', message: '' });
-        setTimeout(() => setSent(false), 4000);
-      } else {
-        setError(isEs ? 'No se pudo enviar el mensaje. Intente nuevamente.' : 'The message could not be sent. Please try again.');
+    setSent(false);
+  }, []);
+
+  const handleSubmit = useCallback(
+    async (event: FormEvent) => {
+      event.preventDefault();
+      if (submittingRef.current) return;
+      submittingRef.current = true;
+      setError('');
+      setSent(false);
+      setSubmitting(true);
+      const controller = new AbortController();
+      const timeout = setTimeout(() => controller.abort(), 10000);
+      try {
+        const response = await fetch('/api/v1/contact', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(form),
+          signal: controller.signal,
+        });
+        if (response.ok) {
+          if (sentTimeoutRef.current) clearTimeout(sentTimeoutRef.current);
+          setSent(true);
+          setForm({ name: '', email: '', company: '', message: '' });
+          sentTimeoutRef.current = setTimeout(() => setSent(false), 4000);
+        } else if (response.status === 400) {
+          setError(
+            es
+              ? `No pudimos entender los datos. Revisa el mensaje e inténtalo de nuevo ${supportHint}`
+              : `We could not read the details. Check the message and try again ${supportHint}`,
+          );
+        } else if (response.status === 429) {
+          setError(
+            es
+              ? `Recibimos muchas solicitudes. Espera un momento e inténtalo de nuevo ${supportHint}`
+              : `We are receiving many requests. Wait a moment and try again ${supportHint}`,
+          );
+        } else {
+          setError(
+            es
+              ? `No pudimos enviar tu mensaje. Inténtalo de nuevo ${supportHint}`
+              : `We could not send your message. Try again ${supportHint}`,
+          );
+        }
+      } catch (caught) {
+        setError(
+          caught instanceof DOMException && caught.name === 'AbortError'
+            ? es
+              ? `La solicitud tardó demasiado. Inténtalo de nuevo ${supportHint}`
+              : `The request timed out. Try again ${supportHint}`
+            : es
+              ? `No pudimos conectar con el servidor. Revisa tu conexión ${supportHint}`
+              : `We could not connect to the server. Check your connection ${supportHint}`,
+        );
+      } finally {
+        clearTimeout(timeout);
+        submittingRef.current = false;
+        setSubmitting(false);
       }
-    } catch {
-      setError(isEs ? 'No se pudo conectar con el servidor. Revise su conexión e intente nuevamente.' : 'Could not connect to the server. Check your connection and try again.');
-    } finally {
-      setSubmitting(false);
-    }
-  }, [form, isEs]);
+    },
+    [form, es, supportHint],
+  );
+
+  const inputClass =
+    'h-[52px] w-full bg-canvas px-4 text-[16px] text-text-primary outline-none transition-colors duration-150 placeholder:text-text-muted focus-visible:ring-2 focus-visible:ring-focus';
 
   return (
-    <section id="contact" className="bg-[var(--lp-bg-alt)] py-24 md:py-32">
-      <FadeIn>
-        <div className="mx-auto max-w-7xl px-4 sm:px-6">
-          <div className="mx-auto max-w-xl text-center">
-            <span className="text-xs font-semibold uppercase tracking-widest text-[#4A8EFF]">
-              {isEs ? 'Contacto' : 'Contact'}
-            </span>
-            <h2 className="mt-3 text-2xl font-bold tracking-tight text-[var(--lp-text)] md:mt-4 md:text-4xl sm:text-3xl">
-              {isEs ? '¿Listo para empezar?' : 'Ready to get started?'}
-            </h2>
-            <p className="mt-3 text-sm leading-relaxed text-[var(--lp-text-secondary)] md:mt-4 md:text-base">
-              {isEs
-                ? 'Cuéntenos sobre su negocio y le ayudaremos a configurar los módulos adecuados.'
-                : 'Tell us about your business and we will help you configure the right modules.'}
-            </p>
-          </div>
+    <section id="contact" className="bg-canvas px-6 pb-[14svh] pt-[10svh] md:px-10">
+      <Reveal>
+        <div className="relative mx-auto max-w-[1040px] bg-surface px-6 py-12 md:px-10 md:py-14">
+          <span
+            aria-hidden="true"
+            className="absolute left-[46%] top-0 hidden h-7 w-7 -translate-x-1/2 -translate-y-1/2 rounded-full bg-canvas md:block"
+          />
+          <span
+            aria-hidden="true"
+            className="absolute bottom-0 left-[46%] hidden h-7 w-7 -translate-x-1/2 translate-y-1/2 rounded-full bg-canvas md:block"
+          />
+          <span
+            aria-hidden="true"
+            className="absolute left-[46%] top-7 hidden h-[calc(100%-3.5rem)] w-0 border-l-[3px] border-dotted border-canvas md:block"
+          />
+          <div className="grid gap-10 md:grid-cols-2 md:gap-12">
+            <div className="flex flex-col justify-between">
+              <h2 className="max-w-[14ch] font-brand text-[28px] font-bold leading-[1.15] tracking-tight text-text-primary md:max-w-none md:text-[32px]">
+                {es ? 'Hablemos de tu operación' : 'Tell us about your operation'}
+              </h2>
+              <p className="text-[16px] leading-normal text-text-primary">
+                {es
+                  ? 'Cuéntanos qué vendes, si compras insumos, elaboras o prestas servicios. También puedes escribirnos a '
+                  : 'Tell us what you sell, whether you buy inputs, make products, or provide services. You can also email '}
+                <a
+                  href="mailto:support@atrioerp.com"
+                  className="underline underline-offset-4 transition-colors duration-150 hover:text-accent"
+                >
+                  support@atrioerp.com
+                </a>
+                .
+              </p>
+              <p className="mt-4 text-[14px] leading-normal text-text-secondary">
+                {es
+                  ? 'El modelo comercial está en definición. Usaremos tu mensaje para entender tu caso y responderte con el siguiente paso adecuado.'
+                  : 'The commercial model is being defined. We will use your message to understand your case and respond with the right next step.'}
+              </p>
+              <span
+                aria-hidden="true"
+                className="send-illustration mt-4 block h-[160px] w-[240px] text-text-secondary"
+              />
+            </div>
 
-          <form onSubmit={handleSubmit} className="mx-auto mt-10 max-w-lg space-y-4 md:mt-12 md:space-y-5">
-            <div className="grid gap-4 sm:grid-cols-2 md:gap-5">
+            <form onSubmit={handleSubmit} aria-busy={submitting} className="space-y-4">
               <div>
-                <label htmlFor="name" className="mb-1 block text-xs font-medium text-[var(--lp-text-secondary)] md:mb-1.5">
-                  {isEs ? 'Nombre' : 'Name'}
+                <label
+                  htmlFor="contact-name"
+                  className="mb-1 block text-[14px] text-text-secondary"
+                >
+                  {es ? 'Tu nombre' : 'Your name'}
                 </label>
                 <input
-                  id="name"
+                  id="contact-name"
                   required
+                  maxLength={120}
+                  autoComplete="name"
                   value={form.name}
-                  onChange={(e) => setForm({ ...form, name: e.target.value })}
-                  className="w-full rounded-lg border border-[var(--lp-border-hover)] bg-[var(--lp-surface)] px-3.5 py-2.5 text-sm text-[var(--lp-text)] placeholder-[var(--lp-text-muted-alt)] outline-none transition-colors focus-visible:border-[var(--lp-border-focus)] focus-visible:ring-2 focus-visible:ring-[var(--lp-border-focus)]/30 md:px-4"
-                  placeholder={isEs ? 'Su nombre' : 'Your name'}
+                  onChange={(event) => updateField('name', event.target.value)}
+                  className={inputClass}
+                  placeholder={es ? 'Ana Pérez' : 'Ana Perez'}
                 />
               </div>
               <div>
-                <label htmlFor="email" className="mb-1 block text-xs font-medium text-[var(--lp-text-secondary)] md:mb-1.5">
-                  Email
+                <label
+                  htmlFor="contact-email"
+                  className="mb-1 block text-[14px] text-text-secondary"
+                >
+                  {es ? 'Correo electrónico' : 'Email'}
                 </label>
                 <input
-                  id="email"
+                  id="contact-email"
                   type="email"
                   required
+                  maxLength={254}
+                  autoComplete="email"
+                  inputMode="email"
                   value={form.email}
-                  onChange={(e) => setForm({ ...form, email: e.target.value })}
-                  className="w-full rounded-lg border border-[var(--lp-border-hover)] bg-[var(--lp-surface)] px-3.5 py-2.5 text-sm text-[var(--lp-text)] placeholder-[var(--lp-text-muted-alt)] outline-none transition-colors focus-visible:border-[var(--lp-border-focus)] focus-visible:ring-2 focus-visible:ring-[var(--lp-border-focus)]/30 md:px-4"
-                  placeholder={isEs ? 'usted@empresa.com' : 'you@company.com'}
+                  onChange={(event) => updateField('email', event.target.value)}
+                  className={inputClass}
+                  placeholder={es ? 'ana@tienda.com' : 'ana@store.com'}
                 />
               </div>
-            </div>
-            <div>
-              <label htmlFor="company" className="mb-1 block text-xs font-medium text-[var(--lp-text-secondary)] md:mb-1.5">
-                {isEs ? 'Empresa' : 'Company'}
-              </label>
-              <input
-                id="company"
-                required
-                value={form.company}
-                onChange={(e) => setForm({ ...form, company: e.target.value })}
-                className="w-full rounded-lg border border-[var(--lp-border-hover)] bg-[var(--lp-surface)] px-3.5 py-2.5 text-sm text-[var(--lp-text)] placeholder-[var(--lp-text-muted-alt)] outline-none transition-colors focus-visible:border-[var(--lp-border-focus)] focus-visible:ring-2 focus-visible:ring-[var(--lp-border-focus)]/30 md:px-4"
-                placeholder={isEs ? 'Su empresa' : 'Your company'}
-              />
-            </div>
-            <div>
-              <label htmlFor="message" className="mb-1 block text-xs font-medium text-[var(--lp-text-secondary)] md:mb-1.5">
-                {isEs ? 'Mensaje' : 'Message'}
-              </label>
-              <textarea
-                id="message"
-                rows={4}
-                value={form.message}
-                onChange={(e) => setForm({ ...form, message: e.target.value })}
-                className="w-full resize-none rounded-lg border border-[var(--lp-border-hover)] bg-[var(--lp-surface)] px-3.5 py-2.5 text-sm text-[var(--lp-text)] placeholder-[var(--lp-text-muted-alt)] outline-none transition-colors focus-visible:border-[var(--lp-border-focus)] focus-visible:ring-2 focus-visible:ring-[var(--lp-border-focus)]/30 md:px-4"
-                placeholder={isEs ? 'Cuéntenos sobre sus necesidades...' : 'Tell us about your needs...'}
-              />
-            </div>
-            <button
-              type="submit"
-              disabled={submitting}
-              className="inline-flex w-full items-center justify-center gap-2 rounded-lg bg-[#4A8EFF] px-6 py-2.5 text-sm font-semibold text-white transition-all hover:bg-[#3B7EEF] hover:shadow-lg hover:shadow-[#4A8EFF]/20 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-60 md:px-7 md:py-3"
-            >
-              {submitting ? (
-                isEs ? 'Enviando…' : 'Sending…'
-              ) : sent ? (
-                isEs ? '¡Enviado! Nos pondremos en contacto.' : 'Sent! We will be in touch.'
-              ) : (
-                <>
-                  {isEs ? 'Enviar mensaje' : 'Send message'}
-                  <Send size={16} />
-                </>
-              )}
-            </button>
-            {(sent || error) && (
-              <p
-                role={error ? 'alert' : 'status'}
-                aria-live="polite"
-                className={`text-center text-sm ${error ? 'text-[#EF4444]' : 'text-[#34D399]'}`}
+              <div>
+                <label
+                  htmlFor="contact-company"
+                  className="mb-1 block text-[14px] text-text-secondary"
+                >
+                  {es ? 'Nombre de la empresa' : 'Company name'}
+                </label>
+                <input
+                  id="contact-company"
+                  required
+                  maxLength={120}
+                  autoComplete="organization"
+                  value={form.company}
+                  onChange={(event) => updateField('company', event.target.value)}
+                  className={inputClass}
+                  placeholder="Tienda Ana"
+                />
+              </div>
+              <div>
+                <label
+                  htmlFor="contact-message"
+                  className="mb-1 block text-[14px] text-text-secondary"
+                >
+                  {es ? 'Tu mensaje' : 'Your message'}
+                </label>
+                <textarea
+                  id="contact-message"
+                  rows={3}
+                  required
+                  maxLength={2000}
+                  aria-describedby="contact-message-hint"
+                  value={form.message}
+                  onChange={(event) => updateField('message', event.target.value)}
+                  className={`${inputClass} h-auto resize-none py-3`}
+                  placeholder={
+                    es
+                      ? 'Ej.: vendo en mostrador, manejo insumos y quiero controlar caja e inventario.'
+                      : 'E.g.: I sell at a counter, manage inputs, and want to control cash and inventory.'
+                  }
+                />
+                <p id="contact-message-hint" className="sr-only">
+                  {es ? 'Máximo 2000 caracteres.' : 'Up to 2,000 characters.'}
+                </p>
+              </div>
+              <button
+                type="submit"
+                disabled={submitting}
+                className="flex h-[56px] w-full items-center justify-center gap-2 bg-accent text-[16px] font-medium text-on-accent transition-[background-color,transform] duration-150 hover:bg-accent-hover active:scale-[0.98] disabled:opacity-60"
               >
-                {error || (isEs ? 'Mensaje enviado correctamente.' : 'Message sent successfully.')}
-              </p>
-            )}
-          </form>
+                {submitting ? (
+                  es ? (
+                    'Enviando…'
+                  ) : (
+                    'Sending…'
+                  )
+                ) : sent ? (
+                  es ? (
+                    'Enviado'
+                  ) : (
+                    'Sent'
+                  )
+                ) : (
+                  <>
+                    {es ? 'Enviar mensaje' : 'Send message'}
+                    <Send size={16} aria-hidden="true" />
+                  </>
+                )}
+              </button>
+              {(sent || error) && (
+                <p
+                  id="contact-status"
+                  role={error ? 'alert' : 'status'}
+                  aria-live="polite"
+                  aria-atomic="true"
+                  className="text-[14px] text-text-secondary"
+                >
+                  {error || (es ? 'Mensaje enviado.' : 'Message sent.')}
+                </p>
+              )}
+            </form>
+          </div>
         </div>
-      </FadeIn>
+      </Reveal>
     </section>
   );
 }
 
-function Footer({ locale }: { locale: string }) {
-  const isEs = locale === 'es';
+function ConsentSwitch({
+  checked,
+  disabled = false,
+  label,
+  onChange,
+}: {
+  checked: boolean;
+  disabled?: boolean;
+  label: string;
+  onChange: (checked: boolean) => void;
+}) {
+  return (
+    <button
+      type="button"
+      role="switch"
+      aria-checked={checked}
+      aria-label={label}
+      disabled={disabled}
+      onClick={() => onChange(!checked)}
+      className={`inline-flex min-h-[44px] min-w-[44px] items-center justify-end ${
+        disabled ? 'cursor-not-allowed opacity-70' : ''
+      }`}
+    >
+      <span
+        className={`flex h-6 w-11 items-center p-[3px] ${
+          checked ? 'bg-accent' : 'bg-border-light'
+        }`}
+      >
+        <span
+          className={`size-[18px] bg-canvas transition-transform duration-150 ${
+            checked ? 'translate-x-5' : ''
+          }`}
+        />
+      </span>
+    </button>
+  );
+}
+
+function CookieBanner({
+  locale,
+  onLegal,
+  onDismiss,
+}: {
+  locale: Locale;
+  onLegal: (kind: LegalKind) => void;
+  onDismiss: () => void;
+}) {
+  const es = locale === 'es';
+  const [analytics, setAnalytics] = useState(false);
+  const [marketing, setMarketing] = useState(false);
+
+  const save = (values: { analytics: boolean; marketing: boolean }) => {
+    try {
+      window.localStorage.setItem(
+        COOKIE_CONSENT_KEY,
+        JSON.stringify({ essential: true, ...values, savedAt: new Date().toISOString() }),
+      );
+    } catch {}
+    onDismiss();
+  };
+
+  const legalClass =
+    'inline-flex min-h-[44px] items-center text-[14px] text-text-secondary transition-colors hover:text-accent';
+  const actionClass =
+    'inline-flex min-h-[44px] items-center bg-surface px-3 text-[14px] text-text-primary transition-colors hover:text-accent';
 
   return (
-    <footer className="border-t border-[var(--lp-border)] bg-[var(--lp-bg)] py-8 md:py-12">
-      <div className="mx-auto max-w-7xl px-4 sm:px-6">
-        <div className="flex flex-col items-center justify-between gap-4 sm:flex-row md:gap-6">
-          <div className="flex items-center gap-2.5">
-            <Logo variant="isologo" className="h-6 w-auto sm:h-7" edgeColor="var(--lp-text)" />
-            <span className="text-sm font-bold text-[var(--lp-text)]">Atrio ERP</span>
-          </div>
-          <p className="text-[11px] text-[var(--lp-text-muted-alt)] sm:text-xs">
-            &copy; {new Date().getFullYear()} Odalx. {isEs ? 'Todos los derechos reservados.' : 'All rights reserved.'}
+    <aside
+      aria-label={es ? 'Preferencias de cookies' : 'Cookie preferences'}
+      className="fixed inset-x-0 top-[81px] z-[70] max-h-[140px] overflow-y-auto bg-canvas/95"
+    >
+      <div className="mx-auto flex max-w-[1200px] flex-col gap-2 px-6 py-2 md:flex-row md:items-center md:justify-between md:gap-6 md:px-10">
+        <div className="flex items-center gap-6">
+          <p className="font-brand text-[16px] font-bold text-text-primary">
+            {es ? 'Preferencias de cookies' : 'Cookie preferences'}
           </p>
-          <nav aria-label={isEs ? 'Enlaces legales' : 'Legal links'} className="flex gap-4 text-xs text-[var(--lp-text-secondary)]">
-            <a href="/privacy" className="hover:text-[var(--lp-text)]">{isEs ? 'Privacidad' : 'Privacy'}</a>
-            <a href="/terms" className="hover:text-[var(--lp-text)]">{isEs ? 'Términos' : 'Terms'}</a>
-          </nav>
+          <div className="hidden flex-wrap gap-x-4 md:flex">
+            <button type="button" onClick={() => onLegal('terms')} className={legalClass}>
+              {es ? 'Términos y condiciones' : 'Terms and conditions'}
+            </button>
+            <button type="button" onClick={() => onLegal('privacy')} className={legalClass}>
+              {es ? 'Política de privacidad' : 'Privacy policy'}
+            </button>
+          </div>
+        </div>
+        <div className="flex flex-col gap-2 md:min-w-[600px] md:flex-row md:items-center md:justify-between md:gap-6">
+          <div className="grid grid-cols-3 gap-3">
+            <div className="flex items-center gap-2">
+              <span className="text-[14px] text-text-primary">
+                {es ? 'Esenciales' : 'Essential'}
+              </span>
+              <ConsentSwitch
+                checked
+                disabled
+                label={es ? 'Cookies esenciales siempre activas' : 'Essential cookies always on'}
+                onChange={() => undefined}
+              />
+            </div>
+            <div className="flex items-center gap-2">
+              <span className="text-[14px] text-text-primary">
+                {es ? 'Analíticas' : 'Analytics'}
+              </span>
+              <ConsentSwitch
+                checked={analytics}
+                label={es ? 'Cookies analíticas' : 'Analytics cookies'}
+                onChange={setAnalytics}
+              />
+            </div>
+            <div className="flex items-center gap-2">
+              <span className="text-[14px] text-text-primary">
+                {es ? 'Marketing' : 'Marketing'}
+              </span>
+              <ConsentSwitch
+                checked={marketing}
+                label={es ? 'Cookies de marketing' : 'Marketing cookies'}
+                onChange={setMarketing}
+              />
+            </div>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            <button
+              type="button"
+              onClick={() => save({ analytics: true, marketing: true })}
+              className="inline-flex min-h-[44px] items-center bg-accent px-3 text-[14px] font-medium text-on-accent transition-colors hover:bg-accent-hover"
+            >
+              <span className="md:hidden">{es ? 'Aceptar' : 'Accept'}</span>
+              <span className="hidden md:inline">{es ? 'Aceptar todo' : 'Accept all'}</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => save({ analytics: false, marketing: false })}
+              className={actionClass}
+            >
+              <span className="md:hidden">{es ? 'Rechazar' : 'Reject'}</span>
+              <span className="hidden md:inline">{es ? 'Rechazar opcionales' : 'Reject optional'}</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => save({ analytics, marketing })}
+              className={actionClass}
+            >
+              <span className="md:hidden">{es ? 'Guardar' : 'Save'}</span>
+              <span className="hidden md:inline">{es ? 'Guardar selección' : 'Save selection'}</span>
+            </button>
+          </div>
         </div>
       </div>
+    </aside>
+  );
+}
+
+function LegalDialog({
+  kind,
+  locale,
+  onClose,
+}: {
+  kind: LegalKind;
+  locale: Locale;
+  onClose: () => void;
+}) {
+  const es = locale === 'es';
+
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [onClose]);
+
+  const content =
+    kind === 'terms'
+      ? {
+          title: es ? 'Términos y condiciones' : 'Terms and conditions',
+          body: es
+            ? 'Esta página presenta información general de Atrio ERP. El acceso y uso del servicio se rige por los términos acordados con Odalx al momento de la contratación. Para información completa, escribe a support@atrioerp.com.'
+            : 'This page presents general information about Atrio ERP. Access to and use of the service are governed by the terms agreed with Odalx at the time of contracting. For complete information, write to support@atrioerp.com.',
+        }
+      : {
+          title: es ? 'Política de privacidad' : 'Privacy policy',
+          body: es
+            ? 'Esta página no activa analítica o marketing sin tu consentimiento. Las cookies esenciales conservan únicamente tus preferencias de idioma, tema y privacidad en este navegador. Para la política completa, escribe a support@atrioerp.com.'
+            : 'This page does not enable analytics or marketing without your consent. Essential cookies only keep your language, theme, and privacy preferences in this browser. For the full policy, write to support@atrioerp.com.',
+        };
+
+  return (
+    <div
+      className="fixed inset-0 z-[80] flex items-end justify-center bg-black/60 p-4 md:items-center"
+      onMouseDown={(event) => {
+        if (event.target === event.currentTarget) onClose();
+      }}
+    >
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="legal-dialog-title"
+        className="w-full max-w-[640px] bg-surface p-6 md:p-8"
+      >
+        <div className="flex items-start justify-between gap-6">
+          <h2
+            id="legal-dialog-title"
+            className="font-brand text-[28px] font-bold leading-tight text-text-primary"
+          >
+            {content.title}
+          </h2>
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label={es ? 'Cerrar' : 'Close'}
+            autoFocus
+            className="inline-flex size-[44px] shrink-0 items-center justify-center text-text-secondary transition-colors hover:text-accent"
+          >
+            <X size={18} aria-hidden="true" />
+          </button>
+        </div>
+        <p className="mt-6 text-[16px] leading-relaxed text-text-secondary">{content.body}</p>
+      </div>
+    </div>
+  );
+}
+
+function Footer({
+  locale,
+  onNav,
+  onLegal,
+}: {
+  locale: Locale;
+  onNav: (href: string) => void;
+  onLegal: (kind: LegalKind) => void;
+}) {
+  const es = locale === 'es';
+  const linkClass =
+    'inline-flex min-h-[44px] items-center text-[16px] text-text-secondary transition-colors duration-150 hover:text-accent';
+  const explore = [
+    { href: '#modules', es: 'Capacidades', en: 'Capabilities' },
+    { href: '#workflow', es: 'Flujo', en: 'Workflow' },
+    { href: '#industries', es: 'Industrias', en: 'Industries' },
+    { href: '#faq', es: 'Preguntas', en: 'FAQ' },
+  ];
+
+  return (
+    <footer className="bg-surface px-6 pb-10 pt-[12svh] md:px-10">
+      <Reveal>
+        <div className="grid gap-12 md:grid-cols-12 md:gap-6">
+          <div className="md:col-span-5">
+            <span className="flex items-center gap-1.5 font-brand text-[20px] font-medium tracking-tight text-text-primary">
+              <Logo variant="isologo" className="size-8 shrink-0" />
+              <img
+                src="/logos/logotipo.svg"
+                alt="Atrio"
+                className="h-[36px] w-auto shrink-0 object-contain"
+              />
+              <span className="leading-none">ERP</span>
+            </span>
+            <p className="mt-6 max-w-[36ch] text-[16px] leading-normal text-text-secondary">
+              {es
+                ? 'ERP para mostrador: caja, inventario, productos y servicios en una sola operación.'
+                : 'Counter ERP: till, inventory, products, and services in one operation.'}
+            </p>
+          </div>
+          <nav
+            aria-label={es ? 'Explorar' : 'Explore'}
+            className="md:col-span-3 md:col-start-7"
+          >
+            <p className="font-brand text-[16px] font-bold text-text-primary">
+              {es ? 'Explorar' : 'Explore'}
+            </p>
+            <ul className="mt-5 space-y-1">
+              {explore.map((link) => (
+                <li key={link.href}>
+                  <a
+                    href={link.href}
+                    onClick={(event) => {
+                      event.preventDefault();
+                      onNav(link.href);
+                    }}
+                    className={linkClass}
+                  >
+                    {es ? link.es : link.en}
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </nav>
+          <nav
+            aria-label={es ? 'Acceso' : 'Access'}
+            className="md:col-span-3 md:col-start-10"
+          >
+            <p className="font-brand text-[16px] font-bold text-text-primary">
+              {es ? 'Acceso' : 'Access'}
+            </p>
+            <ul className="mt-5 space-y-1">
+              <li>
+                <a
+                  href="#contact"
+                  onClick={(event) => {
+                    event.preventDefault();
+                    onNav('#contact');
+                  }}
+                  className={linkClass}
+                >
+                  {es ? 'Contacto' : 'Contact'}
+                </a>
+              </li>
+              <li>
+                <Link to="/login" className={linkClass}>
+                  {es ? 'Iniciar sesión' : 'Sign in'}
+                </Link>
+              </li>
+              <li>
+                <a href="mailto:support@atrioerp.com" className={linkClass}>
+                  {es ? 'Soporte' : 'Support'}
+                </a>
+              </li>
+            </ul>
+          </nav>
+        </div>
+        <div className="mt-16 bg-border-light p-px">
+          <div className="bg-surface" />
+        </div>
+        <div className="mt-6 flex flex-col gap-3 text-[14px] text-text-secondary md:flex-row md:items-center md:justify-between">
+          <span>© {new Date().getFullYear()} Odalx</span>
+          <div className="flex flex-wrap gap-x-6">
+            <button
+              type="button"
+              onClick={() => onLegal('terms')}
+              className="inline-flex min-h-[44px] items-center transition-colors hover:text-accent"
+            >
+              {es ? 'Términos y condiciones' : 'Terms and conditions'}
+            </button>
+            <button
+              type="button"
+              onClick={() => onLegal('privacy')}
+              className="inline-flex min-h-[44px] items-center transition-colors hover:text-accent"
+            >
+              {es ? 'Política de privacidad' : 'Privacy policy'}
+            </button>
+          </div>
+          <span>{es ? 'Atrio ERP para mostrador' : 'Atrio ERP for the counter'}</span>
+        </div>
+      </Reveal>
     </footer>
   );
 }
 
-const LP_THEMES: Record<string, Record<string, string>> = {
-  'premium-dark': {
-    '--lp-bg': '#09090B',
-    '--lp-bg-alt': '#0B0B0E',
-    '--lp-surface': '#111113',
-    '--lp-elevated': '#18181B',
-    '--lp-border': '#1E1E24',
-    '--lp-border-hover': '#27272A',
-    '--lp-border-hover-alt': '#3B3B45',
-    '--lp-text': '#F4F4F5',
-    '--lp-text-secondary': '#A1A1AA',
-    '--lp-text-muted': '#63636E',
-    '--lp-text-muted-alt': '#52525B',
-  },
-  'obsidian-emerald': {
-    '--lp-bg': '#060814',
-    '--lp-bg-alt': '#080B18',
-    '--lp-surface': '#0F172A',
-    '--lp-elevated': '#1A2332',
-    '--lp-border': '#134E4A',
-    '--lp-border-hover': '#16635B',
-    '--lp-border-hover-alt': '#1A7568',
-    '--lp-text': '#E0F2FE',
-    '--lp-text-secondary': '#94A3B8',
-    '--lp-text-muted': '#475569',
-    '--lp-text-muted-alt': '#334155',
-  },
-  'nordic-light': {
-    '--lp-bg': '#f5f5f4',
-    '--lp-bg-alt': '#efefee',
-    '--lp-surface': '#ffffff',
-    '--lp-elevated': '#e6e8e7',
-    '--lp-border': '#d9ddde',
-    '--lp-border-hover': '#c9cdce',
-    '--lp-border-hover-alt': '#bcc1c2',
-    '--lp-text': '#2c3942',
-    '--lp-text-secondary': '#445e6f',
-    '--lp-text-muted': '#607887',
-    '--lp-text-muted-alt': '#526c7a',
-  },
-  'warm-light': {
-    '--lp-bg': '#faf8f5',
-    '--lp-bg-alt': '#f2efe9',
-    '--lp-surface': '#ffffff',
-    '--lp-elevated': '#f0ede8',
-    '--lp-border': '#e0dbd4',
-    '--lp-border-hover': '#d5cfc6',
-    '--lp-border-hover-alt': '#cbc1b5',
-    '--lp-text': '#2a373d',
-    '--lp-text-secondary': '#445e6f',
-    '--lp-text-muted': '#607887',
-    '--lp-text-muted-alt': '#526c7a',
-  },
-};
-
-function getTheme(): string {
-  return typeof window !== 'undefined' ? localStorage.getItem('lp-theme') || 'premium-dark' : 'premium-dark';
-}
-
-function applyTheme(id: string) {
-  document.documentElement.setAttribute('data-theme', id);
-  localStorage.setItem('lp-theme', id);
-}
-
 export function LandingPage() {
   const { locale, setLocale } = useLocale();
-  const [theme, setThemeState] = useState(getTheme);
-  const colors = LP_THEMES[theme] || LP_THEMES['premium-dark'];
+  const { mode, setMode } = useThemeStore();
+  const [amount, setAmount] = useState('24.50');
+  const [legal, setLegal] = useState<LegalKind | null>(null);
+  const [cookiesVisible, setCookiesVisible] = useState(() => !hasCookieConsent());
 
   useEffect(() => {
-    applyTheme(theme);
-  }, [theme]);
+    if (!legal) return;
+    const previous = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    return () => {
+      document.body.style.overflow = previous;
+    };
+  }, [legal]);
 
-  const handleChangeTheme = useCallback((id: string) => {
-    setThemeState(id);
+  useEffect(() => {
+    const previous = document.body.style.overflow;
+    document.body.style.overflow = 'auto';
+    return () => {
+      document.body.style.overflow = previous;
+    };
   }, []);
 
+  const scrollToHash = useCallback((hash: string) => {
+    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    document
+      .querySelector(hash)
+      ?.scrollIntoView({ behavior: reduced ? 'auto' : 'smooth', block: 'start' });
+  }, []);
+
+  useEffect(() => {
+    const syncFromUrl = () => {
+      if (window.location.hash) {
+        scrollToHash(window.location.hash);
+        return;
+      }
+      const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      window.scrollTo({ top: 0, behavior: reduced ? 'auto' : 'smooth' });
+    };
+    syncFromUrl();
+    window.addEventListener('hashchange', syncFromUrl);
+    window.addEventListener('popstate', syncFromUrl);
+    return () => {
+      window.removeEventListener('hashchange', syncFromUrl);
+      window.removeEventListener('popstate', syncFromUrl);
+    };
+  }, [scrollToHash]);
+
+  const onNav = useCallback(
+    (href: string) => {
+      if (window.location.hash !== href) window.history.pushState(null, '', href);
+      scrollToHash(href);
+    },
+    [scrollToHash],
+  );
+  const closeLegal = useCallback(() => setLegal(null), []);
+  const dismissCookies = useCallback(() => setCookiesVisible(false), []);
+
   return (
-    <div
-      className="fixed inset-0 font-sans antialiased overflow-y-auto scroll-smooth"
-      style={colors as React.CSSProperties}
-    >
+    <div className="min-h-[100svh] bg-canvas font-sans text-text-primary antialiased">
       <style>{`
-        @keyframes float {
-          0%, 100% { transform: translateY(0px); }
-          50% { transform: translateY(-6px); }
+        section[id] { scroll-margin-top: 24px; }
+        .send-illustration {
+          background: currentColor;
+          -webkit-mask: url('/img/send.svg') center / contain no-repeat;
+          mask: url('/img/send.svg') center / contain no-repeat;
         }
-        @keyframes pulse-glow {
-          0%, 100% { box-shadow: 0 0 20px rgba(74,142,255,0.15); }
-          50% { box-shadow: 0 0 35px rgba(74,142,255,0.3); }
+        .reveal { opacity: 0; transform: translateY(18px); transition: opacity 600ms ease, transform 600ms ease; }
+        .reveal.is-visible { opacity: 1; transform: none; }
+        .step-enter { animation: step-enter 320ms ease both; }
+        @keyframes step-enter {
+          from { opacity: 0; transform: translateY(10px); }
+          to { opacity: 1; transform: none; }
         }
-        @keyframes fade-up {
-          from { opacity: 0; transform: translateY(20px); }
-          to { opacity: 1; transform: translateY(0); }
+        .chart-bar { animation: chart-grow-y 500ms ease both; }
+        .chart-bar-x { animation: chart-grow-x 500ms ease both; }
+        @keyframes chart-grow-y {
+          from { transform: scaleY(0); }
+          to { transform: scaleY(1); }
         }
-        .animate-float { animation: float 3s ease-in-out infinite; }
-        .animate-float-delayed { animation: float 3s ease-in-out 0.5s infinite; }
-        .animate-float-slow { animation: float 4s ease-in-out 0.2s infinite; }
-        .animate-pulse-glow { animation: pulse-glow 2s ease-in-out infinite; }
-        .animate-fade-up { animation: fade-up 0.6s ease-out forwards; }
-        .animate-fade-up-delayed { animation: fade-up 0.6s ease-out 0.15s forwards; opacity: 0; }
-        .animate-fade-up-more { animation: fade-up 0.6s ease-out 0.3s forwards; opacity: 0; }
+        @keyframes chart-grow-x {
+          from { transform: scaleX(0); }
+          to { transform: scaleX(1); }
+        }
         @media (prefers-reduced-motion: reduce) {
-          .animate-float, .animate-float-delayed, .animate-float-slow,
-          .animate-pulse-glow { animation: none; }
-          .transition-all, .transition-colors, .transition-transform { transition-duration: 0.01ms !important; }
+          .reveal { opacity: 1; transform: none; transition: none; }
+          .step-enter,
+          .chart-bar,
+          .chart-bar-x { animation: none; transform: none; }
         }
       `}</style>
       <a
         href="#landing-main"
-        className="sr-only fixed left-4 top-4 z-[100] rounded-md bg-[var(--lp-text)] px-4 py-2 text-sm font-semibold text-[var(--lp-bg)] focus:not-sr-only"
+        className="sr-only fixed left-4 top-4 z-[60] inline-flex min-h-[44px] items-center bg-text-primary px-4 text-[14px] font-medium text-canvas focus:not-sr-only"
       >
         {locale === 'es' ? 'Saltar al contenido' : 'Skip to content'}
       </a>
-      <Navbar locale={locale} onChangeLocale={setLocale} theme={theme} onChangeTheme={handleChangeTheme} />
+      <TopBar locale={locale} setLocale={setLocale} mode={mode} setMode={setMode} onNav={onNav} />
       <main id="landing-main">
-        <Hero locale={locale} />
-        <StatsSection locale={locale} />
-        <ModulesSection locale={locale} />
-        <PlansSection locale={locale} />
-        <DocumentStateSection locale={locale} />
-        <DashboardPreviewSection locale={locale} />
-        <PlatformSection locale={locale} />
+        <Hero locale={locale} amount={amount} onNav={onNav} cookiesVisible={cookiesVisible} />
+        <PainPointsSection locale={locale} />
+        <FeaturesSection locale={locale} />
+        <IndustriesSection locale={locale} onNav={onNav} />
+        <ModulesSection locale={locale} onNav={onNav} />
+        <WorkflowSection locale={locale} amount={amount} />
+        <OperationBenefitsSection locale={locale} amount={amount} setAmount={setAmount} />
+        <ExampleDashboardSection locale={locale} />
+        <AccessSection locale={locale} onNav={onNav} />
+        <FaqSection locale={locale} />
         <ContactSection locale={locale} />
       </main>
-      <Footer locale={locale} />
+      <Footer locale={locale} onNav={onNav} onLegal={setLegal} />
+      {cookiesVisible && <CookieBanner locale={locale} onLegal={setLegal} onDismiss={dismissCookies} />}
+      {legal && <LegalDialog kind={legal} locale={locale} onClose={closeLegal} />}
     </div>
   );
 }

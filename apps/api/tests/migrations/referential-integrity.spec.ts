@@ -43,6 +43,7 @@ describe('Migration Referential Integrity', () => {
     await prisma.partnerTag.deleteMany({ where: { partner: { tenantId: testTenantId } } });
     await prisma.partnerRole.deleteMany({ where: { partner: { tenantId: testTenantId } } });
     await prisma.partner.deleteMany({ where: { tenantId: testTenantId } });
+    await prisma.address.deleteMany({ where: { tenantId: testTenantId } });
     await prisma.user.deleteMany({ where: { tenantId: testTenantId } });
     await prisma.tenant.delete({ where: { id: testTenantId } });
     await prisma.$disconnect();

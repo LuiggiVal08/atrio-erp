@@ -54,18 +54,6 @@ export class VeFiscalStrategy implements FiscalStrategy {
   applyWithholdings(invoice: FiscalInvoiceData): WithholdingResult {
     const withholdings: TaxDetailLine[] = [];
 
-    // IGTF: 3% sobre el monto total si la moneda es divisa (USD, EUR)
-    if (invoice.currency !== 'VED' && invoice.currency !== 'VES') {
-      const igtfRate = 0.03;
-      withholdings.push({
-        taxType: 'IGTF',
-        baseImponible: invoice.subtotal,
-        percentage: igtfRate * 100,
-        amount: invoice.subtotal * igtfRate,
-        isWithholding: true,
-      });
-    }
-
     // Retención de IVA si el cliente es Contribuyente Especial
     const contributorType = invoice.clientContributorType as ContributorType | undefined;
     const totalIva = invoice.lines.reduce((sum, l) => {

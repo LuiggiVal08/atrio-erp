@@ -1,22 +1,22 @@
 import { useEffect } from 'react';
+import { useLocation } from 'react-router-dom';
 import { QueryClientProvider } from '@tanstack/react-query';
+import axios from 'axios';
 import { queryClient } from '@/core/lib/query-client';
 import { Toaster } from 'sileo';
 import { useThemeStore } from '@/core/store/theme-store';
 import { useAuthStore } from '@/core/auth/store';
 import api, { refreshAccessToken } from '@/shared/lib/api/client';
-import axios from 'axios';
 
 interface AppProviderProps {
   children: React.ReactNode;
 }
 
 export function AppProvider({ children }: AppProviderProps) {
-  const { current } = useThemeStore();
-
-  useEffect(() => {
-    document.documentElement.setAttribute('data-theme', current);
-  }, [current]);
+  const location = useLocation();
+  const { mode } = useThemeStore();
+  const systemDark = typeof window !== 'undefined' && window.matchMedia('(prefers-color-scheme: dark)').matches;
+  const toasterTheme = mode === 'system' ? (systemDark ? 'dark' : 'light') : mode;
 
   useEffect(() => {
     let lastActivitySentAt = 0;
@@ -73,7 +73,11 @@ export function AppProvider({ children }: AppProviderProps) {
 
   return (
     <QueryClientProvider client={queryClient}>
-      <Toaster position="top-right" options={{ autopilot: true }} />
+      <Toaster
+        position={location.pathname === '/pos/sale' ? 'top-center' : 'bottom-right'}
+        theme={toasterTheme}
+        options={{ fill: '#171717', roundness: 16, styles: { title: 'text-white!', description: 'text-white/75!' } }}
+      />
       {children}
     </QueryClientProvider>
   );

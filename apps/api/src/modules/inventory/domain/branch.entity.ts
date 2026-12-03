@@ -11,5 +11,19 @@ export class Branch {
     public readonly managerEmployeeId: string | null,
     public readonly isActive: boolean,
     public readonly createdAt: Date,
+    public readonly taxRegimeId: string | null = null,
+    public readonly timezone: string | null = null,
+    public readonly fiscalCutoffTime: string | null = null,
+    public readonly addressId: string | null = null,
+    public readonly addressGeo: {
+      country: string;
+      stateCode: string | null;
+      cityId: string | null;
+      state: string | null;
+      city: string | null;
+      addressLine: string;
+      reference: string | null;
+      postalCode: string | null;
+    } | null = null,
   ) {}
 }

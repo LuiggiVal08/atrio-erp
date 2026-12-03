@@ -63,6 +63,12 @@ function unmappedMessages(value: unknown): string[] {
   });
 }
 
+export function extractServerMessage(error: unknown, fallback: string): string {
+  const payload = readPayload(error);
+  const messages = payload ? messagesFrom(payload.message) : [];
+  return messages.length > 0 ? messages.join(' · ') : fallback;
+}
+
 export function clearServerErrors(form: AnyReactForm): void {
   const fields = appliedByForm.get(form) ?? [];
   for (const field of fields) {

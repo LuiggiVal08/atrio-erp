@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { addressFormSchema } from './address';
 
 const optionalEmail = z.union([
   z.literal(''),
@@ -19,13 +20,12 @@ export const fichaTerceroFormSchema = z
     deliveryDays: z.number().min(0, 'Los días de entrega no pueden ser negativos').optional(),
     notes: z.string(),
     categoryIds: z.array(z.string()),
-    address: z.object({
-      country: z.string(),
-      state: z.string(),
-      city: z.string(),
-      addressLine: z.string(),
-      reference: z.string(),
-    }),
+    brandIds: z.array(z.string()),
+    defaultCurrency: z.union([
+      z.literal(''),
+      z.string().trim().regex(/^[A-Z]{3}$/, 'Código de moneda inválido'),
+    ]),
+    address: addressFormSchema,
   })
   .superRefine((value, ctx) => {
     if (!value.address.addressLine.trim()) return;

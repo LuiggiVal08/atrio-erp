@@ -11,6 +11,17 @@ export interface Branch {
   address: string | null;
   city: string | null;
   state: string | null;
+  addressId?: string | null;
+  addressGeo?: {
+    country: string;
+    stateCode: string | null;
+    cityId: string | null;
+    state: string | null;
+    city: string | null;
+    addressLine: string;
+    reference: string | null;
+    postalCode: string | null;
+  } | null;
   phone: string | null;
   managerEmployeeId: string | null;
   isActive: boolean;
@@ -23,6 +34,16 @@ export interface BranchPayload {
   address?: string;
   city?: string;
   state?: string;
+  addressInput?: {
+    country: string;
+    state: string;
+    city: string;
+    stateCode?: string;
+    cityId?: string;
+    addressLine: string;
+    reference?: string;
+    postalCode?: string;
+  };
   phone?: string;
   managerEmployeeId?: string;
 }
@@ -77,7 +98,7 @@ export function useUpdateBranch() {
   const queryClient = useQueryClient();
   const tenantId = useTenantStore((state) => state.activeTenantId);
   return useMutation({
-    mutationFn: async ({ id, data }: { id: string; data: Partial<Branch> }) =>
+    mutationFn: async ({ id, data }: { id: string; data: Partial<Branch> & Omit<Partial<BranchPayload>, keyof Branch> }) =>
       (await api.patch(`/inventory/branches/${id}`, data)).data,
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['branches', tenantId] });

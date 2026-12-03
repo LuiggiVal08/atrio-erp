@@ -1,5 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '@/infrastructure/database/prisma.service';
+import { GeoService } from '@/modules/geo/application/geo.service';
 import {
   EmployeePaymentDetails,
   EmployeePaymentDetailsData,
@@ -12,32 +13,45 @@ import { SalaryHistory } from '../domain/salary-history.entity';
 
 @Injectable()
 export class PrismaEmployeeRepository implements EmployeeRepository {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly geo?: GeoService,
+  ) {}
 
   async create(data: CreateEmployeeData): Promise<Employee> {
+    const { addressInput, address, ...fields } = data;
+    const resolved = addressInput ? await this.geo!.resolve(addressInput) : null;
     try {
-      return (await this.prisma.employee.create({
-        data: {
-          tenantId: data.tenantId,
-          firstName: data.firstName,
-          middleName: data.middleName ?? null,
-          lastName: data.lastName,
-          secondLastName: data.secondLastName ?? null,
-          identityDoc: data.identityDoc,
-          identificationType: data.identificationType as any ?? null,
-          taxIdentifier: data.taxIdentifier ?? null,
-          phone: data.phone ?? null,
-          email: data.email ?? null,
-          address: data.address ?? null,
-          emergencyContactName: data.emergencyContactName ?? null,
-          emergencyContactPhone: data.emergencyContactPhone ?? null,
-          hireDate: new Date(data.hireDate),
-          department: data.department,
-          departmentId: data.departmentId ?? null,
-          position: data.position,
-          baseSalary: data.baseSalary,
-        },
-      })) as any;
+      return await this.prisma.$transaction(async (tx) => {
+        let addressId: string | null = null;
+        if (resolved && addressInput) {
+          const created = await tx.address.create({
+            data: {
+              tenantId: data.tenantId,
+              type: 'OTHER',
+              country: resolved.countryIso2,
+              stateCode: resolved.stateCode,
+              cityId: resolved.cityId,
+              state: resolved.stateName,
+              city: resolved.cityName,
+              addressLine: addressInput.addressLine.trim(),
+              reference: addressInput.reference?.trim() || null,
+              postalCode: addressInput.postalCode?.trim() || null,
+            },
+          });
+          addressId = created.id;
+        }
+        return (await tx.employee.create({
+          data: {
+            ...fields,
+            identificationType: fields.identificationType as any ?? null,
+            address: address ?? (addressInput ? [addressInput.addressLine.trim(), addressInput.reference?.trim()].filter(Boolean).join(', ') : null),
+            addressId,
+            hireDate: new Date(fields.hireDate),
+            departmentId: fields.departmentId ?? null,
+          },
+        })) as any;
+      });
     } catch (error: any) {
       if (error?.code === 'P2002') {
         throw new Error('Identity document already exists in this tenant');
@@ -47,20 +61,65 @@ export class PrismaEmployeeRepository implements EmployeeRepository {
   }
 
   async findById(id: string): Promise<Employee | null> {
-    return (await this.prisma.employee.findUnique({ where: { id } })) as any;
+    const record = await this.prisma.employee.findUnique({ where: { id }, include: { addressRef: true } });
+    return this.toEmployee(record);
   }
 
   async findByTenant(tenantId: string): Promise<Employee[]> {
-    return (await this.prisma.employee.findMany({
+    const records = await this.prisma.employee.findMany({
       where: { tenantId, deletedAt: null },
-    })) as any;
+      include: { addressRef: true },
+    });
+    return records.map((record) => this.toEmployee(record) as Employee);
+  }
+
+  private toEmployee(record: any): Employee | null {
+    if (!record) return null;
+    return {
+      ...record,
+      addressGeo: record.addressRef ? {
+        country: record.addressRef.country,
+        stateCode: record.addressRef.stateCode,
+        cityId: record.addressRef.cityId,
+        state: record.addressRef.state,
+        city: record.addressRef.city,
+        addressLine: record.addressRef.addressLine,
+        reference: record.addressRef.reference,
+        postalCode: record.addressRef.postalCode,
+      } : null,
+      addressRef: undefined,
+    } as Employee;
   }
 
   async update(id: string, data: Partial<Employee>): Promise<Employee> {
-    return (await this.prisma.employee.update({
-      where: { id },
-      data: data as any,
-    })) as any;
+    const { addressInput, address, ...fields } = data as any;
+    const current = addressInput
+      ? await this.prisma.employee.findUnique({ where: { id }, select: { tenantId: true, addressId: true } })
+      : null;
+    const updateData: any = { ...fields, address };
+    if (addressInput && current) {
+      const resolved = await this.geo!.resolve(addressInput);
+      const created = await this.prisma.address.create({
+        data: {
+          tenantId: current.tenantId,
+          type: 'OTHER',
+          country: resolved.countryIso2,
+          stateCode: resolved.stateCode,
+          cityId: resolved.cityId,
+          state: resolved.stateName,
+          city: resolved.cityName,
+          addressLine: addressInput.addressLine.trim(),
+          reference: addressInput.reference?.trim() || null,
+          postalCode: addressInput.postalCode?.trim() || null,
+        },
+      });
+      updateData.addressId = created.id;
+      updateData.address = address ?? [addressInput.addressLine.trim(), addressInput.reference?.trim()].filter(Boolean).join(', ');
+      if (current.addressId) {
+        await this.prisma.address.update({ where: { id: current.addressId }, data: { deletedAt: new Date() } });
+      }
+    }
+    return (await this.prisma.employee.update({ where: { id }, data: updateData })) as any;
   }
 
   async findPaymentDetails(

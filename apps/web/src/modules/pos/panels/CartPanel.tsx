@@ -1,10 +1,15 @@
 import { usePosStore } from '../store/pos-store';
 import { focusManager, FocusTargets } from '../focus/focus-manager';
 import { formatMoney } from '../lib/format';
+import { useBaseCurrency } from '@/shared/hooks/useBaseCurrency';
+import { usePricingCurrency } from '@/modules/localization/hooks/useCurrencyConfig';
 
 const ROW_GRID = 'grid grid-cols-[6.5rem_minmax(0,1fr)_5.5rem_6rem_1.5rem] items-center gap-3';
 
 export function CartPanel() {
+  const baseCurrency = useBaseCurrency();
+  const pricing = usePricingCurrency().data;
+  const currency = pricing?.currency ?? baseCurrency;
   const cart = usePosStore((s) => s.cart);
   const selectedLineIndex = usePosStore((s) => s.ui.selectedLineIndex);
   const updateQuantity = usePosStore((s) => s.updateQuantity);
@@ -130,10 +135,15 @@ export function CartPanel() {
           </div>
 
           <div className="text-right text-sm tabular-nums text-text-secondary">
-            ${formatMoney(line.price)}
+            <span className="block">{formatMoney(line.price, line.currency ?? currency)}</span>
+            {line.basePrice !== undefined && (
+              <span className="block text-[10px] text-text-muted">
+                ≈ {formatMoney(line.basePrice, baseCurrency)}
+              </span>
+            )}
           </div>
           <div className="text-right text-sm font-semibold tabular-nums text-text-primary">
-            ${formatMoney(line.subtotal)}
+            {formatMoney(line.subtotal, line.currency ?? currency)}
           </div>
 
           <button

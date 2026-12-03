@@ -19,6 +19,7 @@ export class StockTransfer {
     public readonly cancelledAt: Date | null = null,
     public readonly lotSerialNumber: string | null = null,
     public readonly lotExpirationDate: Date | null = null,
+    public readonly exchangeRateSnapshot: number | null = null,
   ) {}
 
   get pendingQuantity(): number {

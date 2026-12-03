@@ -7,6 +7,7 @@ import type {
   PartnerRoleType,
   AddressType,
   TaxIdentifier,
+  PartnerTaxRegime,
 } from './partner.entity';
 
 export interface CreatePartnerData {
@@ -17,7 +18,10 @@ export interface CreatePartnerData {
   commercialName?: string | null;
   website?: string | null;
   paymentTerms?: string | null;
+  fiscalCondition?: string | null;
+  taxRegime?: PartnerTaxRegime | null;
   deliveryDays?: number | null;
+  defaultCurrency?: string | null;
   status?: PartnerStatus;
   metadataSource?: string | null;
   metadataNotes?: string | null;
@@ -27,6 +31,7 @@ export interface CreatePartnerData {
   roles?: PartnerRoleType[];
   tags?: string[];
   categoryIds?: string[];
+  brandIds?: string[];
   contacts?: Omit<CreateContactData, 'partnerId'>[];
   addresses?: Omit<CreateAddressData, 'partnerId'>[];
   clientIdentity?: Record<string, string | null>;
@@ -39,12 +44,16 @@ export interface UpdatePartnerData {
   commercialName?: string | null;
   website?: string | null;
   paymentTerms?: string | null;
+  fiscalCondition?: string | null;
+  taxRegime?: PartnerTaxRegime | null;
   deliveryDays?: number | null;
+  defaultCurrency?: string | null;
   status?: PartnerStatus;
   metadataSource?: string | null;
   metadataNotes?: string | null;
   externalId?: string | null;
   categoryIds?: string[];
+  brandIds?: string[];
   updatedById: string;
 }
 
@@ -97,12 +106,15 @@ export interface UpdateContactData {
 
 export interface CreateAddressData {
   partnerId: string;
+  tenantId?: string;
   type: AddressType;
   line1: string;
   line2?: string | null;
   city: string;
   state: string;
   country: string;
+  stateCode?: string | null;
+  cityId?: string | null;
   postalCode?: string | null;
   isPrimary?: boolean;
   createdById: string;
@@ -116,6 +128,8 @@ export interface UpdateAddressData {
   city?: string;
   state?: string;
   country?: string;
+  stateCode?: string | null;
+  cityId?: string | null;
   postalCode?: string | null;
   isPrimary?: boolean;
   updatedById: string;

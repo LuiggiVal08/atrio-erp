@@ -1,4 +1,4 @@
-import { Controller, Get, Post, Patch, Delete, Param, Body, Query, UseGuards } from '@nestjs/common';
+import { Controller, Get, Post, Patch, Put, Delete, Param, Body, Query, UseGuards } from '@nestjs/common';
 import { ApiTags, ApiOperation } from '@nestjs/swagger';
 import { JwtAuthGuard } from '@/common/auth/jwt-auth.guard';
 import { RbacGuard } from '@/common/auth/rbac.guard';
@@ -8,8 +8,14 @@ import { RequireModule } from '@/common/guards/require-module.decorator';
 import { CurrentUser } from '@/common/decorators/current-user.decorator';
 import { LocalizationTaxService } from '../application/localization-tax.service';
 import { CurrencyRateService } from '../application/currency-rate.service';
-import { CreateTaxDto, UpdateTaxDto, CreateCurrencyRateDto, SyncCurrencyRateDto } from './dto/localization.dto';
+import { CurrencyConfigService } from '../application/currency-config.service';
+import {
+  CreateTaxDto, UpdateTaxDto, CreateCurrencyRateDto, SyncCurrencyRateDto, PreviewCurrencyRateDto,
+  SetTenantCurrencyDto, SetBranchCurrencyDto, UpdatePricingCurrencyDto,
+  PreviewBaseCurrencyChangeDto, ChangeBaseCurrencyDto,
+} from './dto/localization.dto';
 import { ExchangeRateSyncService } from '../application/exchange-rate-sync.service';
+import { BaseCurrencyChangeService } from '../application/base-currency-change.service';
 
 @ApiTags('Localization')
 @Controller('localization')
@@ -20,6 +26,8 @@ export class LocalizationController {
     private readonly taxService: LocalizationTaxService,
     private readonly rateService: CurrencyRateService,
     private readonly syncService: ExchangeRateSyncService,
+    private readonly currencyConfig: CurrencyConfigService,
+    private readonly baseCurrencyChange: BaseCurrencyChangeService,
   ) {}
 
   @Post('taxes')
@@ -70,6 +78,18 @@ export class LocalizationController {
     });
   }
 
+  @Post('currency-rates/preview')
+  @RequirePermission('localization:currency-rate:read')
+  @ApiOperation({ summary: 'Preview a currency rate from external providers without saving it' })
+  async previewRate(@Body() dto: PreviewCurrencyRateDto, @CurrentUser() user: any) {
+    return this.syncService.preview(
+      user.effectiveTenantId,
+      dto.fromCurrency,
+      dto.toCurrency,
+      dto.providerIds,
+    );
+  }
+
   @Post('currency-rates/sync')
   @RequirePermission('localization:currency-rate:create')
   @ApiOperation({ summary: 'Synchronize a currency rate from external providers' })
@@ -103,5 +123,84 @@ export class LocalizationController {
     @Query('date') date: string,
   ) {
     return this.rateService.getRateAtDate(user.effectiveTenantId, fromCurrency, toCurrency, new Date(date));
+  }
+
+  @Get('currencies')
+  @RequirePermission('localization:currency-rate:read')
+  @ApiOperation({ summary: 'List tenant currency configuration' })
+  async listCurrencies(@CurrentUser() user: any, @Query('branchId') branchId?: string) {
+    if (branchId) return this.currencyConfig.listEffectiveCurrencies(user.effectiveTenantId, branchId);
+    return this.currencyConfig.listTenantCurrencies(user.effectiveTenantId);
+  }
+
+  @Get('pricing-currency')
+  @RequirePermission('localization:currency-rate:read')
+  @ApiOperation({ summary: 'Resolve the currency used to price products' })
+  async getPricingCurrency(@CurrentUser() user: any, @Query('branchId') branchId?: string) {
+    return this.currencyConfig.resolveReferenceCurrency(user.effectiveTenantId, branchId);
+  }
+
+  @Put('pricing-currency')
+  @RequirePermission('localization:currency-rate:update')
+  @ApiOperation({ summary: 'Set the tenant or branch pricing currency' })
+  async updatePricingCurrency(@Body() dto: UpdatePricingCurrencyDto, @CurrentUser() user: any) {
+    return this.currencyConfig.updatePricingCurrency(user.effectiveTenantId, dto);
+  }
+
+  @Post('currencies/base/preview')
+  @RequirePermission('localization:currency-rate:update')
+  @ApiOperation({ summary: 'Preview a tenant base currency change' })
+  async previewBaseCurrencyChange(
+    @Body() dto: PreviewBaseCurrencyChangeDto,
+    @CurrentUser() user: any,
+  ) {
+    return this.baseCurrencyChange.preview(
+      user.effectiveTenantId,
+      dto.target,
+      dto.pivotCurrency,
+    );
+  }
+
+  @Put('currencies/base/:currency')
+  @RequirePermission('localization:currency-rate:update')
+  @ApiOperation({ summary: 'Change the tenant base currency' })
+  async setBaseCurrency(
+    @Param('currency') currency: string,
+    @Body() dto: ChangeBaseCurrencyDto,
+    @CurrentUser() user: any,
+  ) {
+    return this.baseCurrencyChange.change(
+      user.effectiveTenantId,
+      {
+        expectedBase: dto.expectedBase,
+        target: currency,
+        confirm: dto.confirm,
+        ...(dto.pivotCurrency ? { pivotCurrency: dto.pivotCurrency } : {}),
+      },
+      user?.id ?? null,
+    );
+  }
+
+  @Put('currencies/:currency')
+  @RequirePermission('localization:currency-rate:update')
+  @ApiOperation({ summary: 'Enable or disable a tenant currency' })
+  async setTenantCurrency(
+    @Param('currency') currency: string,
+    @Body() dto: SetTenantCurrencyDto,
+    @CurrentUser() user: any,
+  ) {
+    return this.currencyConfig.setTenantCurrency(user.effectiveTenantId, currency, dto);
+  }
+
+  @Put('branches/:branchId/currencies/:currency')
+  @RequirePermission('localization:currency-rate:update')
+  @ApiOperation({ summary: 'Override branch currency availability' })
+  async setBranchCurrency(
+    @Param('branchId') branchId: string,
+    @Param('currency') currency: string,
+    @Body() dto: SetBranchCurrencyDto,
+    @CurrentUser() user: any,
+  ) {
+    return this.currencyConfig.setBranchCurrency(user.effectiveTenantId, branchId, currency, dto.isEnabled);
   }
 }

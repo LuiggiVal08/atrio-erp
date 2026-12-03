@@ -1,7 +1,8 @@
 import { useMemo, useState } from 'react';
 import { useForm } from '@tanstack/react-form';
 import { Link, useNavigate } from 'react-router-dom';
-import { Building2, Eye, Plus, Trash2 } from 'lucide-react';
+import { Building2, Eye, Plus, Trash2, X } from 'lucide-react';
+import { Drawer } from '@heroui/react';
 import { useTranslation } from '@/shared/hooks/useTranslation';
 import { useEmployees, employeeDisplayName } from '@/shared/hooks/useEmployees';
 import {
@@ -22,21 +23,13 @@ import {
   applyServerErrors,
   resolveServerErrorMessage,
   clearServerErrors,
+  extractServerMessage,
+  FormAddressInput,
   FormInput,
   FormPhoneInput,
   FormCombobox,
 } from '@/shared/form';
 import { branchFormSchema, type BranchFormValues } from '@/shared/validation/branch';
-
-function serverMessage(error: unknown, fallback: string): string {
-  const message = (error as { response?: { data?: { message?: unknown } } })?.response?.data
-    ?.message;
-  if (Array.isArray(message)) {
-    return message.filter((entry): entry is string => typeof entry === 'string').join(' · ');
-  }
-  if (typeof message === 'string' && message) return message;
-  return fallback;
-}
 
 export function BranchListView() {
   const { t, locale } = useTranslation();
@@ -60,12 +53,19 @@ export function BranchListView() {
     defaultValues: {
       name: '',
       code: '',
-      address: '',
-      city: '',
-      state: '',
+      addressInput: {
+        country: 'VE',
+        state: '',
+        city: '',
+        stateCode: undefined,
+        cityId: undefined,
+        addressLine: '',
+        reference: '',
+        postalCode: '',
+      },
       phone: '',
       managerEmployeeId: '',
-    } satisfies BranchFormValues,
+    } as BranchFormValues,
     validators: { onSubmit: branchFormSchema },
     onSubmit: async ({ value }) => {
       setServerError('');
@@ -73,9 +73,20 @@ export function BranchListView() {
         await createBranch.mutateAsync({
           name: value.name.trim(),
           code: value.code.trim() || undefined,
-          address: value.address.trim() || undefined,
-          city: value.city.trim() || undefined,
-          state: value.state.trim() || undefined,
+          ...(value.addressInput.addressLine.trim()
+            ? {
+                addressInput: {
+                  country: value.addressInput.country,
+                  state: value.addressInput.state,
+                  city: value.addressInput.city,
+                  stateCode: value.addressInput.stateCode || undefined,
+                  cityId: value.addressInput.cityId || undefined,
+                  addressLine: value.addressInput.addressLine.trim(),
+                  reference: value.addressInput.reference.trim() || undefined,
+                  postalCode: value.addressInput.postalCode.trim() || undefined,
+                },
+              }
+            : {}),
           phone: value.phone.trim() || undefined,
           managerEmployeeId: value.managerEmployeeId || undefined,
         });
@@ -88,10 +99,18 @@ export function BranchListView() {
     },
   });
 
-  const toggleForm = () => {
+  const openForm = () => {
     clearServerErrors(form);
     setServerError('');
-    setShowForm((visible) => !visible);
+    form.reset();
+    setShowForm(true);
+  };
+
+  const closeForm = () => {
+    clearServerErrors(form);
+    setServerError('');
+    form.reset();
+    setShowForm(false);
   };
 
   const employeeNames = useMemo(() => {
@@ -197,7 +216,7 @@ export function BranchListView() {
     try {
       await updateBranch.mutateAsync({ id: branch.id, data: { isActive: !branch.isActive } });
     } catch (error) {
-      toastService.error(serverMessage(error, t('common.saveUnconfirmed')));
+      toastService.error(extractServerMessage(error, t('common.saveUnconfirmed')));
     }
   };
 
@@ -208,7 +227,7 @@ export function BranchListView() {
       await deleteBranch.mutateAsync(deleteTarget.id);
       setDeleteTarget(null);
     } catch (error) {
-      setServerError(serverMessage(error, t('common.saveUnconfirmed')));
+      setServerError(extractServerMessage(error, t('common.saveUnconfirmed')));
     }
   };
 
@@ -393,7 +412,7 @@ export function BranchListView() {
             className="w-full rounded-lg border border-border bg-surface px-3 py-1.5 text-xs text-text-primary placeholder:text-text-secondary focus:border-accent focus:outline-none sm:w-72"
           />
           <button
-            onClick={toggleForm}
+            onClick={openForm}
             className="ml-auto inline-flex items-center gap-1.5 whitespace-nowrap rounded-lg bg-accent px-3 py-1.5 text-xs font-semibold text-white hover:bg-accent-hover"
           >
             <Plus size={14} aria-hidden="true" />
@@ -428,98 +447,7 @@ export function BranchListView() {
         />
       </div>
 
-      {showForm && (
-        <form
-          onSubmit={(event) => {
-            event.preventDefault();
-            void form.handleSubmit();
-          }}
-          className="mb-4 shrink-0 overflow-hidden rounded-xl border border-border bg-surface"
-        >
-          <div className="border-b border-border px-4 py-3">
-            <h2 className="text-sm font-semibold text-text-primary">
-              {t('inventory.branchView.createTitle')}
-            </h2>
-          </div>
-          <div className="grid gap-3 p-4 md:grid-cols-3">
-            <FormInput
-              form={form}
-              name="name"
-              label={t('inventory.branchView.name')}
-              placeholder={t('inventory.branchView.namePlaceholder')}
-              ariaLabel={t('inventory.branchView.name')}
-              className="md:col-span-2"
-            />
-            <FormInput
-              form={form}
-              name="code"
-              label={t('inventory.branchView.code')}
-              placeholder={t('inventory.branchView.codePlaceholder')}
-              ariaLabel={t('inventory.branchView.code')}
-            />
-            <FormInput
-              form={form}
-              name="city"
-              label={t('inventory.branchView.city')}
-              placeholder={t('inventory.branchView.cityPlaceholder')}
-              ariaLabel={t('inventory.branchView.city')}
-            />
-            <FormInput
-              form={form}
-              name="state"
-              label={t('inventory.branchView.state')}
-              placeholder={t('inventory.branchView.statePlaceholder')}
-              ariaLabel={t('inventory.branchView.state')}
-            />
-            <FormPhoneInput
-              form={form}
-              name="phone"
-              label={t('inventory.branchView.phone')}
-            />
-            <FormInput
-              form={form}
-              name="address"
-              label={t('inventory.branchView.address')}
-              placeholder={t('inventory.branchView.addressPlaceholder')}
-              ariaLabel={t('inventory.branchView.address')}
-              className="md:col-span-2"
-            />
-            <FormCombobox
-              form={form}
-              name="managerEmployeeId"
-              label={t('inventory.branchView.manager')}
-              placeholder={t('inventory.branchView.managerPlaceholder')}
-              options={employeeOptions}
-            />
-          </div>
-          <div className="flex items-center justify-between gap-3 border-t border-border px-4 py-3">
-            <div className="min-w-0 flex-1">
-              {serverError && (
-                <p role="alert" className="text-sm text-error">
-                  {serverError}
-                </p>
-              )}
-            </div>
-            <div className="flex shrink-0 gap-2">
-              <button
-                type="button"
-                onClick={() => setShowForm(false)}
-                className="rounded-lg px-3 py-2 text-xs text-text-secondary hover:text-text-primary"
-              >
-                {t('common.cancel')}
-              </button>
-              <button
-                type="submit"
-                disabled={createBranch.isPending}
-                aria-busy={createBranch.isPending}
-                className="rounded-lg bg-accent px-3 py-2 text-xs font-semibold text-white disabled:opacity-50"
-              >
-                {t('common.save')}
-              </button>
-            </div>
-          </div>
-        </form>
-      )}
+
 
       {!(isError && branches.length === 0) && <VirtualGrid
         data={pagination.pageItems}
@@ -531,7 +459,7 @@ export function BranchListView() {
         onRowClick={(row) => navigate(`/inventory/branches/${row.id}`)}
         emptyMessage={t('inventory.branchView.empty')}
         emptyActionLabel={branches.length === 0 ? t('common.create') : undefined}
-        emptyAction={branches.length === 0 ? toggleForm : undefined}
+        emptyAction={branches.length === 0 ? openForm : undefined}
       />}
 
       <Modal
@@ -566,6 +494,104 @@ export function BranchListView() {
           </button>
         </div>
       </Modal>
+
+      <Drawer.Root
+        isOpen={showForm}
+        onOpenChange={(open) => {
+          if (!open) closeForm();
+        }}
+      >
+        <Drawer.Backdrop isDismissable>
+          <Drawer.Content placement="right">
+            <Drawer.Dialog className="flex h-full w-full flex-col bg-overlay p-0 sm:w-[520px]">
+              <Drawer.Header className="flex shrink-0 items-center justify-between border-b border-border px-6 py-4">
+                <Drawer.Heading className="font-brand text-base font-extrabold text-text-primary">
+                  {t('inventory.branchView.createTitle')}
+                </Drawer.Heading>
+                <Drawer.CloseTrigger
+                  aria-label={t('common.close')}
+                  className="rounded-md p-1.5 text-text-secondary hover:bg-surface-hover hover:text-text-primary"
+                >
+                  <X size={16} aria-hidden="true" />
+                </Drawer.CloseTrigger>
+              </Drawer.Header>
+              <Drawer.Body className="min-h-0 flex-1 overflow-y-auto px-6 py-5">
+                <form
+                  id="branch-form"
+                  onSubmit={(event) => {
+                    event.preventDefault();
+                    void form.handleSubmit();
+                  }}
+                  className="space-y-4"
+                >
+                  <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                    <FormInput
+                      form={form}
+                      name="name"
+                      label={t('inventory.branchView.name')}
+                      placeholder={t('inventory.branchView.namePlaceholder')}
+                      ariaLabel={t('inventory.branchView.name')}
+                      className="sm:col-span-2"
+                      required
+                    />
+                    <FormInput
+                      form={form}
+                      name="code"
+                      label={t('inventory.branchView.code')}
+                      placeholder={t('inventory.branchView.codePlaceholder')}
+                      ariaLabel={t('inventory.branchView.code')}
+                    />
+                    <FormPhoneInput
+                      form={form}
+                      name="phone"
+                      label={t('inventory.branchView.phone')}
+                    />
+                    <FormAddressInput
+                      form={form}
+                      name="addressInput"
+                      label={t('inventory.branchView.address')}
+                      className="sm:col-span-2"
+                    />
+                    <FormCombobox
+                      form={form}
+                      name="managerEmployeeId"
+                      label={t('inventory.branchView.manager')}
+                      placeholder={t('inventory.branchView.managerPlaceholder')}
+                      options={employeeOptions}
+                      className="sm:col-span-2"
+                    />
+                  </div>
+                  {serverError && (
+                    <p role="alert" className="text-sm text-error">
+                      {serverError}
+                    </p>
+                  )}
+                </form>
+              </Drawer.Body>
+              <Drawer.Footer className="shrink-0 border-t border-border px-6 py-4">
+                <div className="flex justify-end gap-3">
+                  <button
+                    type="button"
+                    onClick={closeForm}
+                    className="rounded-lg border border-border px-4 py-2 text-sm text-text-secondary hover:text-text-primary"
+                  >
+                    {t('common.cancel')}
+                  </button>
+                  <button
+                    type="submit"
+                    form="branch-form"
+                    disabled={createBranch.isPending}
+                    aria-busy={createBranch.isPending}
+                    className="rounded-lg bg-accent px-4 py-2 text-sm font-semibold text-white hover:bg-accent-hover disabled:opacity-50"
+                  >
+                    {t('common.save')}
+                  </button>
+                </div>
+              </Drawer.Footer>
+            </Drawer.Dialog>
+          </Drawer.Content>
+        </Drawer.Backdrop>
+      </Drawer.Root>
     </ListPage>
   );
 }

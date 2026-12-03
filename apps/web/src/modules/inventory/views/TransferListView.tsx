@@ -1,6 +1,8 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useForm } from '@tanstack/react-form';
-import { Plus } from 'lucide-react';
+import { useSearchParams } from 'react-router-dom';
+import { Plus, X } from 'lucide-react';
+import { Drawer, Switch } from '@heroui/react';
 import { useTranslation } from '@/shared/hooks/useTranslation';
 import { ReadErrorAlert } from '@/core/components/ReadErrorAlert';
 import {
@@ -12,44 +14,47 @@ import {
   type StockTransfer,
 } from '@/modules/inventory/hooks/useTransfers';
 import { useWarehouses } from '@/modules/inventory/hooks/useWarehouses';
-import { useInventoryList } from '@/modules/inventory/hooks/useInventoryList';
-import { useInventoryProducts } from '@/modules/inventory/hooks/useInventoryList';
+import { useInventoryList, useInventoryProducts } from '@/modules/inventory/hooks/useInventoryList';
+import { useStockBalances } from '@/modules/inventory/hooks/useStockMovements';
+import { useReorderPoints } from '@/modules/inventory/hooks/useReorderPoints';
 import { VirtualGrid, type GridColumn } from '@/core/components/VirtualGrid';
 import { ListPage } from '@/core/components/ListPage';
 import { ListPagination } from '@/core/components/ListPagination';
 import { usePagination } from '@/shared/hooks/usePagination';
 import { Modal } from '@/core/components/Modal';
 import { toastService } from '@/core/services/toast-service';
-import { applyServerErrors, clearServerErrors, FormInput, FormSelect, resolveServerErrorMessage } from '@/shared/form';
+import { applyServerErrors, clearServerErrors, FormCombobox, FormInput, FormSelect, resolveServerErrorMessage } from '@/shared/form';
 import { controlClass } from '@/shared/form/styles';
 import { transferFormSchema, type TransferFormValues } from '@/shared/validation/transfer';
 
-export function TransferListView() {
-  const { t, locale } = useTranslation();
-  const { data: transfers, isLoading, isError, error, refetch, isFetching } = useTransfers();
+type TransferPreselection = {
+  active: boolean;
+  productId: string;
+  sourceWarehouseId: string;
+  destinationWarehouseId: string;
+  quantity: string;
+};
+
+type TransferCreateFormProps = {
+  preselection: TransferPreselection;
+  onClose: () => void;
+};
+
+function TransferCreateForm({ preselection, onClose }: TransferCreateFormProps) {
+  const { t } = useTranslation();
   const createMutation = useCreateTransfer();
-  const dispatchMutation = useDispatchTransfer();
-  const receiveMutation = useReceiveTransfer();
-  const cancelMutation = useCancelTransfer();
   const { data: warehouses } = useWarehouses();
-  useInventoryList();
   const { data: products = [] } = useInventoryProducts();
-  const [showForm, setShowForm] = useState(false);
+  const { data: stockBalances = [] } = useStockBalances();
+  const { data: reorderPoints = [] } = useReorderPoints();
   const [serverError, setServerError] = useState('');
-  const [confirm, setConfirm] = useState<{
-    action: 'dispatch' | 'receive' | 'cancel';
-    transfer: StockTransfer;
-  } | null>(null);
-  const [receiveQuantity, setReceiveQuantity] = useState('');
-  const [closeShortage, setCloseShortage] = useState(false);
-  const [confirmError, setConfirmError] = useState('');
 
   const form = useForm({
     defaultValues: {
-      productId: '',
-      fromWarehouseId: '',
-      toWarehouseId: '',
-      quantity: '1',
+      productId: preselection.productId,
+      fromWarehouseId: preselection.sourceWarehouseId,
+      toWarehouseId: preselection.destinationWarehouseId,
+      quantity: preselection.quantity,
     } satisfies TransferFormValues,
     validators: { onSubmit: transferFormSchema },
     onSubmit: async ({ value }) => {
@@ -68,37 +73,249 @@ export function TransferListView() {
         );
         clearServerErrors(form);
         form.reset();
-        setShowForm(false);
+        onClose();
       } catch (error) {
         const result = applyServerErrors(form, error);
-        const message = resolveServerErrorMessage(
-          result,
-          t('inventory.transfer.createErrorBody'),
-        );
+        const message = resolveServerErrorMessage(result, t('inventory.transfer.createErrorBody'));
         setServerError(message);
-        toastService.error(
-          t('inventory.transfer.createErrorTitle'),
-          message || t('inventory.transfer.createErrorBody'),
-        );
+        toastService.error(t('inventory.transfer.createErrorTitle'), message || t('inventory.transfer.createErrorBody'));
       }
     },
   });
 
-  const openForm = () => {
-    setServerError('');
-    clearServerErrors(form);
-    form.reset();
-    setShowForm(true);
+  return (
+    <>
+      <Drawer.Body className="min-h-0 flex-1 overflow-y-auto px-6 py-5">
+        <p className="mb-6 text-sm text-text-secondary">{t('inventory.transfer.subtitle')}</p>
+        <form
+          id="transfer-create"
+          noValidate
+          onSubmit={(event) => {
+            event.preventDefault();
+            void form.handleSubmit();
+          }}
+          className="space-y-6"
+        >
+          <form.Subscribe
+            selector={(state) => ({
+              productId: state.values.productId,
+              fromWarehouseId: state.values.fromWarehouseId,
+              toWarehouseId: state.values.toWarehouseId,
+              quantity: state.values.quantity,
+            })}
+          >
+            {({ productId, fromWarehouseId, toWarehouseId, quantity }) => {
+              const balancesForProduct = stockBalances.filter((balance) => balance.productId === productId);
+              const stockByWarehouse = new Map(
+                balancesForProduct.map((balance) => [
+                  balance.warehouseId,
+                  Math.max(0, Number(balance.quantity) - Number(balance.committedQuantity ?? 0)),
+                ]),
+              );
+              const originOptions = (warehouses ?? [])
+                .filter((warehouse) => warehouse.id !== toWarehouseId)
+                .map((warehouse) => {
+                  const available = stockByWarehouse.get(warehouse.id) ?? 0;
+                  return {
+                    value: warehouse.id,
+                    label: `${warehouse.name} — Disp: ${available} uds`,
+                    disabled: available <= 0,
+                  };
+                });
+              const destinationOptions = (warehouses ?? [])
+                .filter((warehouse) => warehouse.id !== fromWarehouseId)
+                .map((warehouse) => ({ value: warehouse.id, label: warehouse.name }));
+
+              const destinationStock = toWarehouseId ? (stockByWarehouse.get(toWarehouseId) ?? 0) : 0;
+              const maxQuantity =
+                reorderPoints.find(
+                  (point) => point.productId === productId && point.warehouseId === toWarehouseId && point.isActive !== false,
+                )?.maxQuantity ??
+                balancesForProduct.find((balance) => balance.warehouseId === toWarehouseId)?.product.maxStock ??
+                null;
+              const parsedQuantity = Number(quantity);
+              const exceedsMax =
+                !!toWarehouseId &&
+                maxQuantity != null &&
+                maxQuantity > 0 &&
+                Number.isFinite(maxQuantity) &&
+                Number.isFinite(parsedQuantity) &&
+                destinationStock + parsedQuantity > maxQuantity;
+
+              return (
+                <>
+                  <fieldset className="space-y-3">
+                    <legend className="mb-1 text-xs font-semibold uppercase tracking-wider text-text-secondary">
+                      {t('inventory.transfer.product')}
+                    </legend>
+                    <FormCombobox
+                      form={form}
+                      name="productId"
+                      label={t('inventory.transfer.product')}
+                      placeholder={t('inventory.transfer.selectProduct')}
+                      options={products.map((product) => ({
+                        id: product.id,
+                        name: `${product.sku} — ${product.name}${product.barcode ? ` (${product.barcode})` : ''}`,
+                      }))}
+                      required
+                    />
+                  </fieldset>
+
+                  <fieldset className="space-y-3">
+                    <legend className="mb-1 text-xs font-semibold uppercase tracking-wider text-text-secondary">
+                      {t('inventory.transfer.from')} / {t('inventory.transfer.to')}
+                    </legend>
+                    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                      <FormSelect
+                        form={form}
+                        id="transfer-origin-warehouse"
+                        name="fromWarehouseId"
+                        label={t('inventory.transfer.from')}
+                        placeholder={t('inventory.transfer.selectOrigin')}
+                        options={originOptions}
+                        disabled={!productId}
+                        onValueChange={(value) => {
+                          if (value && value === form.getFieldValue('toWarehouseId')) {
+                            form.setFieldValue('toWarehouseId', '');
+                          }
+                          setServerError('');
+                        }}
+                        required
+                      />
+                      <FormSelect
+                        form={form}
+                        name="toWarehouseId"
+                        label={t('inventory.transfer.to')}
+                        placeholder={t('inventory.transfer.selectDestination')}
+                        options={destinationOptions}
+                        disabled={!productId}
+                        onValueChange={(value) => {
+                          if (value && value === form.getFieldValue('fromWarehouseId')) {
+                            form.setFieldValue('fromWarehouseId', '');
+                          }
+                          setServerError('');
+                        }}
+                        required
+                      />
+                    </div>
+                  </fieldset>
+
+                  <fieldset className="space-y-3">
+                    <legend className="mb-1 text-xs font-semibold uppercase tracking-wider text-text-secondary">
+                      {t('inventory.transfer.quantity')}
+                    </legend>
+                    <FormInput
+                      form={form}
+                      name="quantity"
+                      label={t('inventory.transfer.quantity')}
+                      inputMode="decimal"
+                      step="0.01"
+                      className="max-w-[12rem]"
+                      required
+                    />
+                    {exceedsMax && (
+                      <p role="status" className="rounded-lg bg-warning/10 px-3 py-2 text-xs text-warning">
+                        {`Excede el stock máximo configurado: ${destinationStock} + ${parsedQuantity} > ${maxQuantity} uds.`}
+                      </p>
+                    )}
+                  </fieldset>
+
+                  {serverError && (
+                    <p role="alert" className="rounded-lg bg-error/10 px-3 py-2 text-sm text-error">
+                      {serverError}
+                    </p>
+                  )}
+                </>
+              );
+            }}
+          </form.Subscribe>
+        </form>
+      </Drawer.Body>
+
+      <Drawer.Footer className="shrink-0 border-t border-border px-6 py-4">
+        <div className="flex justify-end gap-3">
+          <button
+            type="button"
+            onClick={onClose}
+            className="rounded-lg border border-border px-4 py-2 text-sm text-text-secondary hover:text-text-primary"
+          >
+            {t('common.cancel')}
+          </button>
+          <button
+            type="submit"
+            form="transfer-create"
+            disabled={createMutation.isPending}
+            className="rounded-lg bg-accent px-4 py-2 text-sm font-semibold text-white hover:bg-accent-hover disabled:opacity-50"
+          >
+            {t('common.create')}
+          </button>
+        </div>
+      </Drawer.Footer>
+    </>
+  );
+}
+
+export function TransferListView() {
+  const { t, locale } = useTranslation();
+  const { data: transfers, isLoading, isError, error, refetch, isFetching } = useTransfers();
+  const dispatchMutation = useDispatchTransfer();
+  const receiveMutation = useReceiveTransfer();
+  const cancelMutation = useCancelTransfer();
+  const { data: warehouses } = useWarehouses();
+  useInventoryList();
+  const { data: products = [] } = useInventoryProducts();
+
+  const [searchParams, setSearchParams] = useSearchParams();
+  const preselection: TransferPreselection = {
+    active: !!(
+      searchParams.get('productId') ||
+      searchParams.get('sourceWarehouseId') ||
+      searchParams.get('destinationWarehouseId') ||
+      searchParams.get('quantity')
+    ),
+    productId: searchParams.get('productId') ?? '',
+    sourceWarehouseId: searchParams.get('sourceWarehouseId') ?? '',
+    destinationWarehouseId: searchParams.get('destinationWarehouseId') ?? '',
+    quantity: searchParams.get('quantity') ?? '',
   };
 
-  const closeForm = () => {
-    setServerError('');
-    form.reset();
-    setShowForm(false);
+  const [showForm, setShowForm] = useState(preselection.active);
+
+  useEffect(() => {
+    if (!showForm || !preselection.active) return;
+    document.getElementById('transfer-origin-warehouse')?.focus();
+  }, [showForm, preselection.active]);
+
+  const clearDeepLinkParams = () => {
+    setSearchParams(
+      (previous) => {
+        const next = new URLSearchParams(previous);
+        next.delete('productId');
+        next.delete('sourceWarehouseId');
+        next.delete('destinationWarehouseId');
+        next.delete('quantity');
+        return next;
+      },
+      { replace: true },
+    );
   };
+  const [confirm, setConfirm] = useState<{
+    action: 'dispatch' | 'receive' | 'cancel';
+    transfer: StockTransfer;
+  } | null>(null);
+  const [receiveQuantity, setReceiveQuantity] = useState('');
+  const [closeShortage, setCloseShortage] = useState(false);
+  const [confirmError, setConfirmError] = useState('');
 
   const pendingQuantity = (transfer: StockTransfer) =>
     Number(transfer.quantity) - Number(transfer.receivedQuantity ?? 0) - Number(transfer.shortageQuantity ?? 0);
+
+  const openForm = () => setShowForm(true);
+
+  const closeForm = () => {
+    clearDeepLinkParams();
+    setShowForm(false);
+  };
 
   const openConfirm = (action: 'dispatch' | 'receive' | 'cancel', transfer: StockTransfer) => {
     setConfirm({ action, transfer });
@@ -168,8 +385,7 @@ export function TransferListView() {
   };
 
   const warehouseName = (warehouseId: unknown) =>
-    warehouses?.find((warehouse) => warehouse.id === warehouseId)?.name ??
-    String(warehouseId ?? '');
+    warehouses?.find((warehouse) => warehouse.id === warehouseId)?.name ?? String(warehouseId ?? '');
   const productName = (productId: unknown) =>
     products.find((product) => product.id === productId)?.name ?? String(productId ?? '');
 
@@ -178,7 +394,7 @@ export function TransferListView() {
       case 'pending':
         return t('inventory.transfer.status.pending');
       case 'in_transit':
-        return t('inventory.transfer.status.inTransit');
+        return t('inventory.transfer.status.in_transit');
       case 'completed':
         return t('inventory.transfer.status.completed');
       case 'cancelled':
@@ -212,18 +428,14 @@ export function TransferListView() {
       label: t('inventory.transfer.quantity'),
       width: 90,
       align: 'right',
-      render: (value) => (
-        <span className="font-mono tabular-nums">{Number(value).toLocaleString(locale)}</span>
-      ),
+      render: (value) => <span className="font-mono tabular-nums">{Number(value).toLocaleString(locale)}</span>,
     },
     {
       key: 'receivedQuantity',
       label: t('inventory.transfer.received'),
       width: 90,
       align: 'right',
-      render: (value) => (
-        <span className="font-mono tabular-nums">{Number(value ?? 0).toLocaleString(locale)}</span>
-      ),
+      render: (value) => <span className="font-mono tabular-nums">{Number(value ?? 0).toLocaleString(locale)}</span>,
     },
     {
       key: 'shortageQuantity',
@@ -231,9 +443,7 @@ export function TransferListView() {
       width: 90,
       align: 'right',
       render: (value) => (
-        <span className="font-mono tabular-nums text-warning">
-          {Number(value ?? 0).toLocaleString(locale)}
-        </span>
+        <span className="font-mono tabular-nums text-warning">{Number(value ?? 0).toLocaleString(locale)}</span>
       ),
     },
     {
@@ -344,88 +554,6 @@ export function TransferListView() {
         </button>
       }
     >
-      {showForm && (
-        <form
-          onSubmit={(event) => {
-            event.preventDefault();
-            void form.handleSubmit();
-          }}
-          className="mb-4 grid shrink-0 grid-cols-1 items-start gap-3 rounded-xl border border-border bg-surface p-4 sm:grid-cols-2 lg:grid-cols-5"
-        >
-          <FormSelect
-            form={form}
-            name="productId"
-            label={t('inventory.transfer.product')}
-            placeholder={t('inventory.transfer.selectProduct')}
-            options={products.map((product) => ({
-              value: product.id,
-              label: `${product.sku} — ${product.name}`,
-            }))}
-            className="sm:col-span-2 lg:col-span-1"
-            required
-          />
-          <form.Subscribe selector={(state) => state.values.toWarehouseId}>
-            {(toWarehouseId) => (
-              <FormSelect
-                form={form}
-                name="fromWarehouseId"
-                label={t('inventory.transfer.from')}
-                placeholder={t('inventory.transfer.selectOrigin')}
-                options={(warehouses ?? [])
-                  .filter((warehouse) => warehouse.id !== toWarehouseId)
-                  .map((warehouse) => ({ value: warehouse.id, label: warehouse.name }))}
-                onValueChange={(value) => {
-                  if (value && value === form.getFieldValue('toWarehouseId')) {
-                    form.setFieldValue('toWarehouseId', '');
-                  }
-                  setServerError('');
-                }}
-                required
-              />
-            )}
-          </form.Subscribe>
-          <form.Subscribe selector={(state) => state.values.fromWarehouseId}>
-            {(fromWarehouseId) => (
-              <FormSelect
-                form={form}
-                name="toWarehouseId"
-                label={t('inventory.transfer.to')}
-                placeholder={t('inventory.transfer.selectDestination')}
-                options={(warehouses ?? [])
-                  .filter((warehouse) => warehouse.id !== fromWarehouseId)
-                  .map((warehouse) => ({ value: warehouse.id, label: warehouse.name }))}
-                onValueChange={(value) => {
-                  if (value && value === form.getFieldValue('fromWarehouseId')) {
-                    form.setFieldValue('fromWarehouseId', '');
-                  }
-                  setServerError('');
-                }}
-                required
-              />
-            )}
-          </form.Subscribe>
-          <FormInput
-            form={form}
-            name="quantity"
-            label={t('inventory.transfer.quantity')}
-            inputMode="decimal"
-            required
-          />
-          <button
-            type="submit"
-            disabled={createMutation.isPending}
-            className="rounded-lg bg-accent px-4 py-2 text-sm font-medium text-white hover:bg-accent-hover disabled:opacity-50"
-          >
-            {t('common.create')}
-          </button>
-          {serverError && (
-            <p role="alert" className="text-sm text-error sm:col-span-2 lg:col-span-5">
-              {serverError}
-            </p>
-          )}
-        </form>
-      )}
-
       {isError && <ReadErrorAlert error={error} onRetry={() => void refetch()} retrying={isFetching} className="mb-3" />}
       {!(isError && (transfers?.length ?? 0) === 0) && (
         <VirtualGrid
@@ -482,15 +610,14 @@ export function TransferListView() {
               />
             </div>
             {Number(receiveQuantity) < pendingQuantity(confirm.transfer) && (
-              <label className="flex items-center gap-2 text-xs text-text-secondary">
-                <input
-                  type="checkbox"
-                  checked={closeShortage}
-                  onChange={(event) => setCloseShortage(event.target.checked)}
-                  className="h-4 w-4 rounded border-border"
-                />
-                {t('inventory.transfer.closeShortage')}
-              </label>
+              <Switch isSelected={closeShortage} onChange={setCloseShortage}>
+                <Switch.Content className="flex cursor-pointer items-center gap-2 text-xs text-text-secondary">
+                  <Switch.Control>
+                    <Switch.Thumb />
+                  </Switch.Control>
+                  <span>{t('inventory.transfer.closeShortage')}</span>
+                </Switch.Content>
+              </Switch>
             )}
             {confirmError && (
               <p role="alert" className="text-xs text-error">
@@ -523,6 +650,32 @@ export function TransferListView() {
           </button>
         </div>
       </Modal>
+
+      <Drawer.Root
+        isOpen={showForm}
+        onOpenChange={(open) => {
+          if (!open) closeForm();
+        }}
+      >
+        <Drawer.Backdrop isDismissable>
+          <Drawer.Content placement="right">
+            <Drawer.Dialog className="flex h-full w-full flex-col bg-overlay p-0 sm:w-[520px]">
+              <Drawer.Header className="flex shrink-0 items-center justify-between border-b border-border px-6 py-4">
+                <Drawer.Heading className="font-brand text-base font-extrabold text-text-primary">
+                  {t('inventory.transfer.create')}
+                </Drawer.Heading>
+                <Drawer.CloseTrigger
+                  aria-label={t('common.close')}
+                  className="rounded-md p-1.5 text-text-secondary hover:bg-surface-hover hover:text-text-primary"
+                >
+                  <X size={16} aria-hidden="true" />
+                </Drawer.CloseTrigger>
+              </Drawer.Header>
+              {showForm && <TransferCreateForm preselection={preselection} onClose={closeForm} />}
+            </Drawer.Dialog>
+          </Drawer.Content>
+        </Drawer.Backdrop>
+      </Drawer.Root>
     </ListPage>
   );
 }

@@ -15,7 +15,18 @@ export interface PurchaseReturn {
   resolution?: string;
   supplierCreditNo?: string;
   warehouseId?: string;
-  lines?: Array<{ productId: string; warehouseId: string; quantity: number; unitPrice: number }>;
+  lines?: Array<{
+    purchaseOrderLineId: string;
+    productId: string;
+    warehouseId: string;
+    quantity: number;
+    unitPrice: number;
+    conversionFactor?: number;
+    unitOfMeasure?: string;
+    lotNumber?: string;
+    serialNumber?: string;
+    expirationDate?: string;
+  }>;
   createdAt: string;
   updatedAt: string;
 }
@@ -48,7 +59,16 @@ export function useCreatePurchaseReturn() {
     mutationFn: async ({ orderId, ...data }: {
       orderId: string; reason: string; reasonCode?: string; resolution?: string; supplierCreditNo?: string; warehouseId?: string;
       subtotal: number; taxAmount: number; total: number;
-      lines: Array<{ productId: string; warehouseId: string; quantity: number; unitPrice: number }>;
+      lines: Array<{
+        purchaseOrderLineId: string;
+        productId: string;
+        warehouseId: string;
+        quantity: number;
+        unitPrice: number;
+        lotNumber?: string;
+        serialNumber?: string;
+        expirationDate?: string;
+      }>;
     }) => {
       const res = await api.post(`/purchasing/orders/${orderId}/return`, data);
       return res.data;

@@ -1,4 +1,5 @@
 import { useId, type InputHTMLAttributes, type KeyboardEventHandler } from 'react';
+import { fieldErrorMessages } from './errors';
 import { FormField } from './form-field';
 import { controlClass } from './styles';
 import type { FormControlBaseProps } from './types';
@@ -16,6 +17,7 @@ export interface FormInputProps extends FormControlBaseProps {
   rows?: number;
   autoFocus?: boolean;
   onKeyDown?: KeyboardEventHandler<HTMLInputElement | HTMLTextAreaElement>;
+  onValueChange?: (value: string) => void;
 }
 
 export function FormInput({
@@ -40,6 +42,7 @@ export function FormInput({
   rows = 3,
   autoFocus,
   onKeyDown,
+  onValueChange,
 }: FormInputProps) {
   const generatedId = useId();
   const inputId = id ?? generatedId;
@@ -60,8 +63,13 @@ export function FormInput({
               id={inputId}
               aria-label={ariaLabel ?? label}
               aria-required={required}
+              aria-invalid={fieldErrorMessages(field.state.meta.errors).length > 0 || undefined}
+              aria-describedby={fieldErrorMessages(field.state.meta.errors).length > 0 ? `${inputId}-error` : undefined}
               value={field.state.value ?? ''}
-              onChange={(event) => field.handleChange(event.target.value)}
+              onChange={(event) => {
+                field.handleChange(event.target.value);
+                onValueChange?.(event.target.value);
+              }}
               onBlur={field.handleBlur}
               onKeyDown={onKeyDown}
               disabled={disabled}
@@ -75,6 +83,8 @@ export function FormInput({
               id={inputId}
               aria-label={ariaLabel ?? label}
               aria-required={required}
+              aria-invalid={fieldErrorMessages(field.state.meta.errors).length > 0 || undefined}
+              aria-describedby={fieldErrorMessages(field.state.meta.errors).length > 0 ? `${inputId}-error` : undefined}
               type={type}
               value={field.state.value ?? ''}
               onChange={(event) => {
@@ -82,9 +92,11 @@ export function FormInput({
                   field.handleChange(
                     event.target.value === '' ? undefined : Number(event.target.value),
                   );
+                  onValueChange?.(event.target.value);
                   return;
                 }
                 field.handleChange(event.target.value);
+                onValueChange?.(event.target.value);
               }}
               onBlur={field.handleBlur}
               onKeyDown={onKeyDown}

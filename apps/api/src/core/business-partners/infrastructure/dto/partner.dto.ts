@@ -1,5 +1,6 @@
-import { IsString, IsNotEmpty, IsOptional, IsIn, IsArray, IsBoolean, IsNumber, Min, Max, IsObject, ValidateNested, ArrayMinSize } from 'class-validator';
+import { IsString, IsNotEmpty, IsOptional, IsIn, IsArray, IsBoolean, IsNumber, Min, Max, IsObject, ValidateNested, ArrayMinSize, IsUUID } from 'class-validator';
 import { Type } from 'class-transformer';
+import { PARTNER_TAX_REGIMES } from '@/core/business-partners/domain/partner.entity';
 
 export class TaxIdDto {
   @IsString() @IsNotEmpty() value!: string;
@@ -23,6 +24,8 @@ class AddressDto {
   @IsString() @IsNotEmpty() city!: string;
   @IsString() @IsNotEmpty() state!: string;
   @IsString() @IsNotEmpty() country!: string;
+  @IsOptional() @IsString() stateCode?: string;
+  @IsOptional() @IsUUID() cityId?: string;
   @IsOptional() @IsString() postalCode?: string;
   @IsOptional() @IsBoolean() isPrimary?: boolean;
 }
@@ -37,6 +40,8 @@ export class CreatePartnerDto {
   @IsOptional() @IsString() commercialName?: string;
   @IsOptional() @IsString() website?: string;
   @IsOptional() @IsString() paymentTerms?: string;
+  @IsOptional() @IsString() fiscalCondition?: string;
+  @IsOptional() @IsIn(PARTNER_TAX_REGIMES as unknown as string[]) taxRegime?: string;
   @IsOptional() @Type(() => Number) @IsNumber() @Min(0) deliveryDays?: number;
   @IsOptional() @IsArray() @IsString({ each: true }) tags?: string[];
 
@@ -55,6 +60,8 @@ export class UpdatePartnerDto {
   @IsOptional() @IsString() commercialName?: string;
   @IsOptional() @IsString() website?: string;
   @IsOptional() @IsString() paymentTerms?: string;
+  @IsOptional() @IsString() fiscalCondition?: string;
+  @IsOptional() @IsIn(PARTNER_TAX_REGIMES as unknown as string[]) taxRegime?: string;
   @IsOptional() @Type(() => Number) @IsNumber() @Min(0) deliveryDays?: number;
 }
 
@@ -99,6 +106,8 @@ export class CreateAddressDto {
   @IsString() @IsNotEmpty() city!: string;
   @IsString() @IsNotEmpty() state!: string;
   @IsString() @IsNotEmpty() country!: string;
+  @IsOptional() @IsString() stateCode?: string;
+  @IsOptional() @IsUUID() cityId?: string;
   @IsOptional() @IsString() postalCode?: string;
   @IsOptional() @IsBoolean() isPrimary?: boolean;
 }
@@ -110,6 +119,8 @@ export class UpdateAddressDto {
   @IsOptional() @IsString() city?: string;
   @IsOptional() @IsString() state?: string;
   @IsOptional() @IsString() country?: string;
+  @IsOptional() @IsString() stateCode?: string;
+  @IsOptional() @IsUUID() cityId?: string;
   @IsOptional() @IsString() postalCode?: string;
   @IsOptional() @IsBoolean() isPrimary?: boolean;
 }

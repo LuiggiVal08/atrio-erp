@@ -4,6 +4,8 @@ import { AuthRepository, LoginData } from '../domain/auth.repository.interface';
 import { PrismaService } from '@/infrastructure/database/prisma.service';
 import { validateUuid } from '@/common/utils/validation';
 import { resolveSessionTimeoutMinutes } from '@/common/auth/session-timeout';
+import { LoginHistoryService } from '@/common/audit/login-history.service';
+import { SystemEventService } from '@/common/audit/system-event.service';
 
 const LOCK_THRESHOLD = 5;
 const LOCK_DURATION_MS = 15 * 60 * 1000;
@@ -31,9 +33,13 @@ export class LoginUseCase {
   constructor(
     private readonly authRepository: AuthRepository,
     private readonly prisma: PrismaService,
+    private readonly loginHistory?: LoginHistoryService,
+    private readonly systemEvents?: SystemEventService,
   ) {}
 
-  async execute(dto: LoginData & { tenant?: string }): Promise<LoginResult> {
+  async execute(
+    dto: LoginData & { tenant?: string; ipAddress?: string; userAgent?: string },
+  ): Promise<LoginResult> {
     let tenantId = dto.tenantId;
 
     if (!tenantId && dto.tenant) {
@@ -52,10 +58,27 @@ export class LoginUseCase {
     const user = await this.authRepository.findUserByEmail(dto.email, tenantId);
 
     if (!user || user.deletedAt) {
+      await this.recordLogin({
+        tenantId,
+        email: dto.email,
+        status: 'FAILED',
+        failureReason: 'INVALID_CREDENTIALS',
+        ipAddress: dto.ipAddress,
+        userAgent: dto.userAgent,
+      });
       throw new UnauthorizedException('Invalid credentials');
     }
 
     if (user.status === 'blocked' && user.lockedUntil && user.lockedUntil > new Date()) {
+      await this.recordLogin({
+        tenantId,
+        userId: user.id,
+        email: user.email,
+        status: 'LOCKED',
+        failureReason: 'ACCOUNT_LOCKED',
+        ipAddress: dto.ipAddress,
+        userAgent: dto.userAgent,
+      });
       throw new UnauthorizedException('Account temporarily locked');
     }
 
@@ -70,6 +93,24 @@ export class LoginUseCase {
       }
 
       await this.authRepository.updateLoginAttempts(user.id, updateData);
+      await this.recordLogin({
+        tenantId,
+        userId: user.id,
+        email: user.email,
+        status: 'FAILED',
+        failureReason: attempts >= LOCK_THRESHOLD ? 'ACCOUNT_LOCKED' : 'INVALID_PASSWORD',
+        ipAddress: dto.ipAddress,
+        userAgent: dto.userAgent,
+      });
+      if (attempts >= LOCK_THRESHOLD) {
+        await this.recordSystemEvent({
+          tenantId,
+          severity: 'WARN',
+          source: 'auth',
+          type: 'ACCOUNT_LOCKED',
+          message: `Account locked after ${attempts} failed login attempts`,
+        });
+      }
       throw new UnauthorizedException('Invalid credentials');
     }
 
@@ -77,6 +118,14 @@ export class LoginUseCase {
       failedLoginAttempts: 0,
       lockedUntil: null,
       lastLoginAt: new Date(),
+    });
+    await this.recordLogin({
+      tenantId,
+      userId: user.id,
+      email: user.email,
+      status: 'SUCCESS',
+      ipAddress: dto.ipAddress,
+      userAgent: dto.userAgent,
     });
 
     const tenant = await this.prisma.tenant.findUnique({
@@ -139,5 +188,33 @@ export class LoginUseCase {
     }
 
     return Array.from(tenants.values());
+  }
+
+  private async recordLogin(params: {
+    tenantId: string;
+    userId?: string;
+    email: string;
+    status: 'SUCCESS' | 'FAILED' | 'LOCKED';
+    failureReason?: string;
+    ipAddress?: string;
+    userAgent?: string;
+  }) {
+    if (!this.loginHistory) return;
+    try {
+      await this.loginHistory.record(params);
+    } catch {}
+  }
+
+  private async recordSystemEvent(params: {
+    tenantId: string;
+    severity: 'INFO' | 'WARN' | 'ERROR';
+    source: string;
+    type: string;
+    message: string;
+  }) {
+    if (!this.systemEvents) return;
+    try {
+      await this.systemEvents.record(params);
+    } catch {}
   }
 }

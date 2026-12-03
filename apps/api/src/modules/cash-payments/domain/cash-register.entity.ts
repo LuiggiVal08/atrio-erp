@@ -9,5 +9,8 @@ export class CashRegister {
     public readonly isActive: boolean,
     public readonly createdAt: Date,
     public readonly updatedAt: Date,
+    public readonly branchId?: string,
+    public readonly code?: string,
+    public readonly branchName?: string,
   ) {}
 }

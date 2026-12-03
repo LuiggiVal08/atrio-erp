@@ -9,6 +9,8 @@ import { toastService } from '@/core/services/toast-service';
 import {
   applyServerErrors,
   resolveServerErrorMessage,
+  extractServerMessage,
+  FormAddressInput,
   FormInput,
   FormPhoneInput,
   FormCombobox,
@@ -17,16 +19,6 @@ import { useEmployees, employeeDisplayName } from '@/shared/hooks/useEmployees';
 import { branchFormSchema, type BranchFormValues } from '@/shared/validation/branch';
 import { useBranch, useUpdateBranch, type Branch } from '../hooks/useBranches';
 import { useWarehouses } from '../hooks/useWarehouses';
-
-function serverMessage(error: unknown, fallback: string): string {
-  const message = (error as { response?: { data?: { message?: unknown } } })?.response?.data
-    ?.message;
-  if (Array.isArray(message)) {
-    return message.filter((entry): entry is string => typeof entry === 'string').join(' · ');
-  }
-  if (typeof message === 'string' && message) return message;
-  return fallback;
-}
 
 export function BranchDetailView() {
   const { id = '' } = useParams();
@@ -79,7 +71,7 @@ export function BranchDetailView() {
         data: { isActive: !branch.isActive },
       });
     } catch (error) {
-      toastService.error(serverMessage(error, t('common.saveUnconfirmed')));
+      toastService.error(extractServerMessage(error, t('common.saveUnconfirmed')));
     }
   };
 
@@ -161,7 +153,7 @@ export function BranchDetailView() {
             <button
               type="button"
               onClick={() => setEditOpen(true)}
-              className="inline-flex items-center gap-1.5 rounded-lg bg-accent px-3 py-1.5 text-xs font-semibold text-white hover:bg-accent-hover"
+              className="inline-flex items-center gap-1.5 rounded-lg bg-accent min-h-10 px-5 py-2.5 text-sm font-semibold text-white hover:bg-accent-hover"
             >
               <Pencil size={13} aria-hidden="true" />
               {t('common.edit')}
@@ -172,7 +164,7 @@ export function BranchDetailView() {
               disabled={blockedDeactivation || updateBranch.isPending || editOpen}
               aria-busy={updateBranch.isPending}
               title={blockedDeactivation ? t('inventory.branchView.deleteBlocked') : undefined}
-              className="rounded-lg border border-border px-3 py-1.5 text-xs font-semibold text-text-primary hover:bg-surface-hover disabled:cursor-not-allowed disabled:opacity-40"
+              className="rounded-lg border border-border min-h-10 px-5 py-2.5 text-sm font-semibold text-text-primary hover:bg-surface-hover disabled:cursor-not-allowed disabled:opacity-40"
             >
               {branch.isActive
                 ? t('inventory.branchView.deactivate')
@@ -226,7 +218,7 @@ export function BranchDetailView() {
               </div>
               {branch.isActive && <Link
                 to={`/inventory/warehouses?branch=${branch.id}`}
-                className="inline-flex shrink-0 items-center gap-1.5 rounded-lg bg-accent px-3 py-1.5 text-xs font-semibold text-white hover:bg-accent-hover"
+                className="inline-flex shrink-0 items-center gap-1.5 rounded-lg bg-accent min-h-10 px-5 py-2.5 text-sm font-semibold text-white hover:bg-accent-hover"
               >
                 <Plus size={13} aria-hidden="true" />
                 {t('inventory.branchView.newWarehouse')}
@@ -326,12 +318,19 @@ function BranchEditModal({
     defaultValues: {
       name: branch.name,
       code: branch.code ?? '',
-      address: branch.address ?? '',
-      city: branch.city ?? '',
-      state: branch.state ?? '',
+      addressInput: {
+        country: branch.addressGeo?.country ?? 'VE',
+        state: branch.addressGeo?.state ?? branch.state ?? '',
+        city: branch.addressGeo?.city ?? branch.city ?? '',
+        stateCode: branch.addressGeo?.stateCode ?? undefined,
+        cityId: branch.addressGeo?.cityId ?? undefined,
+        addressLine: branch.addressGeo?.addressLine ?? branch.address ?? '',
+        reference: branch.addressGeo?.reference ?? '',
+        postalCode: branch.addressGeo?.postalCode ?? '',
+      },
       phone: branch.phone ?? '',
       managerEmployeeId: branch.managerEmployeeId ?? '',
-    } satisfies BranchFormValues,
+    } as BranchFormValues,
     validators: { onSubmit: branchFormSchema },
     onSubmit: async ({ value }) => {
       setServerError('');
@@ -341,9 +340,23 @@ function BranchEditModal({
           data: {
             name: value.name.trim(),
             code: value.code.trim() || null,
-            address: value.address.trim() || null,
-            city: value.city.trim() || null,
-            state: value.state.trim() || null,
+            address: value.addressInput.addressLine.trim() || null,
+            city: value.addressInput.city.trim() || null,
+            state: value.addressInput.state.trim() || null,
+            ...(value.addressInput.addressLine.trim()
+              ? {
+                  addressInput: {
+                    country: value.addressInput.country,
+                    state: value.addressInput.state,
+                    city: value.addressInput.city,
+                    stateCode: value.addressInput.stateCode || undefined,
+                    cityId: value.addressInput.cityId || undefined,
+                    addressLine: value.addressInput.addressLine.trim(),
+                    reference: value.addressInput.reference.trim() || undefined,
+                    postalCode: value.addressInput.postalCode.trim() || undefined,
+                  },
+                }
+              : {}),
             phone: value.phone.trim() || null,
             managerEmployeeId: value.managerEmployeeId || null,
           },
@@ -382,27 +395,13 @@ function BranchEditModal({
             placeholder={t('inventory.branchView.codePlaceholder')}
             ariaLabel={t('inventory.branchView.code')}
           />
-          <FormInput
-            form={form}
-            name="city"
-            label={t('inventory.branchView.city')}
-            placeholder={t('inventory.branchView.cityPlaceholder')}
-            ariaLabel={t('inventory.branchView.city')}
-          />
-          <FormInput
-            form={form}
-            name="state"
-            label={t('inventory.branchView.state')}
-            placeholder={t('inventory.branchView.statePlaceholder')}
-            ariaLabel={t('inventory.branchView.state')}
-          />
-          <FormInput
-            form={form}
-            name="address"
-            label={t('inventory.branchView.address')}
-            placeholder={t('inventory.branchView.addressPlaceholder')}
-            ariaLabel={t('inventory.branchView.address')}
-          />
+          <div className="sm:col-span-2">
+            <FormAddressInput
+              form={form}
+              name="addressInput"
+              label={t('inventory.branchView.address')}
+            />
+          </div>
           <FormPhoneInput
             form={form}
             name="phone"
@@ -434,7 +433,7 @@ function BranchEditModal({
             type="submit"
             disabled={updateBranch.isPending}
             aria-busy={updateBranch.isPending}
-            className="rounded-lg bg-accent px-3 py-2 text-xs font-semibold text-white disabled:opacity-50"
+            className="rounded-lg bg-accent min-h-10 px-5 py-2.5 text-sm font-semibold text-white disabled:opacity-50"
           >
             {t('common.save')}
           </button>

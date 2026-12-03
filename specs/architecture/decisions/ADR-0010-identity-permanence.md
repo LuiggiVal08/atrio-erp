@@ -33,7 +33,7 @@ a natural domain consistency:
 | Employment | EmploymentRelationship | Contract, CompensationAgreement, ScheduleAssignment |
 | Inventory | Product | InventoryMovement |
 | Documents | Document | DocumentTransition |
-| Pricing (future) | PriceList | PriceRevision |
+| Pricing | PriceList | PriceRevision |
 | Payroll (future) | PayrollPeriod | PayrollRun |
 
 ## Consequences
@@ -60,6 +60,10 @@ a natural domain consistency:
 4. **Identity entities may have mutable descriptive fields** (name, code,
    description) as long as changing them does not destroy historical
    meaning. If it does, version the identity itself (PositionRevision).
+5. **Pricing applies the same rule:** `PriceList` keeps only `id`, `tenantId`,
+   `name`, `type` and `vendorId`; `currency`, validity, `isActive` and items
+   live in `PriceRevision`. The current revision is the one with no successor
+   (`supersedes_id IS NULL`); every change INSERTs a new revision.
 
 ## See Also
 

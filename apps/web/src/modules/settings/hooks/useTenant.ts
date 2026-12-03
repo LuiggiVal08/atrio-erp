@@ -6,6 +6,7 @@ export interface Tenant {
   legalName: string;
   taxId: string;
   baseCurrency: string;
+  referenceCurrency?: string | null;
   timezone: string;
   subscriptionPlan: string;
   status: string;

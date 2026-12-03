@@ -79,16 +79,6 @@ export function PosKeyboardProvider({
         const state = usePosStore.getState();
         if (state.ui.helpOpen) { state.setHelpOpen(false); return; }
         if (state.payment.status === 'PROCESSING') return;
-        if (state.ui.saleResultOpen) {
-          state.setSaleResultOpen(false);
-          return;
-        }
-        if (state.ui.paymentOverlayOpen) {
-          state.setPaymentOverlayOpen(false);
-          state.resetPayment();
-          focusManager.focusPrevious();
-          return;
-        }
         if (state.ui.customerSearchOpen) {
           state.setCustomerSearchOpen(false);
           state.setCustomerSearchQuery('');
@@ -157,10 +147,8 @@ export function PosKeyboardProvider({
         state.cart.length > 0 &&
         state.ui.focusedZone === 'search' &&
         state.ui.searchQuery === '' &&
-        !state.ui.paymentOverlayOpen &&
         !state.ui.customerSearchOpen &&
-        !state.ui.helpOpen &&
-        !state.ui.saleResultOpen;
+        !state.ui.helpOpen;
 
       if (cartKeysActive && !ctrl) {
         const sel = state.ui.selectedLineIndex;

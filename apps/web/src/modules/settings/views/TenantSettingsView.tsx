@@ -1,7 +1,12 @@
 import { useState, useRef, useMemo, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useForm, useStore } from '@tanstack/react-form';
+import { Switch } from '@heroui/react';
 import { useTranslation } from '@/shared/hooks/useTranslation';
+import { toastService } from '@/core/services/toast-service';
+import { Combobox } from '@/core/components/Combobox';
+import { BaseCurrencyChangeDialog } from './BaseCurrencyChangeDialog';
+import { getActiveCurrencyOptions, getCurrencyLabel, getCurrencyOptions } from '@/shared/lib/currency';
 import { useTenantStore } from '@/core/tenant/store';
 import {
   FormCheckbox,
@@ -12,14 +17,12 @@ import {
 } from '@/shared/form';
 import {
   companySettingsSchema,
-  financialSettingsSchema,
   fiscalSettingsSchema,
   generalSettingsSchema,
   inventorySettingsSchema,
   salesSettingsSchema,
   systemSettingsSchema,
   type CompanySettingsValues,
-  type FinancialSettingsValues,
   type FiscalSettingsValues,
   type GeneralSettingsValues,
   type InventorySettingsValues,
@@ -27,7 +30,20 @@ import {
   type SystemSettingsValues,
 } from '@/shared/validation/tenant-settings';
 import { useTenant, useUpdateTenant, useTenantModules, useUpdateTenantModules } from '../hooks/useTenant';
-import { useThemeStore, themeOptions } from '@/core/store/theme-store';
+import {
+  useTenantCurrencies,
+  useEffectiveCurrencies,
+  useSetTenantCurrency,
+  useSetBranchCurrency,
+  usePricingCurrency,
+  useSetPricingCurrency,
+  enablePricingCurrencyIfNeeded,
+  getPricingCurrencyOptions,
+  pricingCurrencyHintKey,
+} from '@/modules/localization/hooks/useCurrencyConfig';
+import { useCashDenominations, useUpsertCashDenomination } from '@/modules/cash/hooks/useCashSession';
+import { useBranches } from '@/modules/inventory/hooks/useBranches';
+import { useThemeStore, accentOptions } from '@/core/store/theme-store';
 import {
   Settings,
   Building2,
@@ -36,24 +52,13 @@ import {
   Package,
   ShoppingCart,
   Receipt,
-  DollarSign,
+  Coins,
   Bell,
   Palette,
   ArrowRight,
-  Plus,
-  Trash2,
+  Eye,
+  EyeOff,
 } from 'lucide-react';
-
-interface ExchangeRateProviderConfig {
-  id: string;
-  name: string;
-  urlTemplate: string;
-  ratePath: string;
-  datePath: string;
-  apiKeyHeader: string;
-  apiKey: string;
-  enabled: boolean;
-}
 
 const MODULES = [
   { id: 'reports', label: 'settings.modules.reports' },
@@ -65,6 +70,7 @@ const MODULES = [
   { id: 'clients', label: 'settings.modules.clients' },
   { id: 'vendors', label: 'settings.modules.vendors' },
   { id: 'hr', label: 'settings.modules.hr' },
+  { id: 'audit', label: 'settings.modules.audit' },
 ];
 
 interface SidebarTab {
@@ -83,6 +89,17 @@ const SIDEBAR_GROUPS: SidebarGroup[] = [
     label: 'settings.groups.general',
     tabs: [
       { id: 'company', label: 'settings.tabs.company', icon: Building2 },
+    ],
+  },
+  {
+    label: 'settings.groups.currencies',
+    tabs: [
+      { id: 'currencies', label: 'settings.tabs.currencies', icon: Coins },
+    ],
+  },
+  {
+    label: 'settings.groups.preferences',
+    tabs: [
       { id: 'general', label: 'settings.tabs.general', icon: SlidersHorizontal },
     ],
   },
@@ -90,6 +107,18 @@ const SIDEBAR_GROUPS: SidebarGroup[] = [
     label: 'settings.groups.modules',
     tabs: [
       { id: 'modules', label: 'settings.tabs.modules', icon: Blocks },
+    ],
+  },
+  {
+    label: 'settings.groups.theme',
+    tabs: [
+      { id: 'theme', label: 'settings.tabs.theme', icon: Palette },
+    ],
+  },
+  {
+    label: 'settings.groups.system',
+    tabs: [
+      { id: 'system', label: 'settings.tabs.system', icon: Settings },
     ],
   },
   {
@@ -103,24 +132,6 @@ const SIDEBAR_GROUPS: SidebarGroup[] = [
     label: 'settings.groups.inventory',
     tabs: [
       { id: 'inventory', label: 'settings.tabs.inventory', icon: Package },
-    ],
-  },
-  {
-    label: 'settings.groups.financial',
-    tabs: [
-      { id: 'financial', label: 'settings.tabs.financial', icon: DollarSign },
-    ],
-  },
-  {
-    label: 'settings.groups.theme',
-    tabs: [
-      { id: 'theme', label: 'settings.tabs.theme', icon: Palette },
-    ],
-  },
-  {
-    label: 'settings.groups.system',
-    tabs: [
-      { id: 'system', label: 'settings.tabs.system', icon: Settings },
     ],
   },
 ];
@@ -188,23 +199,384 @@ function SettingsCard({ title, subtitle, children, onSave, isPending, isSuccess 
   );
 }
 
-function CheckboxField({ id, label, checked, onChange }: {
-  id: string;
-  label: string;
-  checked: boolean;
-  onChange: (v: boolean) => void;
+function toComboboxOptions(options: Array<{ value: string; label: string }>) {
+  return options.map((option) => ({ id: option.value, name: option.label }));
+}
+
+function CurrencyConfigCard({
+  branchId,
+  onBranchChange,
+}: {
+  branchId: string;
+  onBranchChange: (id: string) => void;
 }) {
+  const { t, locale } = useTranslation();
+  const navigate = useNavigate();
+  const { data: currencies = [], isPending: currenciesPending } = useTenantCurrencies();
+  const { data: branches = [] } = useBranches(true);
+  const { data: effective = [], isPending: effectivePending } = useEffectiveCurrencies(branchId);
+  const setTenantCurrency = useSetTenantCurrency();
+  const setBranchCurrency = useSetBranchCurrency();
+  const [baseChangeTarget, setBaseChangeTarget] = useState<string | null>(null);
+  const { data: pricing } = usePricingCurrency(branchId || null);
+  const setPricingCurrency = useSetPricingCurrency();
+
+  const baseCurrency = currencies.find((currency) => currency.isBase)?.currency ?? '';
+  const pricingCurrency = pricing?.currency ?? baseCurrency;
+  const pricingHint = t(pricingCurrencyHintKey(pricing?.source ?? 'base'))
+    .replace('{code}', pricingCurrency)
+    .replace('{base}', baseCurrency);
+  const tenantEnabled = (currency: string) =>
+    currencies.find((item) => item.currency === currency)?.isEnabled ?? false;
+  const catalogOptions = useMemo(() => getCurrencyOptions(locale || 'es'), [locale]);
+  const activeTenantCurrencies = currencies.filter((currency) => currency.isBase || currency.isEnabled);
+  const activeEffectiveCurrencies = effective.filter((currency) => currency.isBase || currency.isEnabled);
+  const activeTenantOptions = useMemo(
+    () => getActiveCurrencyOptions(currencies, locale || 'es'),
+    [currencies, locale],
+  );
+  const tenantAddOptions = catalogOptions.filter(
+    (option) => !activeTenantOptions.some((active) => active.value === option.value),
+  );
+  const branchAddOptions = catalogOptions.filter(
+    (option) => !activeEffectiveCurrencies.some((currency) => currency.currency === option.value),
+  );
+  const branchOptions = branches.map((branch) => ({ id: branch.id, name: branch.name }));
+  const pricingCurrencyOptions = useMemo(
+    () => getPricingCurrencyOptions(activeTenantCurrencies, locale || 'es'),
+    [activeTenantCurrencies, locale],
+  );
+
+  const handlePricingCurrencyChange = async (currency: string) => {
+    try {
+      const nextCurrency = currency || null;
+      if (nextCurrency) {
+        await enablePricingCurrencyIfNeeded({
+          currency: nextCurrency,
+          baseCurrency,
+          currencies,
+          effective,
+          branchId: branchId || undefined,
+          enableTenant: (code) =>
+            setTenantCurrency.mutateAsync({ currency: code, isEnabled: true }),
+          enableBranch: (id, code) =>
+            setBranchCurrency.mutateAsync({ branchId: id, currency: code, isEnabled: true }),
+        });
+      }
+      await setPricingCurrency.mutateAsync({
+        currency: nextCurrency,
+        ...(branchId ? { branchId } : {}),
+      });
+    } catch {
+      toastService.error(t('common.error'), t('settings.currencies.saveError'));
+    }
+  };
+
   return (
-    <label htmlFor={id} className="flex cursor-pointer items-center gap-3 rounded-lg border border-border bg-canvas p-3">
-      <input
-        id={id}
-        type="checkbox"
-        checked={checked}
-        onChange={(e) => onChange(e.target.checked)}
-        className="h-4 w-4 accent-accent"
+    <div className="rounded-lg border border-border bg-surface p-6 shadow-sm">
+      <h2 className="mb-1 text-base font-bold text-text-primary">{t('settings.currencies.title')}</h2>
+      <p className="mb-6 text-sm text-text-muted">{t('settings.currencies.subtitle')}</p>
+
+      <div className="grid gap-6 lg:grid-cols-2">
+        <div className="space-y-3">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <p className="text-sm font-medium text-text-primary">{t('settings.currencies.tenantTitle')}</p>
+            <div className="w-56">
+              <Combobox
+                value={baseCurrency}
+                onChange={(value) => {
+                  if (value && value !== baseCurrency) setBaseChangeTarget(value);
+                }}
+                options={toComboboxOptions(activeTenantOptions)}
+                placeholder={t('settings.currencies.baseCurrency')}
+                aria-label={t('settings.currencies.baseCurrency')}
+              />
+            </div>
+          </div>
+          <Combobox
+            value=""
+            onChange={(currency) => {
+              if (currency) setTenantCurrency.mutate({ currency, isEnabled: true });
+            }}
+            options={toComboboxOptions(tenantAddOptions)}
+            placeholder={t('settings.currencies.addCurrency')}
+            aria-label={t('settings.currencies.addCurrency')}
+          />
+          {currenciesPending && <p className="text-sm text-text-secondary">{t('common.loading')}</p>}
+          {!currenciesPending && currencies.length === 0 && (
+            <p className="rounded-lg border border-dashed border-border px-4 py-5 text-center text-sm text-text-secondary">
+              {t('settings.currencies.empty')}
+            </p>
+          )}
+          <p className="text-xs font-medium text-text-secondary">{t('settings.currencies.activeCurrencies')}</p>
+          {activeTenantCurrencies.map((currency) => (
+            <div
+              key={currency.id}
+              className="flex items-center justify-between rounded-lg border border-border bg-canvas px-3 py-2"
+            >
+              <span className="text-sm text-text-primary">
+                {getCurrencyLabel(currency.currency, locale || 'es')}
+              </span>
+              <div className="flex items-center gap-2">
+                {currency.isBase && (
+                  <span className="rounded bg-accent-alpha px-2 py-0.5 text-[10px] font-semibold uppercase text-accent">
+                    {t('settings.currencies.baseBadge')}
+                  </span>
+                )}
+                {!currency.isBase && (
+                  <Switch
+                    isSelected={currency.isEnabled}
+                    isDisabled={setTenantCurrency.isPending}
+                    onChange={(enabled) =>
+                      setTenantCurrency.mutate({ currency: currency.currency, isEnabled: enabled })
+                    }
+                  >
+                    <Switch.Content>
+                      <Switch.Control>
+                        <Switch.Thumb />
+                      </Switch.Control>
+                    </Switch.Content>
+                  </Switch>
+                )}
+              </div>
+            </div>
+          ))}
+          <div className="rounded-lg border border-border bg-canvas px-3 py-2 text-xs">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="text-text-secondary">{t('settings.currencies.referenceCurrency')}</span>
+              <select
+                value={pricingCurrency}
+                onChange={(event) => void handlePricingCurrencyChange(event.target.value)}
+                className="rounded-lg border border-border bg-surface px-2 py-1 text-xs text-text-primary"
+              >
+                <option value="">{t('settings.currencies.inheritCurrency')}</option>
+                {pricingCurrencyOptions.map((option) => (
+                  <option key={option.value} value={option.value}>{option.label}</option>
+                ))}
+              </select>
+            </div>
+            <p className="mt-1.5 text-text-muted">{pricingHint}</p>
+          </div>
+        </div>
+
+        <div className="space-y-3">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <p className="text-sm font-medium text-text-primary">{t('settings.currencies.branchTitle')}</p>
+            <div className="w-56">
+              <Combobox
+                value={branchId}
+                onChange={onBranchChange}
+                options={branchOptions}
+                placeholder={t('settings.currencies.selectBranch')}
+                aria-label={t('settings.currencies.selectBranch')}
+              />
+            </div>
+          </div>
+          {!branchId && (
+            <p className="rounded-lg border border-dashed border-border px-4 py-5 text-center text-sm text-text-secondary">
+              {t('settings.currencies.selectBranchHint')}
+            </p>
+          )}
+          {branchId && effectivePending && <p className="text-sm text-text-secondary">{t('common.loading')}</p>}
+          {branchId && !effectivePending && (
+            <>
+              <Combobox
+                value=""
+                onChange={(currency) => {
+                  if (currency) {
+                    setBranchCurrency.mutate({ branchId, currency, isEnabled: true });
+                  }
+                }}
+                options={toComboboxOptions(branchAddOptions)}
+                placeholder={t('settings.currencies.addCurrency')}
+                aria-label={t('settings.currencies.addCurrency')}
+              />
+              {activeEffectiveCurrencies.map((currency) => {
+                const label = tenantEnabled(currency.currency)
+                  ? getCurrencyLabel(currency.currency, locale || 'es')
+                  : `${getCurrencyLabel(currency.currency, locale || 'es')} · ${t('settings.currencies.branchOnlyBadge')}`;
+                return (
+                  <div
+                    key={currency.currency}
+                    className="flex items-center justify-between rounded-lg border border-border bg-canvas px-3 py-2"
+                  >
+                    <span className="text-sm text-text-primary">{label}</span>
+                    <div className="flex items-center gap-2">
+                      {currency.isBase && (
+                        <span className="rounded bg-accent-alpha px-2 py-0.5 text-[10px] font-semibold uppercase text-accent">
+                          {t('settings.currencies.baseBadge')}
+                        </span>
+                      )}
+                      {!currency.isBase && (
+                        <Switch
+                          isSelected={currency.isEnabled}
+                          isDisabled={setBranchCurrency.isPending}
+                          onChange={(enabled) =>
+                            setBranchCurrency.mutate({
+                              branchId,
+                              currency: currency.currency,
+                              isEnabled: enabled,
+                            })
+                          }
+                        >
+                          <Switch.Content>
+                            <Switch.Control>
+                              <Switch.Thumb />
+                            </Switch.Control>
+                          </Switch.Content>
+                        </Switch>
+                      )}
+                    </div>
+                  </div>
+                );
+              })}
+            </>
+          )}
+          <p className="text-xs text-text-muted">{t('settings.currencies.branchHint')}</p>
+        </div>
+      </div>
+
+      <button
+        type="button"
+        onClick={() => navigate('/localization/taxes')}
+        className="mt-6 flex w-full items-center justify-between rounded-lg border border-border bg-canvas px-4 py-3 text-left text-sm text-text-primary transition-colors hover:border-accent hover:bg-surface-hover focus:outline-none focus:ring-2 focus:ring-accent/40"
+      >
+        <span>{t('settings.currencies.taxesLink')}</span>
+        <ArrowRight size={16} className="text-accent" />
+      </button>
+
+      <BaseCurrencyChangeDialog
+        open={Boolean(baseChangeTarget)}
+        target={baseChangeTarget}
+        currentBase={baseCurrency}
+        pivotCurrency={pricing?.currency && pricing.currency !== baseCurrency ? pricing.currency : null}
+        onClose={() => setBaseChangeTarget(null)}
+        onChanged={() => {
+          setBaseChangeTarget(null);
+          toastService.success(t('common.saved'));
+        }}
       />
-      <span className="text-sm text-text-primary">{label}</span>
-    </label>
+    </div>
+  );
+}
+
+function CashDenominationsCard({ branchId }: { branchId: string }) {
+  const { t, locale } = useTranslation();
+  const { data: tenantCurrencies = [] } = useTenantCurrencies();
+  const { data: effectiveCurrencies = [] } = useEffectiveCurrencies(branchId);
+  const currencySource = branchId ? effectiveCurrencies : tenantCurrencies;
+  const options = useMemo(
+    () => getActiveCurrencyOptions(currencySource, locale || 'es'),
+    [currencySource, locale],
+  );
+  const [currency, setCurrency] = useState('');
+  const [value, setValue] = useState('');
+  const [showInactive, setShowInactive] = useState(false);
+  const selectedCurrency = currency || options[0]?.value || '';
+  const { data: denominations = [] } = useCashDenominations(selectedCurrency || undefined, showInactive);
+  const upsertDenomination = useUpsertCashDenomination();
+  const visible = denominations
+    .filter((denomination) => denomination.currency === selectedCurrency)
+    .sort((left, right) => right.denomValue - left.denomValue);
+
+  const save = async (denomination: number, isActive: boolean) => {
+    try {
+      await upsertDenomination.mutateAsync({ currency: selectedCurrency, denomination, isActive });
+    } catch {
+      toastService.error(t('common.error'), t('settings.currencies.saveError'));
+    }
+  };
+
+  const add = async () => {
+    const denomination = Number(value);
+    if (!selectedCurrency || !Number.isFinite(denomination) || denomination <= 0) return;
+    await save(denomination, true);
+    setValue('');
+  };
+
+  const inactiveLabel = showInactive
+    ? t('settings.currencies.hideInactive')
+    : t('settings.currencies.showInactive');
+
+  return (
+    <div className="rounded-lg border border-border bg-surface p-6 shadow-sm">
+      <h2 className="mb-1 text-base font-bold text-text-primary">{t('settings.currencies.denominationsTitle')}</h2>
+      <p className="mb-1 text-sm text-text-muted">{t('settings.currencies.denominationsSubtitle')}</p>
+      <p className="mb-6 text-xs text-text-muted">{t('settings.currencies.denominationsBranchHint')}</p>
+      <div className="mb-4 flex flex-wrap items-center gap-3">
+        <select
+          value={selectedCurrency}
+          onChange={(event) => setCurrency(event.target.value)}
+          aria-label={t('settings.currencies.activeCurrencies')}
+          className="rounded-lg border border-border bg-canvas px-2 py-1 text-xs text-text-primary"
+        >
+          {options.map((option) => (
+            <option key={option.value} value={option.value}>{option.label}</option>
+          ))}
+        </select>
+        <input
+          type="number"
+          min="0"
+          step="any"
+          value={value}
+          onChange={(event) => setValue(event.target.value)}
+          placeholder={t('settings.currencies.denominationValue')}
+          aria-label={t('settings.currencies.denominationValue')}
+          className="w-32 rounded-lg border border-border bg-canvas px-2 py-1 text-xs text-text-primary"
+        />
+        <button
+          type="button"
+          disabled={upsertDenomination.isPending || !selectedCurrency}
+          onClick={() => void add()}
+          className="rounded-lg bg-accent px-3 py-1.5 text-xs font-medium text-white disabled:opacity-50"
+        >
+          {t('settings.currencies.addDenomination')}
+        </button>
+        <button
+          type="button"
+          onClick={() => setShowInactive((current) => !current)}
+          aria-label={inactiveLabel}
+          aria-pressed={showInactive}
+          title={inactiveLabel}
+          className="flex h-8 w-8 items-center justify-center rounded-lg border border-border text-text-secondary transition-colors hover:text-text-primary"
+        >
+          {showInactive ? <EyeOff size={16} aria-hidden="true" /> : <Eye size={16} aria-hidden="true" />}
+        </button>
+      </div>
+      {options.length === 0 && (
+        <p className="rounded-lg border border-dashed border-border px-4 py-5 text-center text-sm text-text-secondary">
+          {t('settings.currencies.noActiveCurrencies')}
+        </p>
+      )}
+      <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+        {visible.map((denomination) => (
+          <div
+            key={denomination.id}
+            className="flex items-center justify-between rounded-lg border border-border bg-canvas px-3 py-2"
+          >
+            <span className="text-sm text-text-primary">
+              {denomination.denomValue.toLocaleString(locale || 'es', { maximumFractionDigits: 2 })}
+            </span>
+            <div className="flex items-center gap-2">
+              {!denomination.isActive && (
+                <span className="text-[10px] text-text-muted">{t('settings.currencies.inactive')}</span>
+              )}
+              <Switch
+                isSelected={denomination.isActive}
+                isDisabled={upsertDenomination.isPending}
+                onChange={(isActive) => void save(denomination.denomValue, isActive)}
+              >
+                <Switch.Content>
+                  <Switch.Control>
+                    <Switch.Thumb />
+                  </Switch.Control>
+                </Switch.Content>
+              </Switch>
+            </div>
+          </div>
+        ))}
+      </div>
+    </div>
   );
 }
 
@@ -262,18 +634,35 @@ function SidebarNav({
 }
 
 export function TenantSettingsView() {
-  const { t } = useTranslation();
-  const navigate = useNavigate();
+  const { t, locale } = useTranslation();
   const tenantId = useTenantStore((s) => s.activeTenantId);
   const { data: tenant, isLoading } = useTenant(tenantId);
   const updateTenant = useUpdateTenant(tenantId);
   const { data: modulesData } = useTenantModules(tenantId);
   const updateModules = useUpdateTenantModules(tenantId);
+  const { data: tenantCurrencies = [] } = useTenantCurrencies();
+  const currencyOptions = useMemo(
+    () => getActiveCurrencyOptions(tenantCurrencies, locale || 'es'),
+    [tenantCurrencies, locale],
+  );
 
+  const [selectedBranchId, setSelectedBranchId] = useState('');
   const [selectedModules, setSelectedModules] = useState<string[]>([]);
-  const [customRateProviders, setCustomRateProviders] = useState<ExchangeRateProviderConfig[]>([]);
   const [serverError, setServerError] = useState('');
+  const [savingSection, setSavingSection] = useState<string | null>(null);
+  const [savedSection, setSavedSection] = useState<string | null>(null);
   const initializedRef = useRef(false);
+  const modulesInitializedRef = useRef(false);
+
+  const trackSave = async (section: string, save: () => Promise<void>) => {
+    setSavedSection(null);
+    setSavingSection(section);
+    try {
+      await save();
+    } finally {
+      setSavingSection(null);
+    }
+  };
 
   const saveError = (form: Parameters<typeof applyServerErrors>[0], error: unknown) => {
     const result = applyServerErrors(form, error);
@@ -284,7 +673,6 @@ export function TenantSettingsView() {
     defaultValues: {
       legalName: '',
       taxId: '',
-      baseCurrency: '',
       timezone: '',
     } as CompanySettingsValues,
     validators: { onSubmit: companySettingsSchema },
@@ -294,9 +682,9 @@ export function TenantSettingsView() {
         await updateTenant.mutateAsync({
           legalName: value.legalName.trim(),
           taxId: value.taxId.trim(),
-          baseCurrency: value.baseCurrency,
           timezone: value.timezone,
         });
+        setSavedSection('company');
       } catch (error) {
         saveError(companyForm, error);
       }
@@ -325,6 +713,7 @@ export function TenantSettingsView() {
             stockAlertRecipients: value.stockAlertRecipients.trim(),
           },
         });
+        setSavedSection('general');
       } catch (error) {
         saveError(generalForm, error);
       }
@@ -347,6 +736,7 @@ export function TenantSettingsView() {
             allowNegativeStock: value.allowNegativeStock,
           },
         });
+        setSavedSection('inventory');
       } catch (error) {
         saveError(inventoryForm, error);
       }
@@ -375,6 +765,7 @@ export function TenantSettingsView() {
             autoInvoiceNumbering: value.autoInvoiceNumbering,
           },
         });
+        setSavedSection('sales');
       } catch (error) {
         saveError(salesForm, error);
       }
@@ -399,35 +790,9 @@ export function TenantSettingsView() {
             defaultContributorType: value.defaultContributorType,
           },
         });
+        setSavedSection('fiscal');
       } catch (error) {
         saveError(fiscalForm, error);
-      }
-    },
-  });
-
-  const financialForm = useForm({
-    defaultValues: {
-      foreignCurrency: 'USD',
-      multicurrency: false,
-      exchangeRateSource: 'bcv',
-      exchangeRateProviders: 'automatic',
-    } as FinancialSettingsValues,
-    validators: { onSubmit: financialSettingsSchema },
-    onSubmit: async ({ value }) => {
-      setServerError('');
-      try {
-        await updateTenant.mutateAsync({
-          settings: {
-            ...getExistingSettings(tenant),
-            foreignCurrency: value.foreignCurrency,
-            multicurrency: value.multicurrency,
-            exchangeRateSource: value.exchangeRateSource,
-            exchangeRateProviders: value.exchangeRateProviders,
-            exchangeRateProviderConfig: { providers: customRateProviders },
-          },
-        });
-      } catch (error) {
-        saveError(financialForm, error);
       }
     },
   });
@@ -448,6 +813,7 @@ export function TenantSettingsView() {
             enableAudit: value.enableAudit,
           },
         });
+        setSavedSection('system');
       } catch (error) {
         saveError(systemForm, error);
       }
@@ -456,7 +822,7 @@ export function TenantSettingsView() {
 
   const stockAlertEmail = useStore(generalForm.store, (state) => state.values.stockAlertEmail);
 
-  const { primaryDark, primaryLight, setPrimaryDark, setPrimaryLight } = useThemeStore();
+  const { mode: themeMode, primary, secondary, setMode: setThemeMode, setPrimary, setSecondary } = useThemeStore();
 
   const sectionIds = useMemo(() => ALL_SECTIONS.map((s) => s.id), []);
   const activeSection = useScrollSpy(sectionIds);
@@ -464,7 +830,7 @@ export function TenantSettingsView() {
   const scrollContainerRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    if (!tenant || initializedRef.current) return;
+    if (!tenant || tenantCurrencies.length === 0 || initializedRef.current) return;
     initializedRef.current = true;
     const s = getExistingSettings(tenant);
 
@@ -472,7 +838,6 @@ export function TenantSettingsView() {
       {
         legalName: tenant.legalName ?? '',
         taxId: tenant.taxId ?? '',
-        baseCurrency: tenant.baseCurrency ?? '',
         timezone: tenant.timezone ?? '',
       },
       { keepDefaultValues: true },
@@ -517,16 +882,6 @@ export function TenantSettingsView() {
       { keepDefaultValues: true },
     );
 
-    financialForm.reset(
-      {
-        foreignCurrency: s.foreignCurrency || 'USD',
-        multicurrency: s.multicurrency === true,
-        exchangeRateSource: s.exchangeRateSource || 'bcv',
-        exchangeRateProviders: s.exchangeRateProviders || 'automatic',
-      },
-      { keepDefaultValues: true },
-    );
-
     systemForm.reset(
       {
         sessionTimeout: s.sessionTimeout === undefined ? undefined : Number(s.sessionTimeout),
@@ -535,23 +890,13 @@ export function TenantSettingsView() {
       { keepDefaultValues: true },
     );
 
-    const providerConfig = s.exchangeRateProviderConfig?.providers;
-    setCustomRateProviders(
-      Array.isArray(providerConfig)
-        ? providerConfig.map((provider: any) => ({
-            id: String(provider.id || ''),
-            name: String(provider.name || ''),
-            urlTemplate: String(provider.urlTemplate || ''),
-            ratePath: String(provider.ratePath || ''),
-            datePath: String(provider.datePath || ''),
-            apiKeyHeader: String(provider.apiKeyHeader || ''),
-            apiKey: String(provider.apiKey || ''),
-            enabled: provider.enabled !== false,
-          }))
-        : [],
-    );
-  }, [tenant, companyForm, generalForm, inventoryForm, salesForm, fiscalForm, financialForm, systemForm]);
+  }, [tenant, tenantCurrencies, currencyOptions, companyForm, generalForm, inventoryForm, salesForm, fiscalForm, systemForm]);
 
+  useEffect(() => {
+    if (!modulesData || modulesInitializedRef.current) return;
+    modulesInitializedRef.current = true;
+    setSelectedModules(modulesData.enabledModules);
+  }, [modulesData]);
 
   const handleNavigate = (id: string) => {
     const el = document.getElementById(id);
@@ -576,10 +921,6 @@ export function TenantSettingsView() {
     return <div className="flex h-full items-center justify-center text-text-secondary">{t('common.error')}</div>;
   }
 
-  if (!selectedModules.length && modulesData) {
-    setSelectedModules(modulesData.enabledModules);
-  }
-
   const toggleModule = (id: string) => {
     setSelectedModules((prev) =>
       prev.includes(id) ? prev.filter((m) => m !== id) : [...prev, id],
@@ -587,7 +928,10 @@ export function TenantSettingsView() {
   };
 
   const handleModulesSave = () => {
-    updateModules.mutate(selectedModules);
+    void trackSave('modules', async () => {
+      await updateModules.mutateAsync(selectedModules);
+      setSavedSection('modules');
+    });
   };
 
   return (
@@ -604,25 +948,13 @@ export function TenantSettingsView() {
           <SettingsCard
             title={t('settings.company.title')}
             subtitle={t('settings.company.subtitle')}
-            onSave={() => void companyForm.handleSubmit()}
-            isPending={updateTenant.isPending}
-            isSuccess={updateTenant.isSuccess}
+            onSave={() => void trackSave('company', () => companyForm.handleSubmit())}
+            isPending={savingSection === 'company'}
+            isSuccess={savedSection === 'company'}
           >
             <div className="grid grid-cols-1 gap-5 md:grid-cols-3">
               <FormInput form={companyForm} name="legalName" label={t('settings.company.legalName')} required />
               <FormInput form={companyForm} name="taxId" label={t('settings.company.taxId')} />
-              <FormSelect
-                form={companyForm}
-                name="baseCurrency"
-                label={t('settings.company.baseCurrency')}
-                required
-                options={[
-                  { value: 'VED', label: 'VED — Bolívar Digital' },
-                  { value: 'USD', label: 'USD — Dólar' },
-                  { value: 'EUR', label: 'EUR — Euro' },
-                  { value: 'COP', label: 'COP — Peso Colombiano' },
-                ]}
-              />
               <FormSelect
                 form={companyForm}
                 name="timezone"
@@ -639,13 +971,19 @@ export function TenantSettingsView() {
           </SettingsCard>
         </section>
 
+        <section id="currencies" className="space-y-6">
+          <CurrencyConfigCard branchId={selectedBranchId} onBranchChange={setSelectedBranchId} />
+          <CashDenominationsCard branchId={selectedBranchId} />
+        </section>
+
+
         <section id="general">
           <SettingsCard
             title={t('settings.general.title')}
             subtitle={t('settings.general.subtitle')}
-            onSave={() => void generalForm.handleSubmit()}
-            isPending={updateTenant.isPending}
-            isSuccess={updateTenant.isSuccess}
+            onSave={() => void trackSave('general', () => generalForm.handleSubmit())}
+            isPending={savingSection === 'general'}
+            isSuccess={savedSection === 'general'}
           >
             <div className="space-y-5">
               <div className="grid grid-cols-2 gap-5">
@@ -698,34 +1036,40 @@ export function TenantSettingsView() {
                 {MODULES.map((mod) => {
                   const enabled = selectedModules.includes(mod.id);
                   return (
-                    <label
+                    <div
                       key={mod.id}
-                      className={`flex cursor-pointer items-center gap-3 rounded-lg border p-3 transition-colors ${
+                      className={`rounded-lg border p-3 transition-colors ${
                         enabled
                           ? 'border-accent/30 bg-accent-alpha'
                           : 'border-border bg-canvas hover:border-text-muted'
                       }`}
                     >
-                      <input
-                        type="checkbox"
-                        checked={enabled}
+                      <Switch
+                        isSelected={enabled}
                         onChange={() => toggleModule(mod.id)}
-                        className="h-4 w-4 accent-accent"
-                      />
-                      <span className="text-sm text-text-primary">{t(mod.label)}</span>
-                    </label>
+                        aria-label={t(mod.label)}
+                        className="w-full"
+                      >
+                        <Switch.Content className="flex w-full cursor-pointer items-center gap-3">
+                          <Switch.Control>
+                            <Switch.Thumb />
+                          </Switch.Control>
+                          <span className="text-sm text-text-primary">{t(mod.label)}</span>
+                        </Switch.Content>
+                      </Switch>
+                    </div>
                   );
                 })}
               </div>
               <div className="mt-8 flex items-center gap-3 border-t border-border pt-5">
                 <button
                   onClick={handleModulesSave}
-                  disabled={updateModules.isPending}
+                  disabled={savingSection === 'modules'}
                   className="rounded-lg bg-accent px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-accent/90 disabled:opacity-50"
                 >
-                  {updateModules.isPending ? t('common.loading') : t('common.save')}
+                  {savingSection === 'modules' ? t('common.loading') : t('common.save')}
                 </button>
-                {updateModules.isSuccess && (
+                {savedSection === 'modules' && (
                   <span className="text-xs text-success">{t('settings.saved')}</span>
                 )}
               </div>
@@ -742,36 +1086,47 @@ export function TenantSettingsView() {
             isSuccess={false}
           >
             <div className="space-y-5">
+              <div>
+                <label className="mb-1 block text-sm font-medium text-text-secondary">Modo</label>
+                <select
+                  value={themeMode}
+                  onChange={(e) => setThemeMode(e.target.value as any)}
+                  className="w-full rounded-lg border border-border bg-canvas px-3 py-2.5 text-sm text-text-primary focus:border-accent focus:outline-none"
+                >
+                  <option value="light">Claro</option>
+                  <option value="dark">Oscuro</option>
+                  <option value="system">Sistema</option>
+                </select>
+              </div>
               <div className="grid grid-cols-2 gap-5">
                 <div>
-                  <label className="mb-1 block text-sm font-medium text-text-secondary">
-                    {t('settings.theme.primaryDark')}
-                  </label>
+                  <label className="mb-1 block text-sm font-medium text-text-secondary">Color principal</label>
                   <select
-                    value={primaryDark}
-                    onChange={(e) => setPrimaryDark(e.target.value as any)}
+                    value={primary}
+                    onChange={(e) => setPrimary(e.target.value as any)}
                     className="w-full rounded-lg border border-border bg-canvas px-3 py-2.5 text-sm text-text-primary focus:border-accent focus:outline-none"
                   >
-                    {themeOptions.filter((t) => t.group === 'dark').map((t) => (
-                      <option key={t.id} value={t.id}>{t.label}</option>
+                    {accentOptions.map((o) => (
+                      <option key={o.id} value={o.id}>{o.label}</option>
                     ))}
                   </select>
                 </div>
                 <div>
-                  <label className="mb-1 block text-sm font-medium text-text-secondary">
-                    {t('settings.theme.primaryLight')}
-                  </label>
+                  <label className="mb-1 block text-sm font-medium text-text-secondary">Color secundario</label>
                   <select
-                    value={primaryLight}
-                    onChange={(e) => setPrimaryLight(e.target.value as any)}
+                    value={secondary}
+                    onChange={(e) => setSecondary(e.target.value as any)}
                     className="w-full rounded-lg border border-border bg-canvas px-3 py-2.5 text-sm text-text-primary focus:border-accent focus:outline-none"
                   >
-                    {themeOptions.filter((t) => t.group === 'light').map((t) => (
-                      <option key={t.id} value={t.id}>{t.label}</option>
+                    {accentOptions.map((o) => (
+                      <option key={o.id} value={o.id}>{o.label}</option>
                     ))}
                   </select>
                 </div>
               </div>
+              <p className="text-xs text-text-secondary">
+                El secundario se usa para destacar elementos fuera de lo cotidiano (ej. la card o KPI más importante).
+              </p>
             </div>
           </SettingsCard>
         </section>
@@ -780,9 +1135,9 @@ export function TenantSettingsView() {
           <SettingsCard
             title={t('settings.system.title')}
             subtitle={t('settings.system.subtitle')}
-            onSave={() => void systemForm.handleSubmit()}
-            isPending={updateTenant.isPending}
-            isSuccess={updateTenant.isSuccess}
+            onSave={() => void trackSave('system', () => systemForm.handleSubmit())}
+            isPending={savingSection === 'system'}
+            isSuccess={savedSection === 'system'}
           >
             <div className="space-y-5">
               <div className="grid grid-cols-2 gap-5">
@@ -803,9 +1158,9 @@ export function TenantSettingsView() {
           <SettingsCard
             title={t('settings.sales.title')}
             subtitle={t('settings.sales.subtitle')}
-            onSave={() => void salesForm.handleSubmit()}
-            isPending={updateTenant.isPending}
-            isSuccess={updateTenant.isSuccess}
+            onSave={() => void trackSave('sales', () => salesForm.handleSubmit())}
+            isPending={savingSection === 'sales'}
+            isSuccess={savedSection === 'sales'}
           >
             <div className="space-y-5">
               <div className="grid grid-cols-2 gap-5">
@@ -846,9 +1201,9 @@ export function TenantSettingsView() {
           <SettingsCard
             title={t('settings.fiscal.title')}
             subtitle={t('settings.fiscal.subtitle')}
-            onSave={() => void fiscalForm.handleSubmit()}
-            isPending={updateTenant.isPending}
-            isSuccess={updateTenant.isSuccess}
+            onSave={() => void trackSave('fiscal', () => fiscalForm.handleSubmit())}
+            isPending={savingSection === 'fiscal'}
+            isSuccess={savedSection === 'fiscal'}
           >
             <div className="space-y-5">
               <div className="grid grid-cols-2 gap-5">
@@ -880,9 +1235,9 @@ export function TenantSettingsView() {
           <SettingsCard
             title={t('settings.inventory.title')}
             subtitle={t('settings.inventory.subtitle')}
-            onSave={() => void inventoryForm.handleSubmit()}
-            isPending={updateTenant.isPending}
-            isSuccess={updateTenant.isSuccess}
+            onSave={() => void trackSave('inventory', () => inventoryForm.handleSubmit())}
+            isPending={savingSection === 'inventory'}
+            isSuccess={savedSection === 'inventory'}
           >
             <div className="space-y-5">
               <div className="grid grid-cols-2 gap-5">
@@ -902,186 +1257,7 @@ export function TenantSettingsView() {
           </SettingsCard>
         </section>
 
-        <section id="financial">
-          <SettingsCard
-            title={t('settings.financial.title')}
-            subtitle={t('settings.financial.subtitle')}
-            onSave={() => void financialForm.handleSubmit()}
-            isPending={updateTenant.isPending}
-            isSuccess={updateTenant.isSuccess}
-          >
-            <div className="space-y-5">
-              <div className="grid grid-cols-2 gap-5">
-                <FormSelect
-                  form={financialForm}
-                  name="foreignCurrency"
-                  label={t('settings.financial.foreignCurrency')}
-                  options={[
-                    { value: 'USD', label: 'USD — Dólar' },
-                    { value: 'EUR', label: 'EUR — Euro' },
-                    { value: 'COP', label: 'COP — Peso Colombiano' },
-                    { value: 'PYG', label: 'PYG — Guaraní' },
-                  ]}
-                />
-                <FormSelect
-                  form={financialForm}
-                  name="exchangeRateSource"
-                  label={t('settings.financial.exchangeRateSource')}
-                  options={[
-                    { value: 'bcv', label: t('settings.financial.rateSources.bcv') },
-                    { value: 'trm', label: t('settings.financial.rateSources.trm') },
-                    { value: 'manual', label: t('settings.financial.rateSources.manual') },
-                  ]}
-                />
-                <FormSelect
-                  form={financialForm}
-                  name="exchangeRateProviders"
-                  label="Orden de proveedores externos"
-                  options={[
-                    { value: 'automatic', label: 'Automático con respaldo' },
-                    { value: 'open-er-api', label: 'Open ER API primero' },
-                    { value: 'frankfurter', label: 'Frankfurter primero' },
-                    { value: 'custom', label: 'Proveedores personalizados' },
-                    { value: 'manual', label: 'Solo registro manual' },
-                  ]}
-                />
-              </div>
-              <FormCheckbox form={financialForm} name="multicurrency" label={t('settings.financial.multicurrency')} />
-              <div className="space-y-3">
-                <div className="flex items-center justify-between">
-                  <div>
-                    <p className="text-sm font-medium text-text-primary">APIs personalizadas</p>
-                    <p className="mt-0.5 text-xs text-text-secondary">
-                      URL con {'{from}'} y {'{to}'}; ruta JSON de la tasa, por ejemplo rates.VES.
-                    </p>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => setCustomRateProviders((providers) => [
-                      ...providers,
-                      {
-                        id: `custom-${Date.now()}`,
-                        name: '',
-                        urlTemplate: '',
-                        ratePath: '',
-                        datePath: '',
-                        apiKeyHeader: '',
-                        apiKey: '',
-                        enabled: true,
-                      },
-                    ])}
-                    className="flex items-center gap-2 rounded-lg border border-border px-3 py-2 text-sm font-medium text-text-primary hover:bg-surface-hover"
-                  >
-                    <Plus size={15} />
-                    Agregar API
-                  </button>
-                </div>
-                {customRateProviders.length === 0 && (
-                  <p className="rounded-lg border border-dashed border-border px-4 py-5 text-center text-sm text-text-secondary">
-                    No hay proveedores personalizados configurados.
-                  </p>
-                )}
-                {customRateProviders.map((provider, index) => (
-                  <div key={provider.id} className="space-y-3 rounded-lg border border-border bg-canvas p-4">
-                    <div className="grid gap-3 md:grid-cols-2">
-                      <label className="space-y-1 text-xs font-medium text-text-secondary">
-                        <span>Nombre</span>
-                        <input
-                          value={provider.name}
-                          onChange={(e) => setCustomRateProviders((providers) => providers.map((item, i) => i === index ? { ...item, name: e.target.value } : item))}
-                          placeholder="Mi proveedor"
-                          className="w-full rounded-lg border border-border bg-surface px-3 py-2 text-sm text-text-primary focus:border-accent focus:outline-none"
-                        />
-                      </label>
-                      <label className="space-y-1 text-xs font-medium text-text-secondary">
-                        <span>ID interno</span>
-                        <input
-                          value={provider.id}
-                          onChange={(e) => setCustomRateProviders((providers) => providers.map((item, i) => i === index ? { ...item, id: e.target.value.trim().replace(/\s+/g, '-') } : item))}
-                          className="w-full rounded-lg border border-border bg-surface px-3 py-2 text-sm text-text-primary focus:border-accent focus:outline-none"
-                        />
-                      </label>
-                      <label className="space-y-1 text-xs font-medium text-text-secondary md:col-span-2">
-                        <span>URL</span>
-                        <input
-                          value={provider.urlTemplate}
-                          onChange={(e) => setCustomRateProviders((providers) => providers.map((item, i) => i === index ? { ...item, urlTemplate: e.target.value } : item))}
-                          placeholder="https://api.example.com/latest/{from}/{to}"
-                          className="w-full rounded-lg border border-border bg-surface px-3 py-2 text-sm text-text-primary focus:border-accent focus:outline-none"
-                        />
-                      </label>
-                      <label className="space-y-1 text-xs font-medium text-text-secondary">
-                        <span>Ruta de la tasa</span>
-                        <input
-                          value={provider.ratePath}
-                          onChange={(e) => setCustomRateProviders((providers) => providers.map((item, i) => i === index ? { ...item, ratePath: e.target.value } : item))}
-                          placeholder="rates.VES"
-                          className="w-full rounded-lg border border-border bg-surface px-3 py-2 text-sm text-text-primary focus:border-accent focus:outline-none"
-                        />
-                      </label>
-                      <label className="space-y-1 text-xs font-medium text-text-secondary">
-                        <span>Ruta de fecha (opcional)</span>
-                        <input
-                          value={provider.datePath}
-                          onChange={(e) => setCustomRateProviders((providers) => providers.map((item, i) => i === index ? { ...item, datePath: e.target.value } : item))}
-                          placeholder="date"
-                          className="w-full rounded-lg border border-border bg-surface px-3 py-2 text-sm text-text-primary focus:border-accent focus:outline-none"
-                        />
-                      </label>
-                      <label className="space-y-1 text-xs font-medium text-text-secondary">
-                        <span>Encabezado API key (opcional)</span>
-                        <input
-                          value={provider.apiKeyHeader}
-                          onChange={(e) => setCustomRateProviders((providers) => providers.map((item, i) => i === index ? { ...item, apiKeyHeader: e.target.value } : item))}
-                          placeholder="X-API-Key"
-                          className="w-full rounded-lg border border-border bg-surface px-3 py-2 text-sm text-text-primary focus:border-accent focus:outline-none"
-                        />
-                      </label>
-                      <label className="space-y-1 text-xs font-medium text-text-secondary">
-                        <span>API key (opcional)</span>
-                        <input
-                          type="password"
-                          value={provider.apiKey}
-                          onChange={(e) => setCustomRateProviders((providers) => providers.map((item, i) => i === index ? { ...item, apiKey: e.target.value } : item))}
-                          placeholder="••••••••"
-                          autoComplete="off"
-                          className="w-full rounded-lg border border-border bg-surface px-3 py-2 text-sm text-text-primary focus:border-accent focus:outline-none"
-                        />
-                      </label>
-                    </div>
-                    <div className="flex items-center justify-between">
-                      <CheckboxField
-                        id={`provider-enabled-${provider.id}`}
-                        label="Proveedor habilitado"
-                        checked={provider.enabled}
-                        onChange={(enabled) => setCustomRateProviders((providers) => providers.map((item, i) => i === index ? { ...item, enabled } : item))}
-                      />
-                      <button
-                        type="button"
-                        onClick={() => setCustomRateProviders((providers) => providers.filter((_, i) => i !== index))}
-                        className="flex h-8 w-8 items-center justify-center rounded-lg text-text-secondary hover:bg-error-alpha hover:text-error"
-                        aria-label={`Eliminar proveedor ${provider.name || index + 1}`}
-                      >
-                        <Trash2 size={15} />
-                      </button>
-                    </div>
-                  </div>
-                ))}
-              </div>
-              <button
-                type="button"
-                onClick={() => navigate('/localization/currency-rates')}
-                className="flex w-full items-center justify-between rounded-lg border border-border bg-canvas px-4 py-3 text-left text-sm text-text-primary transition-colors hover:border-accent hover:bg-surface-hover focus:outline-none focus:ring-2 focus:ring-accent/40"
-              >
-                <span>
-                  <span className="block font-medium">{t('localization.currencyRates')}</span>
-                  <span className="mt-0.5 block text-xs text-text-secondary">Registra y consulta las tasas históricas por moneda</span>
-                </span>
-                <ArrowRight size={16} className="text-accent" />
-              </button>
-            </div>
-          </SettingsCard>
-        </section>
+
       </div>
     </div>
   );

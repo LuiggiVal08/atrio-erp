@@ -8,6 +8,9 @@ describe('LocalizationTaxService', () => {
     findAllTaxes: jest.fn(),
     findTaxById: jest.fn(),
     updateTax: jest.fn(),
+    createTaxVersion: jest.fn(),
+    findEffectiveTax: jest.fn(),
+    findTaxRegimeById: jest.fn(),
     deleteTax: jest.fn(),
     createCurrencyRate: jest.fn(),
     upsertCurrencyRate: jest.fn(),
@@ -24,6 +27,14 @@ describe('LocalizationTaxService', () => {
     (mockRepo.createTax as jest.Mock).mockResolvedValue({ id: 'tax-1', name: 'IVA', rate: 16, type: 'percentage' });
     const result = await service.create({ tenantId: 't1', name: 'IVA', rate: 16, type: 'percentage' });
     expect(result).toHaveProperty('id', 'tax-1');
+  });
+
+  it('should create a tax scoped to a country', async () => {
+    (mockRepo.createTax as jest.Mock).mockResolvedValue({ id: 'tax-2' });
+
+    await service.create({ tenantId: 't1', name: 'IGTF', rate: 3, type: 'percentage', country: 'CO' });
+
+    expect(mockRepo.createTax).toHaveBeenCalledWith(expect.objectContaining({ country: 'CO' }));
   });
 
   it('should find all taxes', async () => {

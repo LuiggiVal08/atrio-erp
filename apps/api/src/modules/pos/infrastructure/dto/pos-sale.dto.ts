@@ -114,6 +114,10 @@ export class CheckoutPosSaleDto {
   @IsOptional()
   @IsUUID()
   sessionId?: string;
+
+  @IsOptional()
+  @IsString()
+  operationId?: string;
 }
 
 export class PayPosSaleDto {

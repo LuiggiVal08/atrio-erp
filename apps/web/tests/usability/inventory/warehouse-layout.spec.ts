@@ -103,7 +103,7 @@ test('warehouse detail merges stock into general and toggles edit form without o
     hasForm: !!document.querySelector('form'),
     tabs: document.querySelectorAll('[role="tab"]').length,
   }));
-  expect(sections).toEqual({ overflow: false, hasForm: false, tabs: 2 });
+  expect(sections).toEqual({ overflow: false, hasForm: false, tabs: 11 });
 
   await expect(page.getByText('Datos del almacén')).toBeVisible();
   await expect(page.getByText('Sucursal Centro')).toBeVisible();

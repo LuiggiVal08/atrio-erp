@@ -3,8 +3,17 @@ import { usePosStore } from '../store/pos-store';
 import { focusManager, FocusTargets } from '../focus/focus-manager';
 import { useProductSearch } from '../hooks/usePosSearch';
 import { formatMoney } from '../lib/format';
+import { useBaseCurrency } from '@/shared/hooks/useBaseCurrency';
+import { usePricingCurrency } from '@/modules/localization/hooks/useCurrencyConfig';
+import { useTranslation } from '@/shared/hooks/useTranslation';
+import { toastService } from '@/core/services/toast-service';
+import type { ProductHit } from '../hooks/usePosSearch';
 
 export const ProductSearchPanel = forwardRef<HTMLInputElement>(function ProductSearchPanel(_props, ref) {
+  const baseCurrency = useBaseCurrency();
+  const pricing = usePricingCurrency().data;
+  const currency = pricing?.currency ?? baseCurrency;
+  const { t } = useTranslation();
   const searchQuery = usePosStore((s) => s.ui.searchQuery);
   const setSearchQuery = usePosStore((s) => s.setSearchQuery);
   const addProduct = usePosStore((s) => s.addProduct);
@@ -19,21 +28,31 @@ export const ProductSearchPanel = forwardRef<HTMLInputElement>(function ProductS
     selectedRef.current = -1;
   }, [results]);
 
-  useEffect(() => {
-    if (addedRef.current) {
-      addedRef.current = false;
-      focusManager.requestFocus(FocusTargets.SEARCH);
-      setFocusedZone('search');
+  const selectProduct = (product: ProductHit) => {
+    if (addedRef.current) return;
+    const strict = product.inventoryBehavior !== 'ELABORATED' && product.inventoryBehavior !== 'SERVICE';
+    if (strict && product.blockOnNoStock && product.stock <= 0) {
+      toastService.error(t('pos.noStock').replace('{name}', product.name));
+      return;
     }
-  }, [searchQuery, setFocusedZone]);
-
-  const selectProduct = (product: { id: string; name: string; sku: string; barcode: string; price: number }) => {
+    if (strict && !product.blockOnNoStock && product.stock <= 0) {
+      toastService.error(t('pos.lowStock').replace('{name}', product.name).replace('{stock}', '0'));
+    }
     addedRef.current = true;
     addProduct(product);
     setSearchQuery('');
   };
 
   useEffect(() => {
+    if (addedRef.current) {
+      if (searchQuery !== '') {
+        setSearchQuery('');
+        return;
+      }
+      focusManager.requestFocus(FocusTargets.SEARCH);
+      setFocusedZone('search');
+      return;
+    }
     if (results.length === 1 && searchQuery.length >= 2) {
       const p = results[0];
       const isExact = p.barcode === searchQuery || p.sku === searchQuery;
@@ -41,7 +60,7 @@ export const ProductSearchPanel = forwardRef<HTMLInputElement>(function ProductS
         selectProduct(p);
       }
     }
-  }, [results, searchQuery]);
+  }, [results, searchQuery, setFocusedZone]);
 
   const handleKeyDown = (e: React.KeyboardEvent) => {
     if (e.key === 'ArrowDown') {
@@ -91,14 +110,20 @@ export const ProductSearchPanel = forwardRef<HTMLInputElement>(function ProductS
             ref={ref}
             type="text"
             value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
+            onChange={(e) => {
+              addedRef.current = false;
+              setSearchQuery(e.target.value);
+            }}
             onKeyDown={handleKeyDown}
             placeholder="Buscar producto (F2)..."
             className="flex-1 bg-transparent py-2.5 text-base text-text-primary outline-none placeholder:text-text-muted"
           />
           {searchQuery && (
             <button
-              onClick={() => setSearchQuery('')}
+              onClick={() => {
+                addedRef.current = false;
+                setSearchQuery('');
+              }}
               className="text-text-muted hover:text-text-secondary"
               aria-label="Limpiar búsqueda"
             >
@@ -133,8 +158,15 @@ export const ProductSearchPanel = forwardRef<HTMLInputElement>(function ProductS
                 <p className="truncate font-medium text-text-primary">{p.name}</p>
                 <p className="text-xs text-text-muted">{p.sku}</p>
               </div>
-              <span className="shrink-0 font-semibold tabular-nums text-accent">
-                ${formatMoney(p.price)}
+              <span className="shrink-0 text-right">
+                <span className="block font-semibold tabular-nums text-accent">
+                  {formatMoney(p.price, p.currency ?? currency)}
+                </span>
+                {p.basePrice !== undefined && (
+                  <span className="block text-[10px] text-text-muted">
+                    ≈ {formatMoney(p.basePrice, baseCurrency)}
+                  </span>
+                )}
               </span>
             </li>
           ))}

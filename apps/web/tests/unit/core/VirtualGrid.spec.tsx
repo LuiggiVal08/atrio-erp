@@ -110,6 +110,19 @@ describe('VirtualGrid', () => {
     expect(onRowClick).not.toHaveBeenCalled();
   });
 
+  it('applies row-specific classes', () => {
+    const { container } = render(
+      <VirtualGrid
+        data={generateRows(2)}
+        columns={columns}
+        getRowClassName={(row) => (row.id === 1 ? 'audit-critical' : '')}
+      />,
+    );
+    const rows = container.querySelectorAll('tbody tr');
+    expect(rows[0].className).toContain('audit-critical');
+    expect(rows[1].className).not.toContain('audit-critical');
+  });
+
   it('renders sort icons on active sort column', () => {
     const data = generateRows(5);
     const { container } = render(
@@ -123,5 +136,70 @@ describe('VirtualGrid', () => {
     );
     const svgs = container.querySelectorAll('svg');
     expect(svgs.length).toBeGreaterThan(0);
+  });
+
+  it('toggles a single row without activating the row', () => {
+    const onToggleRow = vi.fn();
+    const onRowClick = vi.fn();
+    render(
+      <VirtualGrid
+        data={generateRows(2)}
+        columns={columns}
+        onRowClick={onRowClick}
+        selection={{
+          getRowKey: (row) => String(row.id),
+          isSelected: () => false,
+          onToggleRow,
+          onToggleAll: vi.fn(),
+          getRowLabel: (row) => `Select ${row.name}`,
+          selectAllLabel: 'Select all rows',
+        }}
+      />,
+    );
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Select Item 1' }));
+    expect(onToggleRow).toHaveBeenCalledTimes(1);
+    expect(onToggleRow.mock.calls[0][0].id).toBe(1);
+    expect(onRowClick).not.toHaveBeenCalled();
+  });
+
+  it('toggles all visible rows from the header checkbox', () => {
+    const data = generateRows(3);
+    const onToggleAll = vi.fn();
+    render(
+      <VirtualGrid
+        data={data}
+        columns={columns}
+        selection={{
+          getRowKey: (row) => String(row.id),
+          isSelected: () => false,
+          onToggleRow: vi.fn(),
+          onToggleAll,
+          getRowLabel: (row) => `Select ${row.name}`,
+          selectAllLabel: 'Select all rows',
+        }}
+      />,
+    );
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Select all rows' }));
+    expect(onToggleAll).toHaveBeenCalledWith(data);
+  });
+
+  it('shows indeterminate state on the header checkbox for partial selection', () => {
+    render(
+      <VirtualGrid
+        data={generateRows(2)}
+        columns={columns}
+        selection={{
+          getRowKey: (row) => String(row.id),
+          isSelected: (row) => row.id === 1,
+          onToggleRow: vi.fn(),
+          onToggleAll: vi.fn(),
+          getRowLabel: (row) => `Select ${row.name}`,
+          selectAllLabel: 'Select all rows',
+        }}
+      />,
+    );
+    const headerCheckbox = screen.getByRole('checkbox', { name: 'Select all rows' }) as HTMLInputElement;
+    expect(headerCheckbox.indeterminate).toBe(true);
+    expect((screen.getByRole('checkbox', { name: 'Select Item 1' }) as HTMLInputElement).checked).toBe(true);
   });
 });

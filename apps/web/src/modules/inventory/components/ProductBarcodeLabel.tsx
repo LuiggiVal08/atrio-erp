@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from '@/shared/hooks/useTranslation';
+import { formatMoney } from '@/shared/lib/format';
 import { printableBarcode } from '@/shared/validation/product';
 import JsBarcode from 'jsbarcode';
 import QRCode from 'qrcode';
@@ -13,7 +14,7 @@ interface ProductBarcodeLabelProps {
 }
 
 export function ProductBarcodeLabel({ name, price, sku, barcode, currency }: ProductBarcodeLabelProps) {
-  const { t, locale } = useTranslation();
+  const { t } = useTranslation();
   const barcodeRef = useRef<SVGSVGElement>(null);
   const qrRef = useRef<HTMLCanvasElement>(null);
   const [failed, setFailed] = useState(false);
@@ -52,7 +53,7 @@ export function ProductBarcodeLabel({ name, price, sku, barcode, currency }: Pro
         <p className="text-xs">SKU: {sku}</p>
         <svg ref={barcodeRef} className="mt-2 max-w-full" aria-label={`${t('inventory.product.barcode')} ${barcode}`} />
         {failed && <p role="alert" className="text-xs">{t('inventory.product.labelError')}</p>}
-        <p className="mt-1 text-lg font-bold">{new Intl.NumberFormat(locale, currency ? { style: 'currency', currency } : { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(price)}</p>
+        <p className="mt-1 text-lg font-bold">{formatMoney(price, currency)}</p>
       </div>
       <canvas ref={qrRef} aria-label={`Código QR ${barcode}`} />
     </div>

@@ -8,16 +8,28 @@ describe('TransferService', () => {
   };
   const repo = {
     findProductById: jest.fn(), findWarehouseById: jest.fn(), getStock: jest.fn(),
+    findReorderPoint: jest.fn(), findStockBalances: jest.fn(),
     createTransfer: jest.fn(), findTransfersByTenant: jest.fn(), findTransferById: jest.fn(),
     dispatchTransfer: jest.fn(), receiveTransfer: jest.fn(), cancelTransfer: jest.fn(),
   };
-  const service = new TransferService(repo as unknown as InventoryRepository);
+  let idempotency: any;
+  const service = new TransferService(
+    repo as unknown as InventoryRepository,
+    idempotency as any,
+  );
 
   beforeEach(() => {
     jest.resetAllMocks();
+    idempotency = {
+      claim: jest.fn().mockResolvedValue({ replay: false, resultRef: null }),
+      complete: jest.fn().mockResolvedValue(undefined),
+    };
+    (service as any).idempotency = idempotency;
     repo.findProductById.mockResolvedValue({ id: 'prod-1', tenantId: 't1', isActive: true, isService: false });
     repo.findWarehouseById.mockResolvedValue({ tenantId: 't1', isActive: true });
     repo.getStock.mockResolvedValue({ quantity: 20, committedQuantity: 0 });
+    repo.findReorderPoint.mockResolvedValue(null);
+    repo.findStockBalances.mockResolvedValue([]);
     repo.findTransferById.mockResolvedValue(transfer);
     repo.createTransfer.mockResolvedValue(transfer);
   });
@@ -26,6 +38,28 @@ describe('TransferService', () => {
     expect(await service.create(transfer)).toMatchObject({ status: 'pending' });
     expect(repo.createTransfer).toHaveBeenCalledWith(transfer);
     expect(repo.getStock).toHaveBeenCalledWith('prod-1', 'wh-1', 't1');
+  });
+
+  it('forwards a report-only exchange rate snapshot on creation', async () => {
+    await service.create({ ...transfer, exchangeRateSnapshot: 40.25 });
+    expect(repo.createTransfer).toHaveBeenCalledWith(expect.objectContaining({
+      exchangeRateSnapshot: 40.25,
+    }));
+  });
+
+  it('replays an idempotent transfer creation without writing twice', async () => {
+    idempotency.claim.mockResolvedValue({ replay: true, resultRef: JSON.stringify(transfer) });
+
+    expect(await service.create({ ...transfer, operationId: 'op-1' })).toEqual(transfer);
+    expect(repo.createTransfer).not.toHaveBeenCalled();
+  });
+
+  it('completes the idempotency claim after creating the transfer', async () => {
+    await service.create({ ...transfer, operationId: 'op-1' });
+    expect(idempotency.complete).toHaveBeenCalledWith(expect.objectContaining({
+      operationType: 'inventory.transfer.create',
+      operationId: 'op-1',
+    }), 'tr-1');
   });
 
   it('subtracts committed stock from availability on creation', async () => {
@@ -47,6 +81,12 @@ describe('TransferService', () => {
   it('rejects insufficient stock on creation', async () => {
     repo.getStock.mockResolvedValue({ quantity: 3, committedQuantity: 0 });
     await expect(service.create(transfer)).rejects.toThrow('Insufficient stock in source warehouse');
+  });
+
+  it('keeps the source at or above its reorder point', async () => {
+    repo.findReorderPoint.mockResolvedValue({ minQuantity: 12, isActive: true });
+    await expect(service.create(transfer)).rejects.toThrow('Transfer would leave source warehouse below its reorder point');
+    expect(repo.createTransfer).not.toHaveBeenCalled();
   });
 
   it('rejects an inactive or foreign warehouse', async () => {

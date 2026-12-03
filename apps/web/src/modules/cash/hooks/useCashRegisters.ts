@@ -5,6 +5,9 @@ export interface CashRegister {
   id: string;
   name: string;
   location?: string;
+  branchId?: string;
+  branchName?: string;
+  code?: string;
   currency: string;
   balance: number;
   isActive: boolean;

@@ -17,8 +17,13 @@ export class PrismaDocumentRepository implements DocumentRepository {
     documentNumber: string;
     currency: string;
     subtotal: number;
+    exemptTotal?: number;
+    nonTaxableTotal?: number;
     taxTotal: number;
     discountTotal: number;
+    surchargeTotal?: number;
+    transactionTaxTotal?: number;
+    roundingAdjustment?: number;
     grandTotal: number;
     notes?: string | null;
     createdById: string;
@@ -28,12 +33,25 @@ export class PrismaDocumentRepository implements DocumentRepository {
       quantity: number;
       unitPrice: number;
       taxRate: number;
+      liability?: 'GRAVADO' | 'EXENTO' | 'NO_SUJETO';
+      exemptBase?: number;
+      nonTaxableBase?: number;
+      isIncludedInPrice?: boolean;
       taxAmount: number;
       discountRate?: number | null;
       discountAmount: number;
       lineTotal: number;
       productId?: string | null;
       warehouseId?: string | null;
+      unitOfMeasure?: string | null;
+      note?: string | null;
+    }>;
+    withholdingLines?: Array<{
+      taxType: string;
+      taxRate: number;
+      baseAmount: number;
+      amount: number;
+      currency?: string;
     }>;
   }): Promise<Document> {
     const doc = await this.prisma.document.create({
@@ -43,13 +61,31 @@ export class PrismaDocumentRepository implements DocumentRepository {
         documentNumber: data.documentNumber,
         currency: data.currency,
         subtotal: data.subtotal,
+        exemptTotal: data.exemptTotal ?? 0,
+        nonTaxableTotal: data.nonTaxableTotal ?? 0,
         taxTotal: data.taxTotal,
         discountTotal: data.discountTotal,
+        surchargeTotal: data.surchargeTotal ?? 0,
+        transactionTaxTotal: data.transactionTaxTotal ?? 0,
+        roundingAdjustment: data.roundingAdjustment ?? 0,
         grandTotal: data.grandTotal,
         notes: data.notes,
         createdById: data.createdById,
         lines: {
-          create: data.lines,
+          create: data.lines.map(({ liability, ...line }) => ({
+            ...line,
+            taxLiability: liability,
+          })),
+        },
+        withholdingLines: {
+          create: (data.withholdingLines ?? []).map((line) => ({
+            tenantId: data.tenantId,
+            taxType: line.taxType,
+            taxRate: line.taxRate,
+            baseAmount: line.baseAmount,
+            amount: line.amount,
+            currency: line.currency ?? data.currency,
+          })),
         },
       },
       include: { lines: true },
@@ -161,15 +197,13 @@ export class PrismaDocumentRepository implements DocumentRepository {
   }
 
   async getNextSequence(prefix: string, tenantId: string): Promise<number> {
-    const lastDoc = await this.prisma.document.findFirst({
-      where: { tenantId, documentNumber: { startsWith: prefix } },
-      orderBy: { createdAt: 'desc' },
-      select: { documentNumber: true },
+    const sequence = await this.prisma.documentSequence.upsert({
+      where: { tenantId_scopeKey: { tenantId, scopeKey: prefix } },
+      update: { nextValue: { increment: 1 } },
+      create: { tenantId, scopeKey: prefix, nextValue: 2 },
+      select: { nextValue: true },
     });
-    if (!lastDoc) return 1;
-    const parts = lastDoc.documentNumber.split('-');
-    const lastSeq = parseInt(parts[parts.length - 1], 10);
-    return isNaN(lastSeq) ? 1 : lastSeq + 1;
+    return sequence.nextValue - 1;
   }
 
   async softDelete(id: string, tenantId: string): Promise<Document> {
@@ -185,8 +219,13 @@ export class PrismaDocumentRepository implements DocumentRepository {
       ...doc,
       exchangeRate: doc.exchangeRate ? Number(doc.exchangeRate) : null,
       subtotal: Number(doc.subtotal),
+      exemptTotal: Number(doc.exemptTotal ?? 0),
+      nonTaxableTotal: Number(doc.nonTaxableTotal ?? 0),
       taxTotal: Number(doc.taxTotal),
       discountTotal: Number(doc.discountTotal),
+      surchargeTotal: Number(doc.surchargeTotal ?? 0),
+      transactionTaxTotal: Number(doc.transactionTaxTotal ?? 0),
+      roundingAdjustment: Number(doc.roundingAdjustment ?? 0),
       grandTotal: Number(doc.grandTotal),
     };
   }
@@ -197,6 +236,9 @@ export class PrismaDocumentRepository implements DocumentRepository {
       quantity: Number(line.quantity),
       unitPrice: Number(line.unitPrice),
       taxRate: Number(line.taxRate),
+      exemptBase: Number(line.exemptBase ?? 0),
+      nonTaxableBase: Number(line.nonTaxableBase ?? 0),
+      isIncludedInPrice: line.isIncludedInPrice ?? false,
       taxAmount: Number(line.taxAmount),
       discountRate: line.discountRate ? Number(line.discountRate) : null,
       discountAmount: Number(line.discountAmount),

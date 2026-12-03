@@ -5,6 +5,7 @@ import { useTranslation } from '@/shared/hooks/useTranslation';
 export interface ComboboxOption {
   id: string;
   name: string;
+  badge?: string;
 }
 
 interface ComboboxProps {
@@ -14,6 +15,8 @@ interface ComboboxProps {
   options: ComboboxOption[];
   placeholder?: string;
   disabled?: boolean;
+  onSearch?: (query: string) => void;
+  loading?: boolean;
   'aria-label'?: string;
 }
 
@@ -31,6 +34,8 @@ export function Combobox({
   options,
   placeholder,
   disabled,
+  onSearch,
+  loading,
   'aria-label': ariaLabel,
 }: ComboboxProps) {
   const { t } = useTranslation();
@@ -45,10 +50,11 @@ export function Combobox({
   const selected = options.find((o) => o.id === value);
 
   const filtered = useMemo(() => {
+    if (onSearch) return options;
     const q = normalize(query.trim());
     if (!q) return options;
     return options.filter((o) => normalize(o.name).includes(q));
-  }, [options, query]);
+  }, [onSearch, options, query]);
 
   useEffect(() => {
     if (!open) return;
@@ -75,6 +81,7 @@ export function Combobox({
     setQuery('');
     setActiveIndex(options.findIndex((o) => o.id === value));
     setOpen(true);
+    onSearch?.('');
   };
 
   const select = (option: ComboboxOption) => {
@@ -131,13 +138,15 @@ export function Combobox({
         aria-label={ariaLabel}
         autoComplete="off"
         disabled={disabled}
-        className="w-full rounded-lg border border-border bg-canvas py-2 pl-3 pr-14 text-sm text-text-primary placeholder:text-text-secondary focus:border-accent focus:outline-none disabled:cursor-not-allowed disabled:opacity-50"
+        className="w-full rounded-lg border border-border bg-canvas py-2 pl-3 pr-14 text-sm text-text-primary placeholder:text-text-secondary focus:border-accent focus:outline-none focus-visible:ring-2 focus-visible:ring-accent/60 focus-visible:ring-offset-1 focus-visible:ring-offset-canvas disabled:cursor-not-allowed disabled:opacity-50"
         value={open ? query : (selected?.name ?? '')}
         placeholder={open ? t('common.search') : (placeholder ?? t('common.select'))}
         onChange={(e) => {
-          setQuery(e.target.value);
+          const next = e.target.value;
+          setQuery(next);
           setActiveIndex(0);
           setOpen(true);
+          onSearch?.(next);
         }}
         onFocus={openList}
         onClick={() => {
@@ -146,6 +155,9 @@ export function Combobox({
         onKeyDown={handleKeyDown}
       />
       <div className="absolute inset-y-0 right-2 flex items-center gap-0.5">
+        {loading && (
+          <span role="status" aria-label={t('common.loading')} className="h-2 w-2 animate-pulse rounded-full bg-accent" />
+        )}
         {value && !disabled && (
           <button
             type="button"
@@ -210,7 +222,14 @@ export function Combobox({
                 onMouseDown={(e) => e.preventDefault()}
                 onClick={() => select(option)}
               >
-                <span className="truncate">{option.name}</span>
+                <span className="flex min-w-0 items-center gap-2">
+                  <span className="truncate">{option.name}</span>
+                  {option.badge && (
+                    <span className="shrink-0 rounded-full bg-accent-alpha px-1.5 py-0.5 text-[10px] text-accent">
+                      {option.badge}
+                    </span>
+                  )}
+                </span>
                 {isSelected && <Check size={14} aria-hidden="true" className="shrink-0" />}
               </li>
             );

@@ -1,8 +1,22 @@
 import {
-  IsString, IsEnum, IsOptional, IsArray, IsNumber, Min, ValidateNested, IsUUID,
+  IsString, IsEnum, IsOptional, IsArray, IsNumber, IsBoolean, Min, Max, ValidateNested, IsUUID,
 } from 'class-validator';
 import { Type } from 'class-transformer';
 import { DocumentType } from '../../domain/document.entity';
+
+export class DocumentTaxDto {
+  @IsString()
+  taxType: string;
+
+  @IsNumber()
+  @Min(0)
+  @Max(100)
+  percentage: number;
+
+  @IsOptional()
+  @IsBoolean()
+  isWithholding?: boolean;
+}
 
 export class CreateDocumentLineDto {
   @IsString()
@@ -19,6 +33,16 @@ export class CreateDocumentLineDto {
   @IsNumber()
   @Min(0)
   taxRate: number;
+
+  @IsOptional()
+  @IsArray()
+  @ValidateNested({ each: true })
+  @Type(() => DocumentTaxDto)
+  taxes?: DocumentTaxDto[];
+
+  @IsOptional()
+  @IsBoolean()
+  isIncludedInPrice?: boolean;
 
   @IsOptional()
   @IsNumber()
@@ -45,6 +69,20 @@ export class CreateDocumentDto {
   @IsOptional()
   @IsString()
   notes?: string;
+
+  @IsOptional()
+  @IsNumber()
+  @Min(0)
+  surchargeTotal?: number;
+
+  @IsOptional()
+  @IsNumber()
+  @Min(0)
+  transactionTaxTotal?: number;
+
+  @IsOptional()
+  @IsNumber()
+  roundingAdjustment?: number;
 
   @IsArray()
   @ValidateNested({ each: true })

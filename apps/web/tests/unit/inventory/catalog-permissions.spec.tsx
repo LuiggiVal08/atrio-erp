@@ -1,4 +1,5 @@
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { MemoryRouter } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { CategoryListView } from '@/modules/inventory/views/CategoryListView';
 import { BrandListView } from '@/modules/inventory/views/BrandListView';
@@ -44,14 +45,14 @@ afterEach(cleanup);
 
 describe('catalog permission controls', () => {
   it('hides category create, edit and delete controls from readers', () => {
-    render(<CategoryListView />);
+    render(<MemoryRouter><CategoryListView /></MemoryRouter>);
     expect(screen.queryByRole('button', { name: 'Nueva categoría' })).toBeNull();
     expect(screen.queryByRole('button', { name: 'Editar' })).toBeNull();
     expect(screen.queryByRole('button', { name: 'Eliminar' })).toBeNull();
   });
 
   it('hides brand create, edit and logo controls from readers', () => {
-    render(<BrandListView />);
+    render(<MemoryRouter><BrandListView /></MemoryRouter>);
     expect(screen.queryByLabelText('Nombre de la nueva marca')).toBeNull();
     expect(screen.queryByRole('button', { name: 'Editar' })).toBeNull();
     expect(screen.queryByText('Agregar logo')).toBeNull();
@@ -60,7 +61,7 @@ describe('catalog permission controls', () => {
 
   it('uploads a selected brand logo only once', () => {
     auth.enabled = true;
-    const { container } = render(<BrandListView />);
+    const { container } = render(<MemoryRouter><BrandListView /></MemoryRouter>);
     fireEvent.click(screen.getByRole('button', { name: 'Cambiar logo' }));
     const input = container.querySelector('input[type="file"]') as HTMLInputElement;
     fireEvent.change(input, { target: { files: [new File(['logo'], 'logo.png', { type: 'image/png' })] } });

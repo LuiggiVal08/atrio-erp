@@ -2,6 +2,7 @@ import { Injectable, BadRequestException, ConflictException, NotFoundException }
 import { createHash } from 'node:crypto';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '@/infrastructure/database/prisma.service';
+import { GeoService } from '@/modules/geo/application/geo.service';
 import { SetupEmployeeDto } from './dto/setup-employee.dto';
 
 function canonical(value: unknown): string {
@@ -13,7 +14,10 @@ function canonical(value: unknown): string {
 /** Cross-context onboarding transaction; no partial identity/structure survives failure. */
 @Injectable()
 export class EmployeeSetupService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly geo?: GeoService,
+  ) {}
 
   async setup(tenantId: string, changedBy: string, data: SetupEmployeeDto) {
     if (!!data.departmentId === !!data.department || !!data.positionId === !!data.position) {
@@ -30,6 +34,8 @@ export class EmployeeSetupService {
     if (!Number.isFinite(data.employee.baseSalary) || data.employee.baseSalary <= 0 || salary.length !== 1 || salary[0].amount !== data.employee.baseSalary || data.compensation.components.some(c => !Number.isFinite(c.amount) || c.amount <= 0)) {
       throw new BadRequestException('Positive salary must match the compensation SALARY component');
     }
+    const addressInput = data.employee.addressInput;
+    const resolvedAddress = addressInput ? await this.geo!.resolve(addressInput) : null;
     const fingerprint = createHash('sha256').update(canonical(data)).digest('hex');
     for (let attempt = 0; attempt < 3; attempt++) {
       try {
@@ -47,7 +53,33 @@ export class EmployeeSetupService {
           if (data.positionId && !position) throw new NotFoundException('Position not found in selected department');
           if (!department) department = await tx.department.create({ data: { tenantId, name: data.department!.name.trim(), description: data.department!.description } });
           if (!position) position = await tx.position.create({ data: { tenantId, departmentId: department.id, ...data.position!, name: data.position!.name.trim() } });
-          const employee = await tx.employee.create({ data: { ...data.employee, hireDate: new Date(data.employee.hireDate), tenantId, departmentId: department.id, department: department.name, position: position.name } });
+          const { addressInput: _addressInput, address: legacyAddress, ...employeeFields } = data.employee;
+          let addressId: string | null = null;
+          if (resolvedAddress && addressInput) {
+            const address = await tx.address.create({ data: {
+              tenantId,
+              type: 'OTHER',
+              country: resolvedAddress.countryIso2,
+              stateCode: resolvedAddress.stateCode,
+              cityId: resolvedAddress.cityId,
+              state: resolvedAddress.stateName,
+              city: resolvedAddress.cityName,
+              addressLine: addressInput.addressLine.trim(),
+              reference: addressInput.reference?.trim() || null,
+              postalCode: addressInput.postalCode?.trim() || null,
+            } });
+            addressId = address.id;
+          }
+          const employee = await tx.employee.create({ data: {
+            ...employeeFields,
+            address: legacyAddress ?? (addressInput ? [addressInput.addressLine.trim(), addressInput.reference?.trim()].filter(Boolean).join(', ') : null),
+            addressId,
+            hireDate: new Date(data.employee.hireDate),
+            tenantId,
+            departmentId: department.id,
+            department: department.name,
+            position: position.name,
+          } });
           await tx.positionAssignment.create({ data: { tenantId, employeeId: employee.id, positionId: position.id, startDate: new Date(data.employment.startDate) } });
           const relationship = await tx.employmentRelationship.create({ data: { tenantId, employeeId: employee.id, startDate: new Date(data.employment.startDate), status: 'ACTIVE' } });
           // Store the retry fingerprint in the existing immutable event, not a new schema field.

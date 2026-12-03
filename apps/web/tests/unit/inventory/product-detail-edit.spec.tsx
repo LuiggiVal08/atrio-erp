@@ -3,6 +3,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import api from '@/shared/lib/api/client';
+import { useTenantStore } from '@/core/tenant/store';
 import { ProductDetailView } from '@/modules/inventory/views/ProductDetailView';
 
 const stored = vi.hoisted(() => ({
@@ -44,6 +45,12 @@ vi.mock('@/shared/lib/api/client', () => ({
             primarySupplierId: '11111111-1111-4111-8111-111111111111',
           },
         });
+      }
+      if (url === '/tenants/tenant-1') {
+        return Promise.resolve({ data: { baseCurrency: 'VES', referenceCurrency: 'USD' } });
+      }
+      if (url === '/localization/pricing-currency') {
+        return Promise.resolve({ data: { baseCurrency: 'VES', currency: 'USD', source: 'tenant' } });
       }
       if (url === '/inventory/categories') {
         return Promise.resolve({ data: [{ id: 'cat-1', name: 'Herramientas' }, { id: 'cat-2', name: 'Electricidad' }] });
@@ -95,6 +102,7 @@ function renderDetail(id = 'p-1') {
 afterEach(() => {
   cleanup();
   vi.clearAllMocks();
+  useTenantStore.setState({ activeTenantId: null });
 });
 
 describe('product detail and edit', () => {
@@ -105,6 +113,14 @@ describe('product detail and edit', () => {
     expect(screen.getByText('Herramientas')).toBeDefined();
     expect(screen.getByText('TR-500')).toBeDefined();
     expect(screen.getByText('caja')).toBeDefined();
+  });
+
+  it('formats product prices with the tenant reference currency symbol', async () => {
+    useTenantStore.setState({ activeTenantId: 'tenant-1' });
+    renderDetail();
+    await screen.findByRole('heading', { name: 'Taladro percutor' });
+    expect(screen.getByText('US$ 25.00')).toBeTruthy();
+    expect(screen.getByText('US$ 10.00')).toBeTruthy();
   });
 
   it('shows stock by warehouse, the primary supplier and unit context', async () => {
@@ -198,6 +214,18 @@ describe('product detail and edit', () => {
       brandId: null,
     })));
   });
+
+  it('shows save failures with the error text token', async () => {
+    renderDetail();
+    fireEvent.click(await screen.findByRole('button', { name: 'Editar' }));
+    vi.mocked(api.patch).mockRejectedValueOnce(new Error('save failed'));
+
+    fireEvent.click(screen.getByRole('button', { name: 'Guardar' }));
+
+    const alert = await screen.findByRole('alert');
+    expect(alert.className).toContain('text-error');
+    expect(alert.className).not.toContain('text-danger');
+  });
 });
 
 describe('product with empty optional fields', () => {
@@ -277,5 +305,94 @@ describe('product with empty optional fields', () => {
     expect(await screen.findByText('STA-PRO-6P')).toBeDefined();
     expect(await screen.findByText('50')).toBeDefined();
     expect(screen.queryByRole('button', { name: 'Guardar' })).toBeNull();
+  });
+});
+
+describe('product input behavior in the edit form', () => {
+  beforeEach(() => {
+    stored.product = {
+      id: 'p-3',
+      sku: 'INSUMO-1',
+      name: 'Insumo PVC',
+      description: '',
+      barcode: null,
+      categoryId: 'cat-1',
+      category: 'Herramientas',
+      brandId: null,
+      brand: '',
+      taxId: 'tax-1',
+      taxName: 'IVA',
+      unitPrice: 0,
+      costPrice: 3,
+      isService: false,
+      inventoryBehavior: 'INPUT',
+      inputBehavior: 'SOLO_CONSUMO',
+      isActive: true,
+      baseUnit: 'metro',
+      purchaseUnit: 'rollo',
+      conversionFactor: 10,
+      minStock: 1,
+      maxStock: 20,
+      reorderPoint: 2,
+      supplierSku: null,
+    };
+  });
+
+  it('edits and saves consumption-only inputs without changing the cost', async () => {
+    vi.mocked(api.get).mockImplementation((url: string) => {
+      if (url === '/inventory/products/p-3') return Promise.resolve({ data: stored.product });
+      if (url === '/tenants/tenant-1') return Promise.resolve({ data: { baseCurrency: 'VES', referenceCurrency: 'USD' } });
+      if (url === '/localization/pricing-currency') return Promise.resolve({ data: { baseCurrency: 'VES', currency: 'USD', source: 'tenant' } });
+      if (url === '/inventory/categories') return Promise.resolve({ data: [{ id: 'cat-1', name: 'Herramientas' }] });
+      if (url === '/inventory/brands') return Promise.resolve({ data: [] });
+      if (url === '/localization/taxes') return Promise.resolve({ data: [{ id: 'tax-1', name: 'IVA', rate: 0.16 }] });
+      if (url === '/client-vendor/vendors') return Promise.resolve({ data: [] });
+      if (url === '/inventory/stock') return Promise.resolve({ data: [] });
+      return Promise.resolve({ data: [] });
+    });
+
+    renderDetail('p-3');
+    fireEvent.click(await screen.findByRole('button', { name: 'Editar' }));
+
+    const inputBehavior = screen.getByLabelText('Comportamiento de entrada') as HTMLSelectElement;
+    expect(inputBehavior.value).toBe('SOLO_CONSUMO');
+    fireEvent.change(inputBehavior, { target: { value: 'AMBOS' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Guardar' }));
+
+    await waitFor(() => expect(api.patch).toHaveBeenCalledWith('/inventory/products/p-3', expect.objectContaining({
+      inputBehavior: 'AMBOS',
+      inventoryBehavior: 'INPUT',
+      unitPrice: 0,
+    })));
+    expect(vi.mocked(api.patch).mock.calls[0][1]).not.toHaveProperty('costPrice');
+  });
+
+  it('hides purchase and stock fields when editing a service', async () => {
+    Object.assign(stored.product!, { inventoryBehavior: 'SERVICE', inputBehavior: 'AMBOS', isService: true });
+    vi.mocked(api.get).mockImplementation((url: string) => {
+      if (url === '/inventory/products/p-3') return Promise.resolve({ data: stored.product });
+      if (url === '/tenants/tenant-1') return Promise.resolve({ data: { baseCurrency: 'VES', referenceCurrency: 'USD' } });
+      if (url === '/localization/pricing-currency') return Promise.resolve({ data: { baseCurrency: 'VES', currency: 'USD', source: 'tenant' } });
+      if (url === '/inventory/categories') return Promise.resolve({ data: [{ id: 'cat-1', name: 'Herramientas' }] });
+      if (url === '/inventory/brands') return Promise.resolve({ data: [] });
+      if (url === '/localization/taxes') return Promise.resolve({ data: [{ id: 'tax-1', name: 'IVA', rate: 0.16 }] });
+      if (url === '/client-vendor/vendors') return Promise.resolve({ data: [] });
+      if (url === '/inventory/stock') return Promise.resolve({ data: [] });
+      return Promise.resolve({ data: [] });
+    });
+
+    renderDetail('p-3');
+    fireEvent.click(await screen.findByRole('button', { name: 'Editar' }));
+
+    for (const label of [
+      'Unidad de compra',
+      'Conversión a unidad base',
+      'Punto de reorden',
+      'Stock mínimo',
+      'Stock máximo',
+    ]) {
+      expect(screen.queryByLabelText(label)).toBeNull();
+    }
+    expect(screen.getByLabelText('Unidad base')).toBeTruthy();
   });
 });

@@ -26,6 +26,9 @@ describe('CashMovementService', () => {
     findBankAccountById: jest.fn(),
     updateBankAccount: jest.fn(),
     deleteBankAccount: jest.fn(),
+    findActivePaymentMethodsByDefaultAccount: jest.fn(),
+    findActivePaymentMethodsByDefaultWallet: jest.fn(),
+    deactivatePaymentMethods: jest.fn(),
   };
 
   beforeEach(() => {
@@ -106,6 +109,60 @@ describe('CashMovementService', () => {
         currency: 'USD',
         referenceId: 'period-1',
         idempotencyKey: 'period-1:bank-1:USD',
+      }),
+    });
+    expect(finalize).toHaveBeenCalledWith(tx);
+  });
+
+  it('records purchase invoice bank outflows with payment method and finalizes the invoice', async () => {
+    const tx = {
+      bankMovement: {
+        findFirst: jest.fn().mockResolvedValue(null),
+        create: jest.fn().mockResolvedValue({ id: 'bank-movement-2' }),
+      },
+      bankAccount: {
+        findFirst: jest.fn().mockResolvedValue({
+          id: 'bank-1',
+          currency: 'USD',
+          balance: 500,
+        }),
+        updateMany: jest.fn().mockResolvedValue({ count: 1 }),
+      },
+      tenant: { findUnique: jest.fn().mockResolvedValue({ baseCurrency: 'VES' }) },
+      currencyRate: { findFirst: jest.fn() },
+    };
+    const transactionRunner = jest.fn(async (callback: (transaction: typeof tx) => Promise<unknown>) =>
+      callback(tx),
+    );
+    const bankService = new CashMovementService(mockRepo, { $transaction: transactionRunner } as unknown as PrismaService);
+    const finalize = jest.fn().mockResolvedValue(undefined);
+
+    await bankService.registerPurchaseInvoiceBankOutflow({
+      tenantId: 'tenant-1',
+      bankAccountId: 'bank-1',
+      invoiceId: 'invoice-1',
+      userId: 'user-1',
+      currency: 'USD',
+      amount: 125,
+      paymentReference: 'PAY-BANK-1',
+      paymentMethod: 'transfer',
+    }, finalize);
+
+    expect(tx.bankAccount.updateMany).toHaveBeenCalledWith(expect.objectContaining({
+      where: expect.objectContaining({ balance: { gte: 125 } }),
+      data: { balance: { decrement: 125 } },
+    }));
+    expect(tx.bankMovement.create).toHaveBeenCalledWith({
+      data: expect.objectContaining({
+        tenantId: 'tenant-1',
+        bankAccountId: 'bank-1',
+        type: 'out',
+        amount: 125,
+        currency: 'USD',
+        paymentMethod: 'transfer',
+        referenceType: 'purchase-invoice',
+        referenceId: 'invoice-1',
+        idempotencyKey: 'purchase-invoice-bank-payment:invoice-1:bank-1:PAY-BANK-1',
       }),
     });
     expect(finalize).toHaveBeenCalledWith(tx);

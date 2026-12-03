@@ -115,3 +115,230 @@ Este documento responde una pregunta: **qué se encontró, qué se corregirá y 
 - 2026-11-16: Cierre de los cinco pendientes (INV-014, INV-015, INV-027, INV-034 e INV-051). Se aplicaron en la base local controlada las migraciones de compromiso/tránsito, procedencia de tasas, recurso de auditoría y una reparación aditiva para `stock_movements.operation_key` y `stock_transfers.lot_number`. API unitaria **127 suites / 890 pruebas** aprobadas; contratos **21 suites / 49 pruebas** aprobadas ejecutados dentro de la red Docker; integración nueva `product-sku.spec.ts` **3/3** y `auto-audit.spec.ts` **1/1**; web **59 archivos / 269 pruebas** aprobadas. Typecheck API limpio; typecheck web solo conserva dos imports sin uso ajenos en `DashboardView.tsx`. `stock-events.spec.ts` sigue siendo flaky por comprobar stock inmediatamente después de eventos asíncronos; T093 aísla la comprobación y los casos unitarios cubren la escritura.
 
 Los checks se actualizarán con la prueba y el resultado específico; no con la intención de implementación.
+
+## 2026-11-17 — Backlog web posterior a INV-055
+
+Estado de esta sección: **RESUELTO** (2026-11-17, 20/20 WEB cerrados). Rutas relativas a `/home/egraterol/projects/atrio-erp/`.
+No reabre INV-001…INV-055: esos ítems están VALIDATED. Regla: registrar primero, ejecutar build/typecheck/tests solo al implementar cada tarea.
+Verificación final 2026-11-17: `npm run typecheck` OK; `npm run build` OK; `npx vitest --run` → 71 archivos / 329 tests OK.
+Decisiones: WEB-002 usa `destinationWarehouseId` y deja que el schema rechace `quantity <= 0`; WEB-003 consume `sku`/`supplierId` en `PurchaseOrderFormView` (sin línea de orden porque no hay DTO de líneas); WEB-017 elimina `KardexRow` e integra `BrandLogo` en `BrandListView`; WEB-018 cierra sin lazy/guards (requiere ADR global); WEB-019 mueve 10 vistas + 5 hooks a `hr`/`localization`/`client-vendor`; WEB-020 unifica label/asterisco/error en shared form.
+
+### Contexto ya resuelto (no volver a buscar)
+
+- Router real del módulo: `apps/web/src/modules/inventory/index.tsx:18-36`. Monta 11 vistas: `products`, `:id`, `warehouses`, `warehouses/:id`, `branches`, `branches/:id`, `stock`, `categories`, `brands`, `transfers`, `reorder-points`; redirects en `:20-22`; nav en `:42-51`. No hay `lazy`/`Suspense` en ningún módulo de `apps/web/src/modules/**`.
+- Las 10 vistas "fuera del router" **no están huérfanas**; sus dueños reales son:
+  - `apps/web/src/modules/hr/index.tsx:2-6,15-20` → `DepartmentListView`, `EmployeeListView`, `EmployeeFormView`, `EmployeeDetailView`, `EmployeeWorkspaceLayout`.
+  - `apps/web/src/modules/localization/index.tsx:3-4,11-12` → `FiscalConfigView`, `CurrencyRateListView`.
+  - `apps/web/src/modules/client-vendor/index.tsx:2-4,10,20,34` → `ClientListView`, `VendorListView`, `FichaTerceroView`.
+  No mover ni borrar sin decidir antes el cambio de propiedad de carpeta.
+- Store del módulo: `apps/web/src/modules/inventory/store/inventory-store.ts` — solo `filter`, `sortColumn`, `sortDirection`, `page`, `pageSize` y setters; sin datos de servidor ni persistencia. INV-052 lo conserva deliberadamente.
+- Helpers de formulario: `apps/web/src/shared/form/index.ts`, `apply-server-errors.ts:66-118` (`clearServerErrors`, `applyServerErrors`, `resolveServerErrorMessage`), `styles.ts:1-2` (`controlClass`). Binds en `form-input.tsx`, `form-select.tsx`, `form-combobox.tsx`, `form-field.tsx`, etc.
+- Schemas: `apps/web/src/shared/validation/{product,stock-adjustment,transfer,warehouse,storage-location,reorder-point,employee-form,client,vendor,ficha-tercero,branch,category,brand,currency-rate,tax}.ts`.
+- Cliente HTTP: `apps/web/src/shared/lib/api/client.ts:8-12,36-42` (axios, `baseURL`, interceptor de tenant). No fija `Content-Type`.
+- Token de error canónico: `text-error`, definido por `--color-error` en `apps/web/src/styles/globals.css:27`. No existe `--color-danger`/`text-danger`.
+- Claves de caché que deben mantenerse: `['inventory','list',...]` (`hooks/useInventoryList.ts:39`), `['inventory','products','all',...]` (`:63`), `['inventory','summary',tenantId]` (`useInventorySummary.ts:27`), `['product', id, tenantId]` (`useProduct.ts:10`), `['product-images', id, tenantId]` (`useProductImage.ts:20`), `['warehouses', tenantId, 'summary', id]` (`useWarehouses.ts:63`), `['stock-balances', tenantId]` (`useStockMovements.ts:71`), `['departments', tenantId]` (`useDepartments.ts:18`).
+- Selector reactivo de tenant ya usado en el módulo: `useTenantStore((state) => state.activeTenantId)` (p. ej. `useProductImage.ts:18`, `useCreateWarehouse.ts:7`). El antipatrón `getState()` solo aparece en 2 lugares: `useDepartments.ts:12` y `EmployeeListView.tsx:14`.
+- Tests existentes donde conviene apoyarse:
+  - `apps/web/tests/unit/inventory/transfer-read-state.spec.tsx`
+  - `apps/web/tests/unit/inventory/product-image-gallery.spec.tsx`
+  - `apps/web/tests/unit/inventory/product-image-picker.spec.tsx`
+  - `apps/web/tests/unit/inventory/product-detail-edit.spec.tsx`
+  - `apps/web/tests/unit/inventory/create-errors.spec.tsx`
+  - `apps/web/tests/unit/inventory/employee-fixes.spec.tsx`
+  - `apps/web/tests/unit/inventory/reorder-point.spec.tsx`
+  - `apps/web/tests/unit/inventory/reorder-point-low-stock.spec.tsx`
+  - `apps/web/tests/unit/inventory/stock-hooks.spec.tsx`
+  - `apps/web/tests/unit/inventory/warehouse-branch.spec.tsx`
+  - `apps/web/tests/unit/inventory/catalog-form-validation.spec.tsx`
+  - `apps/web/tests/unit/core/tenant-query-keys.spec.tsx`
+  - `apps/web/tests/unit/purchases/purchase-order-form.spec.tsx`
+  - `apps/web/tests/usability/inventory/stock-operations.spec.ts`
+- Comandos de verificación (no ejecutados al registrar):
+  - `cd apps/web && npm run typecheck`
+  - `cd apps/web && npx vitest --run tests/unit/inventory`
+  - `cd apps/web && npx vitest --run tests/unit/core/tenant-query-keys.spec.tsx`
+  - `cd apps/web && npx playwright test tests/usability/inventory --retries=0 --reporter=list`
+  - No existe `package.json` en la raíz del repo; trabajar desde `apps/web`.
+
+### No hacer / ya validado (evita retrabajo)
+
+- `productFormSchema` **ya valida** `minStock <= maxStock` y `reorderPoint <= maxStock` en `apps/web/src/shared/validation/product.ts:26-32`. No añadir otra validación.
+- `useFichaTercero.ts:55-56` usa `/client-vendor/{clients|vendors}` de forma intencional (legacy adapter, INV-046/INV-047). No migrar sin ADR.
+- `components/KardexRow.tsx` no tiene consumidores fuera de su definición. `components/BrandLogo.tsx` solo es importado por `apps/web/tests/unit/inventory/BrandLogo.spec.tsx:3`.
+- `ProductImagePicker.tsx:19-23` **ya** revoca sus object URLs; copiar ese patrón, no inventar otro.
+- INV-025 validó la precarga de edición de almacén (`WarehouseDetailView.tsx:76-78` usa `form.reset(initialValues)` dentro de `useEffect`). No reescribir ese flujo.
+- No introducir guards/lazy solo en inventory sin decisión global: ningún otro módulo lo hace.
+
+### P0 — correcciones funcionales
+
+- [x] **WEB-001 — Tenant reactivo en departamentos y lista de empleados.**
+  - Archivos: `apps/web/src/modules/inventory/hooks/useDepartments.ts:11-13,16,29`; `apps/web/src/modules/inventory/views/EmployeeListView.tsx:9,14-15`.
+  - Evidencia: `return useTenantStore.getState().activeTenantId;` y `const tenantId = useTenantStore.getState().activeTenantId;`.
+  - Acción: sustituir ambos por `useTenantStore((state) => state.activeTenantId)`.
+  - Aceptación: al cambiar de empresa, `queryKey` cambia y no se emiten peticiones con el tenant anterior.
+  - Verificación: `npx vitest --run tests/unit/core/tenant-query-keys.spec.tsx` y nueva aserción en `tests/unit/inventory/employee-fixes.spec.tsx`.
+
+- [x] **WEB-002 — Reposición → traslado: origen, cantidad y parámetros.**
+  - Archivos: `apps/web/src/modules/inventory/views/ReorderPointListView.tsx:143-155`; `apps/web/src/modules/inventory/views/TransferListView.tsx:30-35,51-57,271-282,294-296`.
+  - Evidencia: `params.set('warehouseId', alert.warehouseId)` (`:149`) es el almacén con falta (origen), pero `TransferListView.tsx:278` lo lee como `destinationWarehouseId`; `quantity: preselection.quantity || '1'` (`:56`) convierte `0` en `1`.
+  - Acción: enviar/leer `fromWarehouseId` (aceptar `warehouseId` como alias legacy solo hacia origen); dejar destino vacío para que lo elija el operador; usar `params.get('quantity') ?? ''` sin `|| '1'` y dejar que `transferFormSchema` rechace `0`/vacío.
+  - Aceptación: `?productId=p&warehouseId=w&quantity=2` abre el drawer con producto, **origen** `w` y cantidad `2`; `quantity=0` muestra `Ingresa una cantidad mayor que cero`.
+  - Verificación: ampliar `tests/unit/inventory/transfer-read-state.spec.tsx` y `tests/unit/inventory/reorder-point.spec.tsx`; regresión en `tests/usability/inventory/stock-operations.spec.ts`.
+
+- [x] **WEB-003 — Contrato fantasma `/purchasing/new?sku=&supplierId=`.**
+  - Archivos: `apps/web/src/modules/inventory/views/ReorderPointListView.tsx:145-154`; `apps/web/src/modules/purchases/views/PurchaseOrderFormView.tsx`; `apps/web/src/modules/purchases/index.tsx:15` (ruta `new` → `PurchaseOrderFormView`).
+  - Evidencia: el emisor setea `sku` (`:146`) y `supplierId` (`:151-153`); el receptor no usa `useSearchParams`.
+  - Acción: decidir y aplicar una: consumir `supplierId`/`sku` en `PurchaseOrderFormView` para precargar proveedor/producto, o eliminar ambos parámetros del emisor. No dejar parámetros sin consumidor.
+  - Aceptación: no hay query params emitidos que ningún receptor lea.
+  - Verificación: `npx vitest --run tests/unit/purchases/purchase-order-form.spec.tsx`.
+
+- [x] **WEB-004 — Fuga de object URLs en la galería de producto.**
+  - Archivos: `apps/web/src/modules/inventory/components/ProductImageGallery.tsx:1,45,72-83,96-117`; patrón a copiar: `apps/web/src/modules/inventory/components/ProductImagePicker.tsx:19-23`.
+  - Evidencia: `URL.createObjectURL(file)` en `:80`; revoke solo en `removePending` (`:97`) y tras upload exitoso (`:111`). No hay `useEffect` de limpieza al desmontar.
+  - Acción: añadir `useEffect` con cleanup que revocaría todas las URLs de `pendingImages` al unmount (usar ref para evitar closure obsoleto).
+  - Aceptación: test con spy donde, tras `unmount()`, `revokeObjectURL` se llama una vez por preview pendiente.
+  - Verificación: ampliar `tests/unit/inventory/product-image-gallery.spec.tsx`.
+
+- [x] **WEB-005 — Invalidación asimétrica de imágenes de producto.**
+  - Archivo: `apps/web/src/modules/inventory/hooks/useProductImage.ts:17-85` (mutaciones en `:30-45`, `:47-62`, `:64-74`, `:76-86`).
+  - Evidencia: `useUploadProductImage`/`useDeleteProductImage` invalidan solo `['product', id]`; `useUploadProductImages`/`useDeleteProductImageById` invalidan solo `['product-images', id]`.
+  - Acción: las 4 mutaciones debeninvalidar `['product', id]`, `['product-images', id]` e `['inventory']`; usar `tenantId` del store en las claves para alinear con `['product-images', id, tenantId]`.
+  - Aceptación: upload o borrado por cualquiera de los 4 endpoints refresca galería, ficha y lista.
+  - Verificación: `tests/unit/inventory/product-image-gallery.spec.tsx` y `tests/unit/inventory/product-detail-edit.spec.tsx`.
+
+- [x] **WEB-006 — Invalidación incompleta al crear producto/almacén.**
+  - Archivos: `apps/web/src/modules/inventory/hooks/useCreateProduct.ts:11-13`; `apps/web/src/modules/inventory/hooks/useCreateWarehouse.ts:13-16`.
+  - Comparar: `useUpdateProduct.ts:12-14` y `useUpdateWarehouse.ts:19-22`.
+  - Acción: crear producto debe invalidar todas las variantes de `['inventory', ...]` y `['product']`; crear almacén debe añadir `['warehouses', tenantId, 'summary', id]`, `['stock-balances']` e `['inventory']`.
+  - Aceptación: después de crear, lista/resumen/saldos muestran el nuevo registro sin recargar.
+  - Verificación: `tests/unit/inventory/create-errors.spec.tsx`, `warehouse-branch.spec.tsx`, `stock-hooks.spec.tsx`.
+
+- [x] **WEB-007 — Mutaciones de ubicación no refrescan cabecera de almacén.**
+  - Archivo: `apps/web/src/modules/inventory/hooks/useStorageLocations.ts:44-99` (4 `onSuccess` en `:54-56,66-68,83-85,96-98`).
+  - Evidencia: solo invalidan `locationsKey(tenantId, warehouseId)`; la vista/detail usa `['warehouses', tenantId, 'summary', id]` (`useWarehouses.ts:63`).
+  - Acción: añadir invalidación de `['warehouses', tenantId]` y de la clave `summary` del almacén en las 4 mutaciones.
+  - Aceptación: crear/generar/editar/borrar ubicación actualiza el resumen y el árbol sin navegar.
+  - Verificación: `tests/unit/inventory/warehouse-branch.spec.tsx` y `tests/usability/inventory/warehouse-layout.spec.ts`.
+
+- [x] **WEB-008 — `Content-Type: multipart/form-data` forzado en FormData.**
+  - Archivos: `apps/web/src/modules/inventory/hooks/useBrands.ts:58-63`; `apps/web/src/modules/inventory/hooks/useProductImage.ts:33-38,50-55`; referencia `apps/web/src/shared/lib/api/client.ts:8-12`.
+  - Acción: quitar la cabecera explícita en los 3 `api.post`; axios debe dejar que el navegador genere el boundary.
+  - Aceptación: no se envía `Content-Type` manual en peticiones con `FormData`; upload real de logo/imágenes sigue funcionando.
+  - Verificación: unitario de hooks + `tests/usability/inventory/product-barcode.spec.ts`.
+
+### P1 — consistencia y UX
+
+- [x] **WEB-009 — Sustituir `UNSAFE_LocationContext`.**
+  - Archivo: `apps/web/src/modules/inventory/views/TransferListView.tsx:1-3,271-273`.
+  - Evidencia: `import { UNSAFE_LocationContext } ...`; `useContext(UNSAFE_LocationContext)` con fallback a `window.location.search`.
+  - Acción: usar `const [location] = useSearchParams()` (o `useLocation()`), como `StockMovementsView.tsx:2,27` y `WarehouseListView.tsx:3,27`.
+  - Aceptación: sin imports `UNSAFE_*`; deep links siguen preseleccionando.
+  - Verificación: `tests/unit/inventory/transfer-read-state.spec.tsx`.
+
+- [x] **WEB-010 — Quitar foco por `setTimeout(80)`.**
+  - Archivo: `apps/web/src/modules/inventory/views/TransferListView.tsx:85-91`.
+  - Acción: usar `autoFocus` en el control `transfer-origin-warehouse` o un `ref` con focus en mount; eliminar el temporizador.
+  - Aceptación: el foco cae en origen sin timers; no parpadeo.
+  - Verificación: test de foco en `transfer-read-state.spec.tsx` y `tests/usability/inventory/stock-operations.spec.ts`.
+
+- [x] **WEB-011 — Moneda obsoleta `VED` en alta de empleado.**
+  - Archivo: `apps/web/src/modules/inventory/views/EmployeeFormView.tsx:44-48` (`{ value: 'VED', label: 'VED' }`).
+  - Acción: cambiar a `VES` o derivar de `baseCurrency` con fallback `VES`, igual que `ProductDetailView.tsx:83`, `InventoryListView.tsx:44`, `StockMovementsView.tsx:46`.
+  - Aceptación: el select no ofrece `VED`.
+  - Verificación: `tests/unit/inventory/employee-fixes.spec.tsx`. Nota: mocks antiguos usan `VED` en `inventory-summary.spec.tsx:98`, `product-create-brand.spec.tsx:28`, `create-errors.spec.tsx:19` y `tests/usability/keyboard/helpers.ts:48`; no cambiar esos mocks salvo que el contrato cambie.
+
+- [x] **WEB-012 — Unificar tokens de error.**
+  - Archivos con `text-danger`: `apps/web/src/modules/inventory/views/ProductDetailView.tsx:249,250,318,434,523`.
+  - Archivos con `text-red-500`: `apps/web/src/modules/inventory/views/EmployeeListView.tsx:110`; `ClientListView.tsx:228`; `DepartmentListView.tsx:100`; `FiscalConfigView.tsx:114`; **y el helper compartido** `apps/web/src/shared/form/form-field.tsx:38`.
+  - Acción: reemplazar todos por `text-error` (token definido en `apps/web/src/styles/globals.css:27`). Corregir también el helper, o todos los formularios seguirán rojos con token distinto.
+  - Aceptación: `grep -R "text-danger\|text-red-500" apps/web/src/modules/inventory apps/web/src/shared/form` devuelve 0.
+  - Verificación: typecheck + tests unitarios de las vistas tocadas.
+
+- [x] **WEB-013 — Consolidar `serverMessage()` local.**
+  - Archivos: `apps/web/src/modules/inventory/views/BranchListView.tsx:31-39`; `BranchDetailView.tsx:21-29`; `BrandListView.tsx:21-29`.
+  - Acción: usar `resolveServerErrorMessage(applyServerErrors(form, error), fallback)` de `apps/web/src/shared/form/apply-server-errors.ts:66-118`, o mover un único helper a `apps/web/src/shared/form/errors.ts`.
+  - Aceptación: no hay 3 copias; errores por campo siguen mapeados y no se duplica el mensaje general.
+  - Verificación: `tests/unit/inventory/create-errors.spec.tsx` y `fiscal-config-view.spec.tsx`.
+
+- [x] **WEB-014 — Unificar precisión de cantidades (`step`).**
+  - Archivos: `apps/web/src/modules/inventory/views/ProductDetailView.tsx:401,409,416,423` (`step="any"`); `InventoryListView.tsx:256-259` (`0.000001` / `0.01`); `components/StockAdjustmentForm.tsx:89` (`any`); `CurrencyRateListView.tsx:154-155` (`any`); `TransferListView.tsx:581` (`0.01`).
+  - Contexto: INV-020 exige conservar decimales y la API suma con aritmética decimal; no redondear a 2 si el dato tiene 6.
+  - Acción: definir un único valor por tipo de campo (precio/cantidad/tasa) y aplicarlo en alta y edición del mismo campo.
+  - Aceptación: alta y edición de producto usan el mismo `step`; cantidades fraccionarias siguen entrando.
+  - Verificación: `tests/unit/inventory/catalog-form-validation.spec.tsx` y `tests/usability/inventory/stock-operations.spec.ts`.
+
+- [x] **WEB-015 — Invalidación de compensación sin consumidor.**
+  - Archivo: `apps/web/src/modules/inventory/hooks/useEmployees.ts:238-273` (`useCurrentCompensation` en `:238-249`, `useAdjustCompensation` en `:251-273`).
+  - Evidencia: `current-compensation` se consulta con `['current-compensation', relationshipId, tenantId]` (`:241`) pero se invalida sin tenant (`:269`); `employee-compensation-history` (`:270`) no tiene ningún `useQuery` en `apps/web/src` (búsqueda completa: 1 sola coincidencia).
+  - Acción: incluir `tenantId` en ambas invalidaciones y, para `employee-compensation-history`, implementar el query o retirar la invalidación muerta.
+  - Aceptación: cero claves invalidadas sin consumidor; cero invalidaciones multi-tenant imprecisas.
+  - Verificación: `tests/unit/inventory/employee-fixes.spec.tsx`.
+
+- [x] **WEB-016 — Limpiar parámetros de deep-link al cerrar el drawer de traslado.**
+  - Archivo: `apps/web/src/modules/inventory/views/TransferListView.tsx:282,294-296,526,633-653`.
+  - Evidencia: `closeForm = () => setShowForm(false)` no limpia la URL; `preselection` se recalcula de los params en cada render (`:271-280`), así que reabrir con `+` reaplica la preselección anterior.
+  - Acción: al cerrar, limpiar `productId`/`warehouseId`/`fromWarehouseId`/`quantity` con `setSearchParams(..., { replace: true })`, salvo que se decida explícitamente conservar el deep-link.
+  - Aceptación: cerrar y volver a abrir con `+` muestra formulario vacío.
+  - Verificación: `tests/unit/inventory/transfer-read-state.spec.tsx`.
+
+### P2 — deuda / decisión
+
+- [x] **WEB-017 — Componentes huérfanos.**
+  - `apps/web/src/modules/inventory/components/KardexRow.tsx`: sin consumidores; eliminar.
+  - `apps/web/src/modules/inventory/components/BrandLogo.tsx`: solo lo usa `apps/web/tests/unit/inventory/BrandLogo.spec.tsx:3`. Decidir: integrarlo en `BrandListView.tsx:269-270` (donde hoy hay `<img>` directo con fallback ausente) o borrar componente + test. Recomendación: integrar.
+  - Aceptación: no queda componente sin consumidor productivo.
+  - RESUELTO 2026-11-17: `KardexRow.tsx` eliminado; `BrandLogo.tsx` integrado en `BrandListView.tsx`.
+
+- [x] **WEB-018 — Carga diferida y guards del router.**
+  - Archivo: `apps/web/src/modules/inventory/index.tsx:1-34` importa 11 vistas de forma eager y no aplica guardas.
+  - Restricción: ningún otro módulo usa `lazy`/`Suspense`; esto requiere decisión arquitectónica, no cambio aislado.
+  - Acción: si se aprueba, aplicar patrón global; si no, cerrar explícitamente como "no aplica" y no reabrir.
+  - RESUELTO 2026-11-17: no aplica en este lote; sin cambios en el router, requiere ADR global.
+
+### Traza de las 3 categorías del reporte original
+
+| Categoría del reporte | Estado en este backlog | Tareas |
+|---|---|---|
+| Fricción del Flujo de Reposición a Transferencia | Cubierta | WEB-002 (origen/cantidad/params), WEB-003 (contrato con compras), WEB-010 (foco), WEB-016 (params al cerrar) |
+| Mezcla de Dominios | Faltaba como tarea explícita; añadida | WEB-019 |
+| Inconsistencias de UI y Validación | Cubierta de forma dispersa; se refuerza con tarea explícita | WEB-011, WEB-012, WEB-013, WEB-014, WEB-015, WEB-020. La validación `min <= max` **no** se rehace: ya está en `apps/web/src/shared/validation/product.ts:26-32` |
+
+### P1 adicional — reunificación de UI y validación
+
+- [x] **WEB-020 — Marcadores `required` y labels divergentes.**
+  - Archivos: `apps/web/src/modules/inventory/views/VendorListView.tsx:628-662` (`Field` local con `*` en `text-error` y `<p id={...}-error>` propio); `apps/web/src/shared/form/form-field.tsx:29-41` y `apps/web/src/shared/ui/FieldLabel.tsx:10-19` (canonical: `FieldLabel` + `FormField`); `ClientListView.tsx:113-145` y `EmployeeFormView.tsx:331-333,468` (labels hardcoded en español).
+  - Evidencia: el mismo formulario usa dos implementaciones de label/asterisco y dos formatos de mensaje de error; los labels mezclan `t(...)` con texto fijo.
+  - Acción: eliminar el `Field` local de `VendorListView` y usar `FormInput`/`FormField`/`FieldLabel`; pasar los labels hardcoded a claves i18n existentes (o añadirlas) sin cambiar el contrato API.
+  - Aceptación: un solo componente dibuja label + `*` + error en el módulo; no hay labels literales nuevos.
+  - Verificación: `npx vitest --run tests/unit/shared/form` y `tests/unit/inventory/create-errors.spec.tsx`.
+
+### P2 adicional — propiedad de dominio
+
+- [x] **WEB-019 — Mezcla de dominios: vistas y hooks de RRHH/localización/terceros dentro de `inventory`.**
+  - Vistas a reubicar: `apps/web/src/modules/inventory/views/DepartmentListView.tsx`, `EmployeeListView.tsx`, `EmployeeFormView.tsx`, `EmployeeDetailView.tsx`, `EmployeeWorkspaceLayout.tsx`, `FiscalConfigView.tsx`, `CurrencyRateListView.tsx`, `ClientListView.tsx`, `VendorListView.tsx`, `FichaTerceroView.tsx`.
+  - Hooks a reubicar: `apps/web/src/modules/inventory/hooks/useEmployees.ts`, `useDepartments.ts`, `useFichaTercero.ts`, `useCurrencyRates.ts`, `useTaxes.ts` (este último además se consume fuera: `apps/web/src/modules/cash/views/CashAuditView.tsx:13`, `apps/web/src/core/components/StatusBar.tsx:3`).
+  - Consumidores a actualizar: `apps/web/src/modules/hr/index.tsx:2-6,15-20`; `apps/web/src/modules/localization/index.tsx:3-4,11-12`; `apps/web/src/modules/client-vendor/index.tsx:2-5,10,20,34`.
+  - Tests a actualizar: `apps/web/tests/unit/inventory/employee-fixes.spec.tsx:8-9`, `create-errors.spec.tsx:7`, `ficha-tercero-view.spec.tsx:4`, `fiscal-config-view.spec.tsx:3`, `currency-rate-sync.spec.tsx:3`, `client-create.spec.tsx:4`, `tests/unit/modules/EmployeeWorkspaceLayout.spec.tsx:22`.
+  - Acción: mover cada archivo a su módulo dueño (`modules/hr`, `modules/localization`, `modules/client-vendor`) y reescribir imports; o, si se decide conservar la co-ubicación, documentar la excepción y cerrar la tarea sin mover nada.
+  - Aceptación: cero imports cruzados desde otros módulos hacia `modules/inventory/(views|hooks)` para código que no sea de inventario; typecheck limpio.
+  - Verificación: `npm run typecheck` + `npx vitest --run tests/unit/inventory tests/unit/modules`.
+
+### Orden de ejecución sugerido
+
+1. WEB-001, WEB-002, WEB-003 (corrección de datos y tenant).
+2. WEB-004…WEB-008 (ciclo de vida de imágenes, caché y multipart).
+3. WEB-009…WEB-016 y WEB-020 (UX/formularios/validación).
+4. WEB-017, WEB-018, WEB-019 (decisión de deuda y propiedad de dominio).
+5. Verificación final: `npm run typecheck`, `vitest` de inventario + purchases + shared/form + modules, Playwright `tests/usability/inventory`, revisión de `git diff`.
+
+## 2026-11-17 — Cierre de Compras v1 y seed operativo
+
+Estado: **RESUELTO** (2026-11-17). Continúa WEB-003 sin crear specs nuevas: el contrato de líneas que antes no existía ahora sí existe y el deep link tiene consumidor real.
+
+- [x] **PUR-001 — Contrato v1 de líneas en órdenes de compra.** `CreatePurchaseOrderLineDto` valida `productId`/`warehouseId` UUID, `quantity > 0` con 4 decimales, `unitCost >= 0` y `taxRate` 0..100. `PurchaseOrderService` deriva subtotal/impuesto/total desde líneas y valida tenant de producto y almacén; la ruta legacy sin `lines` queda intacta. Sin v2 ni migración.
+- [x] **PUR-002 — Reposición → orden con líneas.** `ReorderPointListView` emite `sku`, `productId`, `supplierId`, `quantity` y `warehouseId`; `PurchaseOrderFormView` precarga proveedor/producto, agrega líneas editables, calcula totales y envía `lines`. `quantity=0` o inválido se normaliza a `1` en el form para cumplir `IsPositive`.
+- [x] **PUR-003 — Seed ejecutado.** `npm run prisma:seed` aprobado: 5 proveedores (Partner + legacy Vendor), 12 productos con stock/lotes/proveedor principal y lista de precios de compras. No se modificó `apps/api/prisma/seed.ts`.
+- [x] **PUR-004 — Dominios separados.** `client-vendor` conserva el alta/edición de proveedores y `purchases` la transacción; `supplierId` y `vendorId` son el mismo Partner. No se movió `useVendors` a `client-vendor`: el usuario lo difirió explícitamente.
+- [x] **PUR-005 — Regresión de traslado estabilizada.** `transfer-read-state.spec.tsx` espera ahora el vaciado asíncrono de los query params tras crear; `TransferListView` sí los limpia. Sin cambiar el componente.
+
+Verificación final 2026-11-17: API `npx tsc --noEmit --incremental false` OK y `npx jest --runInBand --silent` → **172 suites / 1076 tests OK** con Redis temporal en `127.0.0.1:6379` (contenedor levantado solo para la corrida y retirado después; sin Redis local la suite se cuelga en BullMQ). Web `npm run typecheck` OK, `npm run build` OK y `npx vitest --run` → **71 archivos / 333 tests OK**. `git diff --check` OK. Sin commit.

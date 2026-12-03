@@ -13,6 +13,17 @@ export interface Employee {
   phone: string | null;
   email: string | null;
   address: string | null;
+  addressId?: string | null;
+  addressGeo?: {
+    country: string;
+    stateCode: string | null;
+    cityId: string | null;
+    state: string | null;
+    city: string | null;
+    addressLine: string;
+    reference: string | null;
+    postalCode: string | null;
+  } | null;
   emergencyContactName: string | null;
   emergencyContactPhone: string | null;
   hireDate: Date;

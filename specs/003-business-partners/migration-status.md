@@ -1,7 +1,7 @@
 # Migration Dashboard — Business Partners
 
-> **Updated**: 2026-07-07
-> **Current Phase**: M-002.5 — Dry Run Validation ✅
+> **Updated**: 2026-11-23
+> **Current Phase**: M-003 — Adapter Endpoints (pending)
 > **Owner**: Platform Team
 > **Semaphore**: 🟢 M-001 complete · 🟢 M-001.6 complete · 🟢 M-002 complete · 🟢 M-002.5 complete · ⚪ M-003..M-006 pending
 
@@ -44,7 +44,7 @@
 | TypeScript (API) | ✅ | Clean | 🟢 Low | |
 | TypeScript (Web) | ✅ | Clean | 🟢 Low | |
 | Verification Suite | ✅ | 24/24 | 🟢 Low | Idempotency, integrity, rollback, perf, compatibility |
-| ETL Migration (M-002) | ✅ | 12/12 | 🟢 Low | 6-stage pipeline, traceability |
+| ETL Migration (M-002) | ✅ | 12/12 | 🟢 Low | Applied 2026-11-23: 10 partners (5 CUSTOMER, 5 SUPPLIER), 0 errors |
 | Dry Run (M-002.5) | ✅ | 4/4 | 🟢 Low | Rep. dataset, invariants, idempotency, mapping |
 | API (controllers) | ⏳ | — | 🟡 Medium | Phase 3 |
 | Frontend | ⏳ | — | 🟡 Medium | Phase 4 |
@@ -100,15 +100,15 @@ Legacy endpoints broken: 0
 | ✅ No regressions | 🟡 Evidence files committed |
 | | 🟡 Gate approved |
 
-### M-002 — Data Migration (not started)
+### M-002 — Data Migration (applied 2026-11-23)
 
 | Entry | Exit |
 |-------|------|
-| ⏳ M-001.6 verified | ⏳ Customers migrated |
-| ⏳ Rollback proven | ⏳ Vendors migrated |
-| ⏳ Matching algorithm approved | ⏳ Duplicates merged |
-| | ⏳ Report generated |
-| | ⏳ No FK violations |
+| ✅ M-001.6 verified | ✅ 5 customers migrated |
+| ✅ Rollback proven | ✅ 5 vendors migrated |
+| ✅ Matching algorithm approved | ✅ 0 duplicates merged |
+| | ✅ Report generated |
+| | ✅ No FK violations |
 
 ---
 
@@ -144,10 +144,10 @@ Legacy endpoints broken: 0
 
 | Table | Rows | FKs | Notes |
 |-------|------|-----|-------|
-| `partners` | 0 | 3 | Tenant + CreatedBy + UpdatedBy |
+| `partners` | 10 | 3 | Tenant + CreatedBy + UpdatedBy |
 | `partner_roles` | 0 | 1 | Cascade delete from partner |
 | `partner_tags` | 0 | 1 | Cascade delete from partner |
-| `contacts` | 0 | 3 | Partner + CreatedBy + UpdatedBy |
+| `contacts` | 10 | 3 | Partner + CreatedBy + UpdatedBy |
 | `partner_addresses` | 0 | 3 | Partner + CreatedBy + UpdatedBy |
 | `partner_events` | 0 | 2 | Partner + CreatedBy |
 | `partner_migration_map` | 0 | 1 | ETL traceability (M-002) |

@@ -1,15 +1,11 @@
-import { useCallback, useEffect, useState } from 'react';
-import { Navigate } from 'react-router-dom';
+import { useCallback, useEffect } from 'react';
+import { Navigate, useNavigate } from 'react-router-dom';
 import { useAuthStore } from '@/core/auth/store';
-import { useTranslation } from '@/shared/hooks/useTranslation';
 import { useCashRegisters } from '@/modules/cash/hooks/useCashRegisters';
-import { useDefaultWarehouse } from '@/modules/inventory/hooks/useWarehouses';
 import { usePosSessions } from '@/modules/sales/hooks/usePosSessions';
 import { usePosStore, usePosTotals } from '../store/pos-store';
 import { FocusTargets, focusManager } from '../focus/focus-manager';
 import { useFocus } from '../focus/useFocus';
-import { usePosCheckout, type PaymentAllocationInput } from '../hooks/usePosCheckout';
-import { offlineQueue } from '@/modules/sales/services/offline-queue';
 import { scannerEngine, audioService, ScannerProvider } from '@/platform/interaction';
 import { PosHeader } from './PosHeader';
 import { PosKeyboardProvider } from './PosKeyboardProvider';
@@ -17,32 +13,24 @@ import { ProductSearchPanel } from '../panels/ProductSearchPanel';
 import { CartPanel } from '../panels/CartPanel';
 import { CustomerPanel } from '../panels/CustomerPanel';
 import { TotalsPanel } from '../panels/TotalsPanel';
-import { PaymentPanel } from '../panels/PaymentPanel';
-import { ReceiptPanel } from '../panels/ReceiptPanel';
 import { KeyboardHelpOverlay } from '../panels/KeyboardHelpOverlay';
 import { PosLayout } from './PosLayout';
 import { formatMoney } from '../lib/format';
+import { useReferenceCurrency } from '@/shared/hooks/useReferenceCurrency';
 
 export function PosShell() {
+  const navigate = useNavigate();
   const session = usePosStore((s) => s.session);
   const cart = usePosStore((s) => s.cart);
   const paymentStatus = usePosStore((s) => s.payment.status);
-  const paymentOverlayOpen = usePosStore((s) => s.ui.paymentOverlayOpen);
-  const saleResultOpen = usePosStore((s) => s.ui.saleResultOpen);
   const helpOpen = usePosStore((s) => s.ui.helpOpen);
   const customerSearchOpen = usePosStore((s) => s.ui.customerSearchOpen);
-  const setPaymentOverlayOpen = usePosStore((s) => s.setPaymentOverlayOpen);
-  const setSaleResultOpen = usePosStore((s) => s.setSaleResultOpen);
   const setHelpOpen = usePosStore((s) => s.setHelpOpen);
   const resetSale = usePosStore((s) => s.resetSale);
-  const setPaymentStatus = usePosStore((s) => s.setPaymentStatus);
-  const resetPayment = usePosStore((s) => s.resetPayment);
   const openSession = usePosStore((s) => s.openSession);
   const closeSession = usePosStore((s) => s.closeSession);
 
   const { user } = useAuthStore();
-  const { t } = useTranslation();
-  const { data: defaultWarehouse } = useDefaultWarehouse();
   const { data: sessions, isLoading: sessionsLoading } = usePosSessions(!!user);
   const { data: registers, isLoading: registersLoading } = useCashRegisters();
 
@@ -83,10 +71,8 @@ export function PosShell() {
       focusSearch();
     }
   }, [session, serverSession?.id, focusSearch]);
-  const checkoutMutation = usePosCheckout();
+
   const { total } = usePosTotals();
-  const [lastSale, setLastSale] = useState<{ total: number; change: number } | null>(null);
-  const [lastSaleOffline, setLastSaleOffline] = useState(false);
 
   const handleSearchFocus = useCallback(() => {
     focusSearch();
@@ -101,14 +87,11 @@ export function PosShell() {
     const state = usePosStore.getState();
     if (state.cart.length === 0) return;
     if (state.payment.status === 'PROCESSING') return;
-    setPaymentOverlayOpen(true);
-    usePosStore.getState().setFocusedZone('payment');
-  }, [setPaymentOverlayOpen]);
+    navigate('/pos/payment');
+  }, [navigate]);
 
   const handleNewSale = useCallback(() => {
     resetSale();
-    setLastSale(null);
-    setLastSaleOffline(false);
     usePosStore.getState().setSearchQuery('');
     focusManager.clearHistory();
     focusSearch();
@@ -126,105 +109,6 @@ export function PosShell() {
   const handlePrint = useCallback(() => {
     window.print();
   }, []);
-
-  const completeSale = useCallback(
-    (sale: { total: number; change: number }, offline: boolean) => {
-      setPaymentStatus('SUCCESS');
-      setLastSale(sale);
-      setLastSaleOffline(offline);
-      setPaymentOverlayOpen(false);
-      setSaleResultOpen(true);
-
-      setTimeout(() => {
-        const current = usePosStore.getState();
-        if (current.ui.saleResultOpen) {
-          handleNewSale();
-        }
-      }, 10000);
-    },
-    [setPaymentStatus, setPaymentOverlayOpen, setSaleResultOpen, handleNewSale],
-  );
-
-  const handleConfirmPayment = useCallback(
-    async (allocations: PaymentAllocationInput[]) => {
-      const state = usePosStore.getState();
-      if (state.payment.status === 'PROCESSING') return;
-      if (allocations.length === 0 || !state.session) return;
-      if (!defaultWarehouse?.id) {
-        setPaymentStatus('ERROR', t('inventory.warehouseView.noWarehouse'));
-        return;
-      }
-
-      setPaymentStatus('PROCESSING');
-
-      const amountReceived = allocations.reduce(
-        (sum, allocation) => sum + allocation.amount * allocation.exchangeRate,
-        0,
-      );
-
-      try {
-        const result = await checkoutMutation.mutateAsync({
-          cashRegisterId: state.session.cashRegisterId,
-          customerId: state.customer?.id ?? null,
-          allocations,
-          items: state.cart.map((l) => ({
-            productId: l.productId,
-            quantity: l.quantity,
-            unitPrice: l.price,
-            warehouseId: defaultWarehouse.id,
-          })),
-        });
-
-        completeSale({ total: result.total, change: result.change }, false);
-      } catch (err: any) {
-        const offline = typeof navigator !== 'undefined' && !navigator.onLine;
-        const noResponse = !err?.response;
-        if (!offline && !noResponse) {
-          setPaymentStatus('ERROR', err?.message ?? 'Error al procesar el pago');
-          return;
-        }
-
-        try {
-          await offlineQueue.save({
-            id: crypto.randomUUID(),
-            tenantId: user?.tenantId ?? 'offline',
-            branchId: '',
-            items: state.cart.map((line) => ({
-              id: line.id,
-              productId: line.productId,
-              productName: line.name,
-              sku: line.sku,
-              quantity: line.quantity,
-              unitPrice: line.price,
-              subtotal: line.subtotal,
-            })),
-            total,
-            paymentMethod: allocations[0]?.method ?? 'cash',
-            createdAt: new Date().toISOString(),
-            syncedAt: null,
-            retryCount: 0,
-          });
-          completeSale({ total, change: Math.max(0, amountReceived - total) }, true);
-        } catch (queueError: any) {
-          setPaymentStatus('ERROR', queueError?.message ?? 'No se pudo guardar la venta sin conexión');
-        }
-      }
-    },
-    [checkoutMutation, total, user?.tenantId, completeSale, setPaymentStatus, defaultWarehouse?.id, t],
-  );
-
-  const handleCloseResult = useCallback(() => {
-    setSaleResultOpen(false);
-    handleNewSale();
-  }, [setSaleResultOpen, handleNewSale]);
-
-  const handleClosePayment = useCallback(() => {
-    const state = usePosStore.getState();
-    if (state.payment.status === 'PROCESSING') return;
-    resetPayment();
-    setPaymentOverlayOpen(false);
-    focusSearch();
-  }, [resetPayment, setPaymentOverlayOpen, focusSearch]);
 
   useEffect(() => {
     const unsub = scannerEngine.onScan((code) => {
@@ -266,62 +150,44 @@ export function PosShell() {
     return <PosStatus message="Cargando caja…" />;
   }
 
-  const isProcessing = checkoutMutation.isPending || paymentStatus === 'PROCESSING';
+  const isProcessing = paymentStatus === 'PROCESSING';
 
   return (
-    <ScannerProvider enabled={!paymentOverlayOpen && !saleResultOpen && !helpOpen && !customerSearchOpen}>
-    <PosKeyboardProvider
-      onSearchFocus={handleSearchFocus}
-      onCustomerSearch={handleCustomerSearch}
-      onPay={handlePay}
-      onNewSale={handleNewSale}
-      onPrint={handlePrint}
-      onHelp={handleHelp}
-      isProcessing={isProcessing}
-    >
-      <div className="flex h-full flex-col">
-        <PosHeader />
-        <PosLayout
-          searchPanel={<ProductSearchPanel ref={searchRef} />}
-          cartPanel={<CartPanel />}
-          customerPanel={<CustomerPanel ref={customerRef} />}
-          totalsPanel={<TotalsPanel />}
-          paymentBar={
-            <PaymentBar
-              onPay={handlePay}
-              cartCount={cart.length}
-              total={total}
-              isProcessing={isProcessing}
-            />
-          }
-        />
-      </div>
+    <ScannerProvider enabled={!helpOpen && !customerSearchOpen}>
+      <PosKeyboardProvider
+        onSearchFocus={handleSearchFocus}
+        onCustomerSearch={handleCustomerSearch}
+        onPay={handlePay}
+        onNewSale={handleNewSale}
+        onPrint={handlePrint}
+        onHelp={handleHelp}
+        isProcessing={isProcessing}
+      >
+        <div className="flex h-full flex-col">
+          <PosHeader onHelp={handleHelp} />
+          <PosLayout
+            searchPanel={<ProductSearchPanel ref={searchRef} />}
+            cartPanel={<CartPanel />}
+            customerPanel={<CustomerPanel ref={customerRef} />}
+            totalsPanel={<TotalsPanel />}
+            paymentBar={
+              <PaymentBar
+                onPay={handlePay}
+                cartCount={cart.length}
+                total={total}
+                isProcessing={isProcessing}
+              />
+            }
+          />
+        </div>
 
-      {paymentOverlayOpen && (
-        <PaymentPanel
-          onConfirm={handleConfirmPayment}
-          onClose={handleClosePayment}
-          isProcessing={isProcessing}
-        />
-      )}
-
-      {saleResultOpen && lastSale && (
-        <ReceiptPanel
-          total={lastSale.total}
-          change={lastSale.change}
-          offline={lastSaleOffline}
-          onNewSale={handleNewSale}
-          onClose={handleCloseResult}
-        />
-      )}
-
-      {helpOpen && <KeyboardHelpOverlay onClose={handleCloseHelp} />}
-    </PosKeyboardProvider>
+        {helpOpen && <KeyboardHelpOverlay onClose={handleCloseHelp} />}
+      </PosKeyboardProvider>
     </ScannerProvider>
   );
 }
 
-function PaymentBar({
+export function PaymentBar({
   onPay,
   cartCount,
   total,
@@ -332,11 +198,13 @@ function PaymentBar({
   total: number;
   isProcessing: boolean;
 }) {
+  const currency = useReferenceCurrency();
+
   return (
     <div
       role="region"
       aria-label="Barra de cobro"
-      className="flex items-center justify-between gap-4 border-t border-border px-4 py-3"
+      className="flex shrink-0 items-center justify-between gap-4 border-t border-border px-4 py-3"
     >
       <span className="text-xs text-text-secondary">
         {cartCount === 0
@@ -346,7 +214,7 @@ function PaymentBar({
       <div className="flex items-center gap-4">
         <div className="text-right">
           <p className="text-[11px] font-medium uppercase tracking-wider text-text-muted">Total</p>
-          <p className="text-xl font-bold tabular-nums text-text-primary">${formatMoney(total)}</p>
+          <p className="text-xl font-bold tabular-nums text-text-primary">{formatMoney(total, currency)}</p>
         </div>
         <button
           onClick={onPay}

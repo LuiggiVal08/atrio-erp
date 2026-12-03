@@ -14,6 +14,7 @@ export interface CreateEmployeeData {
   phone?: string;
   email?: string;
   address?: string;
+  addressInput?: import('@/modules/geo/domain/address-data').AddressData;
   emergencyContactName?: string;
   emergencyContactPhone?: string;
   hireDate: string;

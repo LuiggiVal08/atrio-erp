@@ -1,18 +1,21 @@
 import { useTranslation } from '@/shared/hooks/useTranslation';
+import { getCurrencyOptions, normalizeCurrency } from '@/shared/lib/currency';
+import { formatMoney } from '@/shared/lib/format';
 import { useCashAuditStore, type ExpectedAmounts } from '@/modules/cash/store/cash-audit-store';
 import { AuditFormView } from '@/modules/cash/components/AuditFormView';
 import { CashDashboard } from '@/modules/cash/components/CashDashboard';
+import { AuditStartDrawer } from '@/modules/cash/components/AuditStartDrawer';
 import { useCashRegisters } from '@/modules/cash/hooks/useCashRegisters';
 import { useCashRegisterDetail } from '@/modules/cash/hooks/useCashRegisterDetail';
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useForm, useStore } from '@tanstack/react-form';
 import { Modal } from '@/core/components/Modal';
 import { useAuthStore } from '@/core/auth/store';
-import { useCloseSession, usePosSessions } from '@/modules/sales/hooks/usePosSessions';
+import { usePosSessions } from '@/modules/sales/hooks/usePosSessions';
+import { useCloseCashSession, useSubmitCashCounts } from '@/modules/cash/hooks/useCashSession';
 import { useCreateCashMovement } from '@/modules/cash/hooks/useCashMovements';
-import { useCurrencyRates } from '@/modules/inventory/hooks/useCurrencyRates';
-import { useTenantStore } from '@/core/tenant/store';
-import { useTenant } from '@/modules/settings/hooks/useTenant';
+import { useCurrencyRates } from '@/modules/localization/hooks/useCurrencyRates';
+import { useBaseCurrency } from '@/shared/hooks/useBaseCurrency';
 import { FormInput, FormSelect, applyServerErrors, resolveServerErrorMessage } from '@/shared/form';
 import {
   cashMovementSchema,
@@ -20,12 +23,13 @@ import {
 } from '@/shared/validation/cash-movement';
 
 export function CashAuditView() {
-  const { t } = useTranslation();
+  const { t, locale } = useTranslation();
   const { audit, startAudit, isAuditing } = useCashAuditStore();
   const { data: registers = [] } = useCashRegisters();
-  const { data: posSessions = [], isLoading: isLoadingSessions } = usePosSessions();
+  const { data: posSessions = [] } = usePosSessions();
   const currentUser = useAuthStore((state) => state.user);
   const [registerId, setRegisterId] = useState('');
+  const [showAuditDrawer, setShowAuditDrawer] = useState(false);
   const [showMovementModal, setShowMovementModal] = useState(false);
   const [movementReceipt, setMovementReceipt] = useState<File | null>(null);
   const [movementExchangeRate, setMovementExchangeRate] = useState('1');
@@ -33,16 +37,18 @@ export function CashAuditView() {
   const selectedRegister = registers.find((item) => item.id === registerId);
   const { data: registerDetail } = useCashRegisterDetail(registerId || null);
   const movementMutation = useCreateCashMovement(registerId);
-  const tenantId = useTenantStore((state) => state.activeTenantId);
-  const { data: tenant } = useTenant(tenantId);
+  const baseCurrency = useBaseCurrency();
   const { data: rates = [] } = useCurrencyRates();
-  const closeSessionMutation = useCloseSession();
+  const sessionId = registerDetail?.session?.id ?? '';
+  const closeSessionMutation = useCloseCashSession(sessionId);
+  const submitCountsMutation = useSubmitCashCounts(sessionId);
+  const currencyOptions = useMemo(() => getCurrencyOptions(locale || 'es'), [locale]);
 
   const movementForm = useForm({
     defaultValues: {
       type: 'out',
       amount: undefined,
-      currency: 'VED',
+      currency: baseCurrency,
       description: '',
       category: 'Caja chica',
     } as CashMovementValues,
@@ -87,130 +93,100 @@ export function CashAuditView() {
   }, [currentUser?.id, posSessions, registerId]);
 
   useEffect(() => {
-    const normalize = (currency: string) => currency === 'VED' ? 'VES' : currency.toUpperCase();
-    const from = normalize(movementCurrency);
-    const base = normalize(tenant?.baseCurrency || 'VES');
+    const from = normalizeCurrency(movementCurrency);
+    const base = baseCurrency;
     if (from === base) {
       setMovementExchangeRate('1');
       return;
     }
     const direct = rates
-      .filter((rate) => normalize(rate.fromCurrency) === from && normalize(rate.toCurrency) === base)
+      .filter((rate) => normalizeCurrency(rate.fromCurrency) === from && normalizeCurrency(rate.toCurrency) === base)
       .sort((a, b) => b.date.localeCompare(a.date))[0];
     const inverse = rates
-      .filter((rate) => normalize(rate.fromCurrency) === base && normalize(rate.toCurrency) === from)
+      .filter((rate) => normalizeCurrency(rate.fromCurrency) === base && normalizeCurrency(rate.toCurrency) === from)
       .sort((a, b) => b.date.localeCompare(a.date))[0];
     if (direct?.rate > 0) setMovementExchangeRate(String(direct.rate));
     else if (inverse?.rate > 0) setMovementExchangeRate(String(1 / inverse.rate));
     else setMovementExchangeRate('');
-  }, [movementCurrency, tenant?.baseCurrency, rates]);
+  }, [movementCurrency, baseCurrency, rates]);
 
   const handleStartAudit = () => {
-    if (!selectedOpenSession) return;
+    if (!registerId || !registerDetail?.session) return;
     const payments = registerDetail?.totals.payments ?? [];
     const card = payments
-      .filter((payment) => payment.method === 'card')
-      .reduce((sum, payment) => sum + payment.amount, 0);
+      .filter((payment) => ['card', 'point'].includes(payment.method))
+      .reduce((sum, payment) => sum + (payment.baseAmount ?? payment.amount), 0);
     const transfer = payments
-      .filter((payment) => ['transfer', 'digital'].includes(payment.method))
-      .reduce((sum, payment) => sum + payment.amount, 0);
+      .filter((payment) => ['transfer', 'mobile_payment'].includes(payment.method))
+      .reduce((sum, payment) => sum + (payment.baseAmount ?? payment.amount), 0);
     const expected: ExpectedAmounts = {
       cash: registerDetail?.totals.expectedCash ?? selectedRegister?.balance ?? 0,
       card,
       transfer,
-      cashByCurrency: Object.fromEntries(
-        [
-          ...(registerDetail?.totals.cashByCurrency ?? []),
-        ].map((cash) => [cash.currency === 'VED' ? 'VES' : cash.currency.toUpperCase(), cash.amount]),
+      cashByCurrency: registerDetail?.totals.expectedCashByCurrency ?? Object.fromEntries(
+        (registerDetail?.totals.cashByCurrency ?? []).map((cash) => [
+          normalizeCurrency(cash.currency),
+          cash.amount,
+        ]),
       ),
+      digitalByCurrency: registerDetail?.totals.digitalByCurrency ?? [],
     };
     startAudit(registerId, expected);
+    setShowAuditDrawer(false);
   };
 
   const handleApproveAudit = async () => {
-    const sessionId = registerDetail?.session?.id;
     if (!sessionId || !audit) return;
-    let physicalBase = 0;
-    for (const [currency, counts] of Object.entries(audit.closingDenominations)) {
-      const physical = Object.entries(counts).reduce(
-        (sum, [denomination, quantity]) => sum + Number(denomination) * Number(quantity),
-        0,
-      );
-      if (currency === 'VES') physicalBase += physical;
-      else {
-        const direct = rates.find((rate) =>
-          rate.fromCurrency.toUpperCase() === currency &&
-          (rate.toCurrency.toUpperCase() === 'VES' || rate.toCurrency.toUpperCase() === 'VED'));
-        const inverse = rates.find((rate) =>
-          (rate.fromCurrency.toUpperCase() === 'VES' || rate.fromCurrency.toUpperCase() === 'VED') &&
-          rate.toCurrency.toUpperCase() === currency);
-        const conversion = direct?.rate ?? (inverse?.rate ? 1 / inverse.rate : 1);
-        physicalBase += physical * conversion;
-      }
+    const counts = Object.entries(audit.closingDenominations).flatMap(([currency, denominations]) =>
+      Object.entries(denominations).map(([denomination, quantity]) => ({
+        currency,
+        denomination: Number(denomination),
+        quantity,
+      })),
+    );
+    if (counts.length > 0) {
+      await submitCountsMutation.mutateAsync({ countType: 'CLOSING', counts });
     }
-    const expectedBase = registerDetail?.totals.expectedCash ?? audit.expectedCash;
     await closeSessionMutation.mutateAsync({
-      id: sessionId,
-      closingBalance: physicalBase,
-      closingDifference: physicalBase - expectedBase,
-      closingNote: audit.closingNote,
-      closingDenominations: audit.closingDenominations,
+      justificationNote: audit.closingNote || undefined,
+      countedBalances: audit.countedCashByCurrency,
     });
   };
 
-  const normalizeCurrency = (currency: string) => currency === 'VED' ? 'VES' : currency;
-  const selectedOpenSession = posSessions.find(
-    (session) => session.status === 'open' && session.cashRegisterId === registerId,
-  );
-  const canStartAudit = !!selectedOpenSession;
   const movementMethodLabels: Record<string, string> = {
     cash: 'Efectivo',
     card: 'Tarjeta',
-    transfer: 'Transferencia',
-    mobile_payment: 'Pago Móvil',
-    digital: 'Pago digital',
     point: 'Punto',
+    mobile_payment: 'Pago móvil',
+    digital: 'Billetera',
+    transfer: 'Transferencia',
+    wallet: 'Billetera',
   };
 
   return (
     <div className="flex h-full flex-col">
       <div className="flex items-center justify-between border-b border-border px-6 py-3">
         <h1 className="text-lg font-bold text-text-primary">{t('cash.audit.title')}</h1>
-        {!isAuditing && (
-          <div className="flex items-center gap-2">
-            <select
-              value={registerId}
-              onChange={(event) => setRegisterId(event.target.value)}
-              className="max-w-56 truncate rounded-lg border border-border bg-surface px-3 py-2 text-xs text-text-primary"
-            >
-              <option value="">Seleccionar turno abierto</option>
-              {posSessions
-                .filter((session) => session.status === 'open')
-                .map((session) => (
-                  <option key={session.id} value={session.cashRegisterId}>
-                    {registers.find((register) => register.id === session.cashRegisterId)?.name ?? 'Caja'} · {session.userId === currentUser?.id ? 'Mi turno' : 'Otro cajero'}
-                  </option>
-                ))}
-            </select>
+        <div className="flex items-center gap-2">
+          {!isAuditing && (
             <button
-              onClick={handleStartAudit}
-              disabled={!canStartAudit || isLoadingSessions || !registerDetail?.session}
-              className="rounded-lg bg-accent px-4 py-2 text-sm font-medium text-white hover:opacity-90 disabled:opacity-40"
-              title={!selectedOpenSession ? 'Debe existir un turno abierto antes de auditar' : undefined}
+              type="button"
+              onClick={() => setShowAuditDrawer(true)}
+              className="rounded-lg bg-accent px-4 py-2 text-sm font-medium text-white hover:opacity-90"
             >
               {t('cash.audit.start')}
             </button>
-          </div>
-        )}
-        {registerDetail?.session && registerDetail.session.user?.id === currentUser?.id && (
-          <button
-            type="button"
-            onClick={() => setShowMovementModal(true)}
-            className="rounded-lg border border-border px-3 py-1.5 text-xs font-medium text-text-primary hover:border-accent hover:text-accent"
-          >
-            Registrar movimiento
-          </button>
-        )}
+          )}
+          {registerDetail?.session && registerDetail.session.user?.id === currentUser?.id && (
+            <button
+              type="button"
+              onClick={() => setShowMovementModal(true)}
+              className="rounded-lg border border-border px-3 py-1.5 text-xs font-medium text-text-primary hover:border-accent hover:text-accent"
+            >
+              Registrar movimiento
+            </button>
+          )}
+        </div>
       </div>
       <div className="flex-1 overflow-auto p-6">
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
@@ -221,19 +197,7 @@ export function CashAuditView() {
           showMovements={false}
         />
         <div className="space-y-4">
-          {isAuditing ? (
-            <AuditFormView onApprove={handleApproveAudit} />
-          ) : (
-            <div className="flex h-full items-center justify-center rounded-xl border border-border bg-surface">
-              <p className="px-6 text-center text-sm text-text-secondary">
-                {isLoadingSessions
-                  ? 'Cargando turnos…'
-                  : selectedOpenSession
-                    ? 'Selecciona el turno abierto para comenzar el arqueo.'
-                    : 'No hay turno abierto para auditar. Abre una caja desde la sección Cajas.'}
-              </p>
-            </div>
-          )}
+          {isAuditing && <AuditFormView onApprove={handleApproveAudit} />}
 
           <section className="rounded-xl border border-border bg-surface">
             <div className="flex items-center justify-between border-b border-border px-5 py-3">
@@ -271,12 +235,16 @@ export function CashAuditView() {
                       movement.type === 'out' ? 'text-red-400' : 'text-emerald-400'
                     }`}>
                       {movement.type === 'out' ? '-' : '+'}
-                      {movement.amount.toLocaleString('es-VE', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}{' '}
-                      {normalizeCurrency(movement.currency)}
+                      {formatMoney(movement.amount, movement.currency)}
                     </p>
                     <p className="mt-1 text-xs tabular-nums text-text-secondary">
-                      Base: {movement.baseAmount.toLocaleString('es-VE', { minimumFractionDigits: 2 })}{' '}VES
+                      Base: {formatMoney(movement.baseAmount, baseCurrency)}
                     </p>
+                    {!!movement.igtfAmount && (
+                      <p className="mt-0.5 text-xs tabular-nums text-text-secondary">
+                        IGTF: {formatMoney(movement.igtfAmount, baseCurrency)}
+                      </p>
+                    )}
                   </div>
                 </div>
               ))}
@@ -307,11 +275,11 @@ export function CashAuditView() {
                     </div>
                     <div className="text-right">
                       <p className="text-sm font-semibold tabular-nums text-text-primary">
-                        {(session.closingBalance ?? 0).toLocaleString('es-VE', { minimumFractionDigits: 2 })} VES
+                        {formatMoney(session.closingBalance ?? 0, baseCurrency)}
                       </p>
                       {session.closingDifference != null && (
                         <p className={`mt-1 text-xs ${session.closingDifference === 0 ? 'text-emerald-400' : 'text-amber-400'}`}>
-                          Diferencia {(session.closingDifference >= 0 ? '+' : '')}{session.closingDifference.toLocaleString('es-VE', { minimumFractionDigits: 2 })}
+                          Diferencia {(session.closingDifference >= 0 ? '+' : '')}{formatMoney(session.closingDifference, baseCurrency)}
                         </p>
                       )}
                       <button
@@ -362,13 +330,7 @@ export function CashAuditView() {
                 form={movementForm}
                 name="currency"
                 label="Moneda"
-                options={[
-                  { value: 'VED', label: 'VES' },
-                  { value: 'USD', label: 'USD' },
-                  { value: 'EUR', label: 'EUR' },
-                  { value: 'COP', label: 'COP' },
-                  { value: 'BRL', label: 'BRL' },
-                ]}
+                options={currencyOptions}
               />
               <label className="grid gap-1 text-xs font-medium text-text-secondary">
                 Tasa de cambio
@@ -439,6 +401,13 @@ export function CashAuditView() {
           </form>
         </Modal>
       </div>
+      <AuditStartDrawer
+        open={showAuditDrawer}
+        onClose={() => setShowAuditDrawer(false)}
+        registerId={registerId}
+        onRegisterChange={setRegisterId}
+        onStart={handleStartAudit}
+      />
     </div>
   );
 }

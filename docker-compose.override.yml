@@ -12,6 +12,12 @@ services:
       MIGRATE_DATABASE_URL: postgresql://atrio:atrio_dev_pass@postgres:5432/atrio_erp?schema=public
       REDIS_HOST: redis
       REDIS_PORT: 6379
+      MINIO_ENDPOINT: minio
+      MINIO_PORT: '9000'
+      MINIO_PUBLIC_ENDPOINT: minio
+      MINIO_PUBLIC_PORT: '9000'
+      MINIO_ACCESS_KEY: atrio_reportes
+      MINIO_SECRET_KEY: minio_dev_pass
       NODE_ENV: development
     volumes:
       - ./apps/api:/app

@@ -1,4 +1,4 @@
-import { Controller, Get, Post, Patch, Delete, Param, Body, Query, UseGuards } from '@nestjs/common';
+import { Controller, Get, Post, Patch, Put, Delete, Param, Body, Query, UseGuards } from '@nestjs/common';
 import { ApiTags, ApiOperation } from '@nestjs/swagger';
 import { JwtAuthGuard } from '@/common/auth/jwt-auth.guard';
 import { RbacGuard } from '@/common/auth/rbac.guard';
@@ -9,7 +9,14 @@ import { CurrentUser } from '@/common/decorators/current-user.decorator';
 import { PurchaseOrderService } from '../application/purchase-order.service';
 import { PurchaseReturnService } from '../application/purchase-return.service';
 import { PurchasingMetricsService } from '../application/purchasing-metrics.service';
-import { CreatePurchaseOrderDto, UpdatePurchaseOrderDto, UpdatePurchaseOrderStatusDto, CreatePurchaseReturnDto, UpdatePurchaseReturnStatusDto, ReceiveOrderDto, CompleteReceiveOrderDto } from './dto/purchasing.dto';
+import { PurchaseInvoiceService } from '../application/purchase-invoice.service';
+import { SupplierPaymentPolicyService } from '../application/supplier-payment-policy.service';
+import {
+  CreatePurchaseOrderDto, UpdatePurchaseOrderDto, UpdatePurchaseOrderStatusDto,
+  CreatePurchaseReturnDto, UpdatePurchaseReturnStatusDto, ReceiveOrderDto, CompleteReceiveOrderDto,
+  CreatePurchaseInvoiceDto, ApprovePurchaseInvoiceDto, PayPurchaseInvoiceDto,
+  CreditPurchaseInvoiceDto, CancelPurchaseInvoiceDto, UpsertPartnerPaymentCurrencyDto,
+} from './dto/purchasing.dto';
 
 @ApiTags('Purchasing')
 @Controller('purchasing')
@@ -20,13 +27,23 @@ export class PurchasingController {
     private readonly orderService: PurchaseOrderService,
     private readonly returnService: PurchaseReturnService,
     private readonly metricsService: PurchasingMetricsService,
+    private readonly invoiceService: PurchaseInvoiceService,
+    private readonly supplierPolicies: SupplierPaymentPolicyService,
   ) {}
+
+  private invoiceActor(user: any) {
+    return {
+      tenantId: user.effectiveTenantId,
+      userId: user.id,
+      permissions: user.permissions ?? [],
+    };
+  }
 
   @Post('orders')
   @RequirePermission('purchasing:order:create')
   @ApiOperation({ summary: 'Create purchase order' })
   async createOrder(@Body() dto: CreatePurchaseOrderDto, @CurrentUser() user: any) {
-    return this.orderService.create({ tenantId: user.effectiveTenantId, createdById: user.id, ...dto });
+    return this.orderService.create({ tenantId: user.effectiveTenantId, createdById: user.id, ...dto, supplierTaxRegime: dto.supplierTaxRegime as any });
   }
 
   @Get('orders')
@@ -92,7 +109,7 @@ export class PurchasingController {
   @RequirePermission('purchasing:order:update')
   @ApiOperation({ summary: 'Update purchase order' })
   async updateOrder(@Param('id') id: string, @Body() dto: UpdatePurchaseOrderDto, @CurrentUser() user: any) {
-    return this.orderService.update(id, dto, user.effectiveTenantId);
+    return this.orderService.update(id, dto, user.effectiveTenantId, user.id);
   }
 
   @Delete('orders/:id')
@@ -106,7 +123,14 @@ export class PurchasingController {
   @RequirePermission('purchasing:order:approve')
   @ApiOperation({ summary: 'Approve purchase order' })
   async approveOrder(@Param('id') id: string, @CurrentUser() user: any) {
-    return this.orderService.approve(id, user.effectiveTenantId);
+    return this.orderService.approve(id, user.effectiveTenantId, user.id);
+  }
+
+  @Patch('orders/:id/in-transit')
+  @RequirePermission('purchasing:order:receive')
+  @ApiOperation({ summary: 'Mark approved purchase order as in transit' })
+  async markInTransit(@Param('id') id: string, @CurrentUser() user: any) {
+    return this.orderService.markInTransit(id, user.effectiveTenantId);
   }
 
   @Post('orders/:id/return')
@@ -134,7 +158,64 @@ export class PurchasingController {
   @RequirePermission('purchasing:order:update')
   @ApiOperation({ summary: 'Update purchase order status' })
   async updateOrderStatus(@Param('id') id: string, @Body() dto: UpdatePurchaseOrderStatusDto, @CurrentUser() user: any) {
-    return this.orderService.update(id, { status: dto.status }, user.effectiveTenantId);
+    return this.orderService.transitionStatus(id, dto.status, user.effectiveTenantId, user.id);
+  }
+
+  @Post('invoices')
+  @RequirePermission('purchasing:invoice:create')
+  @ApiOperation({ summary: 'Create purchase invoice from a received purchase order' })
+  async createInvoice(@Body() dto: CreatePurchaseInvoiceDto, @CurrentUser() user: any) {
+    const { varianceReason, ...input } = dto;
+    return this.invoiceService.create(input, { ...this.invoiceActor(user), varianceReason });
+  }
+
+  @Get('invoices')
+  @RequirePermission('purchasing:invoice:read')
+  @ApiOperation({ summary: 'List purchase invoices' })
+  async listInvoices(@CurrentUser() user: any) {
+    return this.invoiceService.findAll(user.effectiveTenantId);
+  }
+
+  @Get('invoices/:id')
+  @RequirePermission('purchasing:invoice:read')
+  @ApiOperation({ summary: 'Get purchase invoice by ID' })
+  async getInvoice(@Param('id') id: string, @CurrentUser() user: any) {
+    return this.invoiceService.findById(id, user.effectiveTenantId);
+  }
+
+  @Patch('invoices/:id/approve')
+  @RequirePermission('purchasing:invoice:approve')
+  @ApiOperation({ summary: 'Approve a purchase invoice after three-way match' })
+  async approveInvoice(@Param('id') id: string, @Body() dto: ApprovePurchaseInvoiceDto, @CurrentUser() user: any) {
+    return this.invoiceService.approve(id, { ...this.invoiceActor(user), varianceReason: dto.varianceReason });
+  }
+
+  @Post('invoices/:id/payments')
+  @RequirePermission('purchasing:invoice:pay')
+  @ApiOperation({ summary: 'Register a purchase invoice payment' })
+  async payInvoice(@Param('id') id: string, @Body() dto: PayPurchaseInvoiceDto, @CurrentUser() user: any) {
+    return this.invoiceService.recordPayment(id, dto, this.invoiceActor(user));
+  }
+
+  @Post('invoices/:id/credits')
+  @RequirePermission('purchasing:invoice:pay')
+  @ApiOperation({ summary: 'Apply a supplier credit to a purchase invoice' })
+  async creditInvoice(@Param('id') id: string, @Body() dto: CreditPurchaseInvoiceDto, @CurrentUser() user: any) {
+    return this.invoiceService.applyCredit(id, dto, this.invoiceActor(user));
+  }
+
+  @Patch('invoices/:id/close')
+  @RequirePermission('purchasing:invoice:close')
+  @ApiOperation({ summary: 'Close a fully paid purchase invoice' })
+  async closeInvoice(@Param('id') id: string, @CurrentUser() user: any) {
+    return this.invoiceService.close(id, this.invoiceActor(user));
+  }
+
+  @Patch('invoices/:id/cancel')
+  @RequirePermission('purchasing:invoice:update')
+  @ApiOperation({ summary: 'Cancel a purchase invoice' })
+  async cancelInvoice(@Param('id') id: string, @Body() dto: CancelPurchaseInvoiceDto, @CurrentUser() user: any) {
+    return this.invoiceService.cancel(id, dto.reason, this.invoiceActor(user));
   }
 
   @Get('returns')
@@ -163,5 +244,47 @@ export class PurchasingController {
   @ApiOperation({ summary: 'Delete purchase return' })
   async deleteReturn(@Param('id') id: string, @CurrentUser() user: any) {
     return this.returnService.delete(id, user.effectiveTenantId);
+  }
+
+  @Get('partners/:partnerId/payment-currencies')
+  @RequirePermission('client-vendor:vendor:read')
+  @ApiOperation({ summary: 'List supplier payment currency policies' })
+  async listPartnerPaymentCurrencies(@Param('partnerId') partnerId: string, @CurrentUser() user: any) {
+    return this.supplierPolicies.list(user.effectiveTenantId, partnerId);
+  }
+
+  @Put('partners/:partnerId/payment-currencies/:currency')
+  @RequirePermission('client-vendor:vendor:update')
+  @ApiOperation({ summary: 'Create or update a supplier payment currency policy' })
+  async upsertPartnerPaymentCurrency(
+    @Param('partnerId') partnerId: string,
+    @Param('currency') currency: string,
+    @Body() dto: UpsertPartnerPaymentCurrencyDto,
+    @CurrentUser() user: any,
+  ) {
+    return this.supplierPolicies.upsert(user.effectiveTenantId, partnerId, { ...dto, currency });
+  }
+
+  @Delete('partners/:partnerId/payment-currencies/:currency/:settlementCurrency')
+  @RequirePermission('client-vendor:vendor:update')
+  @ApiOperation({ summary: 'Remove a supplier payment currency policy' })
+  async deletePartnerPaymentCurrencyOption(
+    @Param('partnerId') partnerId: string,
+    @Param('currency') currency: string,
+    @Param('settlementCurrency') settlementCurrency: string,
+    @CurrentUser() user: any,
+  ) {
+    return this.supplierPolicies.remove(user.effectiveTenantId, partnerId, currency, settlementCurrency);
+  }
+
+  @Delete('partners/:partnerId/payment-currencies/:currency')
+  @RequirePermission('client-vendor:vendor:update')
+  @ApiOperation({ summary: 'Remove all supplier payment policies for a reference currency' })
+  async deletePartnerPaymentCurrency(
+    @Param('partnerId') partnerId: string,
+    @Param('currency') currency: string,
+    @CurrentUser() user: any,
+  ) {
+    return this.supplierPolicies.remove(user.effectiveTenantId, partnerId, currency);
   }
 }

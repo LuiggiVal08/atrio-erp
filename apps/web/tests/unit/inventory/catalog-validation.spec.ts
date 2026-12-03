@@ -33,6 +33,39 @@ describe('catalog form contract', () => {
     expect(payload).not.toHaveProperty('costPrice');
     expect(productPayload(valid, true, { costPrice: 6 }).costPrice).toBe(5);
   });
+  it('defaults input behavior to AMBOS and keeps cost optional with a zero default', () => {
+    expect(productDefaults.inputBehavior).toBe('AMBOS');
+    const parsed = productFormSchema.parse({ ...valid, costPrice: undefined });
+    expect(parsed.inputBehavior).toBe('AMBOS');
+    expect(parsed.costPrice).toBe(0);
+    expect(productPayload({ ...valid, costPrice: undefined })).toMatchObject({
+      inputBehavior: 'AMBOS',
+      costPrice: 0,
+    });
+  });
+
+  it('allows a zero sale price for an INPUT product used only for consumption', () => {
+    const value = {
+      ...valid,
+      unitPrice: 0,
+      inventoryBehavior: 'INPUT' as const,
+      inputBehavior: 'SOLO_CONSUMO' as const,
+    };
+    expect(productFormSchema.safeParse(value).success).toBe(true);
+    expect(productPayload(value)).toMatchObject({
+      inputBehavior: 'SOLO_CONSUMO',
+      unitPrice: 0,
+    });
+  });
+
+  it('still requires sku and name and omits unchanged cost on edit', () => {
+    expect(productFormSchema.safeParse({ ...valid, sku: '' }).success).toBe(false);
+    expect(productFormSchema.safeParse({ ...valid, name: '' }).success).toBe(false);
+    const payload = productPayload({ ...valid, inputBehavior: 'SOLO_VENTA' }, true, { costPrice: 5 });
+    expect(payload.inputBehavior).toBe('SOLO_VENTA');
+    expect(payload).not.toHaveProperty('costPrice');
+  });
+
   it('validates nonempty brand names', () => {
     expect(brandFormSchema.safeParse({ name: '  ' }).success).toBe(false);
     expect(brandFormSchema.parse({ name: ' Bosch ' }).name).toBe('Bosch');

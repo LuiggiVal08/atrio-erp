@@ -105,7 +105,7 @@ test('branch detail shows read-only text and warehouses together, edit opens a m
     tabs: document.querySelectorAll('[role="tab"]').length,
     detailValues: document.querySelectorAll('dl dd').length,
   }));
-  expect(sections).toEqual({ overflow: false, forms: 0, tabs: 0, detailValues: 7 });
+  expect(sections).toEqual({ overflow: false, forms: 0, tabs: 9, detailValues: 7 });
 
   await expect(page.getByText('Detalles de la sucursal')).toBeVisible();
   await expect(page.getByText('Av. Principal 100')).toBeVisible();

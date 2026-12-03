@@ -7,8 +7,10 @@ import { ListPagination } from '@/core/components/ListPagination';
 import { usePagination } from '@/shared/hooks/usePagination';
 import { usePermission } from '@/core/auth/usePermission';
 import { useTranslation } from '@/shared/hooks/useTranslation';
-import { applyServerErrors, clearServerErrors, FormInput, resolveServerErrorMessage } from '@/shared/form';
+import { toastService } from '@/core/services/toast-service';
+import { applyServerErrors, clearServerErrors, extractServerMessage, FormInput, resolveServerErrorMessage } from '@/shared/form';
 import { brandFormSchema } from '@/shared/validation/brand';
+import { BrandLogo } from '../components/BrandLogo';
 import {
   useCreateBrand,
   useBrands,
@@ -16,12 +18,6 @@ import {
   useUploadBrandLogo,
   type ProductBrand,
 } from '../hooks/useBrands';
-
-function serverMessage(err: any, fallback: string): string {
-  const message = err?.response?.data?.message;
-  if (Array.isArray(message)) return message.join(' · ');
-  return typeof message === 'string' && message ? message : fallback;
-}
 
 export function BrandListView() {
   const { t } = useTranslation();
@@ -33,7 +29,9 @@ export function BrandListView() {
   const uploadLogo = useUploadBrandLogo();
   const [editing, setEditing] = useState<ProductBrand | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [logoTarget, setLogoTarget] = useState<string | null>(null);
+  const [logoTarget, setLogoTarget] = useState<string | 'new' | null>(null);
+  const [hasCreateLogo, setHasCreateLogo] = useState(false);
+  const pendingLogoRef = useRef<File | null>(null);
   const logoInputRef = useRef<HTMLInputElement>(null);
   const pagination = usePagination(brands);
 
@@ -46,10 +44,23 @@ export function BrandListView() {
       createBrand.mutate(
         { name: value.name.trim() },
         {
-          onSuccess: () => {
+          onSuccess: (created: ProductBrand) => {
             clearServerErrors(createForm);
             createForm.reset();
             setError(null);
+            const file = pendingLogoRef.current;
+            pendingLogoRef.current = null;
+            setHasCreateLogo(false);
+            if (file) {
+              if (created?.id) {
+                uploadLogo.mutate(
+                  { id: created.id, file },
+                  { onError: () => toastService.error(t('inventory.brandView.logoError')) },
+                );
+              } else {
+                toastService.error(t('inventory.brandView.logoError'));
+              }
+            }
           },
           onError: (err: any) => {
             const result = applyServerErrors(createForm, err);
@@ -109,9 +120,22 @@ export function BrandListView() {
     logoInputRef.current?.click();
   };
 
+  const chooseCreateLogo = () => {
+    if (!canUpdate) return;
+    setError(null);
+    setLogoTarget('new');
+    logoInputRef.current?.click();
+  };
+
   const uploadSelectedLogo = (file?: File) => {
     if (!file || !logoTarget || !file.type.startsWith('image/')) return;
     setError(null);
+    if (logoTarget === 'new') {
+      pendingLogoRef.current = file;
+      setHasCreateLogo(true);
+      setLogoTarget(null);
+      return;
+    }
     uploadLogo.mutate(
       { id: logoTarget, file },
       {
@@ -120,7 +144,7 @@ export function BrandListView() {
           setError(null);
         },
         onError: (err: any) =>
-          setError(serverMessage(err, t('inventory.brandView.logoError'))),
+          setError(extractServerMessage(err, t('inventory.brandView.logoError'))),
       },
     );
   };
@@ -179,12 +203,27 @@ export function BrandListView() {
               className="min-w-0 flex-1"
               required
             />
+            {canUpdate && (
+              <button
+                type="button"
+                onClick={chooseCreateLogo}
+                aria-label={t('inventory.brandView.addLogo')}
+                title={pendingLogoRef.current?.name ?? t('inventory.brandView.addLogo')}
+                className="rounded-lg border border-border p-2 text-text-secondary hover:border-accent hover:text-accent"
+              >
+                {hasCreateLogo ? (
+                  <Check size={14} aria-hidden="true" />
+                ) : (
+                  <ImagePlus size={14} aria-hidden="true" />
+                )}
+              </button>
+            )}
             <createForm.Subscribe selector={(state) => state.values.name}>
               {(name) => (
                 <button
                   type="submit"
                   disabled={!name.trim() || createBrand.isPending}
-                  className="inline-flex items-center gap-1.5 rounded-lg bg-accent px-3 py-2 text-xs font-semibold text-white hover:bg-accent-hover disabled:opacity-50"
+                  className="inline-flex items-center gap-1.5 rounded-lg bg-accent min-h-10 px-5 py-2.5 text-sm font-semibold text-white hover:bg-accent-hover disabled:opacity-50"
                 >
                   <Plus size={14} aria-hidden="true" /> {t('common.create')}
                 </button>
@@ -222,11 +261,11 @@ export function BrandListView() {
                     className="flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-border bg-canvas text-text-muted hover:border-accent disabled:cursor-default"
                     aria-label={t('inventory.brandView.changeLogo')}
                   >
-                    {brand.logoUrl ? (
-                      <img src={brand.logoUrl} alt="" className="h-full w-full object-contain" />
-                    ) : (
-                      <ImagePlus size={18} aria-hidden="true" />
-                    )}
+                    <BrandLogo
+                      name={brand.name}
+                      logoUrl={brand.logoUrl}
+                      className="h-full w-full"
+                    />
                   </button>
                   <div className="min-w-0 flex-1">
                     {editing?.id === brand.id ? (
@@ -308,7 +347,7 @@ export function BrandListView() {
                         { id: brand.id, isActive: !brand.isActive },
                         {
                           onError: (err: any) =>
-                            setError(serverMessage(err, t('inventory.brandView.updateError'))),
+                            setError(extractServerMessage(err, t('inventory.brandView.updateError'))),
                         },
                       );
                     }}

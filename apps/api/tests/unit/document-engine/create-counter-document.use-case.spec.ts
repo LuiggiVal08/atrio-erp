@@ -104,6 +104,30 @@ describe('CreateCounterDocumentUseCase', () => {
     );
   });
 
+  it('derives the counter-document taxRate from explicit IVA taxes', async () => {
+    repository.findById.mockResolvedValue(approvedDoc);
+    const tx = {
+      document: { create: jest.fn().mockResolvedValue(createdDoc) },
+      documentEvent: { create: jest.fn().mockResolvedValue({}) },
+    };
+    prisma.$transaction.mockImplementation((fn: any) => fn(tx));
+
+    await useCase.execute('original-1', {
+      counterDocumentType: 'credit_note',
+      lines: [{
+        description: 'Correction',
+        quantity: 1,
+        unitPrice: 100,
+        taxRate: 19,
+        taxes: [{ taxType: 'IVA_DEBIT', percentage: 16, isWithholding: false }],
+      }] as any,
+    }, { tenantId: 'tenant-1', userId: 'user-1' });
+
+    const documentData = tx.document.create.mock.calls[0][0].data;
+    expect(documentData.taxTotal).toBe(16);
+    expect(documentData.lines.create[0]).toMatchObject({ taxRate: 16, taxAmount: 16 });
+  });
+
   it('should throw if original document is not approved', async () => {
     repository.findById.mockResolvedValue({ ...approvedDoc, status: DocumentStatus.DRAFT });
 

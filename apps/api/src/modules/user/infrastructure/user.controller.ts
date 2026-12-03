@@ -14,7 +14,7 @@ import { CreateUserDto } from './dto/create-user.dto';
 import { UpdateLocaleDto } from './dto/update-locale.dto';
 import { UpdateProfileDto } from './dto/update-profile.dto';
 import { ChangePasswordDto } from './dto/change-password.dto';
-import { UpdateSecurityQuestionsDto } from './dto/security-questions.dto';
+import { UpdateSecurityQuestionsDto, VerifyPasswordDto } from './dto/security-questions.dto';
 import { JwtAuthGuard } from '@/common/auth/jwt-auth.guard';
 import { CurrentUser } from '@/common/decorators/current-user.decorator';
 import { PrismaService } from '@/infrastructure/database/prisma.service';
@@ -176,6 +176,13 @@ export class UserController {
     return { changed: true };
   }
 
+  @Post('users/me/verify-password')
+  @ApiOperation({ summary: 'Verify the current password before editing security questions' })
+  async verifyPassword(@Body() dto: VerifyPasswordDto, @CurrentUser() user: any) {
+    await this.assertCurrentPassword(user.id, dto.password);
+    return { verified: true };
+  }
+
   @Get('users/me/security-questions')
   @ApiOperation({ summary: 'Get configured security questions for the current user' })
   async getSecurityQuestions(@CurrentUser() user: any) {
@@ -190,6 +197,8 @@ export class UserController {
   @Put('users/me/security-questions')
   @ApiOperation({ summary: 'Replace the current user security questions' })
   async updateSecurityQuestions(@Body() dto: UpdateSecurityQuestionsDto, @CurrentUser() user: any) {
+    await this.assertCurrentPassword(user.id, dto.currentPassword);
+
     const allowedQuestions = [
       '¿Cuál fue el nombre de tu primera mascota?',
       '¿Cuál fue tu primera escuela?',
@@ -268,5 +277,15 @@ export class UserController {
       select: { id: true, email: true, name: true, locale: true, imageUrl: true, tenantId: true },
     });
     return updated;
+  }
+
+  private async assertCurrentPassword(userId: string, password: string): Promise<void> {
+    const current = await this.prisma.user.findUnique({
+      where: { id: userId },
+      select: { passwordHash: true },
+    });
+    if (!current || !(await bcrypt.compare(password, current.passwordHash))) {
+      throw new BadRequestException('La contraseña actual no es correcta');
+    }
   }
 }

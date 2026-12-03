@@ -6,17 +6,15 @@ import {
 } from '@/modules/purchases/hooks/usePurchaseReturns';
 import { VirtualGrid, type GridColumn } from '@/core/components/VirtualGrid';
 import { DocumentStateBadge } from '@/core/components/DocumentStateBadge';
-import { useDeferredValue, useState } from 'react';
-import { useForm } from '@tanstack/react-form';
+import { useEffect, useState } from 'react';
+import { useForm, useStore } from '@tanstack/react-form';
 import { Plus, RotateCcw, CheckCircle2, RotateCw } from 'lucide-react';
 import { Modal } from '@/core/components/Modal';
-import { usePurchaseOrders } from '@/modules/purchases/hooks/usePurchaseOrders';
-import { useWarehouses } from '@/modules/inventory/hooks/useWarehouses';
+import { usePurchaseOrder, usePurchaseOrders } from '@/modules/purchases/hooks/usePurchaseOrders';
 import {
   useCreatePurchaseReturn,
   useUpdatePurchaseReturnStatus,
 } from '@/modules/purchases/hooks/usePurchaseReturns';
-import { useProductSearch } from '@/modules/sales/hooks/useProductSearch';
 import { toastService } from '@/core/services/toast-service';
 import { ListPagination } from '@/core/components/ListPagination';
 import { usePagination } from '@/shared/hooks/usePagination';
@@ -28,36 +26,37 @@ import {
 
 export function PurchaseReturnListView() {
   const { t } = useTranslation();
-  const { data: returns, isLoading, refetch, isFetching } = usePurchaseReturns();
+  const { data: returns = [], isLoading, refetch, isFetching } = usePurchaseReturns();
   const deleteMutation = useDeletePurchaseReturn();
   const { data: orders = [] } = usePurchaseOrders();
-  const { data: warehouses = [] } = useWarehouses();
   const createMutation = useCreatePurchaseReturn();
   const updateStatusMutation = useUpdatePurchaseReturnStatus();
   const [open, setOpen] = useState(false);
-  const [productSearch, setProductSearch] = useState('');
-  const deferredProductSearch = useDeferredValue(productSearch);
-  const { data: products = [] } = useProductSearch(deferredProductSearch);
 
   const form = useForm({
     defaultValues: {
       orderId: '',
-      warehouseId: '',
-      productId: '',
+      purchaseOrderLineId: '',
       quantity: 1,
       reasonCode: 'factory_defect',
       reason: '',
       total: undefined,
       supplierCreditNo: '',
+      lotNumber: '',
+      serialNumber: '',
+      expirationDate: '',
     } as PurchaseReturnValues,
     validators: { onSubmit: purchaseReturnSchema },
     onSubmit: async ({ value }) => {
       const amount = value.total ?? 0;
       const quantity = value.quantity ?? 0;
+      if (!selectedReturnLine || selectedReturnLine.lineId !== value.purchaseOrderLineId) {
+        toastService.error('Devolución no creada', 'Selecciona una línea recibida con saldo disponible.');
+        return;
+      }
       try {
         await createMutation.mutateAsync({
           orderId: value.orderId,
-          warehouseId: value.warehouseId,
           reason: value.reason.trim(),
           reasonCode: value.reasonCode,
           resolution: value.supplierCreditNo ? 'supplier_credit' : 'supplier_replacement',
@@ -67,10 +66,14 @@ export function PurchaseReturnListView() {
           total: amount,
           lines: [
             {
-              productId: value.productId,
-              warehouseId: value.warehouseId,
+              purchaseOrderLineId: value.purchaseOrderLineId,
+              productId: selectedReturnLine.productId,
+              warehouseId: selectedReturnLine.warehouseId,
               quantity,
               unitPrice: amount / quantity,
+              ...(value.lotNumber ? { lotNumber: value.lotNumber } : {}),
+              ...(value.serialNumber ? { serialNumber: value.serialNumber } : {}),
+              ...(value.expirationDate ? { expirationDate: value.expirationDate } : {}),
             },
           ],
         });
@@ -84,13 +87,15 @@ export function PurchaseReturnListView() {
             ...value,
             reason: '',
             total: undefined,
-            productId: '',
+            purchaseOrderLineId: '',
             supplierCreditNo: '',
+            lotNumber: '',
+            serialNumber: '',
+            expirationDate: '',
             quantity: 1,
           },
           { keepDefaultValues: true },
         );
-        setProductSearch('');
       } catch {
         toastService.error(
           'No se pudo crear la devolución',
@@ -99,6 +104,36 @@ export function PurchaseReturnListView() {
       }
     },
   });
+
+  const selectedOrderId = useStore(form.store, (state) => state.values.orderId);
+  const selectedLineId = useStore(form.store, (state) => state.values.purchaseOrderLineId);
+  const { data: selectedOrder } = usePurchaseOrder(selectedOrderId || undefined);
+  useEffect(() => {
+    form.setFieldValue('purchaseOrderLineId', '');
+  }, [form, selectedOrderId]);
+  const reservedByLine = new Map<string, number>();
+  for (const ret of returns) {
+    if (ret.purchaseOrderId !== selectedOrderId || ['rejected', 'cancelled'].includes(ret.status)) continue;
+    for (const line of ret.lines ?? []) {
+      if (!line.purchaseOrderLineId) continue;
+      reservedByLine.set(
+        line.purchaseOrderLineId,
+        (reservedByLine.get(line.purchaseOrderLineId) ?? 0) + line.quantity,
+      );
+    }
+  }
+  const returnableLines = (selectedOrder?.lines ?? []).flatMap((line) => {
+    if (!line.productId || !line.warehouseId) return [];
+    const productId = line.productId;
+    const warehouseId = line.warehouseId;
+    const available = Math.max(
+      0,
+      (line.receivedQuantity ?? 0) - (line.damagedQuantity ?? 0) -
+        (reservedByLine.get(line.lineId) ?? 0),
+    );
+    return available > 0 ? [{ ...line, productId, warehouseId, available }] : [];
+  });
+  const selectedReturnLine = returnableLines.find((line) => line.lineId === selectedLineId);
 
   const pagination = usePagination(returns ?? []);
 
@@ -225,54 +260,58 @@ export function PurchaseReturnListView() {
             placeholder="Seleccionar orden"
             required
             options={orders
-              .filter((order) => order.status === 'received' || order.status === 'partial')
+              .filter((order) => ['received', 'partial', 'invoiced'].includes(order.status))
               .map((order) => ({
                 value: order.id,
                 label: order.documentId || order.id,
               }))}
           />
-          <label className="grid gap-1 text-xs font-medium text-text-secondary">
-            Buscar producto
-            <input
-              value={productSearch}
-              onChange={(e) => setProductSearch(e.target.value)}
-              placeholder="Nombre o SKU"
-              className="rounded-lg border border-border bg-surface px-3 py-2 text-sm text-text-primary"
-            />
-          </label>
           <FormSelect
             form={form}
-            name="productId"
-            label="Producto"
-            placeholder="Seleccionar producto"
+            name="purchaseOrderLineId"
+            label="Línea recibida"
+            placeholder="Seleccionar línea"
             required
-            options={products.map((product) => ({
-              value: product.id,
-              label: `${product.sku} - ${product.name}`,
+            options={returnableLines.map((line) => ({
+              value: line.lineId,
+              label: `${line.description} — ${line.available} ${line.unitOfMeasure ?? ''}`,
             }))}
           />
+          {selectedReturnLine && (
+            <p className="text-xs text-text-secondary">
+              Disponible para devolver: {selectedReturnLine.available} {selectedReturnLine.unitOfMeasure ?? ''}
+            </p>
+          )}
           <div className="grid grid-cols-2 gap-3">
-            <FormSelect
-              form={form}
-              name="warehouseId"
-              label="Almacén"
-              placeholder="Seleccionar"
-              required
-              options={warehouses
-                .filter((warehouse) => warehouse.isActive)
-                .map((warehouse) => ({
-                  value: warehouse.id,
-                  label: warehouse.name,
-                }))}
-            />
             <FormInput
               form={form}
               name="quantity"
               label="Cantidad"
               type="number"
-              min="0.000001"
+              min="0.0001"
+              max={selectedReturnLine?.available}
               step="0.000001"
               required
+            />
+          </div>
+          <div className="grid grid-cols-3 gap-3">
+            <FormInput
+              form={form}
+              name="lotNumber"
+              label="Lote de origen"
+              placeholder="Opcional"
+            />
+            <FormInput
+              form={form}
+              name="serialNumber"
+              label="Serial"
+              placeholder="Opcional"
+            />
+            <FormInput
+              form={form}
+              name="expirationDate"
+              label="Vencimiento"
+              type="date"
             />
           </div>
           <FormSelect

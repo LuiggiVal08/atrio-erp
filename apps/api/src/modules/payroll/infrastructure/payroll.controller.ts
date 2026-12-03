@@ -27,6 +27,7 @@ import {
 import { JwtAuthGuard } from '@/common/auth/jwt-auth.guard';
 import { CurrentUser } from '@/common/decorators/current-user.decorator';
 import { PdfGeneratorService } from '../../reports/infrastructure/pdf-generator.service';
+import { formatCurrencyAmount } from '@/common/utils/currency';
 
 interface PayrollUser {
   id: string;
@@ -133,8 +134,7 @@ export class PayrollController {
     const payslip = await this.managePayrollUseCase.findPayslipById(payslipId, this.tenantId(user));
     if (!payslip) throw new NotFoundException('Payslip not found');
     const period = await this.assertPeriodTenant(payslip.periodId, this.tenantId(user));
-    const amount = (value: number, currency: string) =>
-      `${currency} ${Number(value).toLocaleString('es-VE', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+    const amount = (value: number, currency: string) => formatCurrencyAmount(value, currency);
     const pdf = await this.pdfGenerator.generate('payroll-payslip', {
       employeeName: payslip.employeeName,
       employeeNumber: payslip.employeeNumber || '—',

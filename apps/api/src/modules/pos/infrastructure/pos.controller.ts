@@ -6,6 +6,7 @@ import { ModuleEnabledGuard } from '@/common/guards/module-enabled.guard';
 import { RequirePermission } from '@/common/auth/require-permission.decorator';
 import { RequireModule } from '@/common/guards/require-module.decorator';
 import { CurrentUser } from '@/common/decorators/current-user.decorator';
+import { normalizeCurrency } from '@/common/utils/currency';
 import { PosSessionService } from '../application/pos-session.service';
 import { QuickSaleService } from '../application/quick-sale.service';
 import { OpenSessionDto, CloseSessionDto, QuickSaleDto } from './dto/pos.dto';
@@ -73,12 +74,18 @@ export class PosController {
       subtotal: dto.subtotal,
       taxAmount: dto.taxAmount,
       total: dto.total,
-      currency: dto.currency ?? 'VED',
+      currency: normalizeCurrency(dto.currency),
+      changeCurrency: dto.changeCurrency,
+      changeLines: dto.changeLines,
+      changeRoundingMode: dto.changeRoundingMode as 'FLOOR_TO_MIN_AVAILABLE_DENOMINATION' | undefined,
+      changeAvailabilityConfirmed: dto.changeAvailabilityConfirmed,
       notes: dto.notes,
       paymentMethod: dto.paymentMethod,
       paymentAllocations: dto.paymentAllocations,
       items: dto.items,
       userId: user.id,
+      operationId: dto.operationId,
+      priceListId: dto.priceListId,
     });
   }
 }

@@ -7,6 +7,7 @@ interface FormFieldProps {
   description?: string;
   required?: boolean;
   htmlFor?: string;
+  errorId?: string;
   errors?: unknown[];
   className?: string;
   children: ReactNode;
@@ -17,11 +18,13 @@ export function FormField({
   description,
   required,
   htmlFor,
+  errorId,
   errors,
   className = '',
   children,
 }: FormFieldProps) {
   const messages = fieldErrorMessages(errors);
+  const resolvedErrorId = errorId ?? (htmlFor && messages.length > 0 ? `${htmlFor}-error` : undefined);
 
   return (
     <div className={className}>
@@ -35,7 +38,7 @@ export function FormField({
       )}
       {children}
       {messages.length > 0 && (
-        <p role="alert" className="mt-1 text-xs text-red-500">
+        <p id={resolvedErrorId} role="alert" className="mt-1 text-xs text-error">
           {messages.join(' · ')}
         </p>
       )}

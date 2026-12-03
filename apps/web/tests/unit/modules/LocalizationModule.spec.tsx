@@ -15,11 +15,11 @@ vi.mock('@/shared/hooks/useTranslation', () => ({
   }),
 }));
 
-vi.mock('@/modules/inventory/views/FiscalConfigView', () => ({
+vi.mock('@/modules/localization/views/FiscalConfigView', () => ({
   FiscalConfigView: () => <div>Tax configuration view</div>,
 }));
 
-vi.mock('@/modules/inventory/views/CurrencyRateListView', () => ({
+vi.mock('@/modules/localization/views/CurrencyRateListView', () => ({
   CurrencyRateListView: () => <div>Currency rates view</div>,
 }));
 
@@ -35,9 +35,9 @@ describe('LocalizationModule', () => {
       </MemoryRouter>,
     );
 
-    expect(screen.getByRole('navigation', { name: 'Localización' })).toBeTruthy();
-    expect(screen.getByRole('link', { name: 'Impuestos' }).getAttribute('href')).toBe('/localization/taxes');
-    expect(screen.getByRole('link', { name: 'Tasas de cambio' }).getAttribute('href')).toBe('/localization/currency-rates');
+    expect(screen.getByRole('tablist', { name: 'Localización' })).toBeTruthy();
+    expect(screen.getByRole('tab', { name: 'Impuestos' }).getAttribute('href')).toBe('/localization/taxes');
+    expect(screen.getByRole('tab', { name: 'Tasas de cambio' }).getAttribute('href')).toBe('/localization/currency-rates');
     expect(screen.getByText('Currency rates view')).toBeTruthy();
   });
 });

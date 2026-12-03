@@ -9,5 +9,6 @@ export class StockMovement {
     public readonly referenceType: string | null,
     public readonly createdAt: Date,
     public readonly userId: string | null,
+    public readonly reason?: string,
   ) {}
 }

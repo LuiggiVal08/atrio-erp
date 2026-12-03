@@ -26,7 +26,9 @@ export interface UpdateVendorInput {
   paymentTerms?: string;
   deliveryDays?: number;
   categoryIds?: string[];
-  address?: { country: string; state: string; city: string; addressLine: string; reference?: string } | null;
+  brandIds?: string[];
+  defaultCurrency?: string;
+  address?: { country: string; state: string; city: string; stateCode?: string; cityId?: string; addressLine: string; reference?: string; postalCode?: string } | null;
   contacts?: UpdateVendorContactInput[];
 }
 

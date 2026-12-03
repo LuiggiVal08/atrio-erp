@@ -1,3 +1,5 @@
+import type { PartnerTaxRegime } from '@/core/business-partners/domain/partner.entity';
+
 export class Vendor {
   constructor(
     public readonly id: string,
@@ -35,6 +37,11 @@ export class Vendor {
     public readonly categories: { id: string; name: string }[] = [],
     public readonly contacts: VendorContact[] = [],
     public readonly address: VendorAddress | null = null,
+    public readonly defaultCurrency: string | null = null,
+    public readonly brandIds: string[] = [],
+    public readonly brands: { id: string; name: string }[] = [],
+    public readonly fiscalCondition: string | null = null,
+    public readonly taxRegime: PartnerTaxRegime | null = null,
   ) {}
 }
 
@@ -45,6 +52,9 @@ export interface VendorAddress {
   city: string;
   state: string;
   country: string;
+  stateCode?: string | null;
+  cityId?: string | null;
+  postalCode?: string | null;
   isPrimary: boolean;
 }
 

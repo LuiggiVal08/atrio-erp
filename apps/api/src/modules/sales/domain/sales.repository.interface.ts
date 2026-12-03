@@ -24,6 +24,11 @@ export interface CreateOrderLineData {
   quantity: number;
   unitPrice: number;
   lineTotal: number;
+  costSnapshot?: number | null;
+  minMarginPercent?: number | null;
+  priceOverrideReason?: string | null;
+  approvedByUserId?: string | null;
+  marginCheckPassed?: boolean;
 }
 
 export interface UpdateOrderData {
@@ -54,6 +59,7 @@ export interface SalesRepository {
     clientId: string; subtotal: number; taxAmount: number; total: number;
     currency: string; currencyRate?: number; notes?: string;
     salespersonId?: string; commissionRate?: number;
+    advanceAppliedTotal?: number; receivableTotal?: number; creditDueDate?: Date | null;
   }): Promise<SalesInvoice>;
   findInvoicesByTenant(tenantId: string): Promise<SalesInvoice[]>;
   findInvoiceById(id: string): Promise<SalesInvoice | null>;

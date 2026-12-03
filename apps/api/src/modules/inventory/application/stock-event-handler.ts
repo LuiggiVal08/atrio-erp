@@ -28,7 +28,7 @@ export class StockEventHandler {
           productId: line.productId,
           warehouseId: line.warehouseId,
           type: 'out',
-          quantity: line.quantity || 0,
+          quantity: line.baseQuantity ?? line.quantity ?? 0,
           userId: payload.metadata?.triggeredBy,
         }),
         `Stock deduct for product ${line.productId} (doc ${payload.documentId})`,
@@ -92,6 +92,7 @@ export class StockEventHandler {
             userId: payload.triggeredBy,
             lotNumber: line.lotNumber,
             serialNumber: line.serialNumber,
+            expirationDate: line.expirationDate,
             operationId: JSON.stringify(['sales-return', payload.documentId, line.lineId ?? String(index)]),
             referenceType: 'sales_return',
             referenceId: payload.documentId,
@@ -115,49 +116,14 @@ export class StockEventHandler {
             ? `Devolución a proveedor: ${payload.metadata.reasonCode}`
             : `Devolución a proveedor ${payload.documentId}`,
           userId: payload.triggeredBy ?? payload.metadata?.triggeredBy,
+          lotNumber: line.lotNumber,
+          serialNumber: line.serialNumber,
+          expirationDate: line.expirationDate,
           operationId: JSON.stringify(['purchase-return', payload.documentId, line.lineId ?? String(index)]),
           referenceType: 'purchase_return',
           referenceId: payload.documentId,
         }),
         `Stock reverse for product ${line.productId} (doc ${payload.documentId})`,
-      );
-    }
-  }
-
-  @OnEvent('document.received')
-  async handleDocumentReceived(payload: {
-    eventType: string;
-    tenantId: string;
-    documentId: string;
-    documentType: string;
-    metadata?: any;
-    triggeredBy?: string;
-  }) {
-    if (payload.documentType !== 'purchase_order') return;
-
-    const operationId = payload.metadata?.operationId;
-    const lines = payload.metadata?.lines || [];
-    if (!operationId || typeof operationId !== 'string') {
-      throw new Error(`Purchase receipt ${payload.documentId} requires a stable operationId`);
-    }
-    for (const line of lines) {
-      if (!line.productId || !line.warehouseId) continue;
-      if (!line.lineId || typeof line.lineId !== 'string') {
-        throw new Error(`Purchase receipt ${payload.documentId} requires a stable lineId for every line`);
-      }
-      await this.withRetry(() =>
-        this.stockService.adjust({
-          tenantId: payload.tenantId,
-          productId: line.productId,
-          warehouseId: line.warehouseId,
-          type: 'in',
-          quantity: line.quantity || 0,
-          userId: payload.triggeredBy ?? payload.metadata?.triggeredBy,
-          operationId: JSON.stringify(['purchase-receipt', operationId, line.lineId]),
-          referenceType: 'purchase_order',
-          referenceId: payload.documentId,
-        }),
-        `Stock receipt for product ${line.productId} (doc ${payload.documentId})`,
       );
     }
   }

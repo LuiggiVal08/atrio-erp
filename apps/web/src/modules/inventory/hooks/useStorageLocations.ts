@@ -1,4 +1,4 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query';
 import api from '@/shared/lib/api/client';
 import { useTenantStore } from '@/core/tenant/store';
 import { refQueryOptions } from '@/core/lib/query-defaults';
@@ -28,6 +28,18 @@ function locationsKey(tenantId: string | null, warehouseId: string) {
   return ['warehouses', tenantId, 'locations', warehouseId] as const;
 }
 
+function invalidateWarehouseQueries(
+  queryClient: QueryClient,
+  tenantId: string | null,
+  warehouseId: string,
+) {
+  return Promise.all([
+    queryClient.invalidateQueries({ queryKey: locationsKey(tenantId, warehouseId) }),
+    queryClient.invalidateQueries({ queryKey: ['warehouses', tenantId] }),
+    queryClient.invalidateQueries({ queryKey: ['warehouses', tenantId, 'summary', warehouseId] }),
+  ]);
+}
+
 export function useStorageLocations(warehouseId: string) {
   const tenantId = useTenantStore((state) => state.activeTenantId);
   return useQuery<StorageLocation[]>({
@@ -51,9 +63,7 @@ export function useCreateStorageLocation(warehouseId: string) {
       code?: string;
       name?: string;
     }) => (await api.post(`/inventory/warehouses/${warehouseId}/locations`, data)).data,
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: locationsKey(tenantId, warehouseId) });
-    },
+    onSuccess: () => invalidateWarehouseQueries(queryClient, tenantId, warehouseId),
   });
 }
 
@@ -63,9 +73,7 @@ export function useGenerateStorageLocations(warehouseId: string) {
   return useMutation({
     mutationFn: async (data: { aisles: number; shelves: number; levels: number; bins: number }) =>
       (await api.post(`/inventory/warehouses/${warehouseId}/locations/generate`, data)).data,
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: locationsKey(tenantId, warehouseId) });
-    },
+    onSuccess: () => invalidateWarehouseQueries(queryClient, tenantId, warehouseId),
   });
 }
 
@@ -80,9 +88,7 @@ export function useUpdateStorageLocation(warehouseId: string) {
       id: string;
       data: { name?: string | null; isActive?: boolean };
     }) => (await api.patch(`/inventory/locations/${id}`, data)).data,
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: locationsKey(tenantId, warehouseId) });
-    },
+    onSuccess: () => invalidateWarehouseQueries(queryClient, tenantId, warehouseId),
   });
 }
 
@@ -93,8 +99,6 @@ export function useDeleteStorageLocation(warehouseId: string) {
     mutationFn: async (id: string) => {
       await api.delete(`/inventory/locations/${id}`);
     },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: locationsKey(tenantId, warehouseId) });
-    },
+    onSuccess: () => invalidateWarehouseQueries(queryClient, tenantId, warehouseId),
   });
 }

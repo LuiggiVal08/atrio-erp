@@ -62,14 +62,15 @@ test('keeps the last fields and actions reachable on a small screen', async ({ p
   await page.setViewportSize({ width: 375, height: 560 });
   const drawer = await openProductDrawer(page);
   await expectDockedRight(page);
-  await drawer.getByLabel('Servicio', { exact: true }).scrollIntoViewIfNeeded();
-  await drawer.getByLabel('Servicio', { exact: true }).check();
-  await expect(drawer.getByLabel('Servicio', { exact: true })).toBeChecked();
+  const behavior = drawer.getByLabel('Comportamiento de inventario', { exact: true });
+  await behavior.scrollIntoViewIfNeeded();
+  await behavior.selectOption('SERVICE');
+  await expect(behavior).toHaveValue('SERVICE');
   const saveBox = await drawer.getByRole('button', { name: 'Guardar' }).boundingBox();
   expect(saveBox!.y + saveBox!.height).toBeLessThanOrEqual(560);
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(375);
 
-  await drawer.getByLabel('Servicio', { exact: true }).uncheck();
+  await behavior.selectOption('RESALE');
   await page.setViewportSize({ width: 844, height: 390 });
   await expect(drawer.getByRole('button', { name: 'Guardar' })).toBeInViewport();
 });

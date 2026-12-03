@@ -28,7 +28,7 @@ describe('InventorySummaryService', () => {
 
   beforeEach(() => {
     prisma = {
-      tenant: { findUniqueOrThrow: jest.fn().mockResolvedValue({ baseCurrency: 'VED' }) },
+      tenant: { findUniqueOrThrow: jest.fn().mockResolvedValue({ baseCurrency: 'VED', referenceCurrency: 'USD' }) },
       product: { findMany: jest.fn().mockResolvedValue([]) },
       documentLine: { groupBy: jest.fn().mockResolvedValue([]) },
     };
@@ -41,7 +41,7 @@ describe('InventorySummaryService', () => {
 
     expect(prisma.tenant.findUniqueOrThrow).toHaveBeenCalledWith({
       where: { id: 'tenant-1' },
-      select: { baseCurrency: true },
+      select: { baseCurrency: true, referenceCurrency: true },
     });
     expect(prisma.product.findMany).toHaveBeenCalledWith(expect.objectContaining({
       where: expect.objectContaining({
@@ -86,7 +86,7 @@ describe('InventorySummaryService', () => {
     expect(result.stockHealth).toEqual({ healthy: 2, low: 2, out: 3, overstock: 1 });
   });
 
-  it('values stock at cost grouped by category id, sorted descending, with tenant currency', async () => {
+  it('values stock at cost grouped by category id, sorted descending, with tenant reference currency', async () => {
     prisma.product.findMany.mockResolvedValue([
       product({ id: 'a', categoryId: 'cat-1', category: { name: 'Tools' }, costPrice: 10.556, stock: [{ quantity: 3 }] }),
       product({ id: 'b', categoryId: 'cat-2', category: { name: 'Tools' }, costPrice: 100, stock: [{ quantity: 2 }] }),
@@ -96,13 +96,21 @@ describe('InventorySummaryService', () => {
 
     const result = await service.getSummary('tenant-1');
 
-    expect(result.valuation.currency).toBe('VED');
+    expect(result.valuation.currency).toBe('USD');
     expect(result.valuation.totalValue).toBe(260.67);
     expect(result.valuation.categories).toEqual([
       { categoryId: 'cat-2', name: 'Tools', value: 200 },
       { categoryId: 'cat-1', name: 'Tools', value: 31.67 },
       { categoryId: null, name: null, value: 29 },
     ]);
+  });
+
+  it('falls back to the base currency when no reference currency is configured', async () => {
+    prisma.tenant.findUniqueOrThrow.mockResolvedValue({ baseCurrency: 'VED', referenceCurrency: null });
+
+    const result = await service.getSummary('tenant-1');
+
+    expect(result.valuation.currency).toBe('VED');
   });
 
   it('computes per-product days of cover, median and buckets from 30-day sales', async () => {
@@ -150,7 +158,7 @@ describe('InventorySummaryService', () => {
     expect(result).toEqual({
       totalProducts: 0,
       stockHealth: { healthy: 0, low: 0, out: 0, overstock: 0 },
-      valuation: { currency: 'VED', totalValue: 0, categories: [] },
+      valuation: { currency: 'USD', totalValue: 0, categories: [] },
       coverage: { periodDays: 30, medianDays: null, under7: 0, from7to30: 0, over30: 0, noSales: 0 },
     });
   });
@@ -165,6 +173,19 @@ describe('InventorySummaryService', () => {
     expect(result.totalUnits).toBe(1842.375001);
     expect(result.categories[0].units).toBe(1842.375001);
     expect(result.totalValue).toBe(18423.75);
+  });
+
+  it('reports warehouse valuations in the tenant reference currency', async () => {
+    prisma.warehouse = { findFirst: jest.fn().mockResolvedValue({ id: 'w1' }) };
+    prisma.product.findMany.mockResolvedValue([product({ stock: [{ quantity: 10 }] })]);
+
+    const result = await new PrismaInventoryRepository(prisma).getWarehouseSummary('tenant-1', 'w1');
+
+    expect(result.currency).toBe('USD');
+    expect(prisma.tenant.findUniqueOrThrow).toHaveBeenCalledWith({
+      where: { id: 'tenant-1' },
+      select: { baseCurrency: true, referenceCurrency: true },
+    });
   });
 
   it('uses the warehouse reorder point to override product limits in warehouse summaries', async () => {

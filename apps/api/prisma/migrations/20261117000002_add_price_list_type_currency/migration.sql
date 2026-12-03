@@ -1,0 +1,3 @@
+ALTER TABLE "price_lists"
+  ADD COLUMN "type" TEXT NOT NULL DEFAULT 'purchase',
+  ADD COLUMN "currency" TEXT NOT NULL DEFAULT 'VED';

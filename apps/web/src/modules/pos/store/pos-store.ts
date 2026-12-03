@@ -8,8 +8,15 @@ export interface CartLine {
   sku: string;
   barcode: string;
   price: number;
+  basePrice?: number;
+  currency?: string;
+  catalogRate?: number;
   quantity: number;
   subtotal: number;
+  inventoryBehavior: 'RESALE' | 'INPUT' | 'ELABORATED' | 'SERVICE';
+  blockOnNoStock: boolean;
+  stock: number;
+  taxRate: number;
 }
 
 export interface PosSession {
@@ -29,13 +36,60 @@ export interface Customer {
   taxId: string;
 }
 
-export type PaymentMethod = 'CASH' | 'CARD' | 'TRANSFER' | 'MOBILE_PAYMENT';
+export type PaymentMethod = 'CASH' | 'CARD' | 'TRANSFER' | 'MOBILE_PAYMENT' | 'POINT' | 'WALLET';
 
 export type PaymentStatus = 'IDLE' | 'VALIDATING_STOCK' | 'PROCESSING' | 'SUCCESS' | 'ERROR';
 
 export interface PaymentState {
   status: PaymentStatus;
   error: string | null;
+}
+
+export interface PaymentContext {
+  paymentMethodId: string | null;
+  currencyRateId: string | null;
+  surcharge: number;
+  transactionTax: number;
+}
+
+export interface LastSaleItem {
+  name: string;
+  sku?: string;
+  quantity: number;
+  unitPrice: number;
+  subtotal: number;
+  baseUnitPrice: number;
+  baseSubtotal: number;
+  taxRate: number;
+}
+
+export interface LastSale {
+  total: number;
+  subtotal: number;
+  taxTotal: number;
+  baseSubtotal: number;
+  baseTaxTotal: number;
+  surchargeTotal: number;
+  transactionTaxTotal: number;
+  change: number;
+  changeCurrency: string;
+  currency: string;
+  baseCurrency: string;
+  documentToBaseRate: number;
+  baseTotal: number;
+  baseSurchargeTotal: number;
+  baseChange: number;
+  offline: boolean;
+  documentId?: string;
+  orderId?: string;
+  date: string;
+  items: LastSaleItem[];
+  tenantName?: string;
+  branchName?: string;
+  cashierName?: string;
+  cashRegisterName?: string;
+  customerName?: string;
+  customerTaxId?: string;
 }
 
 export type Zone = 'search' | 'cart' | 'customer' | 'payment';
@@ -45,8 +99,6 @@ export interface PosUIState {
   searchQuery: string;
   customerSearchOpen: boolean;
   customerSearchQuery: string;
-  paymentOverlayOpen: boolean;
-  saleResultOpen: boolean;
   selectedLineIndex: number;
   helpOpen: boolean;
 }
@@ -56,13 +108,22 @@ interface PosStore {
   cart: CartLine[];
   customer: Customer | null;
   payment: PaymentState;
+  paymentContext: PaymentContext;
+  lastSale: LastSale | null;
   ui: PosUIState;
 
   openSession: (session: PosSession) => void;
   closeSession: () => void;
   setTrainingMode: (on: boolean) => void;
 
-  addProduct: (product: { id: string; name: string; sku: string; barcode: string; price: number }) => void;
+  addProduct: (product: {
+    id: string; name: string; sku: string; barcode: string; price: number;
+    basePrice?: number; currency?: string; catalogRate?: number;
+    inventoryBehavior?: 'RESALE' | 'INPUT' | 'ELABORATED' | 'SERVICE';
+    blockOnNoStock?: boolean;
+    stock?: number;
+    taxRate?: number;
+  }) => void;
   updateQuantity: (lineId: string, qty: number) => void;
   removeLine: (lineId: string) => void;
   clearCart: () => void;
@@ -71,13 +132,13 @@ interface PosStore {
 
   setPaymentStatus: (status: PaymentStatus, error?: string | null) => void;
   resetPayment: () => void;
+  setPaymentContext: (context: PaymentContext) => void;
+  setLastSale: (sale: LastSale | null) => void;
 
   setSearchQuery: (q: string) => void;
   setFocusedZone: (zone: Zone) => void;
   setCustomerSearchOpen: (open: boolean) => void;
   setCustomerSearchQuery: (q: string) => void;
-  setPaymentOverlayOpen: (open: boolean) => void;
-  setSaleResultOpen: (open: boolean) => void;
   setHelpOpen: (open: boolean) => void;
   setSelectedLineIndex: (index: number) => void;
   selectNextLine: () => void;
@@ -90,11 +151,38 @@ interface PosStore {
 
 let lineCounter = 0;
 
-function calcTotals(lines: CartLine[]) {
-  const subtotal = lines.reduce((s, l) => s + l.subtotal, 0);
-  const taxRate = 0.16;
-  const taxTotal = subtotal * taxRate;
-  return { subtotal, taxTotal, total: subtotal + taxTotal };
+const roundMoney = (value: number) => Math.round((value + Number.EPSILON) * 100) / 100;
+
+export function calculatePosTotals(lines: CartLine[]) {
+  const subtotal = roundMoney(lines.reduce((sum, line) => sum + line.subtotal, 0));
+  const taxTotal = roundMoney(
+    lines.reduce((sum, line) => sum + line.subtotal * (line.taxRate / 100), 0),
+  );
+  const baseSubtotal = roundMoney(
+    lines.reduce((sum, line) => sum + line.quantity * (line.basePrice ?? line.price), 0),
+  );
+  const baseTaxTotal = roundMoney(
+    lines.reduce((sum, line) => {
+      const unitPriceInBase =
+        line.basePrice ??
+        (line.catalogRate && line.catalogRate > 0 ? roundMoney(line.price * line.catalogRate) : line.price);
+      return sum + roundMoney(line.quantity * unitPriceInBase * (line.taxRate / 100));
+    }, 0),
+  );
+  return {
+    subtotal,
+    taxTotal,
+    total: roundMoney(subtotal + taxTotal),
+    baseSubtotal,
+    baseTaxTotal,
+    baseTotal: roundMoney(baseSubtotal + baseTaxTotal),
+  };
+}
+
+export function ivaLabel(lines: CartLine[]) {
+  const rates = [...new Set(lines.map((line) => line.taxRate).filter((rate) => rate > 0))]
+    .sort((a, b) => b - a);
+  return rates.length > 0 ? rates.map((rate) => `IVA ${rate}%`).join(' / ') : 'IVA';
 }
 
 export const usePosStore = create<PosStore>()(
@@ -107,13 +195,18 @@ export const usePosStore = create<PosStore>()(
         status: 'IDLE',
         error: null,
       },
+      paymentContext: {
+        paymentMethodId: null,
+        currencyRateId: null,
+        surcharge: 0,
+        transactionTax: 0,
+      },
+      lastSale: null,
       ui: {
         focusedZone: 'search',
         searchQuery: '',
         customerSearchOpen: false,
         customerSearchQuery: '',
-        paymentOverlayOpen: false,
-        saleResultOpen: false,
         helpOpen: false,
         selectedLineIndex: -1,
       },
@@ -131,7 +224,7 @@ export const usePosStore = create<PosStore>()(
           if (existing) {
             const cart = s.cart.map((l) =>
               l.productId === product.id
-                ? { ...l, quantity: l.quantity + 1, subtotal: (l.quantity + 1) * l.price }
+                ? { ...l, quantity: l.quantity + 1, subtotal: (l.quantity + 1) * l.price, taxRate: product.taxRate ?? l.taxRate }
                 : l,
             );
             return { cart };
@@ -146,8 +239,15 @@ export const usePosStore = create<PosStore>()(
               sku: product.sku,
               barcode: product.barcode,
               price: product.price,
+              ...(product.basePrice !== undefined ? { basePrice: product.basePrice } : {}),
+              ...(product.currency ? { currency: product.currency } : {}),
+              ...(product.catalogRate !== undefined ? { catalogRate: product.catalogRate } : {}),
               quantity: 1,
               subtotal: product.price,
+              inventoryBehavior: product.inventoryBehavior ?? 'RESALE',
+              blockOnNoStock: product.blockOnNoStock ?? true,
+              stock: product.stock ?? 0,
+              taxRate: product.taxRate ?? 0,
             },
           ];
           return { cart };
@@ -182,6 +282,10 @@ export const usePosStore = create<PosStore>()(
           },
         }),
 
+      setPaymentContext: (context) => set({ paymentContext: context }),
+
+      setLastSale: (lastSale) => set({ lastSale }),
+
       setSearchQuery: (q) =>
         set((s) => ({
           ui: { ...s.ui, searchQuery: q },
@@ -200,16 +304,6 @@ export const usePosStore = create<PosStore>()(
       setCustomerSearchQuery: (q) =>
         set((s) => ({
           ui: { ...s.ui, customerSearchQuery: q },
-        })),
-
-      setPaymentOverlayOpen: (open) =>
-        set((s) => ({
-          ui: { ...s.ui, paymentOverlayOpen: open },
-        })),
-
-      setSaleResultOpen: (open) =>
-        set((s) => ({
-          ui: { ...s.ui, saleResultOpen: open },
         })),
 
       setHelpOpen: (open) =>
@@ -254,13 +348,18 @@ export const usePosStore = create<PosStore>()(
             status: 'IDLE',
             error: null,
           },
+          paymentContext: {
+            paymentMethodId: null,
+            currencyRateId: null,
+            surcharge: 0,
+            transactionTax: 0,
+          },
+          lastSale: null,
           ui: {
             focusedZone: 'search',
             searchQuery: '',
             customerSearchOpen: false,
             customerSearchQuery: '',
-            paymentOverlayOpen: false,
-            saleResultOpen: false,
             helpOpen: false,
             selectedLineIndex: -1,
           },
@@ -273,6 +372,7 @@ export const usePosStore = create<PosStore>()(
         session: state.session,
         cart: state.cart,
         customer: state.customer,
+        paymentContext: state.paymentContext,
       }),
     },
   ),
@@ -280,5 +380,5 @@ export const usePosStore = create<PosStore>()(
 
 export const usePosTotals = () => {
   const cart = usePosStore((s) => s.cart);
-  return calcTotals(cart);
+  return calculatePosTotals(cart);
 };

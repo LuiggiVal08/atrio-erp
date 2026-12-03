@@ -1,4 +1,5 @@
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { MemoryRouter } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { BrandListView } from '@/modules/inventory/views/BrandListView';
 import { CategoryListView } from '@/modules/inventory/views/CategoryListView';
@@ -48,7 +49,7 @@ afterEach(cleanup);
 
 describe('catalog form validation', () => {
   it('trims a brand before creating it', async () => {
-    render(<BrandListView />);
+    render(<MemoryRouter><BrandListView /></MemoryRouter>);
     fireEvent.change(screen.getByLabelText('Nombre de la nueva marca'), {
       target: { value: '  Bosch  ' },
     });
@@ -63,7 +64,7 @@ describe('catalog form validation', () => {
   });
 
   it('updates an inline brand name', async () => {
-    render(<BrandListView />);
+    render(<MemoryRouter><BrandListView /></MemoryRouter>);
     fireEvent.click(screen.getByRole('button', { name: 'Editar' }));
     const input = await screen.findByDisplayValue('Bosch');
     fireEvent.change(input, { target: { value: ' Makita ' } });
@@ -78,7 +79,7 @@ describe('catalog form validation', () => {
   });
 
   it('updates an inline category name and clears its parent', async () => {
-    render(<CategoryListView />);
+    render(<MemoryRouter><CategoryListView /></MemoryRouter>);
     fireEvent.click(screen.getByRole('button', { name: 'Editar' }));
     const input = await screen.findByDisplayValue('Herramientas');
     fireEvent.change(input, { target: { value: ' Tornillería ' } });

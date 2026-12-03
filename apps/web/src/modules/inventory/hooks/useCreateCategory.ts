@@ -4,7 +4,7 @@ import api from '@/shared/lib/api/client';
 export function useCreateCategory() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: async (data: { name: string; parentId?: string }) => {
+    mutationFn: async (data: { name: string; parentId?: string; imageFileId?: string | null }) => {
       const res = await api.post('/inventory/categories', data);
       return res.data;
     },

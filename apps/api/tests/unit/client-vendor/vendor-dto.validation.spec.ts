@@ -50,3 +50,22 @@ describe('Vendor DTO email validation', () => {
     expect(errors[0].constraints?.isEmail).toBe('El correo no es válido');
   });
 });
+
+describe('Vendor DTO currency validation', () => {
+  it.each(['MXN', 'ARS', 'CLP', 'VES', 'USD'])('accepts ISO currency code %s', async (defaultCurrency) => {
+    const { dto, errors } = await validateVendor({ defaultCurrency });
+    expect(errors).toHaveLength(0);
+    expect(dto.defaultCurrency).toBe(defaultCurrency);
+  });
+
+  it('keeps accepting an empty currency and transforming it to undefined', async () => {
+    const { dto, errors } = await validateVendor({ defaultCurrency: '' });
+    expect(errors).toHaveLength(0);
+    expect(dto.defaultCurrency).toBeUndefined();
+  });
+
+  it('rejects a non-ISO currency code', async () => {
+    const { errors } = await validateVendor({ defaultCurrency: 'mxn' });
+    expect(errors.map(error => error.property)).toContain('defaultCurrency');
+  });
+});

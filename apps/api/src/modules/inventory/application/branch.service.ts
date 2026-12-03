@@ -10,7 +10,11 @@ export interface CreateBranchData {
   city?: string;
   state?: string;
   phone?: string;
+  addressInput?: import('@/modules/geo/domain/address-data').AddressData;
   managerEmployeeId?: string;
+  taxRegimeId?: string;
+  timezone?: string;
+  fiscalCutoffTime?: string;
 }
 
 export interface UpdateBranchData {
@@ -20,7 +24,11 @@ export interface UpdateBranchData {
   city?: string | null;
   state?: string | null;
   phone?: string | null;
+  addressInput?: import('@/modules/geo/domain/address-data').AddressData;
   managerEmployeeId?: string | null;
+  taxRegimeId?: string | null;
+  timezone?: string | null;
+  fiscalCutoffTime?: string | null;
   isActive?: boolean;
 }
 
@@ -29,6 +37,7 @@ export class BranchService {
   constructor(@Inject('InventoryRepository') private readonly repo: InventoryRepository) {}
 
   async create(data: CreateBranchData) {
+    this.assertValidFiscalConfig(data);
     if (data.managerEmployeeId) {
       await this.assertManagerBelongsToTenant(data.tenantId, data.managerEmployeeId);
     }
@@ -53,6 +62,7 @@ export class BranchService {
   }
 
   async update(tenantId: string, id: string, data: UpdateBranchData) {
+    this.assertValidFiscalConfig(data);
     await this.findById(tenantId, id);
 
     if (data.managerEmployeeId) {
@@ -75,6 +85,21 @@ export class BranchService {
     await this.findById(tenantId, id);
     await this.assertCanDeactivate(id);
     return this.repo.softDeleteBranch(id);
+  }
+
+  private assertValidFiscalConfig(data: { timezone?: string | null; fiscalCutoffTime?: string | null }) {
+    if (data.timezone && !/^(UTC|(America|Europe|Asia|Africa|Australia|Pacific|Atlantic|Indian|Antarctica|Arctic|Etc)\/[A-Za-z_+\-]+(?:\/[A-Za-z_+\-]+)?)$/.test(data.timezone)) {
+      throw new BadRequestException({
+        message: 'Zona horaria inválida',
+        errors: [{ field: 'timezone', message: 'Zona horaria inválida' }],
+      });
+    }
+    if (data.fiscalCutoffTime && !/^([01]\d|2[0-3]):[0-5]\d$/.test(data.fiscalCutoffTime)) {
+      throw new BadRequestException({
+        message: 'Hora de corte fiscal inválida',
+        errors: [{ field: 'fiscalCutoffTime', message: 'Hora de corte fiscal inválida' }],
+      });
+    }
   }
 
   private async assertManagerBelongsToTenant(tenantId: string, employeeId: string) {

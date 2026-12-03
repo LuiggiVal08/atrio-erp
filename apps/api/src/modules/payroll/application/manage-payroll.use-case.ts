@@ -1,6 +1,7 @@
 import { Injectable, Optional } from '@nestjs/common';
 import { EventEmitter2 } from '@nestjs/event-emitter';
 import { Prisma } from '@prisma/client';
+import { normalizeCurrency } from '@/common/utils/currency';
 import { CashMovementService } from '../../cash-payments/application/cash-movement.service';
 import {
   CreateEmployeeLoanData,
@@ -471,8 +472,6 @@ export class ManagePayrollUseCase {
       effectiveDate: new Date(),
     });
     if (!snapshot) throw new Error('Employee payroll snapshot not found');
-    const normalizeCurrency = (currency: string) =>
-      currency === 'VED' ? 'VES' : currency.toUpperCase();
     if (normalizeCurrency(data.currency) !== normalizeCurrency(snapshot.currency)) {
       throw new Error('Loan currency must match the employee salary currency');
     }

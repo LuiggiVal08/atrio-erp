@@ -4,6 +4,22 @@ shell commands, and other important information, read the current plan
 at specs/004-b-frontend/plan.md
 <!-- SPECKIT END -->
 
+## Documentation Source of Truth
+
+- **Canónico map:** `docs/README.md` — leer primero para saber qué documento es vigente, histórico o comparativo.
+- **ADRs canónicos:** `specs/architecture/decisions/` (no crear ADRs en `docs/adr/`).
+- **Flujo operativo canónico:** `docs/flows/flujo-maestro.md`; auditoría: `docs/flows/auditoria-flujo-maestro.md`.
+- **Histórico:** `docs/archive/` (no usar como verdad actual). `@docs/` es legacy/puntero.
+- **SRS/análisis SRS:** `docs/reference/SRS.md` y `docs/reference/analisis-srs-vs-sistema.md` — no tocar salvo actualización deliberada del par requisito↔código.
+- **Diseño UI canónico:** `DESIGN.md`; `design-system/atrio-erp/MASTER.md` está superseded.
+
+## Context efficiency for this repo
+
+- Keep `codebase-memory-mcp` for structural queries; use native `grep`/`read` only for literals, exact paths, SQL, Docker, and configs.
+- Do not read generated trees (`node_modules`, `dist`, `build`, `coverage`, `.git`, lockfiles, `*.map`); permissions deny them.
+- For large files, use `grep` or `read` with `offset`/`limit`; never dump whole migrations or generated JSON.
+- Delegate broad exploration to `code-scout` with `path:line` output; on quota or high-demand failures follow the global fallback rule.
+
 ## Project Conventions
 
 ### Branching Strategy
@@ -54,6 +70,17 @@ Use `git add -p` to separate unrelated changes into distinct commits.
 - `apps/web/Dockerfile`: multi-stage Node 24 Alpine build + Nginx Alpine serve
 - `docker-compose.yml`: one service per component, Nginx as single entry point (:80)
 - API connects through PgBouncer at runtime; migrations run via direct PostgreSQL connection
+
+### Required API Runtime Verification
+For changes to `apps/api/**`, `apps/api/prisma/**`, API-facing configuration, or Docker Compose services that affect the API, verify both code and local runtime before reporting completion:
+
+1. Run the relevant API build/typecheck/tests and Prisma validation when applicable.
+2. Inspect `docker compose ps -a` to confirm the API and its dependencies are running and not restarting.
+3. If the API is running, check `curl -fsS http://localhost:3000/api/v1/health`. When the Web dev server is running, also check `curl -i http://localhost:5173/api/v1/health` to verify its proxy. A `401`/`403` from a protected feature endpoint means the network path works; it is not proof of an application-level success.
+4. If a probe fails, inspect recent API and dependency logs (`docker compose logs --tail=80 api postgres pgbouncer redis`) and report the concrete cause. Distinguish an unavailable API/upstream (`ERR_CONNECTION_REFUSED` or proxy `503`) from authorization and application errors. Do not claim runtime verification passed if the API is unavailable.
+5. Do not start/restart Compose services or apply migrations just to perform this check unless the user explicitly requested the runtime operation. `apps/api/docker-entrypoint.dev.sh` runs `prisma migrate deploy` when the API container starts; disclose any migration that runs during an explicitly authorized startup.
+
+Include the runtime probe results and any unresolved blocker in the final response, separately from build and test results.
 
 ### PR Workflow
 - Feature branches squash-merged to develop

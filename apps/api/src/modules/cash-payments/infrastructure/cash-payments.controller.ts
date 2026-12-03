@@ -1,5 +1,18 @@
-import { Controller, Get, Post, Patch, Delete, Param, Body, UseGuards, NotFoundException } from '@nestjs/common';
-import { ApiTags, ApiOperation } from '@nestjs/swagger';
+import {
+  BadRequestException,
+  Body,
+  Controller,
+  Delete,
+  ForbiddenException,
+  Get,
+  NotFoundException,
+  Param,
+  Patch,
+  Post,
+  Query,
+  UseGuards,
+} from '@nestjs/common';
+import { ApiOperation, ApiTags } from '@nestjs/swagger';
 import { JwtAuthGuard } from '@/common/auth/jwt-auth.guard';
 import { RbacGuard } from '@/common/auth/rbac.guard';
 import { ModuleEnabledGuard } from '@/common/guards/module-enabled.guard';
@@ -7,9 +20,39 @@ import { RequireModule } from '@/common/guards/require-module.decorator';
 import { CurrentUser } from '@/common/decorators/current-user.decorator';
 import { CashRegisterService } from '../application/cash-register.service';
 import { CashMovementService } from '../application/cash-movement.service';
+import { CashSessionService } from '../application/cash-session.service';
+import { CashDenominationService } from '../application/cash-denomination.service';
+import { PaymentLineService, normalizeDenominationBreakdown } from '../application/payment-line.service';
+import { DestinationSummaryService } from '../application/destination-summary.service';
 import { BankAccountService } from '../application/bank-account.service';
-import { CreateCashRegisterDto, CreatePaymentMethodDto, UpdatePaymentMethodDto, RegisterMovementDto, CreateBankAccountDto, UpdateBankAccountDto } from './dto/cash-payments.dto';
+import { WalletService } from '../application/wallet.service';
+import {
+  CreateBankAccountDto,
+  CreateCashRegisterDto,
+  CreatePaymentMethodDto,
+  CreateWalletDto,
+  RegisterMovementDto,
+  UpdateBankAccountDto,
+  UpdateCashRegisterDto,
+  UpdatePaymentMethodDto,
+  UpdateWalletDto,
+} from './dto/cash-payments.dto';
+import {
+  CatalogDenominationDto,
+  CloseCashSessionDto,
+  ManualCashMovementDto,
+  OpenCashSessionDto,
+  RecordPaymentLinesDto,
+  SubmitCountsDto,
+} from './dto/cash-session.dto';
 import { PrismaCashPaymentsRepository } from './prisma-cash-payments.repository';
+import {
+  DESTINATIONS_FOR_METHOD_TYPE,
+  DEFAULT_DESTINATION_FOR_METHOD_TYPE,
+  normalizePaymentDestinationType,
+  normalizePaymentMethodType,
+} from '../domain/payment-method.entity';
+import { CASH_MOVEMENT_DIRECTION } from '../domain/cash-session.entity';
 
 @ApiTags('Cash & Payments')
 @Controller('cash-payments')
@@ -19,9 +62,24 @@ export class CashPaymentsController {
   constructor(
     private readonly registerService: CashRegisterService,
     private readonly movementService: CashMovementService,
+    private readonly sessionService: CashSessionService,
+    private readonly denominationService: CashDenominationService,
+    private readonly paymentLines: PaymentLineService,
     private readonly bankAccountService: BankAccountService,
+    private readonly walletService: WalletService,
     private readonly repo: PrismaCashPaymentsRepository,
+    private readonly destinationSummary: DestinationSummaryService,
   ) {}
+
+  @Get('destination-summary')
+  @ApiOperation({ summary: 'Net sales collected by destination: cash, banks and wallets' })
+  async getDestinationSummary(
+    @CurrentUser() user: any,
+    @Query('from') from?: string,
+    @Query('to') to?: string,
+  ) {
+    return this.destinationSummary.getSummary(user.effectiveTenantId, from, to);
+  }
 
   @Post('registers')
   @ApiOperation({ summary: 'Create cash register' })
@@ -29,10 +87,21 @@ export class CashPaymentsController {
     return this.registerService.create({ tenantId: user.effectiveTenantId, ...dto });
   }
 
+  @Patch('registers/:id')
+  @ApiOperation({ summary: 'Update cash register' })
+  async updateRegister(
+    @Param('id') id: string,
+    @Body() dto: UpdateCashRegisterDto,
+    @CurrentUser() user: any,
+  ) {
+    return this.registerService.update(id, user.effectiveTenantId, dto);
+  }
+
   @Get('registers')
   @ApiOperation({ summary: 'List cash registers' })
-  async listRegisters(@CurrentUser() user: any) {
-    return this.registerService.findAll(user.effectiveTenantId);
+  async listRegisters(@CurrentUser() user: any, @Query('branchId') branchId?: string) {
+    const registers = await this.registerService.findAll(user.effectiveTenantId);
+    return branchId ? registers.filter((register) => register.branchId === branchId) : registers;
   }
 
   @Get('registers/:id/detail')
@@ -50,13 +119,45 @@ export class CashPaymentsController {
   @Post('payment-methods')
   @ApiOperation({ summary: 'Create payment method' })
   async createPaymentMethod(@Body() dto: CreatePaymentMethodDto, @CurrentUser() user: any) {
-    return this.repo.createPaymentMethod({ tenantId: user.effectiveTenantId, ...dto });
+    const data = await this.normalizePaymentMethodConfig(dto);
+    return this.repo.createPaymentMethod({
+      tenantId: user.effectiveTenantId,
+      name: dto.name,
+      type: data.type ?? 'OTHER',
+      destinationType: data.destinationType,
+      commissionRate: data.commissionRate ?? undefined,
+      defaultAccountId: data.defaultAccountId,
+      defaultWalletId: data.defaultWalletId,
+    });
   }
 
   @Get('payment-methods')
   @ApiOperation({ summary: 'List payment methods' })
   async listPaymentMethods(@CurrentUser() user: any) {
-    return this.repo.findAllPaymentMethods(user.effectiveTenantId);
+    const tenantId = user.effectiveTenantId;
+    const methods = await this.repo.findAllPaymentMethods(tenantId);
+    return Promise.all(
+      methods.map(async (method) => {
+        let linkedDestinationInactive = false;
+        let defaultDestinationCurrency: string | null = null;
+        if (method.isActive) {
+          if (method.defaultAccountId) {
+            const account = await this.repo.findBankAccountById(method.defaultAccountId);
+            linkedDestinationInactive = !!account && !account.isActive;
+            defaultDestinationCurrency = account?.currency ?? null;
+          } else if (method.defaultWalletId) {
+            try {
+              const wallet = await this.walletService.findById(method.defaultWalletId);
+              linkedDestinationInactive = !!wallet && !wallet.isActive;
+              defaultDestinationCurrency = wallet.currency ?? null;
+            } catch {
+              linkedDestinationInactive = false;
+            }
+          }
+        }
+        return { ...method, linkedDestinationInactive, defaultDestinationCurrency };
+      }),
+    );
   }
 
   @Patch('payment-methods/:id')
@@ -66,10 +167,14 @@ export class CashPaymentsController {
     @Body() dto: UpdatePaymentMethodDto,
     @CurrentUser() user: any,
   ) {
-    const data = {
-      ...dto,
-      ...(dto.type === 'cash' ? { currency: '' } : {}),
-    };
+    const existing = (await this.repo.findAllPaymentMethods(user.effectiveTenantId)).find(
+      (method) => method.id === id,
+    );
+    if (!existing) throw new NotFoundException('Payment method not found');
+    if (existing.isSystem) {
+      throw new ForbiddenException('El método Efectivo del sistema no se puede editar');
+    }
+    const data = await this.normalizePaymentMethodConfig({ ...existing, ...dto });
     const method = await this.repo.updatePaymentMethod(id, user.effectiveTenantId, data);
     if (!method) throw new NotFoundException('Payment method not found');
     return method;
@@ -77,7 +182,14 @@ export class CashPaymentsController {
 
   @Delete('payment-methods/:id')
   @ApiOperation({ summary: 'Delete payment method' })
-  async deletePaymentMethod(@Param('id') id: string) {
+  async deletePaymentMethod(@Param('id') id: string, @CurrentUser() user: any) {
+    const existing = (await this.repo.findAllPaymentMethods(user.effectiveTenantId)).find(
+      (method) => method.id === id,
+    );
+    if (!existing) throw new NotFoundException('Payment method not found');
+    if (existing.isSystem) {
+      throw new ForbiddenException('El método Efectivo del sistema no se puede eliminar');
+    }
     return this.repo.deletePaymentMethod(id);
   }
 
@@ -91,6 +203,7 @@ export class CashPaymentsController {
       amount: dto.amount,
       currency: dto.currency,
       exchangeRate: dto.exchangeRate,
+      rateReason: dto.rateReason,
       description: dto.description,
       category: dto.category,
       receiptName: dto.receiptName,
@@ -104,7 +217,117 @@ export class CashPaymentsController {
     return this.movementService.getMovements(id);
   }
 
-  // ---- Bank Accounts ----
+  @Get('sessions/:id/available-denominations')
+  @ApiOperation({ summary: 'List cash denominations available in a session drawer' })
+  async listAvailableDenominations(@Param('id') id: string, @CurrentUser() user: any) {
+    return this.denominationService.listAvailableForSession(user.effectiveTenantId, id);
+  }
+
+  @Get('denominations')
+  @ApiOperation({ summary: 'List cash denomination catalog' })
+  async listDenominations(
+    @CurrentUser() user: any,
+    @Query('currency') currency?: string,
+    @Query('includeInactive') includeInactive?: string,
+  ) {
+    return this.denominationService.listCatalog(
+      user.effectiveTenantId,
+      currency,
+      includeInactive === 'true',
+    );
+  }
+
+  @Post('denominations')
+  @ApiOperation({ summary: 'Upsert a cash denomination catalog entry' })
+  async upsertDenomination(@Body() dto: CatalogDenominationDto, @CurrentUser() user: any) {
+    return this.denominationService.upsertCatalogEntry(user.effectiveTenantId, dto);
+  }
+
+  @Post('sessions')
+  @ApiOperation({ summary: 'Open a cash session / turno' })
+  async openSession(@Body() dto: OpenCashSessionDto, @CurrentUser() user: any) {
+    return this.sessionService.open({ tenantId: user.effectiveTenantId, userId: user.id, ...dto });
+  }
+
+  @Get('sessions/:id')
+  @ApiOperation({ summary: 'Get cash session summary' })
+  async getSession(@Param('id') id: string, @CurrentUser() user: any) {
+    return this.sessionService.getSummary(user.effectiveTenantId, id);
+  }
+
+  @Post('sessions/:id/counts')
+  @ApiOperation({ summary: 'Submit physical denomination counts (blind close safe)' })
+  async submitCounts(
+    @Param('id') id: string,
+    @Body() dto: SubmitCountsDto,
+    @CurrentUser() user: any,
+  ) {
+    return this.denominationService.submitCounts({
+      tenantId: user.effectiveTenantId,
+      sessionId: id,
+      userId: user.id,
+      countType: dto.countType,
+      counts: dto.counts,
+    });
+  }
+
+  @Post('sessions/:id/close')
+  @ApiOperation({ summary: 'Close a cash session and reveal differences' })
+  async closeSession(
+    @Param('id') id: string,
+    @Body() dto: CloseCashSessionDto,
+    @CurrentUser() user: any,
+  ) {
+    return this.sessionService.close({
+      tenantId: user.effectiveTenantId,
+      sessionId: id,
+      justificationNote: dto.justificationNote,
+      countedBalances: dto.countedBalances,
+    });
+  }
+
+  @Post('sessions/:id/movements')
+  @ApiOperation({ summary: 'Register a manual cash movement (drop, withdrawal, expense)' })
+  async createManualMovement(
+    @Param('id') id: string,
+    @Body() dto: ManualCashMovementDto,
+    @CurrentUser() user: any,
+  ) {
+    const direction =
+      CASH_MOVEMENT_DIRECTION[dto.movementType as keyof typeof CASH_MOVEMENT_DIRECTION];
+    if (!direction) throw new BadRequestException('Unsupported movement type');
+    const registerId = await this.sessionService.getRegisterId(user.effectiveTenantId, id);
+    const denominationBreakdown = normalizeDenominationBreakdown(dto.denominations, dto.amount);
+    return this.paymentLines.recordCashEffect({
+      tenantId: user.effectiveTenantId,
+      registerId,
+      sessionId: id,
+      currency: dto.currency ?? 'USD',
+      amount: dto.amount,
+      direction,
+      movementType: dto.movementType,
+      reason: dto.reason,
+      reference: dto.reference,
+      exchangeRate: dto.exchangeRate,
+      denominationBreakdown,
+      userId: user.id,
+      description: dto.reason,
+    });
+  }
+
+  @Post('payment-lines')
+  @ApiOperation({ summary: 'Record canonical payment lines for a document' })
+  async recordPaymentLines(@Body() dto: RecordPaymentLinesDto, @CurrentUser() user: any) {
+    const count = await this.paymentLines.record({
+      tenantId: user.effectiveTenantId,
+      documentType: dto.documentType,
+      documentId: dto.documentId,
+      cashSessionId: dto.cashSessionId,
+      cashRegisterId: dto.cashRegisterId,
+      lines: dto.lines,
+    });
+    return { recorded: count };
+  }
 
   @Post('bank-accounts')
   @ApiOperation({ summary: 'Create bank account' })
@@ -114,8 +337,10 @@ export class CashPaymentsController {
 
   @Get('bank-accounts')
   @ApiOperation({ summary: 'List bank accounts' })
-  async listBankAccounts(@CurrentUser() user: any) {
-    return this.bankAccountService.findAll(user.effectiveTenantId);
+  async listBankAccounts(@CurrentUser() user: any, @Query('includeInactive') includeInactive?: string) {
+    return this.bankAccountService.findAll(user.effectiveTenantId, {
+      includeInactive: includeInactive === 'true',
+    });
   }
 
   @Get('bank-accounts/:id')
@@ -124,15 +349,131 @@ export class CashPaymentsController {
     return this.bankAccountService.findById(id);
   }
 
+  @Get('bank-accounts/:id/movements')
+  @ApiOperation({ summary: 'List bank account transaction history with running balance' })
+  async getBankAccountMovements(
+    @Param('id') id: string,
+    @Query('reference') reference: string | undefined,
+    @Query('from') from: string | undefined,
+    @Query('to') to: string | undefined,
+    @CurrentUser() user: any,
+  ) {
+    return this.bankAccountService.findMovements(
+      user.effectiveTenantId,
+      id,
+      reference,
+      from,
+      to,
+    );
+  }
+
   @Patch('bank-accounts/:id')
   @ApiOperation({ summary: 'Update bank account' })
   async updateBankAccount(@Param('id') id: string, @Body() dto: UpdateBankAccountDto) {
-    return this.bankAccountService.update(id, dto);
+    const { deactivateLinkedPaymentMethods, ...data } = dto;
+    return this.bankAccountService.update(id, data, { deactivateLinkedPaymentMethods });
   }
 
   @Delete('bank-accounts/:id')
-  @ApiOperation({ summary: 'Delete bank account' })
+  @ApiOperation({ summary: 'Deactivate bank account' })
   async deleteBankAccount(@Param('id') id: string) {
     return this.bankAccountService.delete(id);
+  }
+
+  @Get('wallets')
+  @ApiOperation({ summary: 'List wallets' })
+  async listWallets(@CurrentUser() user: any, @Query('includeInactive') includeInactive?: string) {
+    return this.walletService.findAll(user.effectiveTenantId, {
+      includeInactive: includeInactive === 'true',
+    });
+  }
+
+  @Get('wallets/:id')
+  @ApiOperation({ summary: 'Get wallet by ID' })
+  async getWallet(@Param('id') id: string) {
+    return this.walletService.findById(id);
+  }
+
+  @Get('wallets/:id/movements')
+  @ApiOperation({ summary: 'List wallet transaction history with running balance' })
+  async getWalletMovements(
+    @Param('id') id: string,
+    @Query('reference') reference: string | undefined,
+    @Query('from') from: string | undefined,
+    @Query('to') to: string | undefined,
+    @CurrentUser() user: any,
+  ) {
+    return this.walletService.findMovements(
+      user.effectiveTenantId,
+      id,
+      reference,
+      from,
+      to,
+    );
+  }
+
+  @Post('wallets')
+  @ApiOperation({ summary: 'Create wallet' })
+  async createWallet(@Body() dto: CreateWalletDto, @CurrentUser() user: any) {
+    return this.walletService.create(user.effectiveTenantId, dto);
+  }
+
+  @Patch('wallets/:id')
+  @ApiOperation({ summary: 'Update wallet' })
+  async updateWallet(@Param('id') id: string, @Body() dto: UpdateWalletDto) {
+    const { deactivateLinkedPaymentMethods, ...data } = dto;
+    return this.walletService.update(id, data, { deactivateLinkedPaymentMethods });
+  }
+
+  @Delete('wallets/:id')
+  @ApiOperation({ summary: 'Deactivate wallet' })
+  async deleteWallet(@Param('id') id: string) {
+    return this.walletService.delete(id);
+  }
+
+  private async normalizePaymentMethodConfig(
+    dto: {
+      name?: string;
+      type?: string | null;
+      destinationType?: string | null;
+      commissionRate?: number | null;
+      isActive?: boolean;
+      defaultAccountId?: string | null;
+      defaultWalletId?: string | null;
+      isSystem?: boolean | null;
+    },
+  ) {
+    const type = normalizePaymentMethodType(dto.type ?? undefined) ?? 'OTHER';
+    const destinationType = normalizePaymentDestinationType(dto.destinationType ?? undefined)
+      ?? DEFAULT_DESTINATION_FOR_METHOD_TYPE[type];
+    if (!DESTINATIONS_FOR_METHOD_TYPE[type].includes(destinationType)) {
+      throw new BadRequestException(
+        `El tipo ${type} no admite el destino ${destinationType}`,
+      );
+    }
+    if (destinationType === 'CASH_DRAWER' && !dto.isSystem) {
+      throw new ForbiddenException('El destino Caja solo corresponde al método Efectivo del sistema');
+    }
+    if (dto.defaultAccountId && destinationType !== 'BANK_ACCOUNT') {
+      throw new BadRequestException('La cuenta por defecto solo aplica a destino Cuenta bancaria');
+    }
+    if (dto.defaultWalletId && destinationType !== 'WALLET') {
+      throw new BadRequestException('La billetera por defecto solo aplica a destino Billetera');
+    }
+    if (dto.defaultAccountId) {
+      await this.bankAccountService.findById(dto.defaultAccountId);
+    }
+    if (dto.defaultWalletId) {
+      await this.walletService.findById(dto.defaultWalletId);
+    }
+    return {
+      ...(dto.name !== undefined ? { name: dto.name } : {}),
+      ...(dto.type !== undefined ? { type } : {}),
+      ...(dto.destinationType !== undefined ? { destinationType } : {}),
+      ...(dto.commissionRate !== undefined ? { commissionRate: dto.commissionRate } : {}),
+      ...(dto.isActive !== undefined ? { isActive: dto.isActive } : {}),
+      defaultAccountId: dto.defaultAccountId ?? null,
+      defaultWalletId: dto.defaultWalletId ?? null,
+    };
   }
 }

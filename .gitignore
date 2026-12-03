@@ -27,6 +27,7 @@ Thumbs.db
 .toon-memory/
 
 # Runtime artifacts / accidental copies
+temp/
 apps/api/apps/
 apps/api/uploads/
 apps/web/playwright-report/

@@ -8,11 +8,24 @@ import {
   ResponsiveContainer,
   Legend,
 } from 'recharts';
+import { formatMoney } from '@/shared/lib/format';
+import { useBaseCurrency } from '@/shared/hooks/useBaseCurrency';
 import { useSalesTrend } from '../hooks/useDashboard';
 import { useReportsStore } from '../store/reports-store';
 import { Skeleton } from '@/core/components/Skeleton';
 
+export function formatMonthLabel(value: string): string {
+  const [year, month] = value.slice(0, 7).split('-').map(Number);
+  if (!year || !month) return value;
+
+  return new Date(year, month - 1, 1).toLocaleDateString('es-VE', {
+    month: 'short',
+    year: '2-digit',
+  });
+}
+
 export function SalesTrendChart() {
+  const baseCurrency = useBaseCurrency();
   const { dateRange } = useReportsStore();
   const { data, isLoading } = useSalesTrend(dateRange.from, dateRange.to);
 
@@ -21,7 +34,7 @@ export function SalesTrendChart() {
       <div
         role="status"
         aria-busy="true"
-        className="flex h-64 items-end gap-2 rounded-xl border border-border bg-surface p-4"
+        className="flex h-full min-h-64 items-end gap-2 rounded-xl border border-border bg-surface p-4"
       >
         <span className="sr-only">Cargando tendencia de ventas</span>
         {Array.from({ length: 8 }).map((_, i) => (
@@ -38,7 +51,7 @@ export function SalesTrendChart() {
 
   if (!data || data.length === 0) {
     return (
-      <div className="flex h-64 items-center justify-center text-sm text-text-secondary">
+      <div className="flex h-full min-h-64 items-center justify-center text-sm text-text-secondary">
         No hay datos de ventas para el período seleccionado
       </div>
     );
@@ -46,12 +59,12 @@ export function SalesTrendChart() {
 
   const formatted = data.map((d) => ({
     ...d,
-    date: new Date(d.date).toLocaleDateString('es-VE', { day: '2-digit', month: 'short' }),
+    date: formatMonthLabel(d.date),
     total: Number(d.total),
   }));
 
   return (
-    <div className="h-64">
+    <div className="h-full min-h-64">
       <ResponsiveContainer width="100%" height="100%">
         <BarChart data={formatted} margin={{ top: 5, right: 20, left: 0, bottom: 5 }}>
           <CartesianGrid strokeDasharray="3 3" stroke="var(--border-thin)" />
@@ -76,10 +89,7 @@ export function SalesTrendChart() {
               borderRadius: '8px',
               fontSize: '12px',
             }}
-            formatter={(value: any) => [
-              Number(value).toLocaleString('es-VE', { minimumFractionDigits: 2 }),
-              'Total',
-            ]}
+            formatter={(value: any) => [formatMoney(Number(value), baseCurrency), 'Total']}
           />
           <Legend wrapperStyle={{ fontSize: '11px' }} />
           <Bar

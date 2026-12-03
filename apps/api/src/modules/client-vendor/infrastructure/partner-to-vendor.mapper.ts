@@ -75,9 +75,17 @@ export class PartnerToVendorMapper {
           city: address.city,
           state: address.state,
           country: address.country,
+          stateCode: address.stateCode ?? null,
+          cityId: address.cityId ?? null,
+          postalCode: address.postalCode ?? null,
           isPrimary: address.isPrimary,
         } : null;
       })(),
+      p.defaultCurrency ?? null,
+      p.brands?.map((b) => b.brandId) ?? [],
+      p.brands?.map((b) => ({ id: b.brandId, name: b.name })) ?? [],
+      p.fiscalCondition ?? null,
+      p.taxRegime ?? null,
     );
   }
 

@@ -3,9 +3,12 @@ import { InventoryRepository } from '../../../src/modules/inventory/domain/inven
 
 describe('ProductCategoryService', () => {
   let service: ProductCategoryService;
+  const mockPrisma = { file: { findMany: jest.fn().mockResolvedValue([]) } } as any;
+  const mockStorage = { getSignedUrl: jest.fn().mockResolvedValue('https://signed') } as any;
   const mockRepo: InventoryRepository = {
     createCategory: jest.fn(),
     findAllCategories: jest.fn(),
+    findCategoryById: jest.fn(),
     updateCategory: jest.fn(),
     deleteCategory: jest.fn(),
     createProduct: jest.fn(),
@@ -39,11 +42,14 @@ describe('ProductCategoryService', () => {
     employeeBelongsToTenant: jest.fn(),
     getStock: jest.fn(),
     adjustStockAtomic: jest.fn(),
+    adjustStockInTransaction: jest.fn(),
     generateStorageLocations: jest.fn(),
     rewriteStorageLocation: jest.fn(),
     findReorderPointById: jest.fn(),
     findMovements: jest.fn(),
     findAllMovements: jest.fn(),
+    findAllStockLots: jest.fn(),
+    findStockLotById: jest.fn(),
     findStockBalances: jest.fn(),
     createTransfer: jest.fn(),
     findTransfersByTenant: jest.fn(),
@@ -57,14 +63,17 @@ describe('ProductCategoryService', () => {
     updateReorderPoint: jest.fn(),
     deleteReorderPoint: jest.fn(),
     countProductsByCategory: jest.fn(),
+    countProductsByCategoryIds: jest.fn(),
     countChildCategories: jest.fn(),
     findLowStock: jest.fn(),
   };
 
   beforeEach(() => {
-    service = new ProductCategoryService(mockRepo);
+    service = new ProductCategoryService(mockRepo, mockPrisma, mockStorage);
     jest.resetAllMocks();
-    (mockRepo.findAllCategories as jest.Mock).mockResolvedValue([{ id: 'cat-1' }]);
+    mockPrisma.file.findMany.mockResolvedValue([]);
+    (mockRepo.findAllCategories as jest.Mock).mockResolvedValue([{ id: 'cat-1', imageFileId: null }]);
+    (mockRepo.countProductsByCategoryIds as jest.Mock).mockResolvedValue({});
   });
 
   it('should create a category', async () => {

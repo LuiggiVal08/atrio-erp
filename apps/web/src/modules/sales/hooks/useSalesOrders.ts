@@ -1,5 +1,6 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import api from '@/shared/lib/api/client';
+import { useBaseCurrency } from '@/shared/hooks/useBaseCurrency';
 
 interface SalesOrder {
   id: string;
@@ -35,13 +36,14 @@ export function useSalesOrders() {
 
 export function useCreateSalesOrder() {
   const queryClient = useQueryClient();
+  const baseCurrency = useBaseCurrency();
 
   return useMutation({
     mutationFn: async (input: CreateSalesOrderInput) => {
       const res = await api.post('/sales/orders', {
         documentId: crypto.randomUUID(),
         ...input,
-        currency: input.currency ?? 'VED',
+        currency: input.currency ?? baseCurrency,
       });
       return res.data;
     },

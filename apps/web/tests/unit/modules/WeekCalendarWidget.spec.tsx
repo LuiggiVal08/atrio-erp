@@ -41,6 +41,17 @@ describe('WeekCalendarWidget', () => {
     expect(screen.getByText('04:30 PM – 05:00 PM')).toBeTruthy();
   });
 
+  it('deja espacio entre la hora y la línea de tiempo', () => {
+    render(<WeekCalendarWidget now={NOW} />);
+
+    const time = screen.getByText('08:30 AM – 09:00 AM');
+    const timeline = time.closest('li')?.querySelector('div.relative') as HTMLElement;
+    expect(time.className).toContain('pr-2');
+    expect(time.closest('li')?.className).toContain('grid-cols-[8.5rem_1fr]');
+    expect(time.closest('li')?.className).toContain('gap-4');
+    expect(timeline.className).toContain('pl-6');
+  });
+
   it('avanza y retrocede de semana conservando el día seleccionado', async () => {
     const user = userEvent.setup();
     render(<WeekCalendarWidget now={NOW} />);

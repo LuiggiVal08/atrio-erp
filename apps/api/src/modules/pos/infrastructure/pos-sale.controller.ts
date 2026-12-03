@@ -89,7 +89,7 @@ export class PosSaleController {
   @RequirePermission('sales:order:update')
   @ApiOperation({ summary: 'Checkout a POS sale — freeze prices, create Document, transition to PendingPayment' })
   async checkout(@Param('id') id: string, @Body() dto: CheckoutPosSaleDto, @CurrentUser() user: any) {
-    return this.posSaleService.checkout(id, user.id, user.effectiveTenantId, dto.warehouseId);
+    return this.posSaleService.checkout(id, user.id, user.effectiveTenantId, dto.warehouseId, dto.operationId);
   }
 
   @Post(':id/pay')

@@ -1,5 +1,6 @@
+import type { Prisma } from '@prisma/client';
 import { ProductCategory } from './product-category.entity';
-import { Product } from './product.entity';
+import { Product, ProductInventoryBehavior } from './product.entity';
 import { Warehouse } from './warehouse.entity';
 import { StorageLocation, StorageLocationType } from './storage-location.entity';
 import { Branch } from './branch.entity';
@@ -18,11 +19,23 @@ export interface WarehouseSummary {
   categories: Array<{ categoryId: string | null; name: string | null; units: number; value: number }>;
 }
 
+export interface StockLotProvenance {
+  supplierId: string;
+  purchaseOrderId: string;
+  purchaseLineId: string;
+  purchaseOperationId: string;
+  unitCost: number;
+  currency: string;
+  conversionFactor: number;
+  receivedQuantity: number;
+}
+
 export interface StockAdjustmentInput {
   tenantId: string;
   productId: string; warehouseId: string; type: 'in' | 'out'; quantity: number;
-  reason?: string; userId?: string; lotNumber?: string; serialNumber?: string; expirationDate?: string;
+  reason?: string; movementReason?: string; userId?: string; lotNumber?: string; serialNumber?: string; expirationDate?: string;
   operationId?: string; referenceType?: string; referenceId?: string; expectedQuantity?: number;
+  lotProvenance?: StockLotProvenance;
 }
 
 export interface MovementFilter {
@@ -30,26 +43,67 @@ export interface MovementFilter {
   dateFrom?: string; dateTo?: string; page?: number; pageSize?: number;
 }
 
+export type StockLotExpirationStatus = 'ACTIVE' | 'EXPIRING' | 'EXPIRED' | 'NO_EXPIRATION';
+
+export interface StockLotFilter {
+  search?: string; productId?: string; warehouseId?: string; branchId?: string;
+  supplierId?: string; purchaseOrderId?: string; lotNumber?: string; serialNumber?: string;
+  expirationStatus?: StockLotExpirationStatus; expiringWithinDays?: number;
+  page?: number; pageSize?: number;
+}
+
+export interface StockLotView {
+  id: string;
+  productId: string;
+  warehouseId: string;
+  lotNumber: string | null;
+  serialNumber: string | null;
+  expirationDate: string | null;
+  expirationStatus: StockLotExpirationStatus;
+  quantity: number;
+  supplierId: string | null;
+  supplierName: string | null;
+  purchaseOrderId: string | null;
+  purchaseOrderNumber: string | null;
+  purchaseLineId: string | null;
+  purchaseOperationId: string | null;
+  unitCost: number | null;
+  currency: string | null;
+  conversionFactor: number | null;
+  receivedQuantity: number | null;
+  createdAt: string;
+  updatedAt: string;
+  product: { id: string; name: string; sku: string; baseUnit?: string | null } | null;
+  warehouse: { id: string; name: string; code: string | null; branchId: string | null } | null;
+  movements?: Array<{
+    id: string; type: string; quantity: number; referenceType: string | null;
+    referenceId: string | null; createdAt: string; reason: string | null;
+  }>;
+}
+
 export interface InventoryRepository {
   // Categories
-  createCategory(data: { tenantId: string; name: string; parentId?: string | null }): Promise<ProductCategory>;
+  createCategory(data: { tenantId: string; name: string; parentId?: string | null; imageFileId?: string | null; defaultTaxId?: string | null; minMarginPercent?: number }): Promise<ProductCategory>;
   findAllCategories(tenantId: string): Promise<ProductCategory[]>;
-  updateCategory(id: string, data: { name?: string; parentId?: string | null }, tenantId: string): Promise<ProductCategory>;
+  findCategoryById(id: string, tenantId: string): Promise<ProductCategory | null>;
+  updateCategory(id: string, data: { name?: string; parentId?: string | null; imageFileId?: string | null }, tenantId: string): Promise<ProductCategory>;
   deleteCategory(id: string, tenantId: string): Promise<void>;
   countProductsByCategory(categoryId: string): Promise<number>;
+  countProductsByCategoryIds(categoryIds: string[]): Promise<Record<string, number>>;
   countChildCategories(categoryId: string): Promise<number>;
 
   // Products
   createProduct(data: {
     tenantId: string; sku: string; barcode?: string; name: string; description?: string;
     categoryId?: string; unitPrice: number; costPrice: number;
-    taxId?: string; isService: boolean;
+    taxId?: string; isService?: boolean; inventoryBehavior?: ProductInventoryBehavior; inputBehavior?: string; blockOnNoStock?: boolean;
     brandId?: string; baseUnit?: string; purchaseUnit?: string; conversionFactor?: number;
     minStock?: number; maxStock?: number; reorderPoint?: number;
     primarySupplierId?: string; supplierSku?: string;
+    minMarginPercent?: number; pricingMode?: 'FIJO' | 'POR_HORA' | 'POR_UNIDAD'; rate?: number;
   }): Promise<Product>;
   findAllProducts(tenantId: string, filter?: {
-    categoryId?: string; isActive?: boolean; search?: string;
+    categoryId?: string; brandId?: string; isActive?: boolean; search?: string; supplierId?: string; sellableOnly?: boolean;
     page?: number; pageSize?: number; sortBy?: string; sortDir?: 'asc' | 'desc';
   }): Promise<{ items: Product[]; total: number }>;
   findProductById(id: string, tenantId: string): Promise<Product | null>;
@@ -83,10 +137,10 @@ export interface InventoryRepository {
   rewriteStorageLocation(id: string, tenantId: string, data: { code?: string; name?: string | null; isActive?: boolean }): Promise<StorageLocation>;
 
   // Branches
-  createBranch(data: { tenantId: string; name: string; code?: string; address?: string; city?: string; state?: string; phone?: string; managerEmployeeId?: string }): Promise<Branch>;
+  createBranch(data: { tenantId: string; name: string; code?: string; address?: string; city?: string; state?: string; phone?: string; addressInput?: import('@/modules/geo/domain/address-data').AddressData; managerEmployeeId?: string; taxRegimeId?: string; timezone?: string; fiscalCutoffTime?: string }): Promise<Branch>;
   findAllBranches(tenantId: string, includeInactive?: boolean): Promise<Branch[]>;
   findBranchById(id: string): Promise<Branch | null>;
-  updateBranch(id: string, data: { name?: string; code?: string | null; address?: string | null; city?: string | null; state?: string | null; phone?: string | null; managerEmployeeId?: string | null; isActive?: boolean }): Promise<Branch>;
+  updateBranch(id: string, data: { name?: string; code?: string | null; address?: string | null; city?: string | null; state?: string | null; phone?: string | null; addressInput?: import('@/modules/geo/domain/address-data').AddressData; managerEmployeeId?: string | null; taxRegimeId?: string | null; timezone?: string | null; fiscalCutoffTime?: string | null; isActive?: boolean }): Promise<Branch>;
   softDeleteBranch(id: string): Promise<void>;
   countActiveWarehousesByBranch(branchId: string): Promise<number>;
   employeeBelongsToTenant(tenantId: string, employeeId: string): Promise<boolean>;
@@ -95,13 +149,17 @@ export interface InventoryRepository {
   getStock(productId: string, warehouseId: string, tenantId: string): Promise<Stock | null>;
   findStockBalances(tenantId: string): Promise<any[]>;
   adjustStockAtomic(data: StockAdjustmentInput): Promise<Stock>;
+  adjustStockInTransaction(tx: Prisma.TransactionClient, data: StockAdjustmentInput): Promise<Stock>;
   findMovements(productId: string, warehouseId: string, tenantId: string): Promise<StockMovement[]>;
   findAllMovements(tenantId: string, filter?: MovementFilter): Promise<{ items: any[]; total: number; page: number; pageSize: number }>;
+  findAllStockLots(tenantId: string, filter?: StockLotFilter): Promise<{ items: StockLotView[]; total: number; page: number; pageSize: number }>;
+  findStockLotById(tenantId: string, id: string): Promise<StockLotView | null>;
 
   // Transfers
   createTransfer(data: {
     tenantId: string; fromWarehouseId: string; toWarehouseId: string;
     productId: string; quantity: number; notes?: string; lotNumber?: string;
+    exchangeRateSnapshot?: number;
   }): Promise<StockTransfer>;
   findTransfersByTenant(tenantId: string): Promise<StockTransfer[]>;
   findTransferById(id: string): Promise<StockTransfer | null>;

@@ -12,9 +12,15 @@ export interface Vendor {
   commercialName?: string | null;
   website?: string | null;
   paymentTerms?: string | null;
+  fiscalCondition?: string | null;
   deliveryDays?: number | null;
   categoryIds?: string[];
   categories?: { id: string; name: string }[];
+  brandIds?: string[];
+  brands?: { id: string; name: string }[];
+  defaultCurrency?: string | null;
+  taxRegime?: string | null;
+  isActive?: boolean;
   contacts?: { id: string; fullName: string; position: string | null; email: string | null; phone: string | null; isPrimary: boolean }[];
 }
 

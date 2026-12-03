@@ -9,6 +9,7 @@ describe('ApproveDocumentUseCase', () => {
   let repository: jest.Mocked<DocumentRepository>;
   let stateMachine: DocumentStateMachine;
   let eventEmitter: jest.Mocked<DocumentEventEmitter>;
+  let rates: { getRateAtDate: jest.Mock };
   let prisma: any;
 
   const mockDoc = {
@@ -56,6 +57,7 @@ describe('ApproveDocumentUseCase', () => {
     };
     stateMachine = new DocumentStateMachine();
     eventEmitter = { emit: jest.fn() } as any;
+    rates = { getRateAtDate: jest.fn().mockResolvedValue({ id: 'rate-1', rate: 54.5 }) };
     prisma = {
       $transaction: jest.fn(),
       tenant: {
@@ -69,7 +71,7 @@ describe('ApproveDocumentUseCase', () => {
       },
     };
 
-    useCase = new ApproveDocumentUseCase(repository, stateMachine, eventEmitter, prisma);
+    useCase = new ApproveDocumentUseCase(repository, stateMachine, eventEmitter, prisma, rates as any);
   });
 
   it('should approve a pending document', async () => {
@@ -97,6 +99,21 @@ describe('ApproveDocumentUseCase', () => {
     expect(eventEmitter.emit).toHaveBeenCalledWith(
       'document.approved',
       expect.objectContaining({ eventType: 'document.approved' }),
+    );
+  });
+
+  it('freezes the registered exchange rate for a foreign-currency document', async () => {
+    repository.findById.mockResolvedValue({ ...mockDoc, currency: 'USD', exchangeRate: null });
+    prisma.tenant.findUnique.mockResolvedValue({ baseCurrency: 'VES' });
+    prisma.$transaction.mockImplementation((promises: Promise<any>[]) => Promise.all(promises));
+    prisma.document = { update: jest.fn().mockResolvedValue(updatedDoc) };
+    prisma.documentEvent = { create: jest.fn().mockResolvedValue({}) };
+
+    await useCase.execute('doc-1', { tenantId: 'tenant-1', userId: 'user-1' });
+
+    expect(rates.getRateAtDate).toHaveBeenCalledWith('tenant-1', 'USD', 'VES', expect.any(Date));
+    expect(prisma.document.update).toHaveBeenCalledWith(
+      expect.objectContaining({ data: expect.objectContaining({ exchangeRate: 54.5 }) }),
     );
   });
 

@@ -25,4 +25,33 @@ describe('LocalizationTax', () => {
     );
     expect(tax.isActive).toBe(false);
   });
+
+  it('derives isExempt from liability and exposes the validity window', () => {
+    const validFrom = new Date('2026-01-01T00:00:00.000Z');
+    const validTo = new Date('2026-12-31T23:59:59.999Z');
+    const exempt = new LocalizationTax(
+      'tax-4', 'tenant-1', 'EXENTO', 0, 'percentage', true, now, now,
+      'VE', 'GRAVADO', 'LINE_NET', validFrom, validTo, undefined, 'Canarias',
+    );
+    const notSubject = new LocalizationTax(
+      'tax-5', 'tenant-1', 'NO SUJETO', 0, 'percentage', true, now, now,
+      'VE', 'NO_SUJETO', 'LINE_NET', validFrom, undefined, undefined, undefined,
+    );
+
+    expect(exempt.isExempt).toBe(false);
+    expect(exempt.validFrom).toEqual(validFrom);
+    expect(exempt.validTo).toEqual(validTo);
+    expect(exempt.taxRegimeId).toBe('Canarias');
+    expect(notSubject.isExempt).toBe(false);
+    expect(notSubject.liability).toBe('NO_SUJETO');
+  });
+
+  it('marks EXENTO taxes as exempt without changing NO_SUJETO', () => {
+    const exempt = new LocalizationTax(
+      'tax-6', 'tenant-1', 'EXENTO', 0, 'percentage', true, now, now,
+      'VE', 'EXENTO', 'LINE_NET', now,
+    );
+
+    expect(exempt.isExempt).toBe(true);
+  });
 });
