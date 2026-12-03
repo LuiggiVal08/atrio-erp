@@ -8,9 +8,10 @@ interface DrawerProps {
   onClose: () => void;
   title: string;
   children: ReactNode;
+  footer?: ReactNode;
 }
 
-export function Drawer({ open, onClose, title, children }: DrawerProps) {
+export function Drawer({ open, onClose, title, children, footer }: DrawerProps) {
   const { t } = useTranslation();
 
   return (
@@ -35,6 +36,11 @@ export function Drawer({ open, onClose, title, children }: DrawerProps) {
             <HeroDrawer.Body className="min-h-0 flex-1 overflow-y-auto px-6 py-4 text-sm text-text-secondary">
               {children}
             </HeroDrawer.Body>
+            {footer && (
+              <HeroDrawer.Footer className="shrink-0 border-t border-border px-6 py-4">
+                {footer}
+              </HeroDrawer.Footer>
+            )}
           </HeroDrawer.Dialog>
         </HeroDrawer.Content>
       </HeroDrawer.Backdrop>

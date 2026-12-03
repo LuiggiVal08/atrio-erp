@@ -6,6 +6,9 @@ import type { FormControlBaseProps } from './types';
 export interface FormComboboxProps extends FormControlBaseProps {
   options: ComboboxOption[];
   placeholder?: string;
+  onSearch?: (query: string) => void;
+  loading?: boolean;
+  onValueChange?: (value: string) => void;
 }
 
 export function FormCombobox({
@@ -20,6 +23,9 @@ export function FormCombobox({
   ariaLabel,
   options,
   placeholder,
+  onSearch,
+  loading,
+  onValueChange,
 }: FormComboboxProps) {
   const generatedId = useId();
   const inputId = id ?? generatedId;
@@ -39,10 +45,15 @@ export function FormCombobox({
             <Combobox
               id={inputId}
               value={field.state.value ?? ''}
-              onChange={field.handleChange}
+              onChange={(value) => {
+                field.handleChange(value);
+                onValueChange?.(value);
+              }}
               options={options}
               placeholder={placeholder}
               disabled={disabled}
+              onSearch={onSearch}
+              loading={loading}
               aria-label={ariaLabel ?? label ?? name}
             />
           </div>

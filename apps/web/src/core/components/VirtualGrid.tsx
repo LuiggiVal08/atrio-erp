@@ -1,4 +1,4 @@
-import { useRef, useCallback, useMemo } from 'react';
+import { useRef, useCallback, useMemo, useEffect } from 'react';
 import { useVirtualizer } from '@tanstack/react-virtual';
 import { ChevronUp, ChevronDown, ChevronsUpDown, Inbox } from 'lucide-react';
 import { useTranslation } from '@/shared/hooks/useTranslation';
@@ -13,6 +13,15 @@ export interface GridColumn<T> {
   sortable?: boolean;
   align?: 'left' | 'right' | 'center';
   render?: (value: unknown, row: T) => React.ReactNode;
+}
+
+export interface VirtualGridSelection<T> {
+  getRowKey: (row: T) => string;
+  isSelected: (row: T) => boolean;
+  onToggleRow: (row: T) => void;
+  onToggleAll: (rows: T[]) => void;
+  selectAllLabel?: string;
+  getRowLabel?: (row: T) => string;
 }
 
 interface VirtualGridProps<T> {
@@ -32,6 +41,37 @@ interface VirtualGridProps<T> {
   emptyAction?: () => void;
   virtualized?: boolean;
   scrollable?: boolean;
+  selection?: VirtualGridSelection<T>;
+}
+
+function SelectAllCheckbox({
+  checked,
+  indeterminate,
+  label,
+  disabled,
+  onChange,
+}: {
+  checked: boolean;
+  indeterminate: boolean;
+  label: string;
+  disabled?: boolean;
+  onChange: () => void;
+}) {
+  const ref = useRef<HTMLInputElement>(null);
+  useEffect(() => {
+    if (ref.current) ref.current.indeterminate = indeterminate && !checked;
+  }, [indeterminate, checked]);
+  return (
+    <input
+      ref={ref}
+      type="checkbox"
+      checked={checked}
+      disabled={disabled}
+      onChange={onChange}
+      aria-label={label}
+      className="h-4 w-4 rounded border-border accent-accent"
+    />
+  );
 }
 
 export function VirtualGrid<T extends Record<string, any>>({
@@ -51,11 +91,28 @@ export function VirtualGrid<T extends Record<string, any>>({
   emptyAction,
   virtualized = true,
   scrollable = true,
+  selection,
 }: VirtualGridProps<T>) {
   const { t } = useTranslation();
   const parentRef = useRef<HTMLDivElement>(null);
 
   const shouldVirtualize = scrollable && virtualized && data.length > 50;
+
+  const selectedCount = selection ? data.filter(selection.isSelected).length : 0;
+  const allSelected = Boolean(selection && data.length > 0 && selectedCount === data.length);
+  const someSelected = selectedCount > 0 && !allSelected;
+  const selectAllLabel = selection?.selectAllLabel ?? t('common.select');
+
+  const renderSelectionCheckbox = (row: T) => selection ? (
+    <input
+      type="checkbox"
+      checked={selection.isSelected(row)}
+      aria-label={selection.getRowLabel?.(row) ?? t('common.select')}
+      onClick={(event) => event.stopPropagation()}
+      onChange={() => selection.onToggleRow(row)}
+      className="h-4 w-4 rounded border-border accent-accent"
+    />
+  ) : null;
 
   const rowVirtualizer = useVirtualizer({
     count: data.length,
@@ -93,6 +150,11 @@ export function VirtualGrid<T extends Record<string, any>>({
         <table className="w-full border-collapse" aria-hidden="true">
           <thead className="sticky top-0 z-10 bg-surface">
             <tr>
+              {selection && (
+                <th scope="col" className="w-10 border-b border-border px-3 py-2 text-left">
+                  <SelectAllCheckbox checked={false} indeterminate={false} label={selectAllLabel} disabled onChange={() => {}} />
+                </th>
+              )}
               {columns.map((col) => (
                 <th
                   key={String(col.key)}
@@ -152,6 +214,16 @@ export function VirtualGrid<T extends Record<string, any>>({
       <table className="w-full border-collapse">
         <thead className="sticky top-0 z-10 bg-surface">
           <tr>
+            {selection && (
+              <th scope="col" className="w-10 border-b border-border px-3 py-2 text-left">
+                <SelectAllCheckbox
+                  checked={allSelected}
+                  indeterminate={someSelected}
+                  label={selectAllLabel}
+                  onChange={() => selection.onToggleAll(data)}
+                />
+              </th>
+            )}
             {columns.map((col) => (
               <th
                 key={String(col.key)}
@@ -177,12 +249,12 @@ export function VirtualGrid<T extends Record<string, any>>({
         <tbody>
           {shouldVirtualize ? (
             <tr style={{ height: rowVirtualizer.getTotalSize() }}>
-              <td colSpan={columns.length} style={{ padding: 0 }}>
+              <td colSpan={columns.length + (selection ? 1 : 0)} style={{ padding: 0 }}>
                 {rowVirtualizer.getVirtualItems().map((virtualRow) => {
                   const row = data[virtualRow.index];
                   return (
                     <div
-                      key={virtualRow.index}
+                      key={selection ? selection.getRowKey(row) : virtualRow.index}
                       style={{
                         position: 'absolute',
                         top: 0,
@@ -200,6 +272,7 @@ export function VirtualGrid<T extends Record<string, any>>({
                       role="row"
                     >
                       <div className="absolute left-0 top-0 h-full w-0.5 scale-y-0 bg-accent transition-transform duration-150 group-hover:scale-y-100" />
+                      {selection && <div className="flex w-10 shrink-0 items-center px-3">{renderSelectionCheckbox(row)}</div>}
                       {columns.map((col) => (
                         <div
                           key={String(col.key)}
@@ -228,7 +301,7 @@ export function VirtualGrid<T extends Record<string, any>>({
           ) : (
             data.map((row, i) => (
               <tr
-                key={i}
+                key={selection ? selection.getRowKey(row) : i}
                 className={`group relative cursor-pointer border-b border-border transition-colors hover:bg-surface-hover hover:shadow-[inset_2px_0_0_0_var(--accent-main)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent ${getRowClassName?.(row) ?? ''}`}
                 onClick={() => onRowClick?.(row)}
                 onKeyDown={(e) => {
@@ -237,6 +310,7 @@ export function VirtualGrid<T extends Record<string, any>>({
                 tabIndex={0}
                 role="row"
               >
+                {selection && <td className="w-10 px-3">{renderSelectionCheckbox(row)}</td>}
                 {columns.map((col) => (
                   <td
                     key={String(col.key)}
