@@ -1,3 +1,4 @@
+import '@testing-library/jest-dom/vitest';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -19,6 +20,7 @@ vi.mock('@/core/components/VirtualGrid', () => ({
         <div key={row.id}>
           <span>{columns.find((column: any) => column.key === 'type').render(row.type, row)}</span>
           <span>{columns.find((column: any) => column.key === 'commissionRate').render(row.commissionRate, row)}</span>
+          <span>{columns.find((column: any) => column.key === 'defaultAccountId').render(null, row)}</span>
           <span>{columns.find((column: any) => column.key === 'actions').render(null, row)}</span>
         </div>
       ))}
@@ -43,6 +45,22 @@ vi.mock('@/modules/cash/hooks/usePaymentMethods', () => ({
       destinationType: 'BANK_ACCOUNT',
       commissionRate: 0,
       isActive: true,
+    }, {
+      id: 'pm-3',
+      name: 'Punto de Venta / Débito',
+      type: 'CARD_POS',
+      destinationType: 'BANK_ACCOUNT',
+      commissionRate: 0,
+      defaultAccountId: 'acc-1',
+      isActive: true,
+    }, {
+      id: 'pm-system-cash',
+      name: 'Efectivo',
+      type: 'CASH',
+      destinationType: 'CASH_DRAWER',
+      commissionRate: 0,
+      isActive: true,
+      isSystem: true,
     }],
     isLoading: false,
     isError: false,
@@ -51,7 +69,11 @@ vi.mock('@/modules/cash/hooks/usePaymentMethods', () => ({
   }),
 }));
 
-vi.mock('@/modules/cash/hooks/useBankAccounts', () => ({ useBankAccounts: () => ({ data: [] }) }));
+vi.mock('@/modules/cash/hooks/useBankAccounts', () => ({
+  useBankAccounts: () => ({
+    data: [{ id: 'acc-1', name: 'Banesco principal', bankName: 'Banesco', accountNumber: '****1234', currency: 'VES', isActive: true }],
+  }),
+}));
 vi.mock('@/modules/cash/hooks/useWallets', () => ({
   useWallets: () => ({
     data: [{ id: 'wal-1', name: 'Zinli principal', provider: 'ZINLI', isActive: true }],
@@ -76,7 +98,7 @@ describe('PaymentMethodListView drawer', () => {
     fireEvent.click(screen.getByRole('button', { name: /common.create/ }));
 
     expect(screen.getByText('cash.paymentMethodForm.create')).toBeTruthy();
-    expect(screen.getByRole('dialog').querySelector('svg.lucide-banknote')).toBeTruthy();
+    expect(screen.getByRole('dialog').querySelector('svg.lucide-arrow-left-right')).toBeTruthy();
     expect(screen.queryByRole('button', { name: /common.create/ })).toBeNull();
 
     fireEvent.change(screen.getByLabelText(/Nombre/), { target: { value: 'Punto POS' } });
@@ -85,8 +107,8 @@ describe('PaymentMethodListView drawer', () => {
     await waitFor(() => expect(state.createMethod.mutateAsync).toHaveBeenCalledTimes(1));
     expect(state.createMethod.mutateAsync).toHaveBeenCalledWith(expect.objectContaining({
       name: 'Punto POS',
-      type: 'CASH',
-      destinationType: 'CASH_DRAWER',
+      type: 'TRANSFER',
+      destinationType: 'BANK_ACCOUNT',
     }));
   });
 
@@ -127,6 +149,29 @@ describe('PaymentMethodListView drawer', () => {
     expect(state.createMethod.mutateAsync).not.toHaveBeenCalled();
   });
 
+  it('disables editing for the system cash method', () => {
+    render(
+      <MemoryRouter>
+        <PaymentMethodListView />
+      </MemoryRouter>,
+    );
+
+    const editButtons = screen.getAllByRole('button', { name: 'Editar' });
+    expect(editButtons).toHaveLength(4);
+    expect(editButtons[3]).toBeDisabled();
+  });
+
+  it('renders configured default accounts and wallets in the list', () => {
+    render(
+      <MemoryRouter>
+        <PaymentMethodListView />
+      </MemoryRouter>,
+    );
+
+    expect(screen.getByText('Zinli principal')).toBeTruthy();
+    expect(screen.getByText('Banesco principal')).toBeTruthy();
+  });
+
   it('shows the commission for every method, including zero percent', () => {
     render(
       <MemoryRouter>
@@ -135,6 +180,6 @@ describe('PaymentMethodListView drawer', () => {
     );
 
     expect(screen.getByText(/2,5/)).toBeTruthy();
-    expect(screen.getByText('Sin recargo')).toBeTruthy();
+    expect(screen.getAllByText('Sin recargo').length).toBeGreaterThan(0);
   });
 });

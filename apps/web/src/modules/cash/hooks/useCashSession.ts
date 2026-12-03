@@ -8,6 +8,10 @@ export interface CashDenomination {
   isActive: boolean;
 }
 
+export interface AvailableCashDenomination extends CashDenomination {
+  available: number | null;
+}
+
 export interface CashDenominationCount {
   id: string;
   currency: string;
@@ -81,6 +85,18 @@ export function useCashDenominations(currency?: string, includeInactive = false)
       });
       return res.data?.data || res.data || [];
     },
+  });
+}
+
+export function useAvailableCashDenominations(sessionId: string | undefined) {
+  return useQuery<AvailableCashDenomination[]>({
+    queryKey: ['cash-denominations', 'available', sessionId],
+    queryFn: async () => {
+      const res = await api.get(`/cash-payments/sessions/${sessionId}/available-denominations`);
+      return res.data?.data || res.data || [];
+    },
+    enabled: !!sessionId,
+    staleTime: 30_000,
   });
 }
 

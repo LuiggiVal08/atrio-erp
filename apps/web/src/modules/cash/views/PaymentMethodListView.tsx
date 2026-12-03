@@ -49,7 +49,7 @@ const destinationsForType: Record<PaymentMethodType, PaymentDestinationType[]> =
   TRANSFER: ['BANK_ACCOUNT'],
   CARD_POS: ['BANK_ACCOUNT'],
   DIGITAL: ['BANK_ACCOUNT', 'WALLET'],
-  OTHER: ['CASH_DRAWER', 'BANK_ACCOUNT', 'WALLET'],
+  OTHER: ['BANK_ACCOUNT', 'WALLET'],
 };
 
 const defaultDestinationForType = (type: PaymentMethodType): PaymentDestinationType =>
@@ -57,8 +57,8 @@ const defaultDestinationForType = (type: PaymentMethodType): PaymentDestinationT
 
 const defaultValues: PaymentMethodFormValues = {
   name: '',
-  type: 'CASH',
-  destinationType: 'CASH_DRAWER',
+  type: 'TRANSFER',
+  destinationType: 'BANK_ACCOUNT',
   commissionPercent: undefined,
   defaultAccountId: undefined,
   defaultWalletId: undefined,
@@ -271,15 +271,17 @@ export function PaymentMethodListView() {
       label: '',
       width: 100,
       align: 'right',
-      render: (_, row) => (
-        <button
-          type="button"
-          onClick={() => openEditForm(row)}
-          className="rounded-md border border-border px-2.5 py-1 text-xs font-medium text-text-primary transition-colors hover:border-accent hover:text-accent"
-        >
-          Editar
-        </button>
-      ),
+        render: (_, row) => (
+          <button
+            type="button"
+            disabled={row.isSystem}
+            onClick={() => openEditForm(row)}
+            className="rounded-md border border-border px-2.5 py-1 text-xs font-medium text-text-primary transition-colors hover:border-accent hover:text-accent disabled:cursor-not-allowed disabled:opacity-50"
+            title={row.isSystem ? 'Método del sistema' : undefined}
+          >
+            Editar
+          </button>
+        ),
     },
   ];
 
@@ -302,7 +304,6 @@ export function PaymentMethodListView() {
             name="type"
             label="Tipo"
             options={[
-              { value: 'CASH', label: 'Efectivo' },
               { value: 'TRANSFER', label: 'Transferencia' },
               { value: 'CARD_POS', label: 'Tarjeta / punto' },
               { value: 'DIGITAL', label: 'Digital' },

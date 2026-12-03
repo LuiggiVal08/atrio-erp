@@ -13,6 +13,7 @@ import { CashBalanceService } from './application/cash-balance.service';
 import { CashDenominationService } from './application/cash-denomination.service';
 import { CashSessionService } from './application/cash-session.service';
 import { PaymentLineService } from './application/payment-line.service';
+import { DestinationSummaryService } from './application/destination-summary.service';
 
 @Module({
   imports: [LocalizationModule],
@@ -29,6 +30,7 @@ import { PaymentLineService } from './application/payment-line.service';
     CashDenominationService,
     CashSessionService,
     PaymentLineService,
+    DestinationSummaryService,
     { provide: 'CashPaymentsRepository', useClass: PrismaCashPaymentsRepository },
     PrismaCashPaymentsRepository,
   ],
@@ -42,6 +44,7 @@ import { PaymentLineService } from './application/payment-line.service';
     CashDenominationService,
     CashSessionService,
     PaymentLineService,
+    DestinationSummaryService,
   ],
 })
 export class CashPaymentsModule {}

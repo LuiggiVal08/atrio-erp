@@ -57,6 +57,62 @@ export class CashDenominationService {
     });
   }
 
+  async listAvailableForSession(tenantId: string, sessionId: string) {
+    const catalog = await this.listCatalog(tenantId);
+    let baseCounts = await this.getCounts(tenantId, sessionId, 'OPENING');
+    if (baseCounts.length === 0) {
+      const session = await this.prisma.posSession.findFirst({
+        where: { id: sessionId, tenantId },
+        select: { cashRegisterId: true },
+      });
+      const previousSession = session?.cashRegisterId
+        ? await this.prisma.posSession.findFirst({
+          where: {
+            tenantId,
+            cashRegisterId: session.cashRegisterId,
+            status: 'closed',
+            id: { not: sessionId },
+          },
+          orderBy: { closedAt: 'desc' },
+          select: { id: true },
+        })
+        : null;
+      if (previousSession) {
+        baseCounts = await this.getCounts(tenantId, previousSession.id, 'CLOSING');
+      }
+    }
+    if (baseCounts.length === 0) {
+      return catalog.map((entry) => ({ ...entry, available: null }));
+    }
+
+    const availableByKey = new Map<string, number>();
+    for (const count of baseCounts) {
+      const key = `${normalizeCurrency(count.currency)}:${Number(count.denomValue)}`;
+      availableByKey.set(key, (availableByKey.get(key) ?? 0) + Number(count.quantity));
+    }
+    const movements = await this.prisma.cashMovement.findMany({
+      where: { sessionId },
+      select: { type: true, currency: true, denominationBreakdown: true },
+    });
+    for (const movement of movements) {
+      const breakdown = movement.denominationBreakdown;
+      if (!breakdown || typeof breakdown !== 'object' || Array.isArray(breakdown)) continue;
+      const sign = String(movement.type).toLowerCase() === 'in' ? 1 : -1;
+      const currency = normalizeCurrency(movement.currency);
+      for (const [denomination, rawQuantity] of Object.entries(breakdown as Record<string, unknown>)) {
+        const quantity = Number(rawQuantity);
+        if (!Number.isFinite(quantity) || quantity === 0) continue;
+        const key = `${currency}:${Number(denomination)}`;
+        availableByKey.set(key, (availableByKey.get(key) ?? 0) + sign * quantity);
+      }
+    }
+
+    return catalog.map((entry) => {
+      const key = `${normalizeCurrency(entry.currency)}:${Number(entry.denomValue)}`;
+      return { ...entry, available: Math.max(0, availableByKey.get(key) ?? 0) };
+    });
+  }
+
   async submitCounts(input: {
     tenantId: string;
     sessionId: string;

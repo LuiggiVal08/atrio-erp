@@ -53,10 +53,11 @@ describe('PaymentRateService', () => {
       exchangeRate: 54.5,
       currencyRateId: 'rate-1',
       baseAmount: 545,
-      appliedDocumentAmount: 528.65,
+      appliedDocumentAmount: 545,
       igtfRate: 0.03,
       igtfAmount: 0.3,
       igtfBaseAmount: 16.35,
+      igtfDocumentAmount: 16.35,
     }));
   });
 
@@ -72,8 +73,9 @@ describe('PaymentRateService', () => {
       exchangeRate: 50,
       currencyRateId: 'rate-chosen',
       baseAmount: 500,
-      appliedDocumentAmount: 485,
+      appliedDocumentAmount: 500,
       igtfBaseAmount: 15,
+      igtfDocumentAmount: 15,
     }));
     expect(rates.getRateAtDate).not.toHaveBeenCalled();
   });

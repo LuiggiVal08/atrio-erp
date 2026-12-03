@@ -22,10 +22,12 @@ describe('CashDenominationService', () => {
         findFirst: jest.fn().mockResolvedValue({
           id: 'session-1',
           tenantId: 'tenant-1',
+          cashRegisterId: 'register-1',
           status: 'open',
         }),
         update: jest.fn().mockResolvedValue({}),
       },
+      cashMovement: { findMany: jest.fn().mockResolvedValue([]) },
     };
     service = new CashDenominationService(prisma as any);
   });
@@ -96,6 +98,28 @@ describe('CashDenominationService', () => {
     });
     expect(prisma.cashDenominationCount.upsert).toHaveBeenCalledTimes(2);
     expect(prisma.posSession.update).not.toHaveBeenCalled();
+  });
+
+  it('hereda el conteo de cierre anterior cuando la sesión no tiene apertura', async () => {
+    prisma.posSession.findFirst
+      .mockResolvedValueOnce({
+        id: 'session-2', tenantId: 'tenant-1', cashRegisterId: 'register-1', status: 'open',
+      })
+      .mockResolvedValueOnce({
+        id: 'session-1', tenantId: 'tenant-1', cashRegisterId: 'register-1', status: 'closed',
+      });
+    prisma.cashDenominationCount.findMany
+      .mockResolvedValueOnce([])
+      .mockResolvedValueOnce([{ currency: 'USD', denomValue: 20, quantity: 11 }]);
+
+    const result = await service.listAvailableForSession('tenant-1', 'session-2');
+
+    expect(result).toEqual(expect.arrayContaining([
+      expect.objectContaining({ currency: 'USD', denomValue: 20, available: 11 }),
+    ]));
+    expect(prisma.cashDenominationCount.findMany).toHaveBeenNthCalledWith(2, expect.objectContaining({
+      where: expect.objectContaining({ sessionId: 'session-1', countType: 'CLOSING' }),
+    }));
   });
 
   it('marca el conteo de cierre como enviado', async () => {

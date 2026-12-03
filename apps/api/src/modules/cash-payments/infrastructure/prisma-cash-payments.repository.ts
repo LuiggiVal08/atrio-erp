@@ -79,6 +79,7 @@ export class PrismaCashPaymentsRepository implements CashPaymentsRepository {
       normalizePaymentDestinationType(r.destinationType) ?? this.destinationFor(r.type),
       r.defaultAccountId ?? null,
       r.defaultWalletId ?? null,
+      r.isSystem ?? false,
     );
   }
 

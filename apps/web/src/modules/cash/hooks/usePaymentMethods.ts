@@ -12,7 +12,9 @@ export interface PaymentMethod {
   commissionRate: number | null;
   defaultAccountId?: string | null;
   defaultWalletId?: string | null;
+  defaultDestinationCurrency?: string | null;
   isActive: boolean;
+  isSystem?: boolean;
   linkedDestinationInactive?: boolean;
 }
 

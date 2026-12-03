@@ -76,8 +76,8 @@ export class PaymentRateService {
     }
 
     const exchangeRate = submitted && submitted > 0 ? submitted : registered.rate;
-    const paidAmount = roundCurrencyAmount(input.amount, lineCurrency);
-    const baseAmount = roundCurrencyAmount(paidAmount * exchangeRate, baseCurrency);
+    const debtAmount = roundCurrencyAmount(input.amount, lineCurrency);
+    const baseAmount = roundCurrencyAmount(debtAmount * exchangeRate, baseCurrency);
 
     const rateToDocument = await this.rateBetween(
       input.tenantId, lineCurrency, documentCurrency, baseCurrency, exchangeRate,
@@ -85,15 +85,12 @@ export class PaymentRateService {
     const igtfRate = lineCurrency === baseCurrency
       ? 0
       : await this.findIgtfRate(input.tenantId, String(tenant?.country ?? '').toUpperCase());
-    const igtfAmount = roundCurrencyAmount(paidAmount * igtfRate, lineCurrency);
+    const igtfAmount = roundCurrencyAmount(debtAmount * igtfRate, lineCurrency);
     const igtfBaseAmount = roundCurrencyAmount(igtfAmount * exchangeRate, baseCurrency);
     const igtfDocumentAmount = roundCurrencyAmount(igtfAmount * rateToDocument, documentCurrency);
     const appliedDocumentAmount = Math.max(
       0,
-      roundCurrencyAmount(
-        roundCurrencyAmount(paidAmount * rateToDocument, documentCurrency) - igtfDocumentAmount,
-        documentCurrency,
-      ),
+      roundCurrencyAmount(debtAmount * rateToDocument, documentCurrency),
     );
 
     return {

@@ -1,9 +1,15 @@
 import { Injectable, Inject, NotFoundException } from '@nestjs/common';
+import { PrismaService } from '@/infrastructure/database/prisma.service';
 import { CashPaymentsRepository } from '../domain/cash-payments.repository.interface';
+import { resolveMovementReferences } from './movement-reference.helper';
+import { parseMovementDateRange } from './movement-date-filter.helper';
 
 @Injectable()
 export class BankAccountService {
-  constructor(@Inject('CashPaymentsRepository') private readonly repo: CashPaymentsRepository) {}
+  constructor(
+    @Inject('CashPaymentsRepository') private readonly repo: CashPaymentsRepository,
+    private readonly prisma: PrismaService,
+  ) {}
 
   async create(data: {
     tenantId: string; name: string; accountNumber: string; bankName: string;
@@ -20,6 +26,75 @@ export class BankAccountService {
     const account = await this.repo.findBankAccountById(id);
     if (!account) throw new NotFoundException('Bank account not found');
     return account;
+  }
+
+  async findMovements(
+    tenantId: string,
+    id: string,
+    reference?: string,
+    from?: string,
+    to?: string,
+  ) {
+    const account = await this.repo.findBankAccountById(id);
+    if (!account || account.tenantId !== tenantId) {
+      throw new NotFoundException('Bank account not found');
+    }
+
+    const range = parseMovementDateRange(from, to);
+
+    const movements = await this.prisma.bankMovement.findMany({
+      where: { tenantId, bankAccountId: id },
+      orderBy: { createdAt: 'desc' },
+    });
+
+    const references = await resolveMovementReferences(this.prisma, {
+      tenantId,
+      destinationType: 'BANK_ACCOUNT',
+      destinationId: id,
+      movements,
+    });
+
+    const round2 = (value: number) => Math.round((value + Number.EPSILON) * 100) / 100;
+    let running = account.balance;
+    const rows = movements.map((movement) => {
+      const accountAmount = Number(movement.accountAmount);
+      const signed = movement.type === 'in' ? accountAmount : -accountAmount;
+      const balanceAfter = round2(running);
+      running -= signed;
+      const resolved = references.get(movement.id);
+      return {
+        id: movement.id,
+        type: movement.type,
+        amount: Number(movement.amount),
+        currency: movement.currency,
+        exchangeRate: Number(movement.exchangeRate),
+        accountAmount,
+        balanceAfter,
+        referenceType: movement.referenceType,
+        referenceId: movement.referenceId,
+        documentNumber: resolved?.documentNumber ?? null,
+        paymentReference: resolved?.paymentReference ?? null,
+        reference: resolved?.reference ?? movement.description ?? '',
+        paymentMethod: movement.paymentMethod,
+        description: movement.description,
+        createdAt: movement.createdAt,
+      };
+    });
+
+    const term = reference?.trim().toLowerCase();
+    const filtered = rows.filter((row) => {
+      if (range?.from && row.createdAt < range.from) return false;
+      if (range?.to && row.createdAt > range.to) return false;
+      if (!term) return true;
+      return [row.paymentReference, row.documentNumber, row.reference, row.description]
+        .filter((value): value is string => Boolean(value))
+        .some((value) => value.toLowerCase().includes(term));
+    });
+
+    return {
+      account,
+      movements: filtered,
+    };
   }
 
   async update(

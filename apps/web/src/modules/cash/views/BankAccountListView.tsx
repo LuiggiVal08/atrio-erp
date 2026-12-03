@@ -11,11 +11,11 @@ import { useCreateWallet } from '@/modules/cash/hooks/useCreateWallet';
 import { useUpdateWallet } from '@/modules/cash/hooks/useUpdateWallet';
 import { usePaymentMethods, type PaymentMethod } from '@/modules/cash/hooks/usePaymentMethods';
 import { Modal } from '@/core/components/Modal';
-import { VirtualGrid, type GridColumn } from '@/core/components/VirtualGrid';
 import { ListPage } from '@/core/components/ListPage';
-import { ListPagination } from '@/core/components/ListPagination';
-import { usePagination } from '@/shared/hooks/usePagination';
+import { AccountDetailDrawer } from '@/modules/cash/components/AccountDetailDrawer';
+import { DestinationMixPanel } from '@/modules/cash/components/DestinationMixPanel';
 import { getCurrencyOptions, normalizeCurrency } from '@/shared/lib/currency';
+import { formatMoney } from '@/shared/lib/format';
 import { useBaseCurrency } from '@/shared/hooks/useBaseCurrency';
 import {
   applyServerErrors,
@@ -38,6 +38,7 @@ interface AccountRow {
   name: string;
   detail: string;
   currency: string;
+  balance: number;
   isActive: boolean;
   accountNumber: string;
   bankName: string;
@@ -79,6 +80,7 @@ export function BankAccountListView() {
   const { data: methods = [] } = usePaymentMethods();
   const [showForm, setShowForm] = useState(false);
   const [editing, setEditing] = useState<AccountRow | null>(null);
+  const [detailAccount, setDetailAccount] = useState<AccountRow | null>(null);
   const [serverError, setServerError] = useState('');
   const [pendingDeactivate, setPendingDeactivate] = useState<{ values: BankAccountFormValues; linked: PaymentMethod[] } | null>(null);
   const [deactivateLinkedMethods, setDeactivateLinkedMethods] = useState(false);
@@ -172,6 +174,7 @@ export function BankAccountListView() {
       name: account.name || account.bankName,
       detail: `${account.bankName} · ${account.accountNumber}`,
       currency: normalizeCurrency(account.currency),
+      balance: account.balance ?? 0,
       isActive: account.isActive,
       accountNumber: account.accountNumber ?? '',
       bankName: account.bankName ?? '',
@@ -185,6 +188,7 @@ export function BankAccountListView() {
       name: wallet.name,
       detail: `${providerOptions.find((option) => option.value === wallet.provider)?.label ?? wallet.provider}${wallet.reference ? ` · ${wallet.reference}` : ''}`,
       currency: normalizeCurrency(wallet.currency),
+      balance: wallet.balance ?? 0,
       isActive: wallet.isActive,
       accountNumber: '',
       bankName: '',
@@ -194,81 +198,9 @@ export function BankAccountListView() {
     })),
   ], [accounts, wallets]);
 
-  const pagination = usePagination(rows);
-
-  const columns: GridColumn<AccountRow>[] = [
-    {
-      key: 'name',
-      label: t('cash.bankAccounts.name'),
-      sortable: true,
-      render: (value) => <span className="font-medium text-text-primary">{String(value)}</span>,
-    },
-    {
-      key: 'kind',
-      label: t('cash.bankAccounts.type'),
-      width: 125,
-      render: (value) => {
-        const isWallet = value === 'WALLET';
-        const Icon = isWallet ? Wallet : Landmark;
-        return (
-          <span
-            className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${
-              isWallet ? 'bg-accent-secondary-alpha text-accent-secondary' : 'bg-info/10 text-info'
-            }`}
-          >
-            <Icon size={12} aria-hidden="true" />
-            {isWallet ? 'Billetera' : 'Banco'}
-          </span>
-        );
-      },
-    },
-    {
-      key: 'detail',
-      label: 'Detalle',
-      sortable: true,
-      render: (value) => <span className="text-text-secondary">{String(value || '—')}</span>,
-    },
-    {
-      key: 'currency',
-      label: t('purchasing.priceListCurrency'),
-      width: 90,
-      render: (value) => (
-        <span className="inline-flex rounded-md border border-border bg-canvas px-2 py-0.5 font-mono text-[11px] font-medium text-text-primary">
-          {String(value)}
-        </span>
-      ),
-    },
-    {
-      key: 'isActive',
-      label: t('cash.bankAccounts.active'),
-      width: 100,
-      render: (value) => (
-        <span
-          className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${
-            value ? 'bg-success/10 text-success' : 'bg-surface-hover text-text-secondary'
-          }`}
-        >
-          <span className={`h-1.5 w-1.5 rounded-full ${value ? 'bg-success' : 'bg-text-muted'}`} aria-hidden="true" />
-          {value ? 'Activa' : 'Inactiva'}
-        </span>
-      ),
-    },
-    {
-      key: 'actions',
-      label: '',
-      width: 90,
-      align: 'right',
-      render: (_, row) => (
-        <button
-          type="button"
-          onClick={() => openEditForm(row)}
-          className="rounded-md border border-border px-2.5 py-1 text-xs font-medium text-text-primary transition-colors hover:border-accent hover:text-accent"
-        >
-          Editar
-        </button>
-      ),
-    },
-  ];
+  const openDetail = (row: AccountRow) => {
+    setDetailAccount(row);
+  };
 
   const closeForm = () => {
     clearServerErrors(form);
@@ -386,19 +318,9 @@ export function BankAccountListView() {
       <ListPage
         title={t('cash.bankAccounts.title')}
         subtitle={t('cash.bankAccounts.subtitle')}
-        contentClassName="gap-4"
+        contentClassName="gap-4 overflow-y-auto"
         onRefresh={refresh}
         refreshing={accountsFetching || walletsFetching}
-        pagination={
-          <ListPagination
-            page={pagination.page}
-            pageSize={pagination.pageSize}
-            total={pagination.total}
-            totalPages={pagination.totalPages}
-            onPageChange={pagination.setPage}
-            onPageSizeChange={pagination.setPageSize}
-          />
-        }
         actions={
           <button
             onClick={openCreateForm}
@@ -408,12 +330,98 @@ export function BankAccountListView() {
           </button>
         }
       >
-        <VirtualGrid
-          data={pagination.pageItems}
-          columns={columns}
-          loading={accountsLoading || walletsLoading}
-          emptyMessage="No hay cuentas ni billeteras"
-        />
+        <DestinationMixPanel />
+        {accountsLoading || walletsLoading ? (
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
+            {Array.from({ length: 6 }).map((_, i) => (
+              <div
+                key={i}
+                className="h-40 animate-pulse rounded-2xl border border-border bg-surface-hover/40"
+              />
+            ))}
+          </div>
+        ) : rows.length === 0 ? (
+          <div className="flex h-40 items-center justify-center text-sm text-text-secondary">
+            {t('cash.bankAccounts.empty')}
+          </div>
+        ) : (
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
+            {rows.map((row) => {
+              const isWallet = row.kind === 'WALLET';
+              const Icon = isWallet ? Wallet : Landmark;
+              return (
+                <article
+                  key={`${row.kind}-${row.id}`}
+                  className="flex flex-col gap-3 rounded-2xl border border-border bg-surface p-4 transition-colors hover:border-accent/60"
+                >
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="flex min-w-0 items-center gap-2.5">
+                      <span
+                        className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl ${
+                          isWallet
+                            ? 'bg-accent-secondary-alpha text-accent-secondary'
+                            : 'bg-info/10 text-info'
+                        }`}
+                        aria-hidden="true"
+                      >
+                        <Icon size={18} />
+                      </span>
+                      <div className="min-w-0">
+                        <p className="truncate text-sm font-semibold text-text-primary">
+                          {row.name || row.bankName || row.detail}
+                        </p>
+                        <p className="truncate text-xs text-text-secondary">
+                          {isWallet ? 'Billetera' : 'Banco'} · {row.detail || '—'}
+                        </p>
+                      </div>
+                    </div>
+                    <span
+                      className={`inline-flex shrink-0 items-center gap-1.5 rounded-full px-2 py-0.5 text-[11px] font-semibold ${
+                        row.isActive
+                          ? 'bg-success/10 text-success'
+                          : 'bg-surface-hover text-text-secondary'
+                      }`}
+                    >
+                      <span
+                        className={`h-1.5 w-1.5 rounded-full ${
+                          row.isActive ? 'bg-success' : 'bg-text-muted'
+                        }`}
+                        aria-hidden="true"
+                      />
+                      {row.isActive ? t('cash.bankAccounts.active') : 'Inactiva'}
+                    </span>
+                  </div>
+
+                  <div>
+                    <p className="text-[11px] uppercase tracking-wide text-text-secondary">
+                      {t('cash.bankAccounts.balance')}
+                    </p>
+                    <p className="text-xl font-bold text-text-primary">
+                      {formatMoney(row.balance, row.currency)}
+                    </p>
+                  </div>
+
+                  <div className="mt-auto flex items-center justify-between gap-2 border-t border-border/60 pt-3">
+                    <button
+                      type="button"
+                      onClick={() => openDetail(row)}
+                      className="rounded-md border border-border px-2.5 py-1 text-xs font-medium text-text-primary transition-colors hover:border-accent hover:text-accent"
+                    >
+                      {t('cash.bankAccounts.detailTitle')}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => openEditForm(row)}
+                      className="rounded-md border border-border px-2.5 py-1 text-xs font-medium text-text-primary transition-colors hover:border-accent hover:text-accent"
+                    >
+                      {t('common.edit')}
+                    </button>
+                  </div>
+                </article>
+              );
+            })}
+          </div>
+        )}
       </ListPage>
       <Drawer.Root
         isOpen={showForm}
@@ -519,6 +527,12 @@ export function BankAccountListView() {
           </div>
         )}
       </Modal>
+      <AccountDetailDrawer
+        kind={detailAccount?.kind ?? 'BANK'}
+        accountId={detailAccount?.id ?? null}
+        isOpen={!!detailAccount}
+        onClose={() => setDetailAccount(null)}
+      />
     </>
   );
 }

@@ -66,5 +66,6 @@ export class PaymentMethod {
     public readonly destinationType: PaymentDestinationType = 'CASH_DRAWER',
     public readonly defaultAccountId: string | null = null,
     public readonly defaultWalletId: string | null = null,
+    public readonly isSystem: boolean = false,
   ) {}
 }

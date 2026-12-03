@@ -3,6 +3,7 @@ import { CashPaymentsRepository } from '../../../src/modules/cash-payments/domai
 
 describe('BankAccountService', () => {
   let service: BankAccountService;
+  let mockPrisma: any;
   const mockRepo: CashPaymentsRepository = {
     createRegister: jest.fn(),
     findAllRegisters: jest.fn(),
@@ -26,7 +27,14 @@ describe('BankAccountService', () => {
   };
 
   beforeEach(() => {
-    service = new BankAccountService(mockRepo);
+    mockPrisma = {
+      bankMovement: { findMany: jest.fn() },
+      salesOrder: { findMany: jest.fn().mockResolvedValue([]) },
+      salesInvoice: { findMany: jest.fn().mockResolvedValue([]) },
+      purchaseInvoice: { findMany: jest.fn().mockResolvedValue([]) },
+      paymentLine: { findMany: jest.fn().mockResolvedValue([]) },
+    };
+    service = new BankAccountService(mockRepo, mockPrisma);
     jest.clearAllMocks();
   });
 
@@ -61,6 +69,177 @@ describe('BankAccountService', () => {
     it('should throw when not found', async () => {
       (mockRepo.findBankAccountById as jest.Mock).mockResolvedValue(null);
       await expect(service.findById('missing')).rejects.toThrow('Bank account not found');
+    });
+  });
+
+  describe('findMovements', () => {
+    const movements = [
+      {
+        id: 'm-1',
+        type: 'in',
+        amount: 100,
+        currency: 'VES',
+        exchangeRate: 1,
+        accountAmount: 100,
+        referenceType: 'sales_order',
+        referenceId: 'so-1',
+        paymentMethod: 'digital',
+        description: 'POS sale 1',
+        createdAt: new Date('2026-11-28T18:57:00.000Z'),
+      },
+      {
+        id: 'm-2',
+        type: 'in',
+        amount: 50,
+        currency: 'VES',
+        exchangeRate: 1,
+        accountAmount: 50,
+        referenceType: 'sales_order',
+        referenceId: 'so-2',
+        paymentMethod: 'digital',
+        description: 'POS sale 2',
+        createdAt: new Date('2026-11-27T18:57:00.000Z'),
+      },
+    ];
+
+    beforeEach(() => {
+      (mockRepo.findBankAccountById as jest.Mock).mockResolvedValue({
+        id: 'ba-1',
+        tenantId: 't1',
+        balance: 150,
+      });
+      mockPrisma.bankMovement.findMany.mockResolvedValue(movements);
+    });
+
+    it('resolves the payment reference and document number', async () => {
+      mockPrisma.salesOrder.findMany.mockResolvedValue([
+        { id: 'so-1', document: { documentNumber: 'FAC-001' } },
+        { id: 'so-2', document: { documentNumber: 'FAC-002' } },
+      ]);
+      mockPrisma.paymentLine.findMany.mockResolvedValue([
+        {
+          documentType: 'sales_order',
+          documentId: 'so-1',
+          method: 'digital',
+          currency: 'VES',
+          amount: 100,
+          paymentReference: '12345678901',
+        },
+        {
+          documentType: 'sales_order',
+          documentId: 'so-2',
+          method: 'digital',
+          currency: 'VES',
+          amount: 50,
+          paymentReference: '98765432109',
+        },
+      ]);
+
+      const result = await service.findMovements('t1', 'ba-1');
+
+      expect(result.movements).toHaveLength(2);
+      expect(result.movements[0]).toMatchObject({
+        paymentReference: '12345678901',
+        documentNumber: 'FAC-001',
+        reference: '12345678901',
+        balanceAfter: 150,
+      });
+      expect(result.movements[1]).toMatchObject({
+        paymentReference: '98765432109',
+        documentNumber: 'FAC-002',
+        reference: '98765432109',
+        balanceAfter: 50,
+      });
+    });
+
+    it('filters movements by the last four digits of the payment reference', async () => {
+      mockPrisma.salesOrder.findMany.mockResolvedValue([
+        { id: 'so-1', document: { documentNumber: 'FAC-001' } },
+        { id: 'so-2', document: { documentNumber: 'FAC-002' } },
+      ]);
+      mockPrisma.paymentLine.findMany.mockResolvedValue([
+        {
+          documentType: 'sales_order',
+          documentId: 'so-1',
+          method: 'digital',
+          currency: 'VES',
+          amount: 100,
+          paymentReference: '12345678901',
+        },
+        {
+          documentType: 'sales_order',
+          documentId: 'so-2',
+          method: 'digital',
+          currency: 'VES',
+          amount: 50,
+          paymentReference: '98765432109',
+        },
+      ]);
+
+      const result = await service.findMovements('t1', 'ba-1', '8901');
+
+      expect(result.movements).toHaveLength(1);
+      expect(result.movements[0].id).toBe('m-1');
+      expect(result.movements[0].balanceAfter).toBe(150);
+    });
+
+    it('filters movements for a single day and keeps the running balance', async () => {
+      mockPrisma.salesOrder.findMany.mockResolvedValue([
+        { id: 'so-1', document: { documentNumber: 'FAC-001' } },
+        { id: 'so-2', document: { documentNumber: 'FAC-002' } },
+      ]);
+      mockPrisma.paymentLine.findMany.mockResolvedValue([
+        {
+          documentType: 'sales_order',
+          documentId: 'so-1',
+          method: 'digital',
+          currency: 'VES',
+          amount: 100,
+          paymentReference: '12345678901',
+        },
+        {
+          documentType: 'sales_order',
+          documentId: 'so-2',
+          method: 'digital',
+          currency: 'VES',
+          amount: 50,
+          paymentReference: '98765432109',
+        },
+      ]);
+
+      const result = await service.findMovements(
+        't1',
+        'ba-1',
+        undefined,
+        '2026-11-28',
+        '2026-11-28',
+      );
+
+      expect(result.movements).toHaveLength(1);
+      expect(result.movements[0]).toMatchObject({
+        id: 'm-1',
+        balanceAfter: 150,
+      });
+    });
+
+    it('rejects an invalid date range', async () => {
+      await expect(
+        service.findMovements('t1', 'ba-1', undefined, '2026-11-29', '2026-11-28'),
+      ).rejects.toThrow('Invalid date range');
+    });
+
+    it('falls back to the document number when no payment line matches', async () => {
+      mockPrisma.salesOrder.findMany.mockResolvedValue([
+        { id: 'so-1', document: { documentNumber: 'FAC-001' } },
+      ]);
+
+      const result = await service.findMovements('t1', 'ba-1');
+
+      expect(result.movements[0]).toMatchObject({
+        paymentReference: null,
+        documentNumber: 'FAC-001',
+        reference: 'FAC-001',
+      });
     });
   });
 

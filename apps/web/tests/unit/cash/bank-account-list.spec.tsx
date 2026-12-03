@@ -57,6 +57,9 @@ vi.mock('@/modules/cash/hooks/useWallets', () => ({
     isFetching: false,
   }),
 }));
+vi.mock('@/modules/cash/hooks/useDestinationSummary', () => ({
+  useDestinationSummary: () => ({ data: undefined, isPending: false, isFetching: false }),
+}));
 vi.mock('@/modules/cash/hooks/useCreateBankAccount', () => ({ useCreateBankAccount: () => state.createAccount }));
 vi.mock('@/modules/cash/hooks/useUpdateBankAccount', () => ({ useUpdateBankAccount: () => state.updateAccount }));
 vi.mock('@/modules/cash/hooks/useCreateWallet', () => ({ useCreateWallet: () => state.createWallet }));
@@ -90,7 +93,7 @@ describe('BankAccountListView drawer', () => {
   it('prefills the drawer and updates the selected account', async () => {
     renderView();
 
-    fireEvent.click(screen.getAllByRole('button', { name: 'Editar' })[0]);
+    fireEvent.click(screen.getAllByRole('button', { name: 'common.edit' })[0]);
 
     await waitFor(() =>
       expect((screen.getByLabelText(/cash.bankAccounts.name/) as HTMLInputElement).value).toBe('Cuenta principal'),
@@ -115,7 +118,7 @@ describe('BankAccountListView drawer', () => {
   it('prefills the drawer and updates the selected wallet', async () => {
     renderView();
 
-    fireEvent.click(screen.getAllByRole('button', { name: 'Editar' })[1]);
+    fireEvent.click(screen.getAllByRole('button', { name: 'common.edit' })[1]);
 
     await waitFor(() =>
       expect((screen.getByLabelText(/cash.bankAccounts.name/) as HTMLInputElement).value).toBe('Zinli principal'),

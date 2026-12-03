@@ -8,6 +8,7 @@ export interface BankAccount {
   accountNumber: string;
   accountType: string;
   currency: string;
+  balance: number;
   isActive: boolean;
 }
 
