@@ -98,6 +98,10 @@ describe('Purchase invoice migration', () => {
         for (const statement of migration.split(';').map((sql) => sql.trim()).filter(Boolean)) {
           await tx.$executeRawUnsafe(statement);
         }
+        await tx.$executeRawUnsafe(`ALTER TABLE "purchase_invoices"
+          ADD COLUMN "supplier_accepted_currency" BOOLEAN NOT NULL DEFAULT false,
+          ADD COLUMN "supplier_currency_accepted_at" TIMESTAMP(3),
+          ADD COLUMN "supplier_currency_accepted_by_user_id" UUID`);
 
         result = await run(tx);
         throw rollback;
