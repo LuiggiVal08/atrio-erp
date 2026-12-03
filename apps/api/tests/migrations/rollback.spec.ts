@@ -93,7 +93,6 @@ describe('Migration Rollback', () => {
     await prisma.$executeRawUnsafe(`DROP TABLE IF EXISTS partners CASCADE`);
 
     // Drop enums (order matters due to dependencies)
-    await prisma.$executeRawUnsafe(`DROP TYPE IF EXISTS "AddressType"`);
     await prisma.$executeRawUnsafe(`DROP TYPE IF EXISTS "PartnerRoleType"`);
     await prisma.$executeRawUnsafe(`DROP TYPE IF EXISTS "PartnerStatus"`);
     await prisma.$executeRawUnsafe(`DROP TYPE IF EXISTS "PartnerType"`);
@@ -130,7 +129,6 @@ describe('Migration Rollback', () => {
     await prisma.$executeRawUnsafe(`DROP TABLE IF EXISTS partner_tags CASCADE`);
     await prisma.$executeRawUnsafe(`DROP TABLE IF EXISTS partner_roles CASCADE`);
     await prisma.$executeRawUnsafe(`DROP TABLE IF EXISTS partners CASCADE`);
-    await prisma.$executeRawUnsafe(`DROP TYPE IF EXISTS "AddressType"`);
     await prisma.$executeRawUnsafe(`DROP TYPE IF EXISTS "PartnerRoleType"`);
     await prisma.$executeRawUnsafe(`DROP TYPE IF EXISTS "PartnerStatus"`);
     await prisma.$executeRawUnsafe(`DROP TYPE IF EXISTS "PartnerType"`);
