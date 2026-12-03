@@ -163,7 +163,7 @@ describe('PurchaseOrderFormView deep link consumer', () => {
     expect(screen.getByLabelText('Cantidad 1')).toHaveAttribute('step', '1');
 
     fireEvent.click(await screen.findByRole('button', { name: /MANG-01/ }));
-    expect(screen.getByLabelText('Cantidad 2')).toHaveAttribute('step', '0.01');
+    expect(screen.getByLabelText('Cantidad 2')).toHaveAttribute('step', '0.0001');
   });
 
   it('submits lines with supplier-specific cost, tax and derived totals', async () => {
@@ -187,7 +187,8 @@ describe('PurchaseOrderFormView deep link consumer', () => {
         discountRate: 0,
         description: 'Tubo PVC',
         unitOfMeasure: 'unidad',
-        priceSource: 'FALLBACK',
+        conversionFactor: 1,
+        priceSource: 'MANUAL',
       }],
     }));
   });

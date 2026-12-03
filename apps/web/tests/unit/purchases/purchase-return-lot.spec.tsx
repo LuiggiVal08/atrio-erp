@@ -10,8 +10,7 @@ vi.mock('@/shared/lib/api/client', () => ({ default: { get: vi.fn(), post: vi.fn
 
 const values = {
   orderId: 'order-1',
-  warehouseId: 'warehouse-1',
-  productId: 'product-1',
+  purchaseOrderLineId: 'line-1',
   quantity: 2,
   reasonCode: 'damaged',
   reason: 'Daño en recepción',

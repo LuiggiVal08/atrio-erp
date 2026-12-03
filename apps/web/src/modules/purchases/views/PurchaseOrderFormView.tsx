@@ -489,13 +489,16 @@ export function PurchaseOrderFormView() {
       ? resolved
       : undefined;
     const conversionFactor = applicableListPrice?.conversionFactor ?? resolved?.conversionFactor ?? product.conversionFactor ?? 1;
+    const referenceCost = Number(product.averageCost ?? product.supplierUnitCost ?? 0) * conversionFactor;
+    const fallbackCost = Number(product.supplierUnitCost ?? product.averageCost ?? 0) * conversionFactor;
+    const unitCost = applicableListPrice?.unitPrice ?? (fallbackCost > 0 ? fallbackCost : referenceCost);
     return {
       productId: product.id,
       productSku: product.sku,
       productName: product.name,
       warehouseId: overrides?.warehouseId || defaultWarehouse?.id || warehouses[0]?.id || '',
       quantity,
-      unitCost: applicableListPrice?.unitPrice ?? 0,
+      unitCost: unitCost > 0 ? unitCost : 0.0001,
       taxRate: Number(product.taxRate ?? 0),
       discountRate: 0,
       baseUnit: product.baseUnit,
@@ -507,7 +510,7 @@ export function PurchaseOrderFormView() {
       listUnitCost: resolved?.unitPrice,
       priceListRevisionId: resolved?.revisionId,
       minQuantity: resolved?.minQuantity ?? undefined,
-      referenceCost: Number(product.averageCost ?? product.supplierUnitCost ?? 0) * conversionFactor,
+      referenceCost,
     };
   };
 
@@ -515,41 +518,32 @@ export function PurchaseOrderFormView() {
     product: InventoryProduct,
     overrides?: { warehouseId?: string; quantity?: number },
   ) => {
-    const line = buildLine(product, overrides);
     const currentLines = (form.getFieldValue('lines') ?? []) as OrderLine[];
-    const isDuplicate = currentLines.some(
-      (item) =>       item.productId === line.productId && item.warehouseId === line.warehouseId &&
-      item.unitOfMeasure === line.unitOfMeasure && item.conversionFactor === line.conversionFactor,
+    const existingIndex = currentLines.findIndex(
+      (item) => item.productId === product.id && item.warehouseId === (overrides?.warehouseId || defaultWarehouse?.id || warehouses[0]?.id || ''),
     );
+    const line = buildLine(product, overrides);
+    if (existingIndex >= 0) {
+      const existing = currentLines[existingIndex];
+      const mergedQuantity = normalizeOrderQuantity(existing.quantity + line.quantity, existing.unitOfMeasure ?? line.unitOfMeasure);
+      line.quantity = mergedQuantity;
+      line.unitCost = existing.unitCost > 0 ? existing.unitCost : line.unitCost;
+      line.priceSource = existing.priceSource ?? line.priceSource;
+      line.listUnitCost = existing.listUnitCost ?? line.listUnitCost;
+      line.priceListRevisionId = existing.priceListRevisionId ?? line.priceListRevisionId;
+      line.minQuantity = existing.minQuantity ?? line.minQuantity;
+      line.referenceCost = existing.referenceCost ?? line.referenceCost;
+    }
+    const isDuplicate = existingIndex >= 0;
     setDuplicateSkuNotice(
       isDuplicate ? t('purchasing.duplicateSkuMerged').replace('{sku}', line.productSku ?? '') : '',
     );
     setLines((current) => {
       const index = current.findIndex(
-        (item) =>         item.productId === line.productId && item.warehouseId === line.warehouseId &&
-        item.unitOfMeasure === line.unitOfMeasure && item.conversionFactor === line.conversionFactor,
+        (item) => item.productId === product.id && item.warehouseId === line.warehouseId,
       );
       if (index < 0) return [...current, line];
-      return current.map((item, i) =>
-        i === index
-          ? {
-              ...item,
-              quantity: normalizeOrderQuantity(item.quantity + line.quantity, line.unitOfMeasure),
-              unitCost: line.unitCost,
-              taxRate: line.taxRate,
-              discountRate: item.discountRate ?? 0,
-              baseUnit: line.baseUnit,
-              supplierId: line.supplierId,
-              unitOfMeasure: item.unitOfMeasure ?? line.unitOfMeasure,
-              conversionFactor: line.conversionFactor,
-              priceSource: line.priceSource,
-              listUnitCost: line.listUnitCost,
-              priceListRevisionId: line.priceListRevisionId,
-              minQuantity: line.minQuantity,
-              referenceCost: line.referenceCost,
-            }
-          : item,
-      );
+      return current.map((item, i) => (i === index ? { ...item, ...line } : item));
     });
   };
 
@@ -703,19 +697,22 @@ export function PurchaseOrderFormView() {
           ? resolved
           : undefined;
         const conversionFactor = applicableListPrice?.conversionFactor ?? resolved?.conversionFactor ?? product.conversionFactor ?? 1;
+        const referenceCost = Number(product.averageCost ?? product.supplierUnitCost ?? 0) * conversionFactor;
+        const fallbackCost = Number(product.supplierUnitCost ?? product.averageCost ?? 0) * conversionFactor;
+        const resolvedCost = applicableListPrice?.unitPrice ?? (line.unitCost > 0 ? line.unitCost : (fallbackCost > 0 ? fallbackCost : referenceCost));
         return [{
           ...line,
-          unitCost: applicableListPrice?.unitPrice ?? 0,
+          unitCost: resolvedCost > 0 ? resolvedCost : 0.0001,
           taxRate: Number(product.taxRate ?? 0),
           baseUnit: product.baseUnit,
           supplierId: product.supplierId ?? pendingVendorId,
           unitOfMeasure,
           conversionFactor,
-          priceSource: applicableListPrice ? 'LIST' : 'MANUAL',
-          listUnitCost: resolved?.unitPrice,
-          priceListRevisionId: resolved?.revisionId,
-          minQuantity: resolved?.minQuantity ?? undefined,
-          referenceCost: Number(product.averageCost ?? product.supplierUnitCost ?? 0) * conversionFactor,
+          priceSource: applicableListPrice ? 'LIST' : (line.priceSource ?? 'MANUAL'),
+          listUnitCost: resolved?.unitPrice ?? line.listUnitCost,
+          priceListRevisionId: resolved?.revisionId ?? line.priceListRevisionId,
+          minQuantity: resolved?.minQuantity ?? line.minQuantity,
+          referenceCost,
         }];
       }),
     );

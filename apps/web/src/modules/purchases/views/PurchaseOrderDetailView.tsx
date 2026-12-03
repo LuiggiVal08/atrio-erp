@@ -685,7 +685,7 @@ export function PurchaseOrderDetailView() {
         </div>
       )}
 
-      {!receivableLines.length && (order.lines ?? []).some((line) => !!line.productId) && (
+      {!receivableLines.length && (order.lines ?? []).length > 0 && (
         <p role="status" className="mb-6 rounded-lg border border-warning/30 bg-warning/10 px-3 py-2 text-xs text-text-secondary">
           {t('purchasing.receiptUnavailable')}
         </p>

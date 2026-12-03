@@ -104,7 +104,12 @@ export const purchaseOrderFormSchema = z.object({
     });
   }
   (value.lines ?? []).forEach((line, index) => {
-    if (line.priceSource === 'MANUAL' && !value.supplierQuoteReference?.trim() && !line.note?.trim()) {
+    if (
+      line.priceSource === 'MANUAL' &&
+      line.listUnitCost != null &&
+      !value.supplierQuoteReference?.trim() &&
+      !line.note?.trim()
+    ) {
       ctx.addIssue({
         code: z.ZodIssueCode.custom,
         path: ['lines', index, 'note'],
