@@ -1519,7 +1519,7 @@ Estas decisiones deben resolverse antes de convertir las brechas en implementaci
 
 ### 16.6 Decisiones
 
-- `docs/adr/ADR-0001..0008` — monolito, API-first, localization, DDD, eventos, carpetas, transacciones, payment.
+- `specs/architecture/decisions/ADR-0001..0008` — monolito, API-first, localization, DDD, eventos, carpetas, transacciones, payment.
 - `specs/architecture/decisions/ADR-0009-temporal-relationships.md` — temporalidad.
 - `specs/architecture/decisions/ADR-0010-identity-permanence.md` — permanencia de identidad.
 

@@ -4,6 +4,15 @@ shell commands, and other important information, read the current plan
 at specs/004-b-frontend/plan.md
 <!-- SPECKIT END -->
 
+## Documentation Source of Truth
+
+- **Canónico map:** `docs/README.md` — leer primero para saber qué documento es vigente, histórico o comparativo.
+- **ADRs canónicos:** `specs/architecture/decisions/` (no crear ADRs en `docs/adr/`).
+- **Flujo operativo canónico:** `docs/flows/flujo-maestro.md`; auditoría: `docs/flows/auditoria-flujo-maestro.md`.
+- **Histórico:** `docs/archive/` (no usar como verdad actual). `@docs/` es legacy/puntero.
+- **SRS/análisis SRS:** `docs/reference/SRS.md` y `docs/reference/analisis-srs-vs-sistema.md` — no tocar salvo actualización deliberada del par requisito↔código.
+- **Diseño UI canónico:** `DESIGN.md`; `design-system/atrio-erp/MASTER.md` está superseded.
+
 ## Context efficiency for this repo
 
 - Keep `codebase-memory-mcp` for structural queries; use native `grep`/`read` only for literals, exact paths, SQL, Docker, and configs.

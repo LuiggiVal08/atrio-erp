@@ -1,3 +1,11 @@
+# [SUPERSEDED] Design System Master (legacy)
+
+> **Estado:** Superseded. No usar para nuevas UIs.  
+> **Canónico:** [`../../DESIGN.md`](../../DESIGN.md).  
+> **Motivo:** este MASTER describe una paleta/tipografía “Analytics Dashboard (Blue/Fira)” que no coincide con el diseño actual del producto (dark-first, Calm Control Room, copper accent).
+
+---
+
 # Design System Master File
 
 > **LOGIC:** When building a specific page, first check `design-system/pages/[page-name].md`.

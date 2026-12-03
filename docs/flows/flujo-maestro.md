@@ -1,7 +1,7 @@
 # Flujo maestro de registro y operación — Documento único de la verdad (v1)
 
 > **Estado:** fuente única de referencia para auditar el sistema.
-> `docs/flujo-a-evaluar.md` queda **congelado en solo lectura** como registro histórico: no se edita ni se sobrescribe.
+> `docs/archive/flujo-a-evaluar.md` queda **congelado en solo lectura** como registro histórico: no se edita ni se sobrescribe.
 > Aquí cada regla está **cerrada**. Lo que no se implementa en v1 aparece en §17 con sus nombres de campo reservados, para no perderlo por límites de contexto.
 > Convenciones: enumeraciones en MAYÚSCULAS; `campo?` = opcional; `Tenant` = empresa; `documentCurrency` = moneda del documento.
 
@@ -287,7 +287,7 @@ Al confirmar un `ORDER` se reserva disponibilidad **sin emitir documento fiscal 
 | 26 | Override de precio y margen | Razón + aprobación; `unitPrice >= costPrice` y `minMarginPercent?` validados en servidor | 5, 7, 12, 13 |
 | 27 | Servicios por hora | `pricingMode` `FIJO`/`POR_HORA`/`POR_UNIDAD`, sin timesheet | 7, 17 |
 
-**Nota Fase 0 (2026-11-25):** las 12 diferencias `A-1…E-1` quedan cerradas y sus extensiones aceptadas quedan integradas en las secciones anteriores. El detalle de la decisión por diferencia está en `docs/auditoria-flujo-maestro.md`.
+**Nota Fase 0 (2026-11-25):** las 12 diferencias `A-1…E-1` quedan cerradas y sus extensiones aceptadas quedan integradas en las secciones anteriores. El detalle de la decisión por diferencia está en `docs/flows/auditoria-flujo-maestro.md`.
 
 **Nota Fase 2 (2026-11-26):** las 12 decisiones que seguían en `NO` quedan implementadas en la API y verificadas con TDD. La precedencia fiscal (`6`, `7`) pasa por `TaxPolicyService` y se aplica en POS; la vigencia y el versionado de impuestos (`4`) usan `LocalizationTaxService.createTaxVersion`; la sede fiscal (`20`) valida `taxRegimeId`, `timezone` y `fiscalCutoffTime` en `Branch`. La producción registra `batchCode`, `reasonNote`, `costEstimateSource` y mermas `SHRINKAGE`, con cálculo de costo unitario por Σ insumos ÷ unidades y conversión de costo de compra a UOM base antes del promedio ponderado (`11`, `13`, `23`, `24`). Ventas incorpora `SalesPriceList`/`SalesPriceListItem`, `AdvancePayment`, `Receivable`, validación de margen con razón y aprobación, y `pricingMode`/`rate` para servicios (`14`, `17`, `26`, `27`). FEFO, BOM/variantes, MSI y retenciones dedicadas siguen diferidos según decisiones `21`, `22` y `18`.
 

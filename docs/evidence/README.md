@@ -15,4 +15,4 @@ Generada el 2026-11-24 con Playwright (Chromium, 1440x900) contra la API real de
 | `09-pos-sale-complete.png` | Venta completada |
 | `10-audit-logs.png` | Trazabilidad de auditoría |
 
-Registro: `docs/flow-validation-log.md`.
+Registro: `docs/flows/flow-validation-log.md`.

@@ -1,8 +1,8 @@
 # Auditoría del flujo maestro vs. implementación
 
 > Alcance de la pasada de auditoría: **estático** (código + tests existentes). La Fase 1 posterior sí ejecuta tests y modifica código; progreso en su sección.
-> Maestro auditado (baseline): `docs/flujo-maestro.md` (`8bc8ddc936a5d4566b6bf5d1ddebea44d699061519727c91a4ea81eb29d0fb79`). Canon actual tras Fase 0: `036887d00652cb49aaa8b62b55e6b6a781110a7e60685c68728f5f5cb93aa4ed`. Canon actual tras Fase 2: `cd5f18fa9250a8c9898ebdb5660cdcae0cbdab37e6b59904222ab599592ad320`. Canon actual tras Fase 3: `e9c23f82d278e45e243aee120605f13a703ea488a135661a1825c8a6b15a64c8`. Canon actual tras Fase 4: `6fbce6db5d4e4c700c41f3cff43e14fdc4f386bd05048d444eed5742e2e6cc0f`.
-> Documento histórico congelado: `docs/flujo-a-evaluar.md` (`1f330af1b54704d452cdf9b3ccc2d2a3ed7a613f9706a8f1dc7ff15abc60b0cc`).
+> Maestro auditado (baseline): `docs/flows/flujo-maestro.md` (`8bc8ddc936a5d4566b6bf5d1ddebea44d699061519727c91a4ea81eb29d0fb79`). Canon actual tras Fase 0: `036887d00652cb49aaa8b62b55e6b6a781110a7e60685c68728f5f5cb93aa4ed`. Canon actual tras Fase 2: `cd5f18fa9250a8c9898ebdb5660cdcae0cbdab37e6b59904222ab599592ad320`. Canon actual tras Fase 3: `e9c23f82d278e45e243aee120605f13a703ea488a135661a1825c8a6b15a64c8`. Canon actual tras Fase 4: `6fbce6db5d4e4c700c41f3cff43e14fdc4f386bd05048d444eed5742e2e6cc0f`.
+> Documento histórico congelado: `docs/archive/flujo-a-evaluar.md` (`1f330af1b54704d452cdf9b3ccc2d2a3ed7a613f9706a8f1dc7ff15abc60b0cc`).
 > Regla: el maestro **no se edita** durante la auditoría. Lo que exista de más en el sistema se documenta en §Diferencias propuestas con explicación y opciones.
 
 ## Baseline
@@ -104,7 +104,7 @@ Estado permitido: `OK` | `PARCIAL` | `NO` | `N/A` | `PENDIENTE`.
 - Alcance: 12 diferencias `A-1…E-1`.
 - Regla aplicada: aceptar en bloque las opciones `(a)` como base, con tres matices acordados.
 - Matices: `C-1` conserva `CANCELLED` porque ADR-0017 ya lo permite solo desde `DRAFT`; `D-1` exige desglose del recargo sin duplicar base imponible ni impuestos; `A-5`/`E-1` mantienen lotes livianos y `StockTransfer` con metadata, sin FEFO en v1.
-- Resultado: 12/12 diferencias cerradas; `docs/flujo-maestro.md` queda como contrato único (hash `036887d00652cb49aaa8b62b55e6b6a781110a7e60685c68728f5f5cb93aa4ed`) y se continúa con Fase 1.
+- Resultado: 12/12 diferencias cerradas; `docs/flows/flujo-maestro.md` queda como contrato único (hash `036887d00652cb49aaa8b62b55e6b6a781110a7e60685c68728f5f5cb93aa4ed`) y se continúa con Fase 1.
 
 ### Fase 1 — ejecución por lotes — cerrada
 
@@ -143,7 +143,7 @@ Estado permitido: `OK` | `PARCIAL` | `NO` | `N/A` | `PENDIENTE`.
 - Bloqueantes (`NO`): 4 vigencia de impuestos, 6 precedencia fiscal, 7 `liability`/exención, 20 zona fiscal por sede.
 - Parciales: 1 decimales, 2 tasa por operación, 3 tasas manuales, 5 impuesto de divisa, 19 idempotencia.
 - Extras: 5 (política de pago por proveedor, detalle fiscal con retenciones, régimen fiscal del tercero, claves de dedupe, lotes en transferencia).
-- Sin cambios en código ni en `docs/flujo-maestro.md`.
+- Sin cambios en código ni en `docs/flows/flujo-maestro.md`.
 
 ### Lote B — decisiones 10, 12, 14, 16, 21, 24, 25, 26, 27 (cerrado)
 
@@ -152,7 +152,7 @@ Estado permitido: `OK` | `PARCIAL` | `NO` | `N/A` | `PENDIENTE`.
 - Bloqueantes (`NO`): 14 lista de precios de venta, 24 conversión a UOM base, 26 override/margen, 27 tarifas por hora.
 - Parciales: 10 promedio ponderado, 12 insumo vendible, 16 documentos de terceros, 25 precio por proveedor.
 - Extras: 4 (cambio de moneda base, lista de compras, `ProductSupplier`, cuotas de nómina).
-- Sin cambios en código ni en `docs/flujo-maestro.md`.
+- Sin cambios en código ni en `docs/flows/flujo-maestro.md`.
 
 ### Lote C — decisiones 11, 13, 18, 23 (cerrado)
 
@@ -160,7 +160,7 @@ Estado permitido: `OK` | `PARCIAL` | `NO` | `N/A` | `PENDIENTE`.
 - Bloqueantes (`NO`): 11 costo de tanda, 13 mermas `SHRINKAGE`, 23 costo elaborado por Σ insumos ÷ unidades.
 - Parciales: 18 retenciones con `isWithholding` en compras y facturas de venta, pero sin `WithholdingLine` dedicada.
 - Extras: 1 (`CANCELLED` en `ProductionEntry` sin ADR).
-- Sin cambios en código ni en `docs/flujo-maestro.md`.
+- Sin cambios en código ni en `docs/flows/flujo-maestro.md`.
 
 ### Lote D — decisiones 8, 9, 15, 17 (cerrado)
 
@@ -168,21 +168,21 @@ Estado permitido: `OK` | `PARCIAL` | `NO` | `N/A` | `PENDIENTE`.
 - Bloqueantes (`NO`): 8 IVA incluido, 15 numeración atómica, 17 anticipos/CxC.
 - Parciales: 9 recargo calculado en checkout; cerrado en Fase 1 con IGTF convertido y sumado al total sin duplicar IVA.
 - Extras: 1 (D-1, total cobrado ≠ total documento; corregido en Fase 1).
-- Sin cambios en `docs/flujo-maestro.md`; cambios de código derivados en Fase 1.
+- Sin cambios en `docs/flows/flujo-maestro.md`; cambios de código derivados en Fase 1.
 
 ### Lote E — decisión 22 (cerrado)
 
 - Estado: 0 OK, 1 PARCIAL.
 - Parciales: 22 BOM/FEFO diferidos correctamente, pero `StockLot` ya persiste lote/serie/vencimiento sin `variantId`/`fefoEnabled?` reservados.
 - Extras: 1 (E-1, lote liviano ambiguo; ver A-5).
-- Sin cambios en código ni en `docs/flujo-maestro.md`.
+- Sin cambios en código ni en `docs/flows/flujo-maestro.md`.
 
 ### Fase 2 — cierre de las 12 decisiones `NO` — cerrada
 
 - decisiones cerradas: `4`, `6`, `7`, `11`, `13`, `14`, `17`, `20`, `23`, `24`, `26`, `27`.
 - Migración: `apps/api/prisma/migrations/20261129000100_add_fase2_fiscal_sales_production/migration.sql` generada por `prisma migrate diff` y validada con `prisma validate`/`prisma generate`.
 - Verificación: `npm run typecheck` OK en `apps/api`; `npx jest tests/unit --runInBand --silent` → **163 suites, 1180 tests** OK; verificación web previa → typecheck OK y **546 tests** OK. Los contratos HTTP siguen sin ejecutarse porque requieren PostgreSQL.
-- `docs/flujo-maestro.md` actualizado con la nota de Fase 2; canon resultante: `cd5f18fa9250a8c9898ebdb5660cdcae0cbdab37e6b59904222ab599592ad320`.
+- `docs/flows/flujo-maestro.md` actualizado con la nota de Fase 2; canon resultante: `cd5f18fa9250a8c9898ebdb5660cdcae0cbdab37e6b59904222ab599592ad320`.
 
 ### Fase 3 — cierre de costos, inventario y precios — cerrada
 
@@ -191,7 +191,7 @@ Estado permitido: `OK` | `PARCIAL` | `NO` | `N/A` | `PENDIENTE`.
 - Migraciones: `20261130000100_add_fase3_cost_base`, `20261130000200_add_fase3_input_behavior`, `20261130000300_add_fase3_supplier_product_price` y `20261130000400_add_fase3_reserved_traceability`, generadas con `prisma migrate diff`; `prisma validate`/`prisma generate` OK.
 - Commits por lote: `be40f85`, `fb7daaa`, `10d7360`, `3312af8`, `f329844`, `ef04387`.
 - Verificación: `npm run typecheck` OK en `apps/api` y `apps/web`; `npx jest tests/unit --runInBand --silent` → **168 suites, 1203 tests** OK; `npm test -- --run --silent` en web → **111 archivos, 546 tests** OK. Los contratos HTTP siguen sin ejecutarse porque requieren PostgreSQL.
-- `docs/flujo-maestro.md` actualizado con la nota de Fase 3; canon resultante: `e9c23f82d278e45e243aee120605f13a703ea488a135661a1825c8a6b15a64c8`.
+- `docs/flows/flujo-maestro.md` actualizado con la nota de Fase 3; canon resultante: `e9c23f82d278e45e243aee120605f13a703ea488a135661a1825c8a6b15a64c8`.
 
 ### Fase 4 — cierre de decisiones `PARCIAL` — cerrada
 
@@ -200,11 +200,11 @@ Estado permitido: `OK` | `PARCIAL` | `NO` | `N/A` | `PENDIENTE`.
 - Commits por lote: `3ce7690`, `a42118a`, `ea6e8dc`, `62330d5`, `04c9443`, `fda06fb`, `9a306f7`, `a1ae817`, `b1b1168`.
 - Verificación final con PostgreSQL/Redis en Docker: `npm run typecheck` y `npm run build` OK en `apps/api`; `npx jest tests/unit --runInBand --silent` → **176 suites, 1238 tests** OK; contratos HTTP **23 suites, 59 tests** OK; integración **14 suites, 62 tests** OK; e2e API **1 suite, 12 tests** OK. En web: `npm test -- --run --silent` → **111 archivos, 546 tests** OK; `npm run build --silent` (`tsc --noEmit && vite build`) OK; Playwright `npm run test:e2e -- --reporter=line` → **66/66** OK.
 - Correcciones añadidas durante la verificación HTTP: `taxLiability` en las líneas directas de `QuickSaleService` (sin `liability`, `exemptBase` ni `nonTaxableBase`), servicios vendibles en el catálogo unificado, denominaciones de caja sembradas en `seed.ts` y specs Playwright con almacén resuelto desde `/inventory/warehouses/default`.
-- `docs/flujo-maestro.md` actualizado con la nota de Fase 4; canon resultante: `6fbce6db5d4e4c700c41f3cff43e14fdc4f386bd05048d444eed5742e2e6cc0f`.
+- `docs/flows/flujo-maestro.md` actualizado con la nota de Fase 4; canon resultante: `6fbce6db5d4e4c700c41f3cff43e14fdc4f386bd05048d444eed5742e2e6cc0f`.
 
 ### Cierre global
 
 - 27/27 decisiones auditadas; 0 filas PENDIENTES.
 - Conteo de la auditoría: **1 OK** (`21`), **12 PARCIAL**, **14 NO**. Estado tras Fase 1: **4 OK** (`8`, `9`, `15`, `21`), **11 PARCIAL** (`1`, `2`, `3`, `5`, `10`, `12`, `16`, `18`, `19`, `22`, `25`), **12 NO** (`4`, `6`, `7`, `11`, `13`, `14`, `17`, `20`, `23`, `24`, `26`, `27`). Estado tras Fase 2: **16 OK** (`4`, `6`, `7`, `8`, `9`, `11`, `13`, `14`, `15`, `17`, `20`, `21`, `23`, `24`, `26`, `27`), **11 PARCIAL** (`1`, `2`, `3`, `5`, `10`, `12`, `16`, `18`, `19`, `22`, `25`), **0 NO**. Estado tras Fase 3: **20 OK**, **7 PARCIAL** (`1`, `2`, `3`, `5`, `16`, `18`, `19`), **0 NO**. Estado tras Fase 4: **27 OK**, **0 PARCIAL**, **0 NO**.
 - Diferencias propuestas: **12** (A-1…A-5, B-1…B-4, C-1, D-1, E-1), todas con explicación, tres opciones y decisión cerrada en Fase 0; matices en `C-1`, `D-1` y `A-5`/`E-1`.
-- Fase 0 solo editó este documento y `docs/flujo-maestro.md`; Fase 1, Fase 2, Fase 3 y Fase 4 ya modifican código: ver secciones correspondientes.
+- Fase 0 solo editó este documento y `docs/flows/flujo-maestro.md`; Fase 1, Fase 2, Fase 3 y Fase 4 ya modifican código: ver secciones correspondientes.

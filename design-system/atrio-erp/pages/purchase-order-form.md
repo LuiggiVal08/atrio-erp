@@ -1,3 +1,9 @@
+# [REFERENCE/REVIEW] Purchase Order Form (design-system page)
+
+> **Estado:** Referencia puntual. Validar contra `../../../DESIGN.md` y la UI actual antes de usar.  
+> **Canónico de diseño:** `DESIGN.md`.
+
+---
 # Purchase Order Form Page Overrides
 
 > **PROJECT:** Atrio ERP

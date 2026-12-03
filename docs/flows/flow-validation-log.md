@@ -11,8 +11,8 @@
 | 0.5 | Búsqueda de referencias a `temp/`, `public/img/`, `logotipo.svg` | Confirmar que `public/img` y el logo sí se usan; `temp/` no |
 | 0.6 | Sin borrar nada; candidatos `temp/` y `*:Zone.Identifier` quedan pendientes de decisión | Regla ub-mode: trabajo sin commitear espera decisión |
 
-| 0.7 | Crear `docs/flow-validation-log.md` | Registrar cada acción y su razón, requisito de ub-mode |
-| 0.8 | Crear `docs/e2e-operational-flow.md` con el flujo, criterios de aceptación, mapa de tests, lagunas, comandos y gates | Fijar el contexto antes de tocar tests o código |
+| 0.7 | Crear `docs/flows/flow-validation-log.md` | Registrar cada acción y su razón, requisito de ub-mode |
+| 0.8 | Crear `docs/flows/e2e-operational-flow.md` con el flujo, criterios de aceptación, mapa de tests, lagunas, comandos y gates | Fijar el contexto antes de tocar tests o código |
 | 0.9 | Guardar memoria `e2e-operational-flow-checklist` apuntando a ambos archivos | Evitar pérdida de contexto entre sesiones |
 
 | 0.10 | Fijar memoria con prioridad 4 | Que aparezca primero en recalls futuros |
@@ -78,4 +78,4 @@
 
 ## Pendiente
 
-- Ninguno para esta sesión. Los no bloqueantes quedan documentados en `docs/e2e-operational-flow.md`.
+- Ninguno para esta sesión. Los no bloqueantes quedan documentados en `docs/flows/e2e-operational-flow.md`.

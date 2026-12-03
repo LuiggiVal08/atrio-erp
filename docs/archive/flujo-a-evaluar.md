@@ -1,3 +1,11 @@
+# [ARCHIVED] Evaluación de flujo (histórico)
+
+> **Estado:** ARCHIVADO / SOLO LECTURA. No usar como fuente de verdad.  
+> **Fuente canónica actual:** [`../flows/flujo-maestro.md`](../flows/flujo-maestro.md) y [`../flows/auditoria-flujo-maestro.md`](../flows/auditoria-flujo-maestro.md).  
+> **Motivo:** evaluación inicial; su contenido fue refinado/auditado en el flujo maestro.
+
+---
+
 El flujo completo de registro en el ERP sigue un orden lógico de dependencias: primero se configura la estructura física y financiera, luego los maestros (clasificación, terceros y catálogo híbrido) y finalmente las operaciones transaccionales que los conectan.
 
 ---
@@ -236,7 +244,7 @@ No hace falta reescribirlo entero ni convertirlo en un sistema contable/MRP giga
 
 # tercera parte refinaciento de puntos, aclaracion a los huecos anteriores
 
-1. Lo que sí debemos incorporar ya en docs/flujo-a-evaluar.md (Pulido del Core)
+1. Lo que sí debemos incorporar ya en docs/archive/flujo-a-evaluar.md (Pulido del Core)
    Monedas, tasas y decimales:
 
 Entidad/configuración de moneda con decimals (ej. 0 para CLP/COP, 2 para VES/USD/EUR) y regla explícita de redondeo por línea vs. total.
