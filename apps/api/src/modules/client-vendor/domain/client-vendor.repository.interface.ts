@@ -28,8 +28,11 @@ export interface VendorAddressInput {
   country: string;
   state: string;
   city: string;
+  stateCode?: string;
+  cityId?: string;
   addressLine: string;
   reference?: string;
+  postalCode?: string;
 }
 
 export type UpdateVendorData = Partial<Omit<Vendor, 'id' | 'tenantId' | 'createdAt' | 'contacts' | 'address'>> & {

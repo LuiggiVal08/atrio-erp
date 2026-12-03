@@ -13,6 +13,11 @@ vi.mock('@/modules/client-vendor/hooks/useCreateClient', () => ({
   useCreateClient: () => ({ mutateAsync, isPending: false }),
 }));
 vi.mock('@/core/components/VirtualGrid', () => ({ VirtualGrid: () => null }));
+vi.mock('@/shared/hooks/useGeo', () => ({
+  useGeoCountries: () => ({ data: [], isPending: false }),
+  useGeoStates: () => ({ data: [], isPending: false }),
+  useGeoCities: () => ({ data: [], isPending: false }),
+}));
 
 function renderView() {
   render(

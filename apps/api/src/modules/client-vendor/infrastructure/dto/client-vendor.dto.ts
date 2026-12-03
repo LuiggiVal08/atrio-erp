@@ -1,4 +1,4 @@
-import { IsString, IsNotEmpty, IsOptional, IsEmail, IsEnum, IsArray, IsInt, IsBoolean, IsIn, Matches, Min, Max, ValidateNested } from 'class-validator';
+import { IsString, IsNotEmpty, IsOptional, IsEmail, IsEnum, IsArray, IsInt, IsBoolean, IsIn, Matches, Min, Max, ValidateNested, IsUUID } from 'class-validator';
 import { Transform, Type } from 'class-transformer';
 import { IdentificationType } from '@prisma/client';
 import { PARTNER_TAX_REGIMES } from '@/core/business-partners/domain/partner.entity';
@@ -31,8 +31,11 @@ export class VendorAddressDto {
   @IsString() country!: string;
   @IsString() state!: string;
   @IsString() city!: string;
+  @IsOptional() @IsString() stateCode?: string;
+  @IsOptional() @IsUUID() cityId?: string;
   @IsString() addressLine!: string;
   @IsOptional() @IsString() reference?: string;
+  @IsOptional() @IsString() postalCode?: string;
 }
 
 export class CreateClientDto {

@@ -50,6 +50,8 @@ export class PartnerCompatibilityAdapter implements ClientVendorRepository {
       addresses: data.address?.addressLine.trim() ? [{
         type: 'FISCAL', line1: data.address.addressLine.trim(), line2: data.address.reference?.trim() || null,
         city: data.address.city, state: data.address.state, country: data.address.country,
+        stateCode: data.address.stateCode ?? null, cityId: data.address.cityId ?? null,
+        postalCode: data.address.postalCode ?? null,
         isPrimary: true, createdById: actorId, updatedById: actorId,
       }] : undefined,
     };
@@ -136,7 +138,7 @@ export class PartnerCompatibilityAdapter implements ClientVendorRepository {
         else {
           const address = data.address;
           if (!address.addressLine.trim()) throw new BadRequestException('Address line is required');
-          const fields = { type: 'FISCAL' as const, line1: address.addressLine.trim(), line2: address.reference?.trim() || null, city: address.city, state: address.state, country: address.country, isPrimary: true, updatedById: actorId };
+          const fields = { type: 'FISCAL' as const, line1: address.addressLine.trim(), line2: address.reference?.trim() || null, city: address.city, state: address.state, country: address.country, stateCode: address.stateCode ?? null, cityId: address.cityId ?? null, postalCode: address.postalCode ?? null, isPrimary: true, updatedById: actorId };
           if (existing) await repo.updateAddress(existing.id, fields);
           else await repo.addAddress({ ...fields, partnerId, createdById: actorId });
         }
@@ -182,6 +184,8 @@ export class PartnerCompatibilityAdapter implements ClientVendorRepository {
       addresses: data.address?.addressLine.trim() ? [{
         type: 'FISCAL', line1: data.address.addressLine.trim(), line2: data.address.reference?.trim() || null,
         city: data.address.city, state: data.address.state, country: data.address.country,
+        stateCode: data.address.stateCode ?? null, cityId: data.address.cityId ?? null,
+        postalCode: data.address.postalCode ?? null,
         isPrimary: true, createdById: actorId, updatedById: actorId,
       }] : undefined,
     };
@@ -383,6 +387,9 @@ export class PartnerCompatibilityAdapter implements ClientVendorRepository {
         city: data.address.city,
         state: data.address.state,
         country: data.address.country,
+        stateCode: data.address.stateCode ?? null,
+        cityId: data.address.cityId ?? null,
+        postalCode: data.address.postalCode ?? null,
         isPrimary: true,
       };
       if (existing) {

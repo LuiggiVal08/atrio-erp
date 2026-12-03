@@ -8,7 +8,7 @@ export function useCreateVendor() {
       documentId: string; identificationType?: string;
       legalName: string; firstName?: string; middleName?: string; lastName?: string; secondLastName?: string;
       taxId: string; email?: string; phone?: string; addressId?: string;
-      address?: { country: string; state: string; city: string; addressLine: string; reference?: string };
+      address?: { country: string; state: string; city: string; stateCode?: string; cityId?: string; addressLine: string; reference?: string; postalCode?: string };
       ownerIsPrimary?: boolean;
       commercialName?: string; website?: string; metadataNotes?: string;
       paymentTerms?: string; deliveryDays?: number; categoryTags?: string[]; categoryIds?: string[];

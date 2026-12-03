@@ -75,6 +75,9 @@ export class PartnerToVendorMapper {
           city: address.city,
           state: address.state,
           country: address.country,
+          stateCode: address.stateCode ?? null,
+          cityId: address.cityId ?? null,
+          postalCode: address.postalCode ?? null,
           isPrimary: address.isPrimary,
         } : null;
       })(),

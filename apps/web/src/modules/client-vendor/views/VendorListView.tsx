@@ -54,8 +54,11 @@ const defaultValues: VendorFormValues = {
     country: 'VE',
     state: '',
     city: '',
+    stateCode: undefined,
+    cityId: undefined,
     addressLine: '',
     reference: '',
+    postalCode: '',
   },
   commercialName: '',
   website: '',
@@ -165,13 +168,16 @@ export function VendorListView() {
           contactIdentificationType: value.ownerIdentificationType || undefined,
           contactIdentificationNumber: value.ownerIdentificationNumber.trim() || undefined,
           address: value.address.addressLine.trim()
-            ? {
-                country: value.address.country,
-                state: value.address.state,
-                city: value.address.city,
-                addressLine: value.address.addressLine.trim(),
-                reference: value.address.reference.trim() || undefined,
-              }
+              ? {
+                  country: value.address.country,
+                  state: value.address.state,
+                  city: value.address.city,
+                  stateCode: value.address.stateCode || undefined,
+                  cityId: value.address.cityId || undefined,
+                  addressLine: value.address.addressLine.trim(),
+                  reference: value.address.reference.trim() || undefined,
+                  postalCode: value.address.postalCode.trim() || undefined,
+                }
             : undefined,
           ownerIsPrimary: ownerIsEffectivePrimary || undefined,
           commercialName: value.commercialName.trim() || undefined,
@@ -663,12 +669,12 @@ export function VendorListView() {
         }
       >
         <div className="mb-4 grid shrink-0 grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
-          <div className="rounded-xl border border-border bg-surface p-4">
+          <div className="flex min-h-[120px] flex-col rounded-xl border border-border bg-surface p-4">
             <p className="text-[11px] font-medium uppercase tracking-wide text-text-secondary">
               {t('vendors.metricsDistribution')}
             </p>
-            <div className="mt-2 flex h-24 items-center gap-3">
-              <div className="h-24 w-24 shrink-0">
+            <div className="mt-auto flex items-center gap-3 pt-3">
+              <div className="h-14 w-14 shrink-0">
                 {metricsPending ? (
                   <div className="h-full w-full animate-pulse rounded-full bg-surface-hover" />
                 ) : (
@@ -678,8 +684,8 @@ export function VendorListView() {
                         data={chartData}
                         dataKey="value"
                         nameKey="name"
-                        innerRadius={28}
-                        outerRadius={44}
+                        innerRadius={18}
+                        outerRadius={26}
                         paddingAngle={hasMetrics ? 2 : 0}
                         stroke="none"
                         isAnimationActive={false}
@@ -701,23 +707,23 @@ export function VendorListView() {
                             borderRadius: '8px',
                             fontSize: '12px',
                           }}
-                          formatter={(value) => [String(value), '']}
+                          formatter={(value, name) => [String(value), String(name)]}
                         />
                       )}
                     </PieChart>
                   </ResponsiveContainer>
                 )}
               </div>
-              <ul className="space-y-1.5 text-xs">
+              <ul className="min-w-0 flex-1 space-y-1 text-[11px]">
                 <li className="flex items-center gap-1.5 text-text-secondary">
-                  <span className="h-2 w-2 rounded-full bg-success" aria-hidden="true" />
-                  {t('vendors.metricsActive')}
-                  <span className="font-mono font-semibold text-text-primary">{metrics.active}</span>
+                  <span className="h-2 w-2 shrink-0 rounded-full bg-success" aria-hidden="true" />
+                  <span className="truncate">{t('vendors.metricsActive')}</span>
+                  <span className="ml-auto font-mono font-semibold text-text-primary">{metrics.active}</span>
                 </li>
                 <li className="flex items-center gap-1.5 text-text-secondary">
-                  <span className="h-2 w-2 rounded-full bg-error" aria-hidden="true" />
-                  {t('vendors.metricsInactive')}
-                  <span className="font-mono font-semibold text-text-primary">{metrics.inactive}</span>
+                  <span className="h-2 w-2 shrink-0 rounded-full bg-error" aria-hidden="true" />
+                  <span className="truncate">{t('vendors.metricsInactive')}</span>
+                  <span className="ml-auto font-mono font-semibold text-text-primary">{metrics.inactive}</span>
                 </li>
               </ul>
             </div>
@@ -785,11 +791,11 @@ function MetricCard({
   loading: boolean;
 }) {
   return (
-    <div className="rounded-xl border border-border bg-surface p-4">
+    <div className="flex min-h-[120px] flex-col rounded-xl border border-border bg-surface p-4">
       <p className="text-[11px] font-medium uppercase tracking-wide text-text-secondary">{label}</p>
-      <p className="mt-3 flex items-center gap-2 text-2xl font-bold text-text-primary">
+      <p className="mt-auto flex items-center gap-2 pt-3 text-2xl font-bold text-text-primary">
         {color && (
-          <span className="h-2 w-2 rounded-full" style={{ backgroundColor: color }} aria-hidden="true" />
+          <span className="h-2 w-2 shrink-0 rounded-full" style={{ backgroundColor: color }} aria-hidden="true" />
         )}
         {loading ? '—' : value}
       </p>

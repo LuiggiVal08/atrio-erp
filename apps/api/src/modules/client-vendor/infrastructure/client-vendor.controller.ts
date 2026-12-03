@@ -8,6 +8,7 @@ import { RequireModule } from '@/common/guards/require-module.decorator';
 import { CurrentUser } from '@/common/decorators/current-user.decorator';
 import { PrismaService } from '@/infrastructure/database/prisma.service';
 import { ClientService } from '../application/client.service';
+import { ClientInsightsService } from '../application/client-insights.service';
 import { VendorService } from '../application/vendor.service';
 import { CreateClientDto, UpdateClientDto, CreateVendorDto, UpdateVendorDto, PartnerListDto } from './dto/client-vendor.dto';
 import { LegacyApiInterceptor } from './legacy-api.interceptor';
@@ -22,6 +23,7 @@ import type { CompatibilityMetricsRepository } from './compatibility-metrics.rep
 export class ClientVendorController {
   constructor(
     private readonly clientService: ClientService,
+    private readonly clientInsightsService: ClientInsightsService,
     private readonly vendorService: VendorService,
     private readonly prisma: PrismaService,
     @Inject(COMPATIBILITY_METRICS_REPOSITORY) private readonly metrics: CompatibilityMetricsRepository,
@@ -47,6 +49,13 @@ export class ClientVendorController {
   @ApiOperation({ summary: 'Get client by ID' })
   async getClient(@Param('id') id: string, @CurrentUser() user: any) {
     return this.clientService.findById(id, user.effectiveTenantId);
+  }
+
+  @Get('clients/:id/insights')
+  @RequirePermission('client-vendor:client:read')
+  @ApiOperation({ summary: 'Commercial and behavioral insights for a client' })
+  async getClientInsights(@Param('id') id: string, @CurrentUser() user: any) {
+    return this.clientInsightsService.getInsights(user.effectiveTenantId, id);
   }
 
   @Patch('clients/:id')

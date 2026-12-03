@@ -52,6 +52,9 @@ export interface VendorAddress {
   city: string;
   state: string;
   country: string;
+  stateCode?: string | null;
+  cityId?: string | null;
+  postalCode?: string | null;
   isPrimary: boolean;
 }
 

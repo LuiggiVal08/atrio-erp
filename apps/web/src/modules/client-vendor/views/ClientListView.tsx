@@ -40,8 +40,11 @@ const defaultValues: ClientFormValues = {
     country: 'VE',
     state: '',
     city: '',
+    stateCode: undefined,
+    cityId: undefined,
     addressLine: '',
     reference: '',
+    postalCode: '',
   },
 };
 
@@ -81,6 +84,18 @@ export function ClientListView() {
           email: value.email.trim() || undefined,
           phone: value.phone || undefined,
           addressId: undefined,
+          address: value.address.addressLine.trim()
+            ? {
+                country: value.address.country,
+                state: value.address.state,
+                city: value.address.city,
+                stateCode: value.address.stateCode || undefined,
+                cityId: value.address.cityId || undefined,
+                addressLine: value.address.addressLine.trim(),
+                reference: value.address.reference.trim() || undefined,
+                postalCode: value.address.postalCode.trim() || undefined,
+              }
+            : undefined,
         });
         form.reset();
         legalNameEditedManually.current = false;

@@ -8,19 +8,21 @@ import { useBrands } from '@/modules/inventory/hooks/useBrands';
 import { useUpdateVendor } from '@/modules/client-vendor/hooks/useUpdateVendor';
 import { toastService } from '@/core/services/toast-service';
 import { MultiSelect } from '@/shared/ui/MultiSelect';
-import { applyServerErrors, clearServerErrors, FormDocumentInput, FormInput, FormSelect, resolveServerErrorMessage } from '@/shared/form';
+import { applyServerErrors, clearServerErrors, FormAddressInput, FormDocumentInput, FormInput, FormSelect, resolveServerErrorMessage } from '@/shared/form';
 import { fichaTerceroFormSchema, type FichaTerceroFormValues } from '@/shared/validation/ficha-tercero';
 import { useFichaTercero, type ThirdPartyKind } from '@/modules/client-vendor/hooks/useFichaTercero';
 import {
   usePartnerPaymentCurrencies,
   useUpsertPartnerPaymentCurrency,
   useDeletePartnerPaymentCurrency,
-  type SettlementMode,
+  type PartnerPaymentCurrency,
   type RateBasis,
+  type SettlementMode,
 } from '@/modules/purchases/hooks/usePartnerPaymentCurrencies';
 import { useTenantCurrencies } from '@/modules/localization/hooks/useCurrencyConfig';
 import { ModuleSkeleton } from '@/core/components/ModuleSkeleton';
 import { ReadErrorAlert } from '@/core/components/ReadErrorAlert';
+import { ClientInsightsSection } from '@/modules/client-vendor/components/ClientInsightsSection';
 
 interface FichaTerceroViewProps {
   id: string;
@@ -58,8 +60,11 @@ const emptyForm: FichaTerceroFormValues = {
     country: 'VE',
     state: '',
     city: '',
+    stateCode: undefined,
+    cityId: undefined,
     addressLine: '',
     reference: '',
+    postalCode: '',
   },
 };
 
@@ -82,11 +87,15 @@ function PartnerPaymentCurrenciesSection({ partnerId }: { partnerId: string }) {
   const upsert = useUpsertPartnerPaymentCurrency(partnerId);
   const remove = useDeletePartnerPaymentCurrency(partnerId);
   const [currency, setCurrency] = useState('');
-  const [mode, setMode] = useState<SettlementMode>('SAME_AS_INVOICE');
+  const [settlementCurrency, setSettlementCurrency] = useState('');
 
   const availableCurrencies = tenantCurrencies.filter((item) => item.isEnabled);
-  const modeOptions: SettlementMode[] = ['SAME_AS_INVOICE', 'BASE_CURRENCY', 'ALTERNATE_CURRENCY'];
-  const basisOptions: RateBasis[] = ['INVOICE_RATE', 'OFFICIAL_AT_PAYMENT'];
+  const baseCurrency = tenantCurrencies.find((item) => item.isBase)?.currency ?? '';
+
+  const modeFor = (reference: string, settlement: string): SettlementMode =>
+    settlement === reference ? 'SAME_AS_INVOICE' : settlement === baseCurrency ? 'BASE_CURRENCY' : 'ALTERNATE_CURRENCY';
+  const modeLabel = (policy: PartnerPaymentCurrency) =>
+    t(`crm.ficha.paymentCurrencies.modes.${policy.settlementMode}`);
 
   return (
     <section className="rounded-lg border border-border bg-surface p-6">
@@ -96,7 +105,14 @@ function PartnerPaymentCurrenciesSection({ partnerId }: { partnerId: string }) {
       <div className="grid gap-3 sm:grid-cols-[1fr_1fr_auto]">
         <label className="text-xs text-text-secondary">
           {t('crm.ficha.paymentCurrencies.currency')}
-          <select value={currency} onChange={(event) => setCurrency(event.target.value)} className={inputClass}>
+          <select
+            value={currency}
+            onChange={(event) => {
+              setCurrency(event.target.value);
+              if (!settlementCurrency) setSettlementCurrency(event.target.value);
+            }}
+            className={inputClass}
+          >
             <option value="">—</option>
             {availableCurrencies.map((item) => (
               <option key={item.currency} value={item.currency}>
@@ -106,28 +122,36 @@ function PartnerPaymentCurrenciesSection({ partnerId }: { partnerId: string }) {
           </select>
         </label>
         <label className="text-xs text-text-secondary">
-          {t('crm.ficha.paymentCurrencies.settlementMode')}
+          {t('crm.ficha.paymentCurrencies.settlementCurrency')}
           <select
-            value={mode}
-            onChange={(event) => setMode(event.target.value as SettlementMode)}
+            value={settlementCurrency}
+            onChange={(event) => setSettlementCurrency(event.target.value)}
             className={inputClass}
           >
-            {modeOptions.map((option) => (
-              <option key={option} value={option}>
-                {t(`crm.ficha.paymentCurrencies.modes.${option}`)}
+            <option value="">—</option>
+            {availableCurrencies.map((item) => (
+              <option key={item.currency} value={item.currency}>
+                {item.currency}
               </option>
             ))}
           </select>
         </label>
         <button
           type="button"
-          disabled={!currency || upsert.isPending}
-          onClick={() =>
+          disabled={!currency || !settlementCurrency || upsert.isPending}
+          onClick={() => {
+            const mode = modeFor(currency, settlementCurrency);
             upsert.mutate(
-              { currency, settlementMode: mode, rateBasis: rateBasisForMode(mode) },
-              { onSuccess: () => setCurrency('') },
-            )
-          }
+              {
+                currency,
+                settlementCurrency,
+                settlementMode: mode,
+                rateBasis: rateBasisForMode(mode),
+                appliesIgtf: settlementCurrency !== baseCurrency,
+              },
+              { onSuccess: () => setSettlementCurrency('') },
+            );
+          }}
           className="self-end rounded-lg bg-accent px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-accent/90 disabled:opacity-50"
         >
           {t('crm.ficha.paymentCurrencies.add')}
@@ -142,57 +166,21 @@ function PartnerPaymentCurrenciesSection({ partnerId }: { partnerId: string }) {
           </p>
         )}
         {policies.map((policy) => (
-          <div key={policy.id} className="grid gap-3 rounded-lg border border-border bg-canvas p-3 sm:grid-cols-[80px_1fr_1fr_auto]">
-            <span className="self-center text-sm font-medium text-text-primary">{policy.currency}</span>
-            <select
-              value={policy.settlementMode}
-              onChange={(event) => {
-                const nextMode = event.target.value as SettlementMode;
-                upsert.mutate({
-                  currency: policy.currency,
-                  settlementMode: nextMode,
-                  rateBasis: rateBasisForMode(nextMode),
-                  isEnabled: policy.isEnabled,
-                  appliesIgtf: policy.appliesIgtf,
-                  requiresRateReason: policy.requiresRateReason,
-                });
-              }}
-              className={inputClass}
-            >
-              {modeOptions.map((option) => (
-                <option key={option} value={option}>
-                  {t(`crm.ficha.paymentCurrencies.modes.${option}`)}
-                </option>
-              ))}
-            </select>
-            <select
-              value={policy.rateBasis}
-              disabled={policy.settlementMode === 'SAME_AS_INVOICE'}
-              onChange={(event) =>
-                upsert.mutate({
-                  currency: policy.currency,
-                  settlementMode: policy.settlementMode,
-                  rateBasis: event.target.value as RateBasis,
-                  isEnabled: policy.isEnabled,
-                  appliesIgtf: policy.appliesIgtf,
-                  requiresRateReason: policy.requiresRateReason,
-                })
-              }
-              className={inputClass}
-            >
-              {basisOptions
-                .filter((basis) =>
-                  policy.settlementMode === 'SAME_AS_INVOICE' ? basis === 'INVOICE_RATE' : basis === 'OFFICIAL_AT_PAYMENT',
-                )
-                .map((basis) => (
-                  <option key={basis} value={basis}>
-                    {t(`crm.ficha.paymentCurrencies.bases.${basis}`)}
-                  </option>
-                ))}
-            </select>
+          <div key={policy.id} className="grid gap-3 rounded-lg border border-border bg-canvas p-3 sm:grid-cols-[1fr_1fr_1fr_auto]">
+            <span className="self-center text-sm text-text-secondary">
+              {t('crm.ficha.paymentCurrencies.currency')}:{' '}
+              <span className="font-medium text-text-primary">{policy.currency}</span>
+            </span>
+            <span className="self-center text-sm text-text-secondary">
+              {t('crm.ficha.paymentCurrencies.settlementCurrency')}:{' '}
+              <span className="font-medium text-text-primary">
+                {policy.settlementCurrency || t('crm.ficha.paymentCurrencies.anyCurrency')}
+              </span>
+            </span>
+            <span className="self-center text-xs text-text-secondary">{modeLabel(policy)}</span>
             <button
               type="button"
-              onClick={() => remove.mutate(policy.currency)}
+              onClick={() => remove.mutate({ currency: policy.currency, settlementCurrency: policy.settlementCurrency || undefined })}
               disabled={remove.isPending}
               className="self-center rounded-lg border border-border px-3 py-2 text-xs font-medium text-error hover:bg-error/10 disabled:opacity-50"
             >
@@ -247,8 +235,11 @@ export function FichaTerceroView({ id, kind }: FichaTerceroViewProps) {
             country: value.address.country.trim(),
             state: value.address.state.trim(),
             city: value.address.city.trim(),
+            stateCode: value.address.stateCode || undefined,
+            cityId: value.address.cityId || undefined,
             addressLine,
             reference: value.address.reference.trim() || undefined,
+            postalCode: value.address.postalCode.trim() || undefined,
           } : null,
           contacts: validContacts.map((contact) => ({
             id: contact.id,
@@ -330,13 +321,16 @@ export function FichaTerceroView({ id, kind }: FichaTerceroViewProps) {
       categoryIds: fichaCategories.map((category) => category.id),
       brandIds: ficha.brandIds ?? [],
       defaultCurrency: (ficha.defaultCurrency ?? '') as FichaTerceroFormValues['defaultCurrency'],
-      address: {
-        country: ficha.address?.country ?? 'VE',
-        state: ficha.address?.state ?? '',
-        city: ficha.address?.city ?? '',
-        addressLine: ficha.address?.line1 ?? '',
-        reference: ficha.address?.line2 ?? '',
-      },
+        address: {
+          country: ficha.address?.country ?? 'VE',
+          state: ficha.address?.state ?? '',
+          city: ficha.address?.city ?? '',
+          stateCode: ficha.address?.stateCode ?? undefined,
+          cityId: ficha.address?.cityId ?? undefined,
+          addressLine: ficha.address?.line1 ?? '',
+          reference: ficha.address?.line2 ?? '',
+          postalCode: ficha.address?.postalCode ?? '',
+        },
     });
     setContactDrafts(
       contacts.map((contact) => ({
@@ -511,16 +505,12 @@ export function FichaTerceroView({ id, kind }: FichaTerceroViewProps) {
           )}
         </section>
 
+        {!isVendor && <ClientInsightsSection clientId={id} />}
+
         <section className="rounded-lg border border-border bg-surface p-6">
           <h2 className="mb-4 text-sm font-bold text-text-primary">{t('crm.ficha.address')}</h2>
           {editing ? (
-            <div className="grid grid-cols-1 gap-4 text-sm sm:grid-cols-2">
-              <FormInput form={form} name="address.addressLine" label={t('crm.ficha.addressLine')} />
-              <FormInput form={form} name="address.reference" label={t('crm.ficha.addressReference')} />
-              <FormInput form={form} name="address.city" label={t('crm.ficha.addressCity')} />
-              <FormInput form={form} name="address.state" label={t('crm.ficha.addressState')} />
-              <FormInput form={form} name="address.country" label={t('crm.ficha.addressCountry')} />
-            </div>
+            <FormAddressInput form={form} name="address" label={t('crm.ficha.address')} />
           ) : ficha.address ? (
             <div className="grid grid-cols-1 gap-4 text-sm sm:grid-cols-2">
               <Field label={t('crm.ficha.addressLine')} value={ficha.address.line1} />

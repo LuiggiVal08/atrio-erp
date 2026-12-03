@@ -113,7 +113,7 @@ describe('Partner corrections', () => {
 
   it('rejects foreign legacy reads, updates and deletes before mutation', async () => {
     const repo: any = { findClientById: jest.fn().mockResolvedValue({ tenantId: 't2' }), findVendorById: jest.fn().mockResolvedValue({ tenantId: 't2' }), updateClient: jest.fn(), softDeleteVendor: jest.fn() };
-    const controller = new ClientVendorController(new ClientService(repo), new VendorService(repo), {} as any, {} as any);
+    const controller = new ClientVendorController(new ClientService(repo), {} as any, new VendorService(repo), {} as any, {} as any);
     const user = { effectiveTenantId: 't1', id: 'actor' };
     await expect(controller.getClient('id', user)).rejects.toThrow();
     await expect(controller.updateClient('id', { legalName: 'X' }, user)).rejects.toThrow();
@@ -123,12 +123,26 @@ describe('Partner corrections', () => {
   });
 
   it('uses nested writes for client identity, contacts and addresses', async () => {
-    const prisma: any = { partner: { create: jest.fn().mockResolvedValue(partner) } };
+    const prisma: any = {
+      partner: { create: jest.fn().mockResolvedValue(partner) },
+      address: { create: jest.fn().mockResolvedValue({ id: 'a1' }) },
+    };
     await new PrismaPartnerRepository(prisma).create({ tenantId: 't1', type: 'PERSON', legalName: 'Ana', createdById: 'actor', updatedById: 'actor', contacts: [{ fullName: 'Ana', email: 'ana@example.com', createdById: 'actor', updatedById: 'actor' }], addresses: [{ type: 'FISCAL', line1: 'Av', city: 'Caracas', state: 'Miranda', country: 'VE', createdById: 'actor', updatedById: 'actor' }], clientIdentity: { firstName: 'Ana' } } as any);
     const data = prisma.partner.create.mock.calls[0][0].data;
     expect(data.contacts.create).toHaveLength(1);
-    expect(data.addresses.create).toHaveLength(1);
+    expect(data.addresses).toBeUndefined();
     expect(data.events.create.payload).toEqual({ firstName: 'Ana' });
     expect(data.clientIdentity).toBeUndefined();
+    expect(prisma.address.create).toHaveBeenCalledWith({
+      data: expect.objectContaining({
+        tenantId: 't1',
+        partnerId: 'p1',
+        type: 'FISCAL',
+        country: 'VE',
+        state: 'Miranda',
+        city: 'Caracas',
+        addressLine: 'Av',
+      }),
+    });
   });
 });

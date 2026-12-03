@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { addressFormSchema } from './address';
 
 const optionalEmail = z.union([
   z.literal(''),
@@ -15,13 +16,7 @@ export const clientFormSchema = z.object({
   secondLastName: z.string(),
   email: optionalEmail,
   phone: z.string(),
-  address: z.object({
-    country: z.string(),
-    state: z.string(),
-    city: z.string(),
-    addressLine: z.string(),
-    reference: z.string(),
-  }),
+  address: addressFormSchema,
 });
 
 export type ClientFormValues = z.infer<typeof clientFormSchema>;
