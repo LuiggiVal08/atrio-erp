@@ -879,6 +879,14 @@ export class QuickSaleService {
         }
       }
       const receivedAmount = declaredReceived ?? debtAmount;
+      if (destination.type === 'CASH_DRAWER') {
+        await this.assertCashReceivedMatchesDenominations({
+          tenantId: data.tenantId,
+          currency: allocation.currency,
+          amount: receivedAmount,
+          breakdown: allocation.denominationBreakdown,
+        });
+      }
       const surchargeBaseAmount = round2(surchargeAmount * rate.exchangeRate);
       const expectedBaseAmount = round2(rate.baseAmount + surchargeBaseAmount + (rate.igtfBaseAmount ?? 0));
       const allocationExchangeRate = Number(rate.exchangeRate) > 0 ? Number(rate.exchangeRate) : 1;
@@ -1163,9 +1171,62 @@ export class QuickSaleService {
     return Math.min(...usableValues);
   }
 
+  private async assertCashReceivedMatchesDenominations(input: {
+    tenantId: string;
+    currency: string;
+    amount: number;
+    breakdown?: Record<string, number>;
+  }): Promise<void> {
+    const currency = normalizeCurrency(input.currency);
+    const amount = round2(input.amount);
+
+    if (input.breakdown) {
+      this.assertDenominationBreakdownAmount(input.breakdown, amount, 'efectivo recibido');
+    }
+
+    const stepCents = await this.resolveDenominationStepCents(input.tenantId, currency);
+    if (!stepCents) return;
+
+    const amountCents = Math.round(amount * 100);
+    if (amountCents % stepCents !== 0) {
+      const step = stepCents / 100;
+      throw new BadRequestException(
+        `El efectivo en ${currency} solo acepta múltiplos de ${step.toFixed(2)}; monto ${amount.toFixed(2)} ${currency}`,
+      );
+    }
+  }
+
+  private async resolveDenominationStepCents(
+    tenantId: string,
+    currency: string,
+  ): Promise<number | null> {
+    const catalog = await this.prisma.cashDenomination.findMany({
+      where: { tenantId, currency, isActive: true },
+      select: { denomValue: true },
+    });
+
+    let gcd = 0;
+    for (const entry of catalog as Array<{ denomValue: unknown }>) {
+      const cents = Math.round(Number(entry.denomValue) * 100);
+      if (!Number.isFinite(cents) || cents <= 0) continue;
+      gcd = gcd === 0 ? cents : this.greatestCommonDivisor(gcd, cents);
+    }
+    return gcd || null;
+  }
+
+  private greatestCommonDivisor(a: number, b: number): number {
+    let x = Math.abs(a);
+    let y = Math.abs(b);
+    while (y) {
+      [x, y] = [y, x % y];
+    }
+    return x;
+  }
+
   private assertDenominationBreakdownAmount(
     breakdown: Record<string, number> | undefined,
     amount: number,
+    context = 'vuelto',
   ): void {
     if (!breakdown) return;
     let total = 0;
@@ -1173,12 +1234,12 @@ export class QuickSaleService {
       const value = Number(denomination);
       const quantity = Number(rawQuantity);
       if (!(value > 0) || !Number.isInteger(quantity) || quantity < 0) {
-        throw new BadRequestException('El desglose de billetes del vuelto no es válido');
+        throw new BadRequestException(`El desglose de billetes del ${context} no es válido`);
       }
       total = round2(total + value * quantity);
     }
     if (Math.abs(total - round2(amount)) > PAYMENT_EPSILON + 0.01) {
-      throw new BadRequestException('El desglose de billetes del vuelto no coincide con el monto');
+      throw new BadRequestException(`El desglose de billetes del ${context} no coincide con el monto`);
     }
   }
 

@@ -20,6 +20,7 @@ describe('CashSessionService', () => {
       countsSubmittedAt: new Date('2026-11-20T16:00:00Z'),
       countedByCurrency: null,
       differenceByCurrency: null,
+      register: { id: 'register-1', name: 'Caja 1', code: 'CJ01' },
     };
     prisma = {
       posSession: {
@@ -60,6 +61,15 @@ describe('CashSessionService', () => {
       paymentLine: { findMany: jest.fn().mockResolvedValue([]) },
       bankAccount: { findMany: jest.fn().mockResolvedValue([]) },
       wallet: { findMany: jest.fn().mockResolvedValue([]) },
+      documentSequence: {
+        upsert: jest.fn().mockResolvedValue({ nextValue: 2 }),
+      },
+      cashSessionReport: {
+        create: jest.fn(async ({ data }) => ({ id: 'report-1', ...data })),
+        findMany: jest.fn().mockResolvedValue([]),
+        findFirst: jest.fn().mockResolvedValue(null),
+      },
+      $transaction: jest.fn(async (fn: (tx: unknown) => unknown) => fn(prisma)),
     };
     service = new CashSessionService(prisma as any, {} as any);
   });
@@ -105,6 +115,12 @@ describe('CashSessionService', () => {
     expect(result.differenceByCurrency.VES).toBe(0);
     expect(result.hasDiscrepancy).toBe(false);
     expect(prisma.posSession.update).toHaveBeenCalled();
+    expect(result.zReport).toMatchObject({
+      type: 'Z',
+      sessionId: 'session-1',
+      sequence: 1,
+    });
+    expect(result.zReport.number).toMatch(/^Z-CJ01-\d{8}-000001$/);
   });
 
   it('cierra sin justificación cuando la diferencia equivale a la tolerancia', async () => {
@@ -167,5 +183,91 @@ describe('CashSessionService', () => {
     });
     expect(summary.movementsNetByCurrency.VES).toBe(50);
     expect(summary.cashByCurrency.expected.VES).toBe(150);
+  });
+
+  it('genera un reporte X sin cerrar el turno y sin secuencia', async () => {
+    const report = await service.generateX({
+      tenantId: 'tenant-1',
+      sessionId: 'session-1',
+      userId: 'user-1',
+    });
+
+    expect(report).toMatchObject({ type: 'X', sequence: null, number: null });
+    expect(prisma.cashSessionReport.create).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({ type: 'X', sessionId: 'session-1' }),
+      }),
+    );
+    expect(prisma.posSession.update).not.toHaveBeenCalled();
+  });
+
+  it('oculta el esperado en un X ciego mientras no se envía el conteo', async () => {
+    prisma.posSession.findFirst.mockResolvedValue({
+      ...session,
+      countsSubmittedAt: null,
+      blindClose: true,
+    });
+
+    const report = await service.generateX({
+      tenantId: 'tenant-1',
+      sessionId: 'session-1',
+    });
+
+    const snapshot = report.snapshot as any;
+    expect(snapshot.expectedRevealed).toBe(false);
+    expect(snapshot.expectedByCurrency).toEqual({});
+    expect(snapshot.differenceByCurrency).toEqual({});
+  });
+
+  it('rechaza generar un X si el turno no está abierto', async () => {
+    prisma.posSession.findFirst.mockResolvedValue({ ...session, status: 'closed' });
+
+    await expect(
+      service.generateX({ tenantId: 'tenant-1', sessionId: 'session-1' }),
+    ).rejects.toThrow('Session is not open');
+  });
+
+  it('lista los reportes de una sesión existente', async () => {
+    prisma.cashSessionReport.findMany.mockResolvedValue([{ id: 'report-1', type: 'Z' }]);
+
+    const reports = await service.listReports('tenant-1', 'session-1');
+
+    expect(reports).toEqual([{ id: 'report-1', type: 'Z' }]);
+    expect(prisma.cashSessionReport.findMany).toHaveBeenCalledWith({
+      where: { tenantId: 'tenant-1', sessionId: 'session-1' },
+      orderBy: { createdAt: 'asc' },
+    });
+  });
+
+  it('lanza NotFound si el reporte solicitado no existe', async () => {
+    prisma.cashSessionReport.findFirst.mockResolvedValue(null);
+
+    await expect(service.getReport('tenant-1', 'missing')).rejects.toThrow(
+      'Cash report not found',
+    );
+  });
+
+  it('exporta un reporte a CSV con esperado, contado y diferencia', async () => {
+    prisma.cashSessionReport.findFirst.mockResolvedValue({
+      id: 'report-1',
+      type: 'Z',
+      number: 'Z-CJ01-20261120-000001',
+      baseCurrency: 'VES',
+      snapshot: {
+        register: { id: 'register-1', name: 'Caja 1' },
+        user: { id: 'user-1', name: 'Cajero Uno' },
+        expectedByCurrency: { VES: 150 },
+        countedByCurrency: { VES: 150 },
+        differenceByCurrency: { VES: 0 },
+        digital: [],
+      },
+    });
+
+    const csv = await service.exportReportCsv('tenant-1', 'report-1');
+
+    expect(csv.filename).toBe('Z-CJ01-20261120-000001.csv');
+    expect(csv.content).toContain('Esperado,VES,150');
+    expect(csv.content).toContain('Contado,VES,150');
+    expect(csv.content).toContain('Diferencia,VES,0');
   });
 });

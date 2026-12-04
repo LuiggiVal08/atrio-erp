@@ -658,6 +658,7 @@ model Tenant {
   cashRegisterBalances     CashRegisterBalance[]
   cashDenominations        CashDenomination[]
   cashDenominationCounts   CashDenominationCount[]
+  cashSessionReports       CashSessionReport[]
   paymentLines             PaymentLine[]
   paymentMethods           PaymentMethod[]
   partnerPaymentCurrencies PartnerPaymentCurrency[]
@@ -1498,6 +1499,7 @@ model PosSession {
 
   register           CashRegister            @relation(fields: [cashRegisterId], references: [id])
   denominationCounts CashDenominationCount[]
+  cashSessionReports CashSessionReport[]
   paymentLines       PaymentLine[]
   registerMovements  CashMovement[]          @relation("CashMovementSession")
 
@@ -1524,6 +1526,7 @@ model CashRegister {
   branch      Branch                @relation(fields: [branchId], references: [id])
   movements   CashMovement[]
   posSessions PosSession[]
+  reports     CashSessionReport[]
   balances    CashRegisterBalance[]
 
   @@unique([tenantId, branchId, code])
@@ -1647,6 +1650,33 @@ model CashDenominationCount {
   @@unique([sessionId, countType, currency, denomValue])
   @@index([tenantId, sessionId])
   @@map("cash_denomination_counts")
+}
+
+model CashSessionReport {
+  id             String   @id @default(uuid()) @db.Uuid
+  tenantId       String   @map("tenant_id") @db.Uuid
+  sessionId      String   @map("session_id") @db.Uuid
+  cashRegisterId String   @map("cash_register_id") @db.Uuid
+  type           String   @db.VarChar(2)
+  number         String?  @db.VarChar(64)
+  sequence       Int?
+  baseCurrency   String   @map("base_currency") @db.VarChar(8)
+  expectedBase   Float    @default(0) @map("expected_base")
+  countedBase    Float    @default(0) @map("counted_base")
+  differenceBase Float    @default(0) @map("difference_base")
+  hasDiscrepancy Boolean  @default(false) @map("has_discrepancy")
+  requiresApproval Boolean @default(false) @map("requires_approval")
+  snapshot       Json
+  createdById    String?  @map("created_by_id") @db.Uuid
+  createdAt      DateTime @default(now()) @map("created_at")
+
+  tenant       Tenant       @relation(fields: [tenantId], references: [id])
+  session      PosSession   @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  cashRegister CashRegister @relation(fields: [cashRegisterId], references: [id])
+
+  @@unique([tenantId, cashRegisterId, type, sequence])
+  @@index([tenantId, sessionId, type, createdAt(sort: Desc)])
+  @@map("cash_session_reports")
 }
 
 model PaymentLine {

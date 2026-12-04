@@ -1382,11 +1382,57 @@ describe('QuickSaleService', () => {
     expect(prisma.salesInvoice.create).not.toHaveBeenCalled();
   });
 
+  it('rejects cash received that cannot be formed with the configured denominations', async () => {
+    prisma.cashDenomination.findMany.mockResolvedValue([
+      { currency: 'USD', denomValue: 100, isActive: true },
+      { currency: 'USD', denomValue: 50, isActive: true },
+      { currency: 'USD', denomValue: 20, isActive: true },
+      { currency: 'USD', denomValue: 10, isActive: true },
+      { currency: 'USD', denomValue: 5, isActive: true },
+      { currency: 'USD', denomValue: 2, isActive: true },
+      { currency: 'USD', denomValue: 1, isActive: true },
+    ]);
+
+    await expect(service.execute(makeInput({
+      currency: 'USD',
+      subtotal: 75.4,
+      taxAmount: 0,
+      total: 75.4,
+      paymentAllocations: [
+        { method: 'cash', amount: 75.4, receivedAmount: 75.4, currency: 'USD', exchangeRate: 1 },
+      ],
+      items: [{ productId: 'product-1', warehouseId: 'warehouse-1', quantity: 1, unitPrice: 75.4 }],
+    }))).rejects.toThrow('El efectivo en USD solo acepta múltiplos de 1.00');
+  });
+
+  it('accepts cash received that matches the configured smallest denomination', async () => {
+    prisma.cashDenomination.findMany.mockResolvedValue([
+      { currency: 'USD', denomValue: 1, isActive: true },
+      { currency: 'USD', denomValue: 0.5, isActive: true },
+      { currency: 'USD', denomValue: 0.25, isActive: true },
+    ]);
+
+    const result = await service.execute(makeInput({
+      currency: 'USD',
+      subtotal: 75.25,
+      taxAmount: 0,
+      total: 75.25,
+      paymentAllocations: [
+        { method: 'cash', amount: 75.25, receivedAmount: 75.25, currency: 'USD', exchangeRate: 1 },
+      ],
+      items: [{ productId: 'product-1', warehouseId: 'warehouse-1', quantity: 1, unitPrice: 75.25 }],
+    }));
+
+    expect(result.documentId).toBeDefined();
+    expect(prisma.cashMovement.createMany).toHaveBeenCalled();
+  });
+
   it('floors change to the smallest available denomination of the change currency', async () => {
     prisma.cashDenomination.findMany.mockResolvedValue([
       { currency: 'VED', denomValue: 50, isActive: true },
       { currency: 'VED', denomValue: 10, isActive: true },
       { currency: 'VED', denomValue: 5, isActive: true },
+      { currency: 'VED', denomValue: 0.01, isActive: true },
     ]);
     prisma.cashDenominationCount.findMany.mockResolvedValue([
       { currency: 'VED', denomValue: 50, quantity: 2 },
@@ -1435,6 +1481,7 @@ describe('QuickSaleService', () => {
     prisma.cashDenomination.findMany.mockResolvedValue([
       { currency: 'USD', denomValue: 10, isActive: true },
       { currency: 'USD', denomValue: 2, isActive: true },
+      { currency: 'USD', denomValue: 0.01, isActive: true },
     ]);
     prisma.cashDenominationCount.findMany.mockResolvedValue([
       { currency: 'USD', denomValue: 10, quantity: 4 },
@@ -1470,6 +1517,7 @@ describe('QuickSaleService', () => {
     prisma.cashDenomination.findMany.mockResolvedValue([
       { currency: 'VED', denomValue: 10, isActive: true },
       { currency: 'VED', denomValue: 5, isActive: true },
+      { currency: 'VED', denomValue: 0.01, isActive: true },
     ]);
     prisma.cashDenominationCount.findMany.mockResolvedValue([
       { currency: 'VED', denomValue: 10, quantity: 4 },
@@ -1500,10 +1548,10 @@ describe('QuickSaleService', () => {
 
     const input = makeInput({
       paymentAllocations: [
-        { method: 'cash', amount: 116, receivedAmount: 131.09, currency: 'VED', exchangeRate: 1 },
+        { method: 'cash', amount: 116, receivedAmount: 135, currency: 'VED', exchangeRate: 1 },
       ],
       changeRoundingMode: 'FLOOR_TO_MIN_AVAILABLE_DENOMINATION',
-      changeLines: [{ currency: 'VED', amount: 15.09, denominationBreakdown: { 10: 1, 5: 1 } }],
+      changeLines: [{ currency: 'VED', amount: 19, denominationBreakdown: { 10: 1, 5: 1 } }],
     });
 
     await expect(service.execute(input)).rejects.toThrow('Confirma manualmente la disponibilidad de billetes');
@@ -1515,13 +1563,14 @@ describe('QuickSaleService', () => {
     expect(result.changeLines[0]).toEqual(expect.objectContaining({
       amount: 15,
       roundingStep: 5,
-      roundingAdjustment: 0.09,
+      roundingAdjustment: 4,
     }));
   });
 
   it('rejects a change currency without usable denominations', async () => {
     prisma.cashDenomination.findMany.mockResolvedValue([
       { currency: 'VED', denomValue: 10, isActive: true },
+      { currency: 'VED', denomValue: 0.01, isActive: true },
     ]);
     prisma.cashDenominationCount.findMany.mockResolvedValue([
       { currency: 'VED', denomValue: 10, quantity: 0 },
@@ -1540,6 +1589,7 @@ describe('QuickSaleService', () => {
     prisma.cashDenomination.findMany.mockResolvedValue([
       { currency: 'VED', denomValue: 10, isActive: true },
       { currency: 'VED', denomValue: 5, isActive: true },
+      { currency: 'VED', denomValue: 0.01, isActive: true },
     ]);
     prisma.cashDenominationCount.findMany.mockResolvedValue([
       { currency: 'VED', denomValue: 10, quantity: 4 },
@@ -1559,6 +1609,8 @@ describe('QuickSaleService', () => {
     prisma.cashDenomination.findMany.mockResolvedValue([
       { currency: 'USD', denomValue: 1, isActive: true },
       { currency: 'VED', denomValue: 10, isActive: true },
+      { currency: 'USD', denomValue: 0.01, isActive: true },
+      { currency: 'VED', denomValue: 0.01, isActive: true },
     ]);
     prisma.cashDenominationCount.findMany.mockResolvedValue([
       { currency: 'USD', denomValue: 1, quantity: 2 },
@@ -1588,6 +1640,7 @@ describe('QuickSaleService', () => {
   it('records the full adjustment when the rounded deliverable change is zero', async () => {
     prisma.cashDenomination.findMany.mockResolvedValue([
       { currency: 'VED', denomValue: 10, isActive: true },
+      { currency: 'VED', denomValue: 0.01, isActive: true },
     ]);
     prisma.cashDenominationCount.findMany.mockResolvedValue([
       { currency: 'VED', denomValue: 10, quantity: 4 },

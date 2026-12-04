@@ -112,6 +112,33 @@ describe('PaymentMethodListView drawer', () => {
     }));
   });
 
+  it('autoselecciona y guarda la única billetera como destino por defecto', async () => {
+    render(
+      <MemoryRouter>
+        <PaymentMethodListView />
+      </MemoryRouter>,
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: /common.create/ }));
+    fireEvent.change(screen.getByLabelText(/Nombre/), { target: { value: 'Zinli' } });
+    fireEvent.change(screen.getByLabelText('Tipo'), { target: { value: 'DIGITAL' } });
+    fireEvent.change(screen.getByLabelText('Destino al cobrar'), { target: { value: 'WALLET' } });
+
+    await waitFor(() =>
+      expect((screen.getByLabelText('Billetera por defecto (opcional)') as HTMLSelectElement).value).toBe('wal-1'),
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: 'common.save' }));
+
+    await waitFor(() => expect(state.createMethod.mutateAsync).toHaveBeenCalledTimes(1));
+    expect(state.createMethod.mutateAsync).toHaveBeenCalledWith(expect.objectContaining({
+      name: 'Zinli',
+      type: 'DIGITAL',
+      destinationType: 'WALLET',
+      defaultWalletId: 'wal-1',
+    }));
+  });
+
   it('prefills the drawer and updates the selected method', async () => {
     render(
       <MemoryRouter>

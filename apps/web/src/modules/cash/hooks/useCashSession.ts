@@ -183,6 +183,130 @@ export function useCloseCashSession(sessionId: string) {
       void queryClient.invalidateQueries({ queryKey: ['cash-registers'] });
       void queryClient.invalidateQueries({ queryKey: ['cash-register-detail'] });
       void queryClient.invalidateQueries({ queryKey: ['pos-sessions'] });
+      void queryClient.invalidateQueries({ queryKey: ['cash-session-reports', sessionId] });
+    },
+  });
+}
+
+export interface CashReportSnapshot {
+  type: 'X' | 'Z';
+  number: string | null;
+  sequence: number | null;
+  sessionId: string;
+  cashRegisterId: string;
+  register: { id: string; name?: string; code?: string };
+  user: { id: string; name: string; email: string } | null;
+  openedAt: string;
+  closedAt: string | null;
+  generatedAt: string;
+  blindClose: boolean;
+  expectedRevealed: boolean;
+  openingByCurrency: Record<string, number>;
+  movementsNetByCurrency: Record<string, number>;
+  expectedByCurrency: Record<string, number>;
+  countedByCurrency: Record<string, number>;
+  differenceByCurrency: Record<string, number>;
+  tolerance: number;
+  baseCurrency: string;
+  rates: Record<string, number>;
+  expectedBase: number;
+  countedBase: number;
+  differenceBase: number;
+  hasDiscrepancy: boolean;
+  requiresApproval: boolean;
+  justificationNote: string | null;
+  closingNote: string | null;
+  closingDenominations: Record<string, Record<string, number>>;
+  counts: Array<{
+    currency: string;
+    denomValue: number;
+    quantity: number;
+    subtotal: number;
+    countType: string;
+  }>;
+  digital: Array<{
+    id: string;
+    method: string;
+    destinationType: string;
+    destinationName: string;
+    currency: string;
+    received: number;
+    paid: number;
+    paymentReference: string | null;
+    createdAt: string;
+  }>;
+}
+
+export interface CashSessionReport {
+  id: string;
+  tenantId: string;
+  sessionId: string;
+  cashRegisterId: string;
+  type: 'X' | 'Z';
+  number: string | null;
+  sequence: number | null;
+  baseCurrency: string;
+  expectedBase: number;
+  countedBase: number;
+  differenceBase: number;
+  hasDiscrepancy: boolean;
+  requiresApproval: boolean;
+  createdAt: string;
+  snapshot: CashReportSnapshot;
+}
+
+export function useCashSessionReports(sessionId: string | undefined) {
+  return useQuery<CashSessionReport[]>({
+    queryKey: ['cash-session-reports', sessionId],
+    queryFn: async () => {
+      const res = await api.get(`/cash-payments/sessions/${sessionId}/reports`);
+      return res.data?.data || res.data || [];
+    },
+    enabled: !!sessionId,
+  });
+}
+
+export function useCashReport(reportId: string | undefined) {
+  return useQuery<CashSessionReport>({
+    queryKey: ['cash-report', reportId],
+    queryFn: async () => {
+      const res = await api.get(`/cash-payments/reports/${reportId}`);
+      return res.data?.data || res.data;
+    },
+    enabled: !!reportId,
+  });
+}
+
+export function useGenerateXReport(sessionId: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async () => {
+      const res = await api.post(`/cash-payments/sessions/${sessionId}/reports/x`);
+      return (res.data?.data || res.data) as CashSessionReport;
+    },
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ['cash-session-reports', sessionId] });
+    },
+  });
+}
+
+export function useExportCashReport() {
+  return useMutation({
+    mutationFn: async (reportId: string) => {
+      const res = await api.get(`/cash-payments/reports/${reportId}/export`);
+      const payload = res.data?.data || res.data;
+      return payload as { filename: string; content: string };
+    },
+    onSuccess: (payload) => {
+      const blob = new Blob([payload.content], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const anchor = document.createElement('a');
+      anchor.href = url;
+      anchor.download = payload.filename;
+      document.body.appendChild(anchor);
+      anchor.click();
+      anchor.remove();
+      URL.revokeObjectURL(url);
     },
   });
 }

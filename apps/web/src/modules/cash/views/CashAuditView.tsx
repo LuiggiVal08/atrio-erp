@@ -1,10 +1,13 @@
 import { useTranslation } from '@/shared/hooks/useTranslation';
+import { useNavigate } from 'react-router-dom';
+import api from '@/shared/lib/api/client';
 import { getCurrencyOptions, normalizeCurrency } from '@/shared/lib/currency';
 import { formatMoney } from '@/shared/lib/format';
 import { useCashAuditStore, type ExpectedAmounts } from '@/modules/cash/store/cash-audit-store';
 import { AuditFormView } from '@/modules/cash/components/AuditFormView';
 import { CashDashboard } from '@/modules/cash/components/CashDashboard';
 import { AuditStartDrawer } from '@/modules/cash/components/AuditStartDrawer';
+import { CashSessionReportsModal } from '@/modules/cash/components/CashSessionReportsModal';
 import { useCashRegisters } from '@/modules/cash/hooks/useCashRegisters';
 import { useCashRegisterDetail } from '@/modules/cash/hooks/useCashRegisterDetail';
 import { useEffect, useMemo, useState } from 'react';
@@ -24,6 +27,7 @@ import {
 
 export function CashAuditView() {
   const { t, locale } = useTranslation();
+  const navigate = useNavigate();
   const { audit, startAudit, isAuditing } = useCashAuditStore();
   const { data: registers = [] } = useCashRegisters();
   const { data: posSessions = [] } = usePosSessions();
@@ -31,6 +35,7 @@ export function CashAuditView() {
   const [registerId, setRegisterId] = useState('');
   const [showAuditDrawer, setShowAuditDrawer] = useState(false);
   const [showMovementModal, setShowMovementModal] = useState(false);
+  const [reportsSession, setReportsSession] = useState<{ id: string; label: string } | null>(null);
   const [movementReceipt, setMovementReceipt] = useState<File | null>(null);
   const [movementExchangeRate, setMovementExchangeRate] = useState('1');
   const [movementError, setMovementError] = useState('');
@@ -43,6 +48,21 @@ export function CashAuditView() {
   const closeSessionMutation = useCloseCashSession(sessionId);
   const submitCountsMutation = useSubmitCashCounts(sessionId);
   const currencyOptions = useMemo(() => getCurrencyOptions(locale || 'es'), [locale]);
+
+  const openZReport = async (closedSessionId: string) => {
+    try {
+      const res = await api.get(`/cash-payments/sessions/${closedSessionId}/reports`);
+      const reports = (res.data?.data || res.data || []) as Array<{ id: string; type: string }>;
+      const zReport = reports.find((report) => report.type === 'Z');
+      if (zReport?.id) {
+        navigate(`/cash/reports/${zReport.id}`);
+        return;
+      }
+    } catch {
+      // Fall back to printing the current view for legacy sessions without a stored Z.
+    }
+    window.print();
+  };
 
   const movementForm = useForm({
     defaultValues: {
@@ -282,13 +302,25 @@ export function CashAuditView() {
                           Diferencia {(session.closingDifference >= 0 ? '+' : '')}{formatMoney(session.closingDifference, baseCurrency)}
                         </p>
                       )}
-                      <button
-                        type="button"
-                        onClick={() => window.print()}
-                        className="mt-2 text-xs font-medium text-accent hover:underline"
-                      >
-                        Imprimir
-                      </button>
+                      <div className="mt-2 flex items-center justify-end gap-3">
+                        <button
+                          type="button"
+                          onClick={() => setReportsSession({
+                            id: session.id,
+                            label: `${registers.find((register) => register.id === session.cashRegisterId)?.name || 'Caja'} · ${new Date(session.openedAt).toLocaleDateString()}`,
+                          })}
+                          className="text-xs font-medium text-text-secondary hover:text-accent hover:underline"
+                        >
+                          Reportes
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => void openZReport(session.id)}
+                          className="text-xs font-medium text-accent hover:underline"
+                        >
+                          Imprimir
+                        </button>
+                      </div>
                     </div>
                   </div>
                 ))}
@@ -407,6 +439,12 @@ export function CashAuditView() {
         registerId={registerId}
         onRegisterChange={setRegisterId}
         onStart={handleStartAudit}
+      />
+      <CashSessionReportsModal
+        open={!!reportsSession}
+        onClose={() => setReportsSession(null)}
+        sessionId={reportsSession?.id ?? null}
+        title={reportsSession ? `Reportes · ${reportsSession.label}` : 'Reportes de la sesión'}
       />
     </div>
   );

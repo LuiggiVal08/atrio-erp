@@ -11,7 +11,7 @@ import { Link } from 'react-router-dom';
 import { Moon, Send, Sun, X } from 'lucide-react';
 import { getCurrencySymbol } from '@/shared/lib/currency';
 import { useThemeStore, type ThemeMode } from '@/core/store/theme-store';
-import { Logo } from '@/core/components/Logo';
+import { BrandLockup } from '@/shared/ui/BrandLockup';
 
 type Locale = 'es' | 'en';
 type LegalKind = 'terms' | 'privacy';
@@ -399,15 +399,7 @@ function TopBar({
           scrolled ? 'py-4' : 'py-8'
         }`}
       >
-        <span className="flex items-center gap-1.5 font-brand text-[20px] font-medium tracking-tight text-text-primary">
-          <Logo variant="isologo" className="size-8 shrink-0" />
-          <img
-            src="/logos/logotipo.svg"
-            alt="Atrio"
-            className="h-[36px] w-auto shrink-0 object-contain"
-          />
-          <span className="leading-none">ERP</span>
-        </span>
+        <BrandLockup />
         <div className="flex items-center gap-2">
           <Link
             to="/login"
@@ -433,12 +425,12 @@ function TopBar({
           >
             {es ? 'Contáctanos' : 'Contact us'}
           </a>
-          <div className="inline-flex items-center gap-1 bg-black/45 p-1 text-[14px] text-white/85">
+          <div className="inline-flex items-center gap-1 bg-black/45 text-[14px] font-medium text-white/85">
             <button
               type="button"
               onClick={() => setLocale(locale === 'es' ? 'en' : 'es')}
               aria-label={locale === 'es' ? 'Switch to English' : 'Cambiar a español'}
-              className="inline-flex size-[44px] items-center justify-center transition-colors duration-150 hover:text-white"
+              className="inline-flex min-h-[44px] items-center justify-center px-4 transition-colors duration-150 hover:text-white"
             >
               {locale.toUpperCase()}
             </button>
@@ -446,7 +438,7 @@ function TopBar({
               type="button"
               onClick={() => setMode(isDark ? 'light' : 'dark')}
               aria-label={isDark ? 'Usar tema claro' : 'Usar tema oscuro'}
-              className="inline-flex size-[44px] items-center justify-center transition-colors duration-150 hover:text-white"
+              className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center px-4 transition-colors duration-150 hover:text-white"
             >
               {isDark ? (
                 <Moon size={15} aria-hidden="true" />
@@ -1850,15 +1842,7 @@ function Footer({
       <Reveal>
         <div className="grid gap-12 md:grid-cols-12 md:gap-6">
           <div className="md:col-span-5">
-            <span className="flex items-center gap-1.5 font-brand text-[20px] font-medium tracking-tight text-text-primary">
-              <Logo variant="isologo" className="size-8 shrink-0" />
-              <img
-                src="/logos/logotipo.svg"
-                alt="Atrio"
-                className="h-[36px] w-auto shrink-0 object-contain"
-              />
-              <span className="leading-none">ERP</span>
-            </span>
+            <BrandLockup />
             <p className="mt-6 max-w-[36ch] text-[16px] leading-normal text-text-secondary">
               {es
                 ? 'ERP para mostrador: caja, inventario, productos y servicios en una sola operación.'

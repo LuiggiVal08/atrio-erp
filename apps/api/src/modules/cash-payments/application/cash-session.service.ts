@@ -1,4 +1,5 @@
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
+import { Prisma } from '@prisma/client';
 import { normalizeCurrency } from '@/common/utils/currency';
 import { PrismaService } from '@/infrastructure/database/prisma.service';
 import { CashBalanceService } from './cash-balance.service';
@@ -8,8 +9,45 @@ import {
   fromStoredSessionStatus,
   toStoredSessionStatus,
 } from '../domain/cash-session.entity';
+import { buildZReportNumber, type CashReportType } from '../domain/cash-report.entity';
 
 const round2 = (value: number) => Math.round((value + Number.EPSILON) * 100) / 100;
+
+interface SessionReportSource {
+  id: string;
+  tenantId: string;
+  cashRegisterId: string;
+  userId: string;
+  openedAt: Date;
+  openingByCurrency: unknown;
+  blindClose: boolean;
+  countsSubmittedAt: Date | null;
+  closeTolerance: number;
+}
+
+interface CashReportSnapshotData {
+  expectedByCurrency: CurrencyMap;
+  countedByCurrency: CurrencyMap;
+  differenceByCurrency: CurrencyMap;
+  tolerance: number;
+  baseCurrency: string;
+  rates: CurrencyMap;
+  expectedBase: number;
+  countedBase: number;
+  differenceBase: number;
+  hasDiscrepancy: boolean;
+  movementsNetByCurrency: CurrencyMap;
+  user: { id: string; name: string; email: string } | null;
+  digital: Array<Record<string, unknown>>;
+  closingDenominations: Record<string, Record<string, number>>;
+  counts: Array<{
+    currency: string;
+    denomValue: number;
+    quantity: number;
+    subtotal: number;
+    countType: string;
+  }>;
+}
 
 @Injectable()
 export class CashSessionService {
@@ -87,28 +125,235 @@ export class CashSessionService {
   async close(input: {
     tenantId: string;
     sessionId: string;
+    userId?: string;
     justificationNote?: string;
     countedBalances?: CurrencyMap;
   }) {
     const session = await this.prisma.posSession.findFirst({
       where: { id: input.sessionId, tenantId: input.tenantId },
+      include: { register: true },
     });
     if (!session) throw new NotFoundException('Session not found');
     if (session.status !== 'open') throw new BadRequestException('Session is not open');
 
+    const data = await this.computeReportData(session, {
+      countedFallback: input.countedBalances,
+    });
+    if (session.blindClose && !session.countsSubmittedAt) {
+      throw new BadRequestException('Debe registrar el conteo físico antes de cerrar el turno');
+    }
+    if (Object.keys(data.countedByCurrency).length === 0) {
+      throw new BadRequestException('El conteo físico por denominación es obligatorio');
+    }
+
+    const note = input.justificationNote?.trim();
+    if (data.hasDiscrepancy && !note) {
+      throw new BadRequestException(
+        'La justificación es obligatoria cuando la diferencia supera la tolerancia',
+      );
+    }
+
+    const closedAt = new Date();
+    const closed = await this.prisma.$transaction(async (tx) => {
+      const scopeKey = `CASH_Z:${session.cashRegisterId}`;
+      const reserved = await tx.documentSequence.upsert({
+        where: { tenantId_scopeKey: { tenantId: session.tenantId, scopeKey } },
+        update: { nextValue: { increment: 1 } },
+        create: { tenantId: session.tenantId, scopeKey, nextValue: 2 },
+      });
+      const sequence = Math.max(1, Number(reserved.nextValue) - 1);
+      const number = buildZReportNumber({
+        registerCode: session.register?.code,
+        date: closedAt,
+        sequence,
+      });
+
+      const updated = await tx.posSession.update({
+        where: { id: session.id },
+        data: {
+          status: toStoredSessionStatus(CASH_SESSION_STATUS.CLOSED),
+          closedAt,
+          closingBalance: data.countedBase,
+          closingDifference: data.differenceBase,
+          closingNote: note,
+          justificationNote: note,
+          closingByCurrency: data.countedByCurrency,
+          closingDenominations: data.closingDenominations,
+          expectedByCurrency: data.expectedByCurrency,
+          countedByCurrency: data.countedByCurrency,
+          differenceByCurrency: data.differenceByCurrency,
+          requiresApproval: data.hasDiscrepancy,
+          hasDiscrepancy: data.hasDiscrepancy,
+        },
+      });
+
+      const snapshot = this.buildReportSnapshot({
+        type: 'Z',
+        number,
+        sequence,
+        session,
+        register: session.register,
+        data,
+        revealExpected: true,
+        generatedAt: closedAt,
+        closedAt,
+        justificationNote: note ?? null,
+        closingNote: note ?? null,
+      });
+      const zReport = await tx.cashSessionReport.create({
+        data: {
+          tenantId: session.tenantId,
+          sessionId: session.id,
+          cashRegisterId: session.cashRegisterId,
+          type: 'Z',
+          number,
+          sequence,
+          baseCurrency: data.baseCurrency,
+          expectedBase: data.expectedBase,
+          countedBase: data.countedBase,
+          differenceBase: data.differenceBase,
+          hasDiscrepancy: data.hasDiscrepancy,
+          requiresApproval: data.hasDiscrepancy,
+          snapshot: snapshot as Prisma.InputJsonValue,
+          createdById: input.userId ?? null,
+        },
+      });
+
+      return { updated, zReport };
+    });
+
+    return {
+      ...closed.updated,
+      status: fromStoredSessionStatus(closed.updated.status),
+      expectedByCurrency: data.expectedByCurrency,
+      countedByCurrency: data.countedByCurrency,
+      differenceByCurrency: data.differenceByCurrency,
+      tolerance: data.tolerance,
+      requiresApproval: data.hasDiscrepancy,
+      zReport: closed.zReport,
+    };
+  }
+
+  async generateX(input: { tenantId: string; sessionId: string; userId?: string }) {
+    const session = await this.prisma.posSession.findFirst({
+      where: { id: input.sessionId, tenantId: input.tenantId },
+      include: { register: true },
+    });
+    if (!session) throw new NotFoundException('Session not found');
+    if (session.status !== 'open') throw new BadRequestException('Session is not open');
+
+    const generatedAt = new Date();
+    const data = await this.computeReportData(session);
+    const revealExpected = !session.blindClose || !!session.countsSubmittedAt;
+    const snapshot = this.buildReportSnapshot({
+      type: 'X',
+      number: null,
+      sequence: null,
+      session,
+      register: session.register,
+      data,
+      revealExpected,
+      generatedAt,
+      closedAt: null,
+      justificationNote: null,
+      closingNote: null,
+    });
+
+    return this.prisma.cashSessionReport.create({
+      data: {
+        tenantId: session.tenantId,
+        sessionId: session.id,
+        cashRegisterId: session.cashRegisterId,
+        type: 'X',
+        number: null,
+        sequence: null,
+        baseCurrency: data.baseCurrency,
+        expectedBase: revealExpected ? data.expectedBase : 0,
+        countedBase: data.countedBase,
+        differenceBase: revealExpected ? data.differenceBase : 0,
+        hasDiscrepancy: data.hasDiscrepancy,
+        requiresApproval: data.hasDiscrepancy,
+        snapshot: snapshot as Prisma.InputJsonValue,
+        createdById: input.userId ?? null,
+      },
+    });
+  }
+
+  async listReports(tenantId: string, sessionId: string) {
+    const session = await this.prisma.posSession.findFirst({
+      where: { id: sessionId, tenantId },
+      select: { id: true },
+    });
+    if (!session) throw new NotFoundException('Session not found');
+    return this.prisma.cashSessionReport.findMany({
+      where: { tenantId, sessionId },
+      orderBy: { createdAt: 'asc' },
+    });
+  }
+
+  async getReport(tenantId: string, reportId: string) {
+    const report = await this.prisma.cashSessionReport.findFirst({
+      where: { id: reportId, tenantId },
+    });
+    if (!report) throw new NotFoundException('Cash report not found');
+    return report;
+  }
+
+  async exportReportCsv(tenantId: string, reportId: string) {
+    const report = await this.getReport(tenantId, reportId);
+    const snapshot = (report.snapshot ?? {}) as Record<string, any>;
+    const rows: string[][] = [
+      ['Reporte', report.type],
+      ['Numero', report.number ?? ''],
+      ['Caja', String(snapshot.register?.name ?? snapshot.register?.id ?? '')],
+      ['Cajero', String(snapshot.user?.name ?? '')],
+      ['Apertura', String(snapshot.openedAt ?? '')],
+      ['Cierre', String(snapshot.closedAt ?? '')],
+      ['Moneda base', report.baseCurrency],
+      [],
+      ['Concepto', 'Moneda', 'Monto'],
+    ];
+
+    const expected = (snapshot.expectedByCurrency ?? {}) as CurrencyMap;
+    const counted = (snapshot.countedByCurrency ?? {}) as CurrencyMap;
+    const difference = (snapshot.differenceByCurrency ?? {}) as CurrencyMap;
+    for (const currency of Object.keys(expected)) {
+      rows.push(['Esperado', currency, String(expected[currency])]);
+    }
+    for (const currency of Object.keys(counted)) {
+      rows.push(['Contado', currency, String(counted[currency])]);
+    }
+    for (const currency of Object.keys(difference)) {
+      rows.push(['Diferencia', currency, String(difference[currency])]);
+    }
+    for (const line of (snapshot.digital ?? []) as Array<Record<string, any>>) {
+      const amount = Number(line.received ?? 0) - Number(line.paid ?? 0);
+      rows.push([
+        `${line.method ?? 'Digital'} · ${line.destinationName ?? ''}`,
+        String(line.currency ?? ''),
+        String(round2(amount)),
+      ]);
+    }
+
+    const escape = (value: string) =>
+      /[",\n]/.test(value) ? `"${value.replace(/"/g, '""')}"` : value;
+    const content = rows.map((row) => row.map(escape).join(',')).join('\n');
+    return {
+      filename: `${report.number ?? `${report.type}-${report.id}`}.csv`,
+      content,
+    };
+  }
+
+  private async computeReportData(
+    session: SessionReportSource,
+    options: { countedFallback?: CurrencyMap } = {},
+  ): Promise<CashReportSnapshotData> {
     const expectedByCurrency = await this.computeExpected(session);
     const countedByCurrency = await this.computeCounted(
       session.id,
       session.tenantId,
-      input.countedBalances,
+      options.countedFallback,
     );
-    if (session.blindClose && !session.countsSubmittedAt) {
-      throw new BadRequestException('Debe registrar el conteo físico antes de cerrar el turno');
-    }
-    if (Object.keys(countedByCurrency).length === 0) {
-      throw new BadRequestException('El conteo físico por denominación es obligatorio');
-    }
-
     const tolerance = await this.getTolerance(session.tenantId, session.closeTolerance);
     const differenceByCurrency = Object.keys(expectedByCurrency).reduce<CurrencyMap>((acc, code) => {
       acc[code] = round2((countedByCurrency[code] ?? 0) - expectedByCurrency[code]);
@@ -122,12 +367,6 @@ export class CashSessionService {
     const hasDiscrepancy = Object.values(differenceByCurrency).some(
       (value) => Math.abs(value) > tolerance,
     );
-    const note = input.justificationNote?.trim();
-    if (hasDiscrepancy && !note) {
-      throw new BadRequestException(
-        'La justificación es obligatoria cuando la diferencia supera la tolerancia',
-      );
-    }
 
     const baseCurrency = await this.getBaseCurrency(session.tenantId);
     const rates: CurrencyMap = {};
@@ -140,44 +379,101 @@ export class CashSessionService {
     const countedBase = round2(
       Object.entries(countedByCurrency).reduce((sum, [code, amount]) => sum + amount * rates[code], 0),
     );
-    const closingDenominations = await this.prisma.cashDenominationCount.findMany({
-      where: { sessionId: session.id, countType: 'CLOSING' },
-    });
 
-    const closed = await this.prisma.posSession.update({
-      where: { id: session.id },
-      data: {
-        status: toStoredSessionStatus(CASH_SESSION_STATUS.CLOSED),
-        closedAt: new Date(),
-        closingBalance: countedBase,
-        closingDifference: round2(countedBase - expectedBase),
-        closingNote: note,
-        justificationNote: note,
-        closingByCurrency: countedByCurrency,
-        closingDenominations: closingDenominations.reduce<Record<string, Record<string, number>>>(
-          (acc, row) => {
-            acc[row.currency] ??= {};
-            acc[row.currency][String(row.denomValue)] = row.quantity;
-            return acc;
-          },
-          {},
-        ),
-        expectedByCurrency,
-        countedByCurrency,
-        differenceByCurrency,
-        requiresApproval: hasDiscrepancy,
-        hasDiscrepancy,
-      },
+    const openingByCurrency = (session.openingByCurrency as CurrencyMap | null) ?? {};
+    const movementsNetByCurrency = Object.keys(expectedByCurrency).reduce<CurrencyMap>((acc, code) => {
+      acc[code] = round2(expectedByCurrency[code] - (openingByCurrency[code] ?? 0));
+      return acc;
+    }, {});
+
+    const user = await this.prisma.user?.findUnique({
+      where: { id: session.userId },
+      select: { id: true, name: true, email: true },
     });
+    const digital = await this.digitalSummary(session.tenantId, session.id);
+    const counts = await this.prisma.cashDenominationCount.findMany({
+      where: { sessionId: session.id },
+      orderBy: [{ currency: 'asc' }, { denomValue: 'desc' }],
+    });
+    const closingDenominations = counts.reduce<Record<string, Record<string, number>>>((acc, row) => {
+      if (row.countType !== 'CLOSING') return acc;
+      acc[row.currency] ??= {};
+      acc[row.currency][String(row.denomValue)] = row.quantity;
+      return acc;
+    }, {});
 
     return {
-      ...closed,
-      status: fromStoredSessionStatus(closed.status),
       expectedByCurrency,
       countedByCurrency,
       differenceByCurrency,
       tolerance,
-      requiresApproval: hasDiscrepancy,
+      baseCurrency,
+      rates,
+      expectedBase,
+      countedBase,
+      differenceBase: round2(countedBase - expectedBase),
+      hasDiscrepancy,
+      movementsNetByCurrency,
+      user: user ?? null,
+      digital: digital as Array<Record<string, unknown>>,
+      closingDenominations,
+      counts: counts.map((row) => ({
+        currency: row.currency,
+        denomValue: row.denomValue,
+        quantity: row.quantity,
+        subtotal: row.subtotal,
+        countType: row.countType,
+      })),
+    };
+  }
+
+  private buildReportSnapshot(input: {
+    type: CashReportType;
+    number: string | null;
+    sequence: number | null;
+    session: SessionReportSource;
+    register: { id: string; name?: string; code?: string } | null;
+    data: CashReportSnapshotData;
+    revealExpected: boolean;
+    generatedAt: Date;
+    closedAt: Date | null;
+    justificationNote: string | null;
+    closingNote: string | null;
+  }): Record<string, unknown> {
+    const { data, revealExpected } = input;
+    return {
+      type: input.type,
+      number: input.number,
+      sequence: input.sequence,
+      sessionId: input.session.id,
+      cashRegisterId: input.session.cashRegisterId,
+      register: input.register
+        ? { id: input.register.id, name: input.register.name, code: input.register.code }
+        : { id: input.session.cashRegisterId },
+      user: data.user,
+      openedAt: input.session.openedAt.toISOString(),
+      closedAt: input.closedAt ? input.closedAt.toISOString() : null,
+      generatedAt: input.generatedAt.toISOString(),
+      blindClose: input.session.blindClose,
+      expectedRevealed: revealExpected,
+      openingByCurrency: (input.session.openingByCurrency as CurrencyMap | null) ?? {},
+      movementsNetByCurrency: revealExpected ? data.movementsNetByCurrency : {},
+      expectedByCurrency: revealExpected ? data.expectedByCurrency : {},
+      countedByCurrency: data.countedByCurrency,
+      differenceByCurrency: revealExpected ? data.differenceByCurrency : {},
+      tolerance: data.tolerance,
+      baseCurrency: data.baseCurrency,
+      rates: data.rates,
+      expectedBase: revealExpected ? data.expectedBase : 0,
+      countedBase: data.countedBase,
+      differenceBase: revealExpected ? data.differenceBase : 0,
+      hasDiscrepancy: data.hasDiscrepancy,
+      requiresApproval: data.hasDiscrepancy,
+      justificationNote: input.justificationNote,
+      closingNote: input.closingNote,
+      closingDenominations: data.closingDenominations,
+      counts: data.counts,
+      digital: data.digital,
     };
   }
 

@@ -4,6 +4,7 @@ import { Tabs } from '@/core/components/Tabs';
 import { CashAuditView } from './views/CashAuditView';
 import { CashRegisterListView } from './views/CashRegisterListView';
 import { CashSessionView } from './views/CashSessionView';
+import { CashReportView } from './views/CashReportView';
 import { PaymentMethodListView } from './views/PaymentMethodListView';
 import { BankAccountListView } from './views/BankAccountListView';
 
@@ -14,6 +15,7 @@ export function CashModule() {
         <Route index element={<CashAuditView />} />
         <Route path="registers" element={<CashRegisterListView />} />
         <Route path="sessions/:sessionId" element={<CashSessionView />} />
+        <Route path="reports/:reportId" element={<CashReportView />} />
         <Route path="payment-methods" element={<PaymentMethodListView />} />
         <Route path="bank-accounts" element={<BankAccountListView />} />
       </Route>

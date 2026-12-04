@@ -281,9 +281,38 @@ export class CashPaymentsController {
     return this.sessionService.close({
       tenantId: user.effectiveTenantId,
       sessionId: id,
+      userId: user.id,
       justificationNote: dto.justificationNote,
       countedBalances: dto.countedBalances,
     });
+  }
+
+  @Get('sessions/:id/reports')
+  @ApiOperation({ summary: 'List X/Z cash reports for a session' })
+  async listSessionReports(@Param('id') id: string, @CurrentUser() user: any) {
+    return this.sessionService.listReports(user.effectiveTenantId, id);
+  }
+
+  @Post('sessions/:id/reports/x')
+  @ApiOperation({ summary: 'Generate a partial X cash report without closing the session' })
+  async generateXReport(@Param('id') id: string, @CurrentUser() user: any) {
+    return this.sessionService.generateX({
+      tenantId: user.effectiveTenantId,
+      sessionId: id,
+      userId: user.id,
+    });
+  }
+
+  @Get('reports/:id')
+  @ApiOperation({ summary: 'Get a stored X/Z cash report snapshot' })
+  async getCashReport(@Param('id') id: string, @CurrentUser() user: any) {
+    return this.sessionService.getReport(user.effectiveTenantId, id);
+  }
+
+  @Get('reports/:id/export')
+  @ApiOperation({ summary: 'Export a stored X/Z cash report as CSV' })
+  async exportCashReport(@Param('id') id: string, @CurrentUser() user: any) {
+    return this.sessionService.exportReportCsv(user.effectiveTenantId, id);
   }
 
   @Post('sessions/:id/movements')

@@ -128,6 +128,8 @@ export function PaymentMethodListView() {
   const type = useStore(form.store, (state) => state.values.type);
   const destinationType = useStore(form.store, (state) => state.values.destinationType);
   const isActive = useStore(form.store, (state) => state.values.isActive);
+  const defaultAccountId = useStore(form.store, (state) => state.values.defaultAccountId);
+  const defaultWalletId = useStore(form.store, (state) => state.values.defaultWalletId);
 
   const changeType = (nextType: PaymentMethodType) => {
     const allowed = destinationsForType[nextType];
@@ -175,6 +177,16 @@ export function PaymentMethodListView() {
       { keepDefaultValues: true },
     );
   }, [showForm, editingMethod]);
+
+  useEffect(() => {
+    if (!showForm || editingMethod) return;
+    if (destinationType === 'BANK_ACCOUNT' && defaultAccountId === undefined && accounts.length === 1) {
+      form.setFieldValue('defaultAccountId', accounts[0].id);
+    }
+    if (destinationType === 'WALLET' && defaultWalletId === undefined && wallets.length === 1) {
+      form.setFieldValue('defaultWalletId', wallets[0].id);
+    }
+  }, [showForm, editingMethod, destinationType, defaultAccountId, defaultWalletId, accounts, wallets, form]);
 
   const pagination = usePagination(methods);
 
@@ -344,6 +356,7 @@ export function PaymentMethodListView() {
             form={form}
             name="defaultAccountId"
             label="Cuenta por defecto (opcional)"
+            placeholder="Sin cuenta por defecto"
             options={accounts.map((account) => ({
               value: account.id,
               label: `${account.name || account.bankName} · ${account.accountNumber}`,
@@ -355,6 +368,7 @@ export function PaymentMethodListView() {
             form={form}
             name="defaultWalletId"
             label="Billetera por defecto (opcional)"
+            placeholder="Sin billetera por defecto"
             options={wallets.map((wallet) => ({ value: wallet.id, label: wallet.name }))}
           />
         )}
