@@ -3,6 +3,7 @@ import { useNavigate, useParams } from 'react-router-dom';
 import { isAxiosError } from 'axios';
 import { useTranslation } from '@/shared/hooks/useTranslation';
 import { formatMoney } from '@/shared/lib/format';
+import { CashSessionReportsModal } from '@/modules/cash/components/CashSessionReportsModal';
 import {
   useCashDenominations,
   useCashSessionSummary,
@@ -45,6 +46,7 @@ export function CashSessionView() {
   const [justification, setJustification] = useState('');
   const [error, setError] = useState('');
   const [expandedCurrencies, setExpandedCurrencies] = useState<Record<string, boolean>>({});
+  const [showReports, setShowReports] = useState(false);
 
   const summary = summaryQuery.data;
   const denominations = denominationsQuery.data ?? [];
@@ -392,6 +394,13 @@ export function CashSessionView() {
             </label>
             <button
               type="button"
+              onClick={() => setShowReports(true)}
+              className="w-full rounded-lg border border-border px-4 py-2 text-sm font-medium text-text-secondary hover:bg-surface-hover"
+            >
+              Reportes de la sesión
+            </button>
+            <button
+              type="button"
               onClick={() => void handleGenerateX()}
               disabled={!isOpen || generateX.isPending}
               className="w-full rounded-lg border border-border px-4 py-2 text-sm font-medium text-text-secondary hover:bg-surface-hover disabled:opacity-50"
@@ -448,6 +457,12 @@ export function CashSessionView() {
           ))}
         </div>
       </section>
+      <CashSessionReportsModal
+        open={showReports}
+        onClose={() => setShowReports(false)}
+        sessionId={sessionId ?? null}
+        title={`Reportes · ${summary.register?.name ?? 'Caja'}`}
+      />
     </div>
   );
 }
