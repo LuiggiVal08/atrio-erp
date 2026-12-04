@@ -4,7 +4,7 @@ import { useTranslation } from '@/shared/hooks/useTranslation';
 import { Bell, CircleHelp, Settings, User } from 'lucide-react';
 import { ThemeSwitcher } from './ThemeSwitcher';
 import { SearchModal } from './SearchModal';
-import { Logo } from './Logo';
+import { BrandLockup } from '@/shared/ui/BrandLockup';
 import { NavLink, useLocation, useNavigate } from 'react-router-dom';
 import { useAuthStore } from '@/core/auth/store';
 import { UserCircle, LogOut } from 'lucide-react';
@@ -62,9 +62,8 @@ export function Header() {
 
   return (
     <>
-    <div className="col-start-1 row-start-1 z-40 flex h-14 items-center justify-center gap-2 self-start px-1">
-      <Logo variant="isologo" className="h-9 w-9" />
-      <Logo variant="logotipo" className="h-8 max-w-[84px]" />
+    <div className="col-start-1 row-start-1 z-40 flex h-14 min-w-0 items-center justify-start self-start overflow-visible pl-1">
+      <BrandLockup className="origin-left scale-[1.05]" />
     </div>
     <header
       className="col-start-2 row-start-1 z-40 flex h-14 min-w-0 justify-center"

@@ -2,7 +2,7 @@ import { useState, FormEvent, useCallback, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuthStore } from './store';
 import { useTenantStore } from '@/core/tenant/store';
-import { Logo } from '@/core/components/Logo';
+import { BrandLockup } from '@/shared/ui/BrandLockup';
 import {
   ArrowRight,
   Building2,
@@ -213,7 +213,7 @@ export function LoginView() {
           />
 
           <div className="pointer-events-none absolute left-0 top-0 h-full w-px bg-white/10" aria-hidden="true" />
-          <Logo variant="logotipo" className="relative z-10 h-8 w-auto self-start" />
+          <BrandLockup className="relative z-10 self-start" />
 
           <div className="relative z-10 flex flex-1 flex-col justify-center py-6">
             <div
@@ -337,7 +337,7 @@ export function LoginView() {
             aria-busy={loading || slugChecking}
           >
             <div className="mb-10 flex items-center justify-between md:hidden">
-              <Logo variant="logotipo" className="h-8 w-auto" />
+              <BrandLockup />
               <button
                 type="button"
                 onClick={() => {
