@@ -1,4 +1,6 @@
 import { useTranslation } from '@/shared/hooks/useTranslation';
+import { useNavigate } from 'react-router-dom';
+import api from '@/shared/lib/api/client';
 import { getCurrencyOptions, normalizeCurrency } from '@/shared/lib/currency';
 import { formatMoney } from '@/shared/lib/format';
 import { useCashAuditStore, type ExpectedAmounts } from '@/modules/cash/store/cash-audit-store';
@@ -24,6 +26,7 @@ import {
 
 export function CashAuditView() {
   const { t, locale } = useTranslation();
+  const navigate = useNavigate();
   const { audit, startAudit, isAuditing } = useCashAuditStore();
   const { data: registers = [] } = useCashRegisters();
   const { data: posSessions = [] } = usePosSessions();
@@ -43,6 +46,21 @@ export function CashAuditView() {
   const closeSessionMutation = useCloseCashSession(sessionId);
   const submitCountsMutation = useSubmitCashCounts(sessionId);
   const currencyOptions = useMemo(() => getCurrencyOptions(locale || 'es'), [locale]);
+
+  const openZReport = async (closedSessionId: string) => {
+    try {
+      const res = await api.get(`/cash-payments/sessions/${closedSessionId}/reports`);
+      const reports = (res.data?.data || res.data || []) as Array<{ id: string; type: string }>;
+      const zReport = reports.find((report) => report.type === 'Z');
+      if (zReport?.id) {
+        navigate(`/cash/reports/${zReport.id}`);
+        return;
+      }
+    } catch {
+      // Fall back to printing the current view for legacy sessions without a stored Z.
+    }
+    window.print();
+  };
 
   const movementForm = useForm({
     defaultValues: {
@@ -284,7 +302,7 @@ export function CashAuditView() {
                       )}
                       <button
                         type="button"
-                        onClick={() => window.print()}
+                        onClick={() => void openZReport(session.id)}
                         className="mt-2 text-xs font-medium text-accent hover:underline"
                       >
                         Imprimir

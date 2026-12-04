@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
-import { useParams } from 'react-router-dom';
+import { useNavigate, useParams } from 'react-router-dom';
 import { isAxiosError } from 'axios';
 import { useTranslation } from '@/shared/hooks/useTranslation';
 import { formatMoney } from '@/shared/lib/format';
@@ -7,6 +7,7 @@ import {
   useCashDenominations,
   useCashSessionSummary,
   useCloseCashSession,
+  useGenerateXReport,
   useSubmitCashCounts,
 } from '@/modules/cash/hooks/useCashSession';
 
@@ -34,10 +35,12 @@ const errorMessage = (error: unknown, fallback: string) => {
 export function CashSessionView() {
   const { t } = useTranslation();
   const { sessionId } = useParams<{ sessionId: string }>();
+  const navigate = useNavigate();
   const summaryQuery = useCashSessionSummary(sessionId);
   const denominationsQuery = useCashDenominations();
   const submitCounts = useSubmitCashCounts(sessionId ?? '');
   const closeSession = useCloseCashSession(sessionId ?? '');
+  const generateX = useGenerateXReport(sessionId ?? '');
   const [counts, setCounts] = useState<CountMap>({});
   const [justification, setJustification] = useState('');
   const [error, setError] = useState('');
@@ -174,9 +177,24 @@ export function CashSessionView() {
     if (!sessionId) return;
     setError('');
     try {
-      await closeSession.mutateAsync({ justificationNote: justification.trim() || undefined });
+      const result = await closeSession.mutateAsync({
+        justificationNote: justification.trim() || undefined,
+      });
+      const zReport = result?.zReport;
+      if (zReport?.id) navigate(`/cash/reports/${zReport.id}`);
     } catch (closeError) {
       setError(errorMessage(closeError, 'No se pudo cerrar el turno'));
+    }
+  };
+
+  const handleGenerateX = async () => {
+    if (!sessionId) return;
+    setError('');
+    try {
+      const report = await generateX.mutateAsync();
+      if (report?.id) navigate(`/cash/reports/${report.id}`);
+    } catch (xError) {
+      setError(errorMessage(xError, 'No se pudo generar el corte X'));
     }
   };
 
@@ -372,6 +390,14 @@ export function CashSessionView() {
                 className="rounded-lg border border-border bg-bg px-3 py-2 text-sm text-text-primary disabled:opacity-60"
               />
             </label>
+            <button
+              type="button"
+              onClick={() => void handleGenerateX()}
+              disabled={!isOpen || generateX.isPending}
+              className="w-full rounded-lg border border-border px-4 py-2 text-sm font-medium text-text-secondary hover:bg-surface-hover disabled:opacity-50"
+            >
+              Generar corte X (parcial)
+            </button>
             <button
               type="button"
               onClick={() => void handleClose()}
