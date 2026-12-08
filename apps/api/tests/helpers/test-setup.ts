@@ -99,23 +99,21 @@ export async function seedTestData(
   });
 
   for (const code of ALL_PERMISSIONS) {
-    const existing = await prisma.permission.findUnique({ where: { code } });
-    const permId = existing?.id || crypto.randomUUID();
-    if (!existing) {
-      await prisma.permission.create({
-        data: {
-          id: permId,
-          code,
-          name: code,
-          module: code.split(':')[0],
-          action: code.split(':').slice(1).join(':'),
-        },
-      });
-    }
-    await prisma.rolePermission.upsert({
-      where: { roleId_permissionId: { roleId, permissionId: permId } },
+    const perm = await prisma.permission.upsert({
+      where: { code },
       update: {},
-      create: { roleId, permissionId: permId },
+      create: {
+        id: crypto.randomUUID(),
+        code,
+        name: code,
+        module: code.split(':')[0],
+        action: code.split(':').slice(1).join(':'),
+      },
+    });
+    await prisma.rolePermission.upsert({
+      where: { roleId_permissionId: { roleId, permissionId: perm.id } },
+      update: {},
+      create: { roleId, permissionId: perm.id },
     });
   }
 
