@@ -158,7 +158,11 @@ export class OperationalAlertsService {
     }
 
     await Promise.all(inputs.map((input) => this.notifications.record(input)));
-    await this.notifications.removeStale(tenantId, inputs.map((input) => input.dedupeKey));
+    await this.notifications.removeStale(
+      tenantId,
+      inputs.map((input) => input.dedupeKey),
+      ['approval:', 'stock:', 'cash:', 'outbox:', 'system-event:'],
+    );
   }
 
   private toNumber(value: unknown): number | null {

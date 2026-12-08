@@ -41,7 +41,7 @@ export class NotificationsService {
     return this.repository.upsert(input);
   }
 
-  async removeStale(tenantId: string, dedupeKeys: string[]) {
-    return { removed: await this.repository.deleteNotIn(tenantId, dedupeKeys) };
+  async removeStale(tenantId: string, dedupeKeys: string[], dedupeKeyPrefixes: string[]) {
+    return { removed: await this.repository.deleteNotIn(tenantId, dedupeKeys, dedupeKeyPrefixes) };
   }
 }

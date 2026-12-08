@@ -31,5 +31,5 @@ export interface NotificationsRepository {
   markRead(tenantId: string, id: string, userId: string): Promise<Notification | null>;
   markAllRead(tenantId: string, userId: string): Promise<number>;
   countUnread(tenantId: string, userId: string): Promise<number>;
-  deleteNotIn(tenantId: string, dedupeKeys: string[]): Promise<number>;
+  deleteNotIn(tenantId: string, dedupeKeys: string[], dedupeKeyPrefixes: string[]): Promise<number>;
 }

@@ -104,7 +104,7 @@ describe('OperationalAlertsService', () => {
       'cash:s-1',
       'outbox:ob-1',
       'system-event:se-1',
-    ]);
+    ], ['approval:', 'stock:', 'cash:', 'outbox:', 'system-event:']);
   });
 
   it('marks an exhausted product as critical and skips stock above the minimum', async () => {
@@ -129,6 +129,10 @@ describe('OperationalAlertsService', () => {
     await service.sync('t-1');
 
     expect(notifications.record).not.toHaveBeenCalled();
-    expect(notifications.removeStale).toHaveBeenCalledWith('t-1', []);
+    expect(notifications.removeStale).toHaveBeenCalledWith(
+      't-1',
+      [],
+      ['approval:', 'stock:', 'cash:', 'outbox:', 'system-event:'],
+    );
   });
 });
