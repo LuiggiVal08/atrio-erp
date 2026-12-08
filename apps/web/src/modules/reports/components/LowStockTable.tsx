@@ -16,10 +16,25 @@ export function LowStockTable() {
   const rows = useMemo(() => {
     const base = data ?? [];
     const dir = sortDir === 'asc' ? 1 : -1;
-    return [...base].sort((a, b) => dir * compareSortValues((a as any)[sortKey], (b as any)[sortKey]));
+    return [...base].sort(
+      (a, b) => dir * compareSortValues((a as any)[sortKey], (b as any)[sortKey]),
+    );
   }, [data, sortKey, sortDir]);
-  const toggleSort = (key: SortKey) => { if (sortKey === key) setSortDir((d)=>d==='asc'?'desc':'asc'); else { setSortKey(key); setSortDir(key==='quantity'?'asc':'asc'); } };
-  const SortIcon = ({ col }: { col: SortKey }) => sortKey !== col ? <ChevronsUpDown size={12} className="text-text-secondary" aria-hidden="true" /> : sortDir==='asc' ? <ChevronUp size={12} className="text-accent" aria-hidden="true" /> : <ChevronDown size={12} className="text-accent" aria-hidden="true" />;
+  const toggleSort = (key: SortKey) => {
+    if (sortKey === key) setSortDir((d) => (d === 'asc' ? 'desc' : 'asc'));
+    else {
+      setSortKey(key);
+      setSortDir(key === 'quantity' ? 'asc' : 'asc');
+    }
+  };
+  const SortIcon = ({ col }: { col: SortKey }) =>
+    sortKey !== col ? (
+      <ChevronsUpDown size={12} className="text-text-secondary" aria-hidden="true" />
+    ) : sortDir === 'asc' ? (
+      <ChevronUp size={12} className="text-accent" aria-hidden="true" />
+    ) : (
+      <ChevronDown size={12} className="text-accent" aria-hidden="true" />
+    );
 
   if (isLoading) {
     return (
@@ -42,10 +57,46 @@ export function LowStockTable() {
       <table className="w-full min-w-[560px] text-sm">
         <thead>
           <tr className="border-b border-border text-left text-xs font-medium text-text-secondary">
-            <th className="pb-2 pr-4"><button type="button" onClick={()=>toggleSort('product')} className="inline-flex items-center gap-1 hover:text-text-primary"><span>{t('reports.dashboard.lowStockProduct')}</span><SortIcon col="product" /></button></th>
-            <th className="pb-2 pr-4"><button type="button" onClick={()=>toggleSort('sku')} className="inline-flex items-center gap-1 hover:text-text-primary"><span>{t('reports.dashboard.lowStockSku')}</span><SortIcon col="sku" /></button></th>
-            <th className="pb-2 pr-4"><button type="button" onClick={()=>toggleSort('warehouse')} className="inline-flex items-center gap-1 hover:text-text-primary"><span>{t('reports.dashboard.lowStockWarehouse')}</span><SortIcon col="warehouse" /></button></th>
-            <th className="pb-2 pr-4 text-right"><button type="button" onClick={()=>toggleSort('quantity')} className="ml-auto inline-flex items-center gap-1 hover:text-text-primary"><span>{t('reports.dashboard.lowStockQuantity')}</span><SortIcon col="quantity" /></button></th>
+            <th className="pb-2 pr-4">
+              <button
+                type="button"
+                onClick={() => toggleSort('product')}
+                className="inline-flex items-center gap-1 hover:text-text-primary"
+              >
+                <span>{t('reports.dashboard.lowStockProduct')}</span>
+                <SortIcon col="product" />
+              </button>
+            </th>
+            <th className="pb-2 pr-4">
+              <button
+                type="button"
+                onClick={() => toggleSort('sku')}
+                className="inline-flex items-center gap-1 hover:text-text-primary"
+              >
+                <span>{t('reports.dashboard.lowStockSku')}</span>
+                <SortIcon col="sku" />
+              </button>
+            </th>
+            <th className="pb-2 pr-4">
+              <button
+                type="button"
+                onClick={() => toggleSort('warehouse')}
+                className="inline-flex items-center gap-1 hover:text-text-primary"
+              >
+                <span>{t('reports.dashboard.lowStockWarehouse')}</span>
+                <SortIcon col="warehouse" />
+              </button>
+            </th>
+            <th className="pb-2 pr-4 text-right">
+              <button
+                type="button"
+                onClick={() => toggleSort('quantity')}
+                className="ml-auto inline-flex items-center gap-1 hover:text-text-primary"
+              >
+                <span>{t('reports.dashboard.lowStockQuantity')}</span>
+                <SortIcon col="quantity" />
+              </button>
+            </th>
             <th className="pb-2 text-right">
               <span className="sr-only">{t('reports.dashboard.lowStockView')}</span>
             </th>
@@ -58,13 +109,19 @@ export function LowStockTable() {
               className="border-b border-border/50 text-text-primary transition-colors hover:bg-surface-hover"
             >
               <td className="max-w-[16rem] py-2 pr-4 font-medium">
-                <span className="block truncate" title={item.product}>{item.product}</span>
+                <span className="block truncate" title={item.product}>
+                  {item.product}
+                </span>
               </td>
               <td className="max-w-[10rem] py-2 pr-4 font-mono text-xs text-text-secondary">
-                <span className="block truncate" title={item.sku}>{item.sku}</span>
+                <span className="block truncate" title={item.sku}>
+                  {item.sku}
+                </span>
               </td>
               <td className="max-w-[10rem] py-2 pr-4 text-text-secondary">
-                <span className="block truncate" title={item.warehouse}>{item.warehouse}</span>
+                <span className="block truncate" title={item.warehouse}>
+                  {item.warehouse}
+                </span>
               </td>
               <td className="py-2 pr-4 text-right">
                 <StockPill quantity={item.quantity} />
