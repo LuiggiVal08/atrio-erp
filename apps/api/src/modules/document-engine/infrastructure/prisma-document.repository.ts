@@ -33,6 +33,8 @@ export class PrismaDocumentRepository implements DocumentRepository {
       quantity: number;
       unitPrice: number;
       taxRate: number;
+      taxCode?: string | null;
+      taxLocalCode?: string | null;
       liability?: 'GRAVADO' | 'EXENTO' | 'NO_SUJETO';
       exemptBase?: number;
       nonTaxableBase?: number;

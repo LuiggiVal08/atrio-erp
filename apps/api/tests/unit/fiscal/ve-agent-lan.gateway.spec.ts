@@ -22,6 +22,8 @@ const payload = {
       quantity: 1,
       unitPrice: 100,
       taxRate: 16,
+      taxCode: 'G',
+      taxLocalCode: 'G',
       discountAmount: 0,
       taxAmount: 16,
       lineTotal: 116,

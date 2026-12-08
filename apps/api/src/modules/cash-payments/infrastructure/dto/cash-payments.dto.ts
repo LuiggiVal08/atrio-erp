@@ -57,6 +57,8 @@ export class CreatePaymentMethodDto {
   @IsOptional() @IsNumber() @Min(0) @Max(1) commissionRate?: number;
   @IsOptional() @IsUUID() defaultAccountId?: string | null;
   @IsOptional() @IsUUID() defaultWalletId?: string | null;
+  @IsOptional() @IsBoolean() applyTransactionTax?: boolean;
+  @IsOptional() @IsUUID() transactionTaxId?: string | null;
 }
 
 export class UpdatePaymentMethodDto {
@@ -73,6 +75,8 @@ export class UpdatePaymentMethodDto {
   @IsOptional() @IsBoolean() isActive?: boolean;
   @IsOptional() @IsUUID() defaultAccountId?: string | null;
   @IsOptional() @IsUUID() defaultWalletId?: string | null;
+  @IsOptional() @IsBoolean() applyTransactionTax?: boolean;
+  @IsOptional() @IsUUID() transactionTaxId?: string | null;
 }
 
 export class RegisterMovementDto {

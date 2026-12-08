@@ -95,6 +95,8 @@ interface PricedItem {
   sku: string | null;
   baseUnit: string;
   taxRate: number;
+  taxCode: string | null;
+  taxLocalCode: string | null;
   liability: 'GRAVADO' | 'EXENTO' | 'NO_SUJETO';
   exemptBase: number;
   nonTaxableBase: number;
@@ -269,6 +271,8 @@ export class QuickSaleService {
               quantity: item.quantity,
               unitPrice: item.unitPrice,
               taxRate: item.taxRate,
+              taxCode: item.taxCode,
+              taxLocalCode: item.taxLocalCode,
               taxLiability: item.liability,
               taxAmount: item.taxAmount,
               discountAmount: item.discountAmount,
@@ -770,10 +774,15 @@ export class QuickSaleService {
           taxRegimeId,
         })
         : null;
+      if (this.taxPolicy && !resolvedTax && (product.isSellable ?? true)) {
+        throw new BadRequestException(`Producto sin impuesto IVA configurado: ${product.name}`);
+      }
       const taxRate = resolvedTax
         ? resolvedTax.taxRate
         : product.tax?.isActive === false ? 0 : round2(Number(product.tax?.rate ?? 0));
       const liability = resolvedTax?.liability ?? 'GRAVADO';
+      const taxCode = resolvedTax?.code ?? null;
+      const taxLocalCode = resolvedTax?.localCode ?? null;
       const totals = calculateLineTotals({ quantity: item.quantity, unitPrice, taxRate, liability, currency: pricing.currency });
       return {
         productId: item.productId,
@@ -787,6 +796,8 @@ export class QuickSaleService {
         sku: product.sku ?? null,
         baseUnit: product.baseUnit,
         taxRate,
+        taxCode,
+        taxLocalCode,
         liability,
         exemptBase: totals.exemptBase,
         nonTaxableBase: totals.nonTaxableBase,
@@ -858,6 +869,7 @@ export class QuickSaleService {
         exchangeRate: allocation.exchangeRate,
         currencyRateId: allocation.currencyRateId,
         rateReason: allocation.rateReason,
+        paymentMethodId: allocation.paymentMethodId ?? null,
       });
 
       const { rate: commissionRate, surchargeAmount } =

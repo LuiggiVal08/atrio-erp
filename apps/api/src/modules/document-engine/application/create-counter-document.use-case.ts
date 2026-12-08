@@ -19,6 +19,8 @@ export interface CreateCounterDocumentInput {
     quantity: number;
     unitPrice: number;
     taxRate: number;
+    taxCode?: string | null;
+    taxLocalCode?: string | null;
     taxes?: Array<{ taxType: string; percentage: number; isWithholding?: boolean }>;
     isIncludedInPrice?: boolean;
     discountRate?: number;
@@ -73,6 +75,8 @@ export class CreateCounterDocumentUseCase {
         quantity: line.quantity,
         unitPrice: line.unitPrice,
         taxRate,
+        taxCode: line.taxCode ?? null,
+        taxLocalCode: line.taxLocalCode ?? null,
         isIncludedInPrice: line.isIncludedInPrice ?? false,
         taxAmount: totals.taxAmount,
         discountRate: line.discountRate ?? null,

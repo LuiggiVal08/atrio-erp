@@ -64,8 +64,8 @@ export class ServicePaymentService {
     const outstanding = roundMoney(Math.max(0, bill.amount - bill.paidAmount));
     if (outstanding <= 0) throw new BadRequestException('Service bill has no outstanding balance');
 
-    const amount = roundMoney(input.amount);
-    if (!Number.isFinite(amount) || amount <= 0) {
+    const grossAmount = roundMoney(input.amount);
+    if (!Number.isFinite(grossAmount) || grossAmount <= 0) {
       throw new BadRequestException('El monto del pago debe ser mayor a cero');
     }
     const currency = normalizeCurrency(input.currency);
@@ -76,6 +76,19 @@ export class ServicePaymentService {
         : null);
     const effectiveCurrency = await this.currencies.assertCurrencyEnabled(input.tenantId, currency, branchId);
 
+    const igtfProbe = await this.rates.resolve({
+      tenantId: input.tenantId,
+      amount: 1,
+      currency: effectiveCurrency,
+      documentCurrency: bill.currency,
+      branchId,
+      paymentMethodId: input.paymentMethodId ?? null,
+    });
+    const igtfRate = igtfProbe.igtfRate;
+    const amount = igtfRate > 0
+      ? roundMoney(grossAmount / (1 + igtfRate))
+      : grossAmount;
+
     const rate = await this.rates.resolve({
       tenantId: input.tenantId,
       amount,
@@ -85,12 +98,13 @@ export class ServicePaymentService {
       exchangeRate: input.exchangeRate,
       currencyRateId: input.currencyRateId,
       rateReason: input.rateReason,
+      paymentMethodId: input.paymentMethodId ?? null,
     });
     const grossInDocument = effectiveCurrency === bill.currency
-      ? amount
+      ? grossAmount
       : (await this.rates.convert({
         tenantId: input.tenantId,
-        amount,
+        amount: grossAmount,
         fromCurrency: effectiveCurrency,
         toCurrency: bill.currency,
       })).amount;
@@ -98,12 +112,12 @@ export class ServicePaymentService {
     if (applied <= 0) {
       throw new BadRequestException('El pago no cubre ningún monto del recibo');
     }
-    const igtfInDocument = rate.appliedDocumentAmount > 0
-      ? roundMoney(Math.max(0, grossInDocument - rate.appliedDocumentAmount) * (applied / rate.appliedDocumentAmount))
-      : 0;
+    const igtfInDocument = rate.igtfDocumentAmount
+      ?? roundMoney(Math.max(0, grossInDocument - rate.appliedDocumentAmount));
+    const grossBaseAmount = roundMoney(grossAmount * rate.exchangeRate);
 
     const reference = input.paymentReference?.trim() || `Pago servicio ${bill.period}`;
-    const idempotencyKey = `service-bill-payment:${bill.id}:${reference}:${effectiveCurrency}:${amount}`;
+    const idempotencyKey = `service-bill-payment:${bill.id}:${reference}:${effectiveCurrency}:${grossAmount}`;
 
     return this.prisma.$transaction(async (tx) => {
       await tx.$queryRaw`SELECT id FROM service_bills WHERE id = ${bill.id}::uuid AND tenant_id = ${input.tenantId}::uuid FOR UPDATE`;
@@ -147,9 +161,9 @@ export class ServicePaymentService {
             destinationType: target.destinationType,
             destinationId: target.destinationId,
             currency: effectiveCurrency,
-            amount,
+            amount: grossAmount,
             exchangeRate: rate.exchangeRate,
-            baseAmount: rate.baseAmount,
+            baseAmount: grossBaseAmount,
             appliedDocumentAmount: appliedToBill,
             currencyRateId: rate.currencyRateId,
             rateReason: rate.rateReason,
@@ -164,8 +178,8 @@ export class ServicePaymentService {
       await this.applyBalanceEffect({
         input,
         target,
-        amount,
-        baseAmount: rate.baseAmount,
+        amount: grossAmount,
+        baseAmount: grossBaseAmount,
         exchangeRate: rate.exchangeRate,
         currencyRateId: rate.currencyRateId,
         rateReason: rate.rateReason,
@@ -188,7 +202,7 @@ export class ServicePaymentService {
         after: {
           paidAmount: updated.paidAmount,
           status,
-          amount,
+          amount: grossAmount,
           currency: effectiveCurrency,
           exchangeRate: rate.exchangeRate,
           appliedDocumentAmount: appliedToBill,

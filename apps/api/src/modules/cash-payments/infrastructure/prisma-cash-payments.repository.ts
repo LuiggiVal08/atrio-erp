@@ -80,6 +80,8 @@ export class PrismaCashPaymentsRepository implements CashPaymentsRepository {
       r.defaultAccountId ?? null,
       r.defaultWalletId ?? null,
       r.isSystem ?? false,
+      Boolean(r.applyTransactionTax),
+      r.transactionTaxId ?? null,
     );
   }
 
@@ -91,6 +93,8 @@ export class PrismaCashPaymentsRepository implements CashPaymentsRepository {
     commissionRate?: number;
     defaultAccountId?: string | null;
     defaultWalletId?: string | null;
+    applyTransactionTax?: boolean;
+    transactionTaxId?: string | null;
   }): Promise<PaymentMethod> {
     const r = await this.prisma.paymentMethod.create({ data: {
       tenantId: data.tenantId,
@@ -101,7 +105,9 @@ export class PrismaCashPaymentsRepository implements CashPaymentsRepository {
       commissionRate: data.commissionRate,
       defaultAccountId: data.defaultAccountId ?? null,
       defaultWalletId: data.defaultWalletId ?? null,
-    } });
+      applyTransactionTax: data.applyTransactionTax ?? false,
+      transactionTaxId: data.transactionTaxId ?? null,
+    } as any });
     return this.toPaymentMethod(r);
   }
 
@@ -121,6 +127,8 @@ export class PrismaCashPaymentsRepository implements CashPaymentsRepository {
       isActive: boolean;
       defaultAccountId: string | null;
       defaultWalletId: string | null;
+      applyTransactionTax: boolean;
+      transactionTaxId: string | null;
     }>,
   ): Promise<PaymentMethod | null> {
     const normalized = {
@@ -132,7 +140,7 @@ export class PrismaCashPaymentsRepository implements CashPaymentsRepository {
     };
     const updated = await this.prisma.paymentMethod.updateMany({
       where: { id, tenantId },
-      data: normalized,
+      data: normalized as any,
     });
     if (updated.count === 0) return null;
 

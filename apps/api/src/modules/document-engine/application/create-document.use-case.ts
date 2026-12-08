@@ -19,6 +19,8 @@ export interface CreateDocumentInput {
     quantity: number;
     unitPrice: number;
     taxRate: number;
+    taxCode?: string | null;
+    taxLocalCode?: string | null;
     liability?: 'GRAVADO' | 'EXENTO' | 'NO_SUJETO';
     taxes?: Array<{ taxType: string; percentage: number; isWithholding?: boolean }>;
     isIncludedInPrice?: boolean;
@@ -77,6 +79,8 @@ export class CreateDocumentUseCase {
         quantity: line.quantity,
         unitPrice: line.unitPrice,
         taxRate,
+        taxCode: line.taxCode ?? null,
+        taxLocalCode: line.taxLocalCode ?? null,
         liability: line.liability ?? 'GRAVADO',
         isIncludedInPrice: line.isIncludedInPrice ?? false,
         taxAmount: totals.taxAmount,
