@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { RateSettingsCard } from '@/modules/localization/views/RateSettingsCard';
 
@@ -27,6 +27,9 @@ vi.mock('@/modules/localization/hooks/useCurrencyConfig', () => ({
 describe('RateSettingsCard', () => {
   it('owns the currency and rate settings previously shown in financial settings', () => {
     render(<RateSettingsCard />);
+
+    expect(screen.queryByLabelText('Moneda extranjera por defecto')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Configurar proveedores' }));
 
     expect(screen.getByLabelText('Moneda extranjera por defecto')).toBeTruthy();
     expect(screen.queryByLabelText('Fuente de tasa de cambio')).toBeNull();

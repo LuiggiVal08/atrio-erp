@@ -1,8 +1,9 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Switch } from '@heroui/react';
-import { Plus, Trash2 } from 'lucide-react';
+import { Plus, Settings2, Trash2 } from 'lucide-react';
 import { useForm, useStore } from '@tanstack/react-form';
 import { useTranslation } from '@/shared/hooks/useTranslation';
+import { Drawer } from '@/core/components/Drawer';
 import { getActiveCurrencyOptions } from '@/shared/lib/currency';
 import { useTenantStore } from '@/core/tenant/store';
 import { useTenant, useUpdateTenant } from '@/modules/settings/hooks/useTenant';
@@ -61,6 +62,7 @@ export function RateSettingsCard() {
   const [customRateProviders, setCustomRateProviders] = useState<ExchangeRateProviderConfig[]>([]);
   const [serverError, setServerError] = useState('');
   const [isSaved, setIsSaved] = useState(false);
+  const [drawerOpen, setDrawerOpen] = useState(false);
   const initializedForRef = useRef<string | null>(null);
 
   const form = useForm({
@@ -130,15 +132,32 @@ export function RateSettingsCard() {
   const foreignCurrency = useStore(form.store, (state) => state.values.foreignCurrency);
 
   return (
-    <section className="rounded-lg border border-border bg-surface p-6 shadow-sm">
-      <h2 className="mb-1 text-base font-bold text-text-primary">
-        {t('localization.currencyRate.configTitle')}
-      </h2>
-      <p className="mb-6 text-sm text-text-muted">
-        {t('localization.currencyRate.configSubtitle')}
-      </p>
+    <>
+      <section className="flex flex-col justify-between gap-4 rounded-lg border border-border bg-surface p-5 sm:flex-row sm:items-center">
+        <div>
+          <h2 className="text-sm font-bold text-text-primary">
+            {t('localization.currencyRate.configTitle')}
+          </h2>
+          <p className="mt-1 text-xs text-text-secondary">
+            {t('localization.currencyRate.configSubtitle')}
+          </p>
+        </div>
+        <button
+          type="button"
+          onClick={() => setDrawerOpen(true)}
+          className="inline-flex shrink-0 items-center justify-center gap-2 rounded-lg border border-border px-3 py-2 text-sm font-medium text-text-primary transition-colors hover:bg-surface-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+        >
+          <Settings2 size={15} aria-hidden="true" />
+          {t('localization.currencyRate.configureProviders')}
+        </button>
+      </section>
 
-      <form onSubmit={(event) => { event.preventDefault(); void form.handleSubmit(); }} className="space-y-5">
+      <Drawer
+        open={drawerOpen}
+        onClose={() => setDrawerOpen(false)}
+        title={t('localization.currencyRate.configTitle')}
+      >
+        <form onSubmit={(event) => { event.preventDefault(); void form.handleSubmit(); }} className="space-y-5">
         <div className="grid gap-4 md:grid-cols-2">
           <FormSelect
             form={form}
@@ -294,13 +313,14 @@ export function RateSettingsCard() {
           <button
             type="submit"
             disabled={updateTenant.isPending || !foreignCurrency || !providerOrder}
-            className="rounded-lg bg-accent px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-accent/90 disabled:opacity-50"
+            className="rounded-lg bg-accent px-4 py-2 text-sm font-medium text-on-accent transition-colors hover:bg-accent/90 disabled:opacity-50"
           >
             {updateTenant.isPending ? t('common.loading') : t('common.save')}
           </button>
           {isSaved && <span className="text-xs text-success">{t('settings.saved')}</span>}
         </div>
-      </form>
-    </section>
+        </form>
+      </Drawer>
+    </>
   );
 }

@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { ModuleSkeleton } from '@/core/components/ModuleSkeleton';
 import { ReadErrorAlert } from '@/core/components/ReadErrorAlert';
+import { Drawer } from '@/core/components/Drawer';
 import { useForm, useStore } from '@tanstack/react-form';
 import { useTranslation } from '@/shared/hooks/useTranslation';
 import { useBaseCurrency } from '@/shared/hooks/useBaseCurrency';
@@ -9,6 +10,7 @@ import { useTenantStore } from '@/core/tenant/store';
 import { useTenant } from '@/modules/settings/hooks/useTenant';
 import { useTenantCurrencies } from '../hooks/useCurrencyConfig';
 import { RateSettingsCard } from './RateSettingsCard';
+import { CurrencyRateHistoryChart } from './CurrencyRateHistoryChart';
 import {
   useCurrencyRates,
   useCreateCurrencyRate,
@@ -20,6 +22,7 @@ import {
 import { VirtualGrid, type GridColumn } from '@/core/components/VirtualGrid';
 import { ListPagination } from '@/core/components/ListPagination';
 import { usePagination } from '@/shared/hooks/usePagination';
+import { compareSortValues } from '@/shared/hooks/useTableSort';
 import { RotateCw } from 'lucide-react';
 import {
   applyServerErrors,
@@ -70,6 +73,7 @@ export function CurrencyRateListView() {
   const syncRate = useSyncCurrencyRate();
 
   const [providerChain, setProviderChain] = useState('automatic');
+  const [rateDrawerOpen, setRateDrawerOpen] = useState(false);
   const [serverError, setServerError] = useState('');
   const [preview, setPreview] = useState<CurrencyRatePreview | null>(null);
   const initializedForRef = useRef<string | null>(null);
@@ -79,6 +83,10 @@ export function CurrencyRateListView() {
   const configuredForeignCurrency = settingString('foreignCurrency');
   const configuredProvider = settingString('exchangeRateProviders');
   const baseCurrency = tenantCurrencies.find((currency) => currency.isBase)?.currency ?? fallbackBaseCurrency;
+  const referenceCurrencies = useMemo(
+    () => currencyOptions.map((option) => option.value).filter((currency) => currency !== baseCurrency),
+    [baseCurrency, currencyOptions],
+  );
 
   const defaultValues: CurrencyRateFormValues = {
     fromCurrency: 'USD',
@@ -186,7 +194,33 @@ export function CurrencyRateListView() {
     });
   };
 
-  const pagination = usePagination(rates);
+  
+  const [currencyFilter, setCurrencyFilter] = useState('all');
+  const [sortColumn, setSortColumn] = useState<string | null>(null);
+  const [sortDirection, setSortDirection] = useState<'asc' | 'desc'>('asc');
+  const rateCurrencyOptions = useMemo(() => {
+    const currencies = new Set(currencyOptions.map((option) => option.value));
+    for (const rate of rates) {
+      currencies.add(rate.fromCurrency);
+      currencies.add(rate.toCurrency);
+    }
+    return [...currencies].map((currency) => ({
+      value: currency,
+      label: getCurrencyLabel(currency, locale || 'es'),
+    }));
+  }, [currencyOptions, locale, rates]);
+  const filteredRows = useMemo(
+    () => currencyFilter === 'all'
+      ? rates
+      : rates.filter((rate) => rate.fromCurrency === currencyFilter || rate.toCurrency === currencyFilter),
+    [currencyFilter, rates],
+  );
+  const sortedRows = useMemo(() => {
+    if (!sortColumn) return filteredRows;
+    const dir = sortDirection === 'asc' ? 1 : -1;
+    return [...filteredRows].sort((a: any, b: any) => dir * compareSortValues(a?.[sortColumn], b?.[sortColumn]));
+  }, [filteredRows, sortColumn, sortDirection]);
+  const pagination = usePagination(sortedRows, { resetKey: `${currencyFilter}|${sortColumn}|${sortDirection}` });
 
   const columns: GridColumn<CurrencyRate>[] = [
     {
@@ -202,7 +236,13 @@ export function CurrencyRateListView() {
       render: (value) => getCurrencyLabel(String(value), locale || 'es'),
     },
     { key: 'rate', label: t('localization.currencyRate.rate'), width: 140, align: 'right' },
-    { key: 'date', label: t('localization.currencyRate.date'), width: 160, sortable: true },
+    {
+      key: 'date',
+      label: t('localization.currencyRate.date'),
+      width: 160,
+      sortable: true,
+      render: (value) => formatDate(String(value)),
+    },
     {
       key: 'provider',
       label: t('localization.currencyRate.provider'),
@@ -250,9 +290,33 @@ export function CurrencyRateListView() {
           </p>
         )}
 
-        <RateSettingsCard />
+        <div className="grid gap-3 md:grid-cols-2">
+          <RateSettingsCard />
+          <section className="flex flex-col justify-between gap-4 rounded-lg border border-border bg-surface p-5 sm:flex-row sm:items-center">
+            <div>
+              <h2 className="text-sm font-bold text-text-primary">
+                {t('localization.currencyRate.manageRatesTitle')}
+              </h2>
+              <p className="mt-1 text-xs text-text-secondary">
+                {t('localization.currencyRate.manageRatesDescription')}
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => setRateDrawerOpen(true)}
+              className="inline-flex shrink-0 items-center justify-center rounded-lg bg-accent px-3 py-2 text-sm font-medium text-on-accent transition-colors hover:bg-accent-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+            >
+              {t('localization.currencyRate.openRateDrawer')}
+            </button>
+          </section>
+        </div>
 
-        <form onSubmit={(event) => { event.preventDefault(); void form.handleSubmit(); }} className="space-y-6">
+        <Drawer
+          open={rateDrawerOpen}
+          onClose={() => setRateDrawerOpen(false)}
+          title={t('localization.currencyRate.manageRatesTitle')}
+        >
+          <form onSubmit={(event) => { event.preventDefault(); void form.handleSubmit(); }} className="space-y-4">
           <section className="rounded-lg border border-border bg-surface p-6">
             <h2 className="mb-4 text-sm font-bold text-text-primary">
               {t('localization.currencyRate.autoTitle')}
@@ -328,7 +392,7 @@ export function CurrencyRateListView() {
                     type="button"
                     onClick={handleSyncConfirm}
                     disabled={syncRate.isPending}
-                    className="shrink-0 rounded-lg bg-accent px-4 py-2 text-sm font-medium text-white hover:bg-accent/90 disabled:cursor-not-allowed disabled:opacity-50"
+                    className="shrink-0 rounded-lg bg-accent px-4 py-2 text-sm font-medium text-on-accent hover:bg-accent-hover disabled:cursor-not-allowed disabled:opacity-50"
                   >
                     {t('localization.currencyRate.confirmSync')}
                   </button>
@@ -407,7 +471,7 @@ export function CurrencyRateListView() {
               <button
                 type="submit"
                 disabled={createRate.isPending || !rate || !date || fromCurrency === toCurrency}
-                className="mt-auto h-[38px] rounded-lg bg-accent px-4 text-sm font-medium text-white hover:bg-accent/90 disabled:cursor-not-allowed disabled:opacity-50"
+                className="mt-auto h-[38px] rounded-lg bg-accent px-4 text-sm font-medium text-on-accent hover:bg-accent-hover disabled:cursor-not-allowed disabled:opacity-50"
               >
                 {t('common.create')}
               </button>
@@ -416,7 +480,8 @@ export function CurrencyRateListView() {
               <p role="alert" className="mt-3 text-sm text-error">{serverError}</p>
             )}
           </section>
-        </form>
+          </form>
+        </Drawer>
 
         {latestRate && (
           <div className="rounded-lg border border-border bg-surface p-4 text-sm">
@@ -433,6 +498,12 @@ export function CurrencyRateListView() {
           </div>
         )}
 
+        <CurrencyRateHistoryChart
+          rates={rates}
+          baseCurrency={baseCurrency}
+          currencies={referenceCurrencies}
+        />
+
         <section className="rounded-xl border border-border bg-surface p-4">
           <h2 className="mb-3 text-sm font-bold text-text-primary">
             {t('localization.currencyRate.historyTitle')}
@@ -441,9 +512,22 @@ export function CurrencyRateListView() {
             Las tasas se guardan por moneda y fecha. Cada fila conserva su procedencia: manual o el
             proveedor que respondió a la sincronización.
           </p>
+          <label className="mb-3 flex w-full max-w-sm flex-col gap-1 text-xs font-medium text-text-secondary">
+            <span>{t('localization.currencyRate.historyCurrencyFilter')}</span>
+            <select
+              value={currencyFilter}
+              onChange={(event) => setCurrencyFilter(event.target.value)}
+              className="rounded-lg border border-border bg-canvas px-3 py-2 text-sm text-text-primary focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/40"
+            >
+              <option value="all">{t('localization.currencyRate.historyAllCurrencies')}</option>
+              {rateCurrencyOptions.map((option) => (
+                <option key={option.value} value={option.value}>{option.label}</option>
+              ))}
+            </select>
+          </label>
           <VirtualGrid
             columns={columns}
-            data={pagination.pageItems}
+            data={pagination.pageItems} onSort={(col, dir) => { setSortColumn(String(col)); setSortDirection(dir); }} sortColumn={sortColumn ?? undefined} sortDirection={sortDirection}
             loading={isLoading}
             emptyMessage={t('common.noResults')}
           />
