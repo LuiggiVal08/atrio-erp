@@ -47,22 +47,22 @@ export class LocalizationController {
   @Get('taxes/:id')
   @RequirePermission('localization:tax:read')
   @ApiOperation({ summary: 'Get tax by ID' })
-  async getTax(@Param('id') id: string) {
-    return this.taxService.findById(id);
+  async getTax(@Param('id') id: string, @CurrentUser() user: any) {
+    return this.taxService.findById(id, user.effectiveTenantId);
   }
 
   @Patch('taxes/:id')
   @RequirePermission('localization:tax:update')
   @ApiOperation({ summary: 'Update tax' })
-  async updateTax(@Param('id') id: string, @Body() dto: UpdateTaxDto) {
-    return this.taxService.update(id, dto);
+  async updateTax(@Param('id') id: string, @Body() dto: UpdateTaxDto, @CurrentUser() user: any) {
+    return this.taxService.update(id, dto, user.effectiveTenantId);
   }
 
   @Delete('taxes/:id')
   @RequirePermission('localization:tax:delete')
   @ApiOperation({ summary: 'Delete tax' })
-  async deleteTax(@Param('id') id: string) {
-    return this.taxService.delete(id);
+  async deleteTax(@Param('id') id: string, @CurrentUser() user: any) {
+    return this.taxService.delete(id, user.effectiveTenantId);
   }
 
   @Post('currency-rates')

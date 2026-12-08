@@ -19,6 +19,7 @@ export class PrismaLocalizationRepository implements LocalizationRepository {
       r.country, r.liability ?? 'GRAVADO', r.calculationBase ?? 'LINE_NET',
       r.validFrom ?? r.createdAt, r.validTo ?? null, r.code ?? null,
       r.taxRegimeId ?? null, r.exemptReason ?? null, r.supersededById ?? null,
+      r.localCode ?? null,
     );
   }
 
@@ -31,13 +32,14 @@ export class PrismaLocalizationRepository implements LocalizationRepository {
         type: data.type,
         country: data.country ?? 'VE',
         code: data.code ?? null,
+        localCode: data.localCode ?? null,
         liability: data.liability ?? 'GRAVADO',
         calculationBase: data.calculationBase ?? 'LINE_NET',
         validFrom: data.validFrom ?? new Date(),
         validTo: data.validTo ?? null,
         taxRegimeId: data.taxRegimeId ?? null,
         exemptReason: data.exemptReason ?? null,
-      },
+      } as any,
     });
     return this.toTax(r);
   }
@@ -56,20 +58,39 @@ export class PrismaLocalizationRepository implements LocalizationRepository {
           type: data.type ?? current.type,
           country: data.country ?? current.country,
           code: data.code === undefined ? current.code : data.code,
+          localCode: data.localCode === undefined ? (current as any).localCode : data.localCode,
           liability: data.liability ?? current.liability,
           calculationBase: data.calculationBase ?? current.calculationBase,
           validFrom,
           validTo: data.validTo ?? null,
           taxRegimeId: data.taxRegimeId === undefined ? current.taxRegimeId : data.taxRegimeId,
           exemptReason: data.exemptReason === undefined ? current.exemptReason : data.exemptReason,
-          isActive: data.isActive ?? true,
-          supersededById: id,
-        },
+          isActive: data.isActive ?? current.isActive,
+          supersededById: null,
+        } as any,
       });
       await tx.localizationTax.update({
         where: { id },
         data: { validTo: validFrom, supersededById: replacement.id },
       });
+      if (!replacement.validTo) {
+        await tx.product.updateMany({
+          where: { tenantId: current.tenantId, taxId: id },
+          data: { taxId: replacement.id },
+        });
+        await tx.productCategory.updateMany({
+          where: { tenantId: current.tenantId, defaultTaxId: id },
+          data: { defaultTaxId: replacement.id },
+        });
+        await tx.taxRegime.updateMany({
+          where: { tenantId: current.tenantId, defaultTaxId: id },
+          data: { defaultTaxId: replacement.id },
+        });
+        await tx.paymentMethod.updateMany({
+          where: { tenantId: current.tenantId, transactionTaxId: id },
+          data: { transactionTaxId: replacement.id },
+        });
+      }
       return this.toTax(replacement);
     });
   }

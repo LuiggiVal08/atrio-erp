@@ -4,6 +4,7 @@ export interface CreateTenantData {
   slug: string;
   legalName: string;
   taxId: string;
+  country?: string;
   baseCurrency?: string;
   timezone?: string;
   subscriptionPlan?: SubscriptionPlan;
@@ -17,6 +18,9 @@ export interface UpdateTenantData {
   timezone?: string;
   subscriptionPlan?: string;
   status?: string;
+  country?: string;
+  isSpecialTaxpayer?: boolean;
+  settings?: Record<string, any> | null;
 }
 
 export interface CreateTenantWithAdminResult {

@@ -19,6 +19,8 @@ export interface Tenant {
   timezone: string;
   subscriptionPlan: SubscriptionPlan;
   status: TenantStatus;
+  country?: string;
+  isSpecialTaxpayer?: boolean;
   settings?: Record<string, any> | null;
   createdAt: Date;
   updatedAt: Date;
