@@ -14,6 +14,7 @@ import { CreateReportDefinitionDto } from './dto/create-report-definition.dto';
 import { UpdateReportDefinitionDto } from './dto/update-report-definition.dto';
 import { CreateWidgetDto } from './dto/create-widget.dto';
 import { UpdateWidgetDto } from './dto/update-widget.dto';
+import { UpdateDashboardKpisDto } from './dto/update-dashboard-kpis.dto';
 import { ReportQueryDto } from './dto/report-query.dto';
 
 @ApiTags('Reports')
@@ -89,6 +90,33 @@ export class ReportsController {
   @ApiOperation({ summary: 'Low stock products' })
   async getLowStock(@Req() req: any) {
     return this.dashboardService.getLowStock(req.user.effectiveTenantId);
+  }
+
+  @Get('dashboard/kpis')
+  @RequirePermission('reports:dashboard:view')
+  @ApiOperation({ summary: 'Get dashboard KPI selection for the current user' })
+  async getDashboardKpis(@Req() req: any) {
+    const widget = await this.repo.findWidgetByType(
+      req.user.effectiveTenantId,
+      req.user.id,
+      'kpi-selection',
+    );
+    const config = widget?.config as Record<string, any> | undefined;
+    const kpis = Array.isArray(config?.kpis) ? config.kpis : null;
+    return { kpis };
+  }
+
+  @Put('dashboard/kpis')
+  @RequirePermission('reports:dashboard:view')
+  @ApiOperation({ summary: 'Update dashboard KPI selection for the current user' })
+  async updateDashboardKpis(@Req() req: any, @Body() dto: UpdateDashboardKpisDto) {
+    const widget = await this.repo.upsertWidgetByType(
+      req.user.effectiveTenantId,
+      req.user.id,
+      'kpi-selection',
+      { kpis: dto.kpis },
+    );
+    return { kpis: (widget.config as any)?.kpis ?? dto.kpis };
   }
 
   @Get('widgets')

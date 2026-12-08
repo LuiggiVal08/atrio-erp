@@ -11,6 +11,7 @@ import {
 import { formatMoney } from '@/shared/lib/format';
 import { useBaseCurrency } from '@/shared/hooks/useBaseCurrency';
 import { useTranslation } from '@/shared/hooks/useTranslation';
+import { accentOptions, useThemeStore } from '@/core/store/theme-store';
 import { useTopProducts } from '../hooks/useDashboard';
 import { Skeleton } from '@/core/components/Skeleton';
 
@@ -19,6 +20,8 @@ type ProductsMode = 'desc' | 'asc';
 export function TopProductsChart() {
   const baseCurrency = useBaseCurrency();
   const { t } = useTranslation();
+  const primaryAccent = useThemeStore((state) => state.primary);
+  const accentColor = accentOptions.find((option) => option.id === primaryAccent)?.color ?? '#5B8FF7';
   const [mode, setMode] = useState<ProductsMode>('desc');
   const { data, isLoading } = useTopProducts(8, mode);
 
@@ -62,7 +65,7 @@ export function TopProductsChart() {
           type="button"
           aria-pressed={mode === 'desc'}
           onClick={() => setMode('desc')}
-          className="rounded-md px-2.5 py-1 font-medium transition-colors aria-pressed:bg-accent-main aria-pressed:text-white"
+          className="rounded-md px-2.5 py-1 font-medium transition-colors aria-pressed:bg-accent aria-pressed:text-on-accent"
         >
           {t('reports.dashboard.topProductsTop')}
         </button>
@@ -70,7 +73,7 @@ export function TopProductsChart() {
           type="button"
           aria-pressed={mode === 'asc'}
           onClick={() => setMode('asc')}
-          className="rounded-md px-2.5 py-1 font-medium transition-colors aria-pressed:bg-accent-main aria-pressed:text-white"
+          className="rounded-md px-2.5 py-1 font-medium transition-colors aria-pressed:bg-accent aria-pressed:text-on-accent"
         >
           {t('reports.dashboard.topProductsBottom')}
         </button>
@@ -101,6 +104,7 @@ export function TopProductsChart() {
               width={110}
             />
             <Tooltip
+              cursor={{ fill: accentColor, fillOpacity: 0.12 }}
               contentStyle={{
                 backgroundColor: 'var(--bg-surface)',
                 border: '1px solid var(--border-thin)',
@@ -114,7 +118,7 @@ export function TopProductsChart() {
             />
             <Bar
               dataKey="total"
-              fill="var(--accent-main)"
+              fill={accentColor}
               radius={[0, 4, 4, 0]}
               maxBarSize={20}
               isAnimationActive

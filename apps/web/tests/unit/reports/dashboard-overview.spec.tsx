@@ -1,4 +1,5 @@
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { MemoryRouter } from 'react-router-dom';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { BarChart3 } from 'lucide-react';
 import { KpiCard } from '@/modules/reports/components/KpiCard';
@@ -42,6 +43,23 @@ describe('dashboard overview', () => {
 
     expect(screen.getByText('7')).toBeTruthy();
     expect(screen.queryByText(/Bs/)).toBeNull();
+  });
+
+  it('renders a navigable link when a target is provided', () => {
+    render(
+      <MemoryRouter>
+        <KpiCard
+          title="Órdenes del día"
+          value={7}
+          format="number"
+          icon={BarChart3}
+          to="/pos/orders?preset=today"
+        />
+      </MemoryRouter>,
+    );
+
+    const link = screen.getByRole('link', { name: /Órdenes del día/ });
+    expect(link.getAttribute('href')).toBe('/pos/orders?preset=today');
   });
 
   it('requests a weekly sales report from the banner', () => {

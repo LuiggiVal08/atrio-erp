@@ -78,4 +78,21 @@ export class PrismaReportsRepository implements IReportsRepository {
   async deleteWidget(id: string): Promise<void> {
     await this.prisma.dashboardWidget.deleteMany({ where: { id } });
   }
+
+  async findWidgetByType(tenantId: string, userId: string, type: string): Promise<DashboardWidget | null> {
+    return this.prisma.dashboardWidget.findFirst({ where: { tenantId, userId, type } });
+  }
+
+  async upsertWidgetByType(
+    tenantId: string,
+    userId: string,
+    type: string,
+    config: Record<string, any>,
+  ): Promise<DashboardWidget> {
+    const existing = await this.findWidgetByType(tenantId, userId, type);
+    if (existing) {
+      return this.prisma.dashboardWidget.update({ where: { id: existing.id }, data: { config } });
+    }
+    return this.prisma.dashboardWidget.create({ data: { tenantId, userId, type, config } });
+  }
 }

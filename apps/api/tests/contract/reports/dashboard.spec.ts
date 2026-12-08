@@ -45,6 +45,23 @@ describe('Reports - Dashboard API Contract', () => {
     });
   });
 
+  describe('GET /api/v1/reports/dashboard/kpis', () => {
+    it('should return 401 without auth token', () => {
+      return request(app.getHttpServer())
+        .get('/api/v1/reports/dashboard/kpis')
+        .expect(401);
+    });
+  });
+
+  describe('PUT /api/v1/reports/dashboard/kpis', () => {
+    it('should return 401 without auth token', () => {
+      return request(app.getHttpServer())
+        .put('/api/v1/reports/dashboard/kpis')
+        .send({ kpis: ['monthSales', 'ticketAverage'] })
+        .expect(401);
+    });
+  });
+
   describe('GET /api/v1/reports/widgets', () => {
     it('should return 401 without auth token', () => {
       return request(app.getHttpServer())

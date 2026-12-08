@@ -10,6 +10,7 @@ import {
 } from 'recharts';
 import { formatMoney } from '@/shared/lib/format';
 import { useBaseCurrency } from '@/shared/hooks/useBaseCurrency';
+import { accentOptions, useThemeStore } from '@/core/store/theme-store';
 import { useSalesTrend } from '../hooks/useDashboard';
 import { useReportsStore } from '../store/reports-store';
 import { Skeleton } from '@/core/components/Skeleton';
@@ -26,6 +27,8 @@ export function formatMonthLabel(value: string): string {
 
 export function SalesTrendChart() {
   const baseCurrency = useBaseCurrency();
+  const primaryAccent = useThemeStore((state) => state.primary);
+  const accentColor = accentOptions.find((option) => option.id === primaryAccent)?.color ?? '#5B8FF7';
   const { dateRange } = useReportsStore();
   const { data, isLoading } = useSalesTrend(dateRange.from, dateRange.to);
 
@@ -83,6 +86,7 @@ export function SalesTrendChart() {
             }
           />
           <Tooltip
+            cursor={{ fill: accentColor, fillOpacity: 0.12 }}
             contentStyle={{
               backgroundColor: 'var(--bg-surface)',
               border: '1px solid var(--border-thin)',
@@ -94,7 +98,7 @@ export function SalesTrendChart() {
           <Legend wrapperStyle={{ fontSize: '11px' }} />
           <Bar
             dataKey="total"
-            fill="var(--accent-main)"
+            fill={accentColor}
             radius={[4, 4, 0, 0]}
             maxBarSize={40}
             isAnimationActive

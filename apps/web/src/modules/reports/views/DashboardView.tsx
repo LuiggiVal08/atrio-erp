@@ -1,9 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
-  DollarSign,
   TrendingUp,
-  Receipt,
-  ShoppingBag,
   Package,
   BarChart3,
   PieChart,
@@ -11,6 +8,7 @@ import {
   Flame,
   Wallet,
   Landmark,
+  SlidersHorizontal,
 } from 'lucide-react';
 import { Responsive, useContainerWidth } from 'react-grid-layout';
 import { verticalCompactor } from 'react-grid-layout/core';
@@ -21,8 +19,15 @@ import { useTranslation } from '@/shared/hooks/useTranslation';
 import { useBaseCurrency } from '@/shared/hooks/useBaseCurrency';
 import { CardSkeleton } from '@/core/components/CardSkeleton';
 import { DeferredMount } from '@/core/components/DeferredMount';
-import { useDashboardSummary } from '../hooks/useDashboard';
+import { toastService } from '@/core/services/toast-service';
+import {
+  useDashboardKpiPreference,
+  useDashboardSummary,
+  useFinancialSummary,
+  useSaveDashboardKpis,
+} from '../hooks/useDashboard';
 import { KpiCard } from '../components/KpiCard';
+import { KpiConfiguratorModal } from '../components/KpiConfiguratorModal';
 import { DateRangeFilter } from '../components/DateRangeFilter';
 import { SalesTrendChart } from '../components/SalesTrendChart';
 import { TopProductsChart } from '../components/TopProductsChart';
@@ -39,6 +44,12 @@ import {
   kpiGridClassName,
   toDashboardLayout,
 } from '../lib/dashboard-layout';
+import {
+  DEFAULT_DASHBOARD_KPIS,
+  KPI_CATALOG_BY_ID,
+  normalizeDashboardKpis,
+  type KpiId,
+} from '../lib/dashboard-kpis';
 import {
   DASHBOARD_SPANS,
   DEFAULT_DASHBOARD_LAYOUT,
@@ -94,6 +105,7 @@ export function DashboardView() {
   const userId = useAuthStore((state) => state.user?.id ?? 'anonymous');
   const userName = useAuthStore((state) => state.user?.name ?? '');
   const scopeKey = `${tenantId}:${userId}`;
+  const dateRange = useReportsStore((state) => state.dateRange);
   const sectionLabel = (section: DashboardSection) => t(sectionLabelKeys[section]);
   const widthOptions = useMemo(
     () => DASHBOARD_SPANS.map((span) => ({ value: span, label: t(widthLabelKeys[span]) })),
@@ -107,8 +119,13 @@ export function DashboardView() {
   const reorderDashboardSection = useReportsStore((state) => state.reorderDashboardSection);
   const setDashboardSectionWidth = useReportsStore((state) => state.setDashboardSectionWidth);
   const toggleDashboardSection = useReportsStore((state) => state.toggleDashboardSection);
+  const savedKpis = useReportsStore((state) => state.dashboardKpis[scopeKey]);
+  const setDashboardKpis = useReportsStore((state) => state.setDashboardKpis);
+  const resetDashboardKpis = useReportsStore((state) => state.resetDashboardKpis);
+  const selectedKpis = savedKpis ?? DEFAULT_DASHBOARD_KPIS;
 
   const [showWidgetMenu, setShowWidgetMenu] = useState(false);
+  const [showKpiConfig, setShowKpiConfig] = useState(false);
   const [breakpoint, setBreakpoint] = useState<DashboardBreakpoint>('lg');
   const widgetMenuRef = useRef<HTMLDivElement>(null);
   const widgetButtonRef = useRef<HTMLButtonElement>(null);
@@ -117,6 +134,48 @@ export function DashboardView() {
   const { width, containerRef, mounted } = useContainerWidth({ initialWidth: 1200 });
   const responsiveLayouts = useMemo(() => getResponsiveLayouts(layout), [layout]);
   const orderedLayout = useMemo(() => sortDashboardLayout(layout), [layout]);
+
+  const { data: kpiPreference } = useDashboardKpiPreference(userId !== 'anonymous', scopeKey);
+  const { mutate: persistKpis } = useSaveDashboardKpis(scopeKey);
+  const hydratedScopeRef = useRef<string | null>(null);
+  const dirtyScopeRef = useRef<string | null>(null);
+
+  const needsFinancial =
+    showKpiConfig ||
+    selectedKpis.some((id) => id.startsWith('period')) ||
+    layout.some((item) => item.i === 'financial');
+  const { data: financial } = useFinancialSummary(dateRange.from, dateRange.to, needsFinancial);
+
+  useEffect(() => {
+    if (!kpiPreference || hydratedScopeRef.current === scopeKey) return;
+    hydratedScopeRef.current = scopeKey;
+    if (dirtyScopeRef.current === scopeKey) return;
+
+    const serverKpis = normalizeDashboardKpis(kpiPreference.kpis ?? []);
+    if (serverKpis.length) {
+      setDashboardKpis(scopeKey, serverKpis);
+    } else if (savedKpis?.length) {
+      // Migrate selections created before server-side persistence existed.
+      persistKpis(savedKpis);
+    }
+  }, [kpiPreference, scopeKey, savedKpis, setDashboardKpis, persistKpis]);
+
+  function handleSaveKpis(kpis: KpiId[]) {
+    dirtyScopeRef.current = scopeKey;
+    setDashboardKpis(scopeKey, kpis);
+    persistKpis(kpis, {
+      onError: () => toastService.error(t('reports.dashboard.kpiConfigSaveError')),
+    });
+    setShowKpiConfig(false);
+  }
+
+  function handleResetKpis() {
+    dirtyScopeRef.current = scopeKey;
+    resetDashboardKpis(scopeKey);
+    persistKpis([...DEFAULT_DASHBOARD_KPIS], {
+      onError: () => toastService.error(t('reports.dashboard.kpiConfigSaveError')),
+    });
+  }
 
   function toggleSection(section: DashboardSection) {
     toggleDashboardSection(scopeKey, section);
@@ -176,46 +235,39 @@ export function DashboardView() {
           </div>
         ) : (
           <div className={kpiGridClassName(fullWidth)}>
-            <KpiCard
-              title={t('reports.dashboard.monthSales')}
-              value={summary?.monthSales ?? 0}
-              change={summary?.salesChange}
-              comparisonLabel={`${t('reports.dashboard.vsPreviousMonth')} (${formatMoney(summary?.monthSalesPrev ?? 0, baseCurrency)})`}
-              icon={DollarSign}
-              color="secondary"
-              featured
-              className={fullWidth ? 'h-fit' : 'h-full'}
-            />
-            <KpiCard
-              title={t('reports.dashboard.ticketAverage')}
-              value={summary?.ticketAverage ?? 0}
-              icon={Receipt}
-              color="accent"
-              className={fullWidth ? 'h-fit' : 'h-full'}
-            />
-            <KpiCard
-              title={t('reports.dashboard.todayOrders')}
-              value={summary?.todayOrderCount ?? 0}
-              format="number"
-              icon={ShoppingBag}
-              color="accent"
-              className={fullWidth ? 'h-fit' : 'h-full'}
-            />
-            <KpiCard
-              title={t('reports.dashboard.lowStockCount')}
-              value={summary?.lowStockProducts ?? 0}
-              format="number"
-              icon={Package}
-              color="warning"
-              className={fullWidth ? 'h-fit' : 'h-full'}
-            />
+            {selectedKpis.map((kpiId) => {
+              const definition = KPI_CATALOG_BY_ID[kpiId];
+              if (!definition) return null;
+              const Icon = definition.icon;
+              const comparison = definition.comparison?.(summary);
+
+              return (
+                <KpiCard
+                  key={kpiId}
+                  title={t(definition.labelKey)}
+                  value={definition.value(summary, financial)}
+                  format={definition.format}
+                  icon={Icon}
+                  color={definition.color}
+                  featured={definition.featured}
+                  to={definition.to}
+                  change={definition.change?.(summary)}
+                  comparisonLabel={
+                    comparison
+                      ? `${t(comparison.labelKey)} (${formatMoney(comparison.amount, baseCurrency)})`
+                      : undefined
+                  }
+                  className={fullWidth ? 'h-fit' : 'h-full'}
+                />
+              );
+            })}
           </div>
         );
 
       case 'calendar':
         return (
           <DeferredMount className="h-full" placeholder={<div className="h-full" />}>
-            <div className="h-full rounded-2xl border border-white/10 bg-surface p-4">
+            <div className="h-full rounded-2xl border border-border bg-surface p-4">
               <WeekCalendarWidget />
             </div>
           </DeferredMount>
@@ -224,7 +276,7 @@ export function DashboardView() {
       case 'trend':
         return (
           <DeferredMount className="h-full" placeholder={<div className="h-full" />}>
-            <div className="h-full rounded-2xl border border-white/10 bg-surface p-4">
+            <div className="h-full rounded-2xl border border-border bg-surface p-4">
               <SalesTrendChart />
             </div>
           </DeferredMount>
@@ -233,7 +285,7 @@ export function DashboardView() {
       case 'products':
         return (
           <DeferredMount className="h-full" placeholder={<div className="h-full" />}>
-            <div className="h-full rounded-2xl border border-white/10 bg-surface p-4">
+            <div className="h-full rounded-2xl border border-border bg-surface p-4">
               <TopProductsChart />
             </div>
           </DeferredMount>
@@ -242,7 +294,7 @@ export function DashboardView() {
       case 'hotProducts':
         return (
           <DeferredMount className="h-full" placeholder={<div className="h-full" />}>
-            <div className="h-full rounded-2xl border border-white/10 bg-surface p-4">
+            <div className="h-full rounded-2xl border border-border bg-surface p-4">
               <HotProductsWidget />
             </div>
           </DeferredMount>
@@ -251,7 +303,7 @@ export function DashboardView() {
       case 'financial':
         return (
           <DeferredMount className="h-full" placeholder={<div className="h-full" />}>
-            <div className="h-full rounded-2xl border border-white/10 bg-surface p-4">
+            <div className="h-full rounded-2xl border border-border bg-surface p-4">
               <FinancialSummaryWidget />
             </div>
           </DeferredMount>
@@ -260,7 +312,7 @@ export function DashboardView() {
       case 'stock':
         return (
           <DeferredMount className="h-full" placeholder={<div className="h-full" />}>
-            <div className="h-full rounded-2xl border border-white/10 bg-surface p-4">
+            <div className="h-full rounded-2xl border border-border bg-surface p-4">
               <StockOverview />
             </div>
           </DeferredMount>
@@ -269,7 +321,7 @@ export function DashboardView() {
       case 'destinationMix':
         return (
           <DeferredMount className="h-full" placeholder={<div className="h-full" />}>
-            <div className="h-full rounded-2xl border border-white/10 bg-surface p-4">
+            <div className="h-full rounded-2xl border border-border bg-surface p-4">
               <DestinationMixWidget />
             </div>
           </DeferredMount>
@@ -288,6 +340,14 @@ export function DashboardView() {
         </div>
         <div className="flex w-full flex-wrap items-center gap-2 md:w-auto">
           <DateRangeFilter />
+          <button
+            type="button"
+            onClick={() => setShowKpiConfig(true)}
+            className="flex min-h-11 items-center gap-1.5 rounded-lg border border-border bg-surface px-3 py-2 text-xs font-medium text-text-secondary hover:bg-surface-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent md:min-h-9"
+          >
+            <SlidersHorizontal size={14} aria-hidden="true" />
+            {t('reports.dashboard.kpiConfig')}
+          </button>
           <div className="relative">
             <button
               ref={widgetButtonRef}
@@ -381,6 +441,15 @@ export function DashboardView() {
           )}
         </div>
       </div>
+      <KpiConfiguratorModal
+        open={showKpiConfig}
+        selectedKpis={selectedKpis}
+        summary={summary}
+        financial={financial}
+        onSave={handleSaveKpis}
+        onReset={handleResetKpis}
+        onClose={() => setShowKpiConfig(false)}
+      />
     </div>
   );
 }

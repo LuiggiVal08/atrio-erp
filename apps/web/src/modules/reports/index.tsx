@@ -21,8 +21,9 @@ export function ReportsModule() {
           icon: tab.icon,
           to: tab.path,
         }))}
+        size="sm"
         ariaLabel="Reports"
-        className="px-6"
+        className="shrink-0 px-6"
       />
       <div className="flex-1 overflow-auto">
         <Routes>

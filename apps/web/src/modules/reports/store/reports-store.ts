@@ -12,6 +12,11 @@ import {
   toggleDashboardSection,
 } from '../lib/dashboard-layout';
 import type { DashboardLayout, DashboardSection } from '../lib/dashboard-layout';
+import {
+  DEFAULT_DASHBOARD_KPIS,
+  normalizeDashboardKpis,
+  type KpiId,
+} from '../lib/dashboard-kpis';
 
 export {
   DASHBOARD_COLS,
@@ -41,10 +46,14 @@ interface ReportsState {
   dateRange: DateRange;
   selectedView: 'dashboard' | 'history' | 'definitions';
   dashboardLayouts: Record<string, DashboardLayout>;
+  dashboardKpis: Record<string, KpiId[]>;
   setDateRange: (range: DateRange) => void;
   setSelectedView: (view: ReportsState['selectedView']) => void;
   getDashboardLayout: (scopeKey: string) => DashboardLayout;
   setDashboardLayout: (scopeKey: string, layout: DashboardLayout) => void;
+  getDashboardKpis: (scopeKey: string) => KpiId[];
+  setDashboardKpis: (scopeKey: string, kpis: KpiId[]) => void;
+  resetDashboardKpis: (scopeKey: string) => void;
   moveDashboardSection: (scopeKey: string, section: DashboardSection, x: number, y: number) => void;
   resizeDashboardSection: (scopeKey: string, section: DashboardSection, w: number, h: number) => void;
   cycleDashboardSectionWidth: (scopeKey: string, section: DashboardSection) => void;
@@ -109,6 +118,7 @@ export const useReportsStore = create<ReportsState>()(
       dateRange: getPresetRange('thisMonth'),
       selectedView: 'dashboard',
       dashboardLayouts: {},
+      dashboardKpis: {},
       setDateRange: (range) => set({ dateRange: range }),
       setSelectedView: (view) => set({ selectedView: view }),
       getDashboardLayout: (scopeKey) => {
@@ -119,6 +129,23 @@ export const useReportsStore = create<ReportsState>()(
         set((state) => ({
           dashboardLayouts: { ...state.dashboardLayouts, [scopeKey]: toDashboardLayout(layout) },
         })),
+      getDashboardKpis: (scopeKey) => {
+        const saved = get().dashboardKpis[scopeKey];
+        return saved ? [...saved] : [...DEFAULT_DASHBOARD_KPIS];
+      },
+      setDashboardKpis: (scopeKey, kpis) =>
+        set((state) => ({
+          dashboardKpis: {
+            ...state.dashboardKpis,
+            [scopeKey]: normalizeDashboardKpis(kpis),
+          },
+        })),
+      resetDashboardKpis: (scopeKey) =>
+        set((state) => {
+          const next = { ...state.dashboardKpis };
+          delete next[scopeKey];
+          return { dashboardKpis: next };
+        }),
       moveDashboardSection: (scopeKey, section, x, y) =>
         set((state) => ({
           dashboardLayouts: {
@@ -189,7 +216,10 @@ export const useReportsStore = create<ReportsState>()(
     {
       name: 'atrio-reports',
       version: PERSIST_VERSION,
-      partialize: (state) => ({ dashboardLayouts: state.dashboardLayouts }),
+      partialize: (state) => ({
+        dashboardLayouts: state.dashboardLayouts,
+        dashboardKpis: state.dashboardKpis,
+      }),
       migrate: (persistedState, version) => {
         const persisted = persistedState as Partial<ReportsState> | undefined;
         const savedLayouts = persisted?.dashboardLayouts as Record<string, unknown> | undefined;

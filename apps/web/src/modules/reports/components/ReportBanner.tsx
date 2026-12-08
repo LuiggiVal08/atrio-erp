@@ -40,9 +40,9 @@ export function ReportBanner() {
   }
 
   return (
-    <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-accent/20 bg-accent/5 p-4">
+    <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-border bg-surface p-4">
       <div className="flex items-center gap-3">
-        <div className="rounded-xl bg-accent/10 p-2 text-accent">
+        <div className="rounded-xl bg-surface-hover p-2 text-text-primary">
           <FileText size={20} aria-hidden="true" />
         </div>
         <div>
@@ -64,7 +64,7 @@ export function ReportBanner() {
           type="button"
           onClick={() => request('monthly')}
           disabled={requestExport.isPending}
-          className="flex min-h-11 items-center gap-1.5 rounded-lg bg-accent px-3 py-2 text-xs font-medium text-white hover:bg-accent/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent disabled:opacity-60"
+          className="flex min-h-11 items-center gap-1.5 rounded-lg bg-accent px-3 py-2 text-xs font-medium text-on-accent hover:bg-accent/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent disabled:opacity-60"
         >
           <Download size={14} aria-hidden="true" />
           {period === 'monthly' && requestExport.isPending ? '…' : t('reports.dashboard.reportMonthly')}

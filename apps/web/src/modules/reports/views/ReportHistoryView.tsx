@@ -17,6 +17,20 @@ const formatLabels: Record<string, string> = {
   CSV: 'CSV',
 };
 
+const API_BASE = import.meta.env.VITE_API_URL || 'http://localhost:3000/api/v1';
+
+export function toAbsoluteDownloadUrl(url: string): string {
+  if (/^https?:\/\//i.test(url)) return url;
+  if (url.startsWith('/api/')) {
+    try {
+      return new URL(url, API_BASE).toString();
+    } catch {
+      return url;
+    }
+  }
+  return `${API_BASE.replace(/\/$/, '')}/${url.replace(/^\//, '')}`;
+}
+
 export function ReportHistoryView() {
   const { data: history, isLoading } = useHistory();
   const downloadMutation = useDownloadHistory();
@@ -27,7 +41,7 @@ export function ReportHistoryView() {
     setDownloading(id);
     try {
       const { downloadUrl } = await downloadMutation.mutateAsync(id);
-      const fullUrl = `${import.meta.env.VITE_API_URL || 'http://localhost:3000/api/v1'}${downloadUrl}`;
+      const fullUrl = toAbsoluteDownloadUrl(downloadUrl);
       const link = document.createElement('a');
       link.href = fullUrl;
       link.target = '_blank';
