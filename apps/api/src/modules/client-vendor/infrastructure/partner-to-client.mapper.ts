@@ -15,6 +15,8 @@ import { Client } from '../domain/client.entity';
 export class PartnerToClientMapper {
   toClient(p: PartnerWithRelations): Client {
     const primary = p.contacts?.find((c) => c.isPrimary);
+    const address = p.addresses?.find((a) => a.type === 'FISCAL' && !a.deletedAt)
+      ?? p.addresses?.find((a) => !a.deletedAt);
 
     return new Client(
       p.id,
@@ -29,13 +31,24 @@ export class PartnerToClientMapper {
       p.taxId?.value ?? '',
       (primary ?? p.contacts?.[0])?.email ?? null,
       (primary ?? p.contacts?.[0])?.phone ?? null,
-      p.addresses?.find((a) => a.type === 'FISCAL' && !a.deletedAt)?.id ?? null,
+      address?.id ?? null,
       p.clientIdentity?.contributorType ?? null,
       p.status === 'ACTIVE',
       p.createdAt,
       p.updatedAt,
       p.deletedAt ?? null,
-      p.addresses ?? [],
+      address ? {
+        id: address.id,
+        line1: address.line1,
+        line2: address.line2 ?? null,
+        city: address.city,
+        state: address.state,
+        country: address.country,
+        stateCode: address.stateCode ?? null,
+        cityId: address.cityId ?? null,
+        postalCode: address.postalCode ?? null,
+        isPrimary: address.isPrimary,
+      } : null,
     );
   }
 
