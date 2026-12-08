@@ -16,6 +16,8 @@ export interface InvoiceMatchTaxInput {
 
 export interface InvoiceLineForMatch {
   documentLineId: string;
+  purchaseOrderLineId?: string | null;
+  lineId?: string | null;
   quantity: number;
   unitPrice: number;
   discountRate?: number | null;
@@ -62,6 +64,10 @@ export class ThreeWayMatchService {
     private readonly prisma: PrismaService,
   ) {}
 
+  private resolveOrderLineId(line: InvoiceLineForMatch): string {
+    return line.purchaseOrderLineId ?? line.lineId ?? line.documentLineId;
+  }
+
   private round(value: number, places = 4): number {
     const factor = 10 ** places;
     return Math.round((value + Number.EPSILON) * factor) / factor;
@@ -105,7 +111,7 @@ export class ThreeWayMatchService {
     const orderLines = await this.repo.findOrderLines(context.orderId, context.tenantId, context.tx);
     const alreadyInvoiced = await this.repo.findInvoiceQuantitiesByOrderLines(
       context.tenantId,
-      context.lines.map((line) => line.documentLineId),
+      context.lines.map((line) => this.resolveOrderLineId(line)),
       context.tx,
       context.excludeInvoiceId,
     );
@@ -124,20 +130,21 @@ export class ThreeWayMatchService {
         throw new BadRequestException('Invoice unit prices must be non-negative');
       }
 
-      const orderLine = orderLines.find((candidate) => candidate.lineId === line.documentLineId);
+      const orderLineId = this.resolveOrderLineId(line);
+      const orderLine = orderLines.find((candidate) => candidate.lineId === orderLineId);
       if (!orderLine) throw new BadRequestException(`Invoice line ${lineNumber} does not belong to the purchase order`);
 
       const received = orderLine.productId
         ? Math.max(0, Number(orderLine.receivedQuantity ?? 0) - Number(orderLine.damagedQuantity ?? 0))
         : Number(orderLine.quantity);
-      const prior = (alreadyInvoiced.get(line.documentLineId) ?? 0) + (requestedQuantities.get(line.documentLineId) ?? 0);
+      const prior = (alreadyInvoiced.get(orderLineId) ?? 0) + (requestedQuantities.get(orderLineId) ?? 0);
       const available = this.round(received - prior);
       if (available < 0 || line.quantity > available) {
         throw new BadRequestException(
           `Invoice line ${lineNumber} exceeds the net received quantity (available: ${available})`,
         );
       }
-      requestedQuantities.set(line.documentLineId, prior + line.quantity - (alreadyInvoiced.get(line.documentLineId) ?? 0));
+      requestedQuantities.set(orderLineId, prior + line.quantity - (alreadyInvoiced.get(orderLineId) ?? 0));
 
       const expectedDiscountRate = Number(orderLine.discountRate ?? 0);
       const expectedDiscountAmount = Number(orderLine.discountAmount ?? 0) / Math.max(1, orderLine.quantity);

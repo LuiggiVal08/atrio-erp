@@ -12,6 +12,10 @@ const PURCHASE_INVOICE_PAYMENT_METHODS = [
   'other',
 ];
 
+// Lot/serial/guide references come from supplier labels and often contain
+// spaces, underscores or other separators (e.g. "LOTE 2026-05 A").
+const DOCUMENT_REFERENCE_PATTERN = /^[\p{L}\p{N} _\-/.#]+$/u;
+
 export class CreatePurchaseOrderLineTaxDto {
   @IsIn(['IVA_DEBIT', 'IGTF', 'RETE_IVA', 'RETE_FUENTE', 'RETE_ICA', 'IRPF', 'ISR', 'GANANCIAS', 'RETENCION'])
   taxType!: string;
@@ -77,8 +81,8 @@ export class ReturnLineDto {
   @IsOptional() @IsUUID() warehouseId?: string;
   @IsNumber({ maxDecimalPlaces: 4 }) @IsPositive() quantity!: number;
   @IsNumber() @Min(0) unitPrice!: number;
-  @IsOptional() @IsString() @Length(1, 64) @Matches(/^[A-Za-z0-9\-/.]+$/) lotNumber?: string;
-  @IsOptional() @IsString() @Length(1, 64) @Matches(/^[A-Za-z0-9\-/.]+$/) serialNumber?: string;
+  @IsOptional() @IsString() @Length(1, 64) @Matches(DOCUMENT_REFERENCE_PATTERN) lotNumber?: string;
+  @IsOptional() @IsString() @Length(1, 64) @Matches(DOCUMENT_REFERENCE_PATTERN) serialNumber?: string;
   @IsOptional() @IsDateString() expirationDate?: string;
 }
 
@@ -110,14 +114,14 @@ export class ReceiveLineDto {
   @IsNumber({ maxDecimalPlaces: 4 }) @IsPositive() quantity!: number;
   @IsOptional() @IsNumber({ maxDecimalPlaces: 4 }) @Min(0) damagedQuantity?: number;
   @IsOptional() @IsNumber({ maxDecimalPlaces: 4 }) @IsPositive() unitCost?: number;
-  @IsOptional() @IsString() @Length(1, 64) @Matches(/^[A-Za-z0-9\-/.]+$/) lotNumber?: string;
-  @IsOptional() @IsString() @Length(1, 64) @Matches(/^[A-Za-z0-9\-/.]+$/) serialNumber?: string;
+  @IsOptional() @IsString() @Length(1, 64) @Matches(DOCUMENT_REFERENCE_PATTERN) lotNumber?: string;
+  @IsOptional() @IsString() @Length(1, 64) @Matches(DOCUMENT_REFERENCE_PATTERN) serialNumber?: string;
   @IsOptional() @IsDateString() expirationDate?: string;
 }
 
 export class DispatchGuideDto {
   @IsIn(['guide', 'invoice', 'remission', 'waybill']) type!: string;
-  @IsString() @Length(1, 40) @Matches(/^[A-Za-z0-9\-/.]+$/) number!: string;
+  @IsString() @Length(1, 40) @Matches(DOCUMENT_REFERENCE_PATTERN) number!: string;
   @IsOptional() @IsString() @Length(2, 2) @Matches(/^[A-Z]{2}$/) country?: string;
   @IsOptional() @IsDateString() issuedAt?: string;
   @IsOptional() @IsString() @Length(0, 140) note?: string;
@@ -143,7 +147,11 @@ export class CreatePurchaseInvoiceLineTaxDto {
 }
 
 export class CreatePurchaseInvoiceLineDto {
-  @IsUUID() documentLineId!: string;
+  @ValidateIf((line) => !line.purchaseOrderLineId && !line.lineId)
+  @IsUUID()
+  documentLineId?: string;
+  @IsOptional() @IsUUID() purchaseOrderLineId?: string;
+  @IsOptional() @IsUUID() lineId?: string;
   @IsNumber({ maxDecimalPlaces: 4 }) @IsPositive() quantity!: number;
   @IsNumber() @Min(0) unitPrice!: number;
   @IsOptional() @IsNumber() @Min(0) @Max(100) taxRate?: number;

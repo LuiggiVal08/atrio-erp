@@ -1,7 +1,7 @@
 import 'reflect-metadata';
 import { plainToInstance } from 'class-transformer';
 import { validate } from 'class-validator';
-import { CompleteReceiveOrderDto, CreatePurchaseOrderDto, PayPurchaseInvoiceDto, ReceiveOrderDto, UpdatePurchaseOrderStatusDto } from '../../../src/modules/purchasing/infrastructure/dto/purchasing.dto';
+import { CompleteReceiveOrderDto, CreatePurchaseInvoiceDto, CreatePurchaseOrderDto, PayPurchaseInvoiceDto, ReceiveOrderDto, UpdatePurchaseOrderStatusDto } from '../../../src/modules/purchasing/infrastructure/dto/purchasing.dto';
 
 const productId = 'a7619b42-c607-4bfd-8de7-c2045aa5f61a';
 const warehouseId = 'b7619b42-c607-4bfd-8de7-c2045aa5f61a';
@@ -123,6 +123,31 @@ describe('purchase receipt dispatch guide DTOs', () => {
   });
 });
 
+describe('purchase receipt lot and serial references', () => {
+  it('accepts supplier references containing spaces, underscores and separators', async () => {
+    const errors = await validate(plainToInstance(ReceiveOrderDto, {
+      operationId,
+      lines: [{
+        lineId: productId,
+        quantity: 1,
+        lotNumber: 'LOTE 2026-05 A',
+        serialNumber: 'SN 001_A/B',
+        expirationDate: '2027-06-30',
+      }],
+      dispatchGuide: { ...dispatchGuide, number: 'GUIA 001/A' },
+    }));
+    expect(errors).toHaveLength(0);
+  });
+
+  it('rejects references with unsupported characters', async () => {
+    const errors = await validate(plainToInstance(ReceiveOrderDto, {
+      operationId,
+      lines: [{ lineId: productId, quantity: 1, lotNumber: 'LOTE <1>' }],
+    }));
+    expect(JSON.stringify(errors)).toContain('lotNumber');
+  });
+});
+
 describe('pay purchase invoice DTO', () => {
   const basePayment = {
     cashRegisterId: operationId,
@@ -169,5 +194,40 @@ describe('pay purchase invoice DTO', () => {
     }));
 
     expect(errors.map(error => error.property)).toContain('bankAccountId');
+  });
+});
+
+describe('create purchase invoice DTO', () => {
+  const baseInvoice = {
+    purchaseOrderId: operationId,
+    invoiceNumber: 'FAC-001',
+    issueDate: '2026-11-19',
+    currency: 'VES',
+    subtotal: 100,
+    taxAmount: 16,
+    total: 116,
+  };
+
+  it('accepts documentLineId, purchaseOrderLineId, or lineId on invoice lines', async () => {
+    for (const lineRef of [
+      { documentLineId: productId },
+      { purchaseOrderLineId: productId },
+      { lineId: productId },
+      { documentLineId: warehouseId, purchaseOrderLineId: productId },
+    ]) {
+      const errors = await validate(plainToInstance(CreatePurchaseInvoiceDto, {
+        ...baseInvoice,
+        lines: [{ ...lineRef, quantity: 1, unitPrice: 100, lineTotal: 116 }],
+      }));
+      expect(errors).toHaveLength(0);
+    }
+  });
+
+  it('rejects an invoice line missing all line reference identifiers', async () => {
+    const errors = await validate(plainToInstance(CreatePurchaseInvoiceDto, {
+      ...baseInvoice,
+      lines: [{ quantity: 1, unitPrice: 100, lineTotal: 116 }],
+    }));
+    expect(errors.length).toBeGreaterThan(0);
   });
 });

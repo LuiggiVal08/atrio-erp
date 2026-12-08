@@ -194,6 +194,59 @@ describe('PurchaseInvoiceService', () => {
     expect(repo.createInvoice.mock.calls[0][0].lines[0].taxRate).toBe(16);
   });
 
+  it('links invoice lines to their created invoice documentLine and preserves purchaseOrderLineId', async () => {
+    const { service, createDocument, repo } = buildHarness();
+    createDocument.execute.mockResolvedValueOnce({
+      id: 'doc-invoice-1',
+      lines: [{ id: 'inv-doc-line-1', lineNumber: 1 }],
+    });
+    repo.findOrderLines.mockResolvedValueOnce([{ lineId: 'line-1', description: 'Tubo PVC' }]);
+
+    await service.create(createInput, actor);
+
+    expect(repo.createInvoice.mock.calls[0][0].lines[0]).toMatchObject({
+      documentLineId: 'inv-doc-line-1',
+      purchaseOrderLineId: 'line-1',
+    });
+  });
+
+  it('approves a pending invoice using purchaseOrderLineId when documentLineId is the invoice document line', async () => {
+    const { service, repo, match } = buildHarness();
+    repo.findInvoiceById.mockResolvedValue(buildInvoice({ status: 'pending', matchStatus: 'blocked' }));
+    repo.findInvoiceLines.mockResolvedValue([
+      {
+        id: 'pil-1',
+        tenantId: 'tenant-1',
+        invoiceId: 'invoice-1',
+        documentLineId: 'inv-doc-line-1',
+        purchaseOrderLineId: 'line-1',
+        lineNumber: 1,
+        description: 'Tubo PVC',
+        quantity: 1,
+        unitPrice: 862,
+        taxRate: 16,
+        discountRate: null,
+        discountAmount: 0,
+        lineTotal: 1000,
+        matchedQuantity: 1,
+        productId: 'prod-1',
+        warehouseId: 'wh-1',
+        unitOfMeasure: 'm',
+        note: null,
+        taxes: [],
+      },
+    ]);
+
+    await service.approve('invoice-1', actor);
+
+    expect(match.evaluate).toHaveBeenCalledWith(expect.objectContaining({
+      lines: [expect.objectContaining({
+        documentLineId: 'line-1',
+        purchaseOrderLineId: 'line-1',
+      })],
+    }));
+  });
+
   it('approves a matched invoice and records an audit entry', async () => {
     const { service, repo, audit } = buildHarness();
     repo.findInvoiceById.mockResolvedValue(buildInvoice({ status: 'pending', matchStatus: 'blocked' }));
