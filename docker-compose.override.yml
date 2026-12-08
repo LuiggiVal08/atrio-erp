@@ -14,10 +14,11 @@ services:
       REDIS_PORT: 6379
       MINIO_ENDPOINT: minio
       MINIO_PORT: '9000'
-      MINIO_PUBLIC_ENDPOINT: minio
+      MINIO_PUBLIC_ENDPOINT: localhost
       MINIO_PUBLIC_PORT: '9000'
       MINIO_ACCESS_KEY: atrio_reportes
       MINIO_SECRET_KEY: minio_dev_pass
+      PLATFORM_ADMIN_EMAILS: ${PLATFORM_ADMIN_EMAILS:-}
       NODE_ENV: development
     volumes:
       - ./apps/api:/app
@@ -30,6 +31,8 @@ services:
         condition: service_started
       redis:
         condition: service_healthy
+      minio:
+        condition: service_started
 
   web:
     build:

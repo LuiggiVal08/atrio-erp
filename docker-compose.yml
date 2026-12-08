@@ -2,6 +2,7 @@ services:
   postgres:
     image: postgres:16-alpine
     container_name: atrio-postgres
+    restart: unless-stopped
     environment:
       POSTGRES_DB: atrio_erp
       POSTGRES_USER: atrio
@@ -19,6 +20,7 @@ services:
   pgbouncer:
     image: edoburu/pgbouncer:latest
     container_name: atrio-pgbouncer
+    restart: unless-stopped
     environment:
       DB_USER: atrio
       DB_PASSWORD: atrio_dev_pass
@@ -37,6 +39,7 @@ services:
   redis:
     image: redis:7-alpine
     container_name: atrio-redis
+    restart: unless-stopped
     expose:
       - '6379'
     volumes:
@@ -50,10 +53,11 @@ services:
   minio:
     image: minio/minio:latest
     container_name: atrio-minio
+    restart: unless-stopped
     command: server /data --console-address ":9001"
-    expose:
-      - '9000'
-      - '9001'
+    ports:
+      - '9000:9000'
+      - '9001:9001'
     environment:
       MINIO_ROOT_USER: atrio_reportes
       MINIO_ROOT_PASSWORD: minio_dev_pass
