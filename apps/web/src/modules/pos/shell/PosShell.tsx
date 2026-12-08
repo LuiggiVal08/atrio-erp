@@ -220,7 +220,7 @@ export function PaymentBar({
           onClick={onPay}
           disabled={cartCount === 0 || isProcessing}
           aria-keyshortcuts="F8"
-          className="flex items-center gap-2 rounded-lg bg-accent px-6 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-accent-hover disabled:cursor-not-allowed disabled:opacity-50"
+          className="flex items-center gap-2 rounded-lg bg-accent px-6 py-2.5 text-sm font-semibold text-on-accent shadow-sm hover:bg-accent-hover disabled:cursor-not-allowed disabled:opacity-50"
         >
           COBRAR
           <kbd className="rounded bg-white/15 px-1.5 py-0.5 text-[10px] font-medium">F8</kbd>

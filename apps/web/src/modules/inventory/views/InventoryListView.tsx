@@ -69,6 +69,7 @@ export function InventoryListView() {
   const { data: categories = [] } = useCategories();
   const createCategory = useCreateCategory();
   const { data: taxes } = useTaxes();
+  const vatTaxes = (taxes ?? []).filter((tax) => tax.type === 'VAT' && tax.isActive);
   const { data: brands = [] } = useBrands();
   const createBrand = useCreateBrand();
 
@@ -254,15 +255,15 @@ export function InventoryListView() {
           <FormCombobox form={form} name="primarySupplierId" label={t('inventory.product.supplier')} options={(suppliers.data ?? []).map((supplier) => ({ id: supplier.id, name: supplier.legalName }))} className="sm:col-span-2" />
           <div className="sm:col-span-2">
             <div className="flex items-end gap-2"><FormCombobox form={form} name="categoryId" label={t('inventory.categories')} id="product-category" options={(categories ?? []).map((category) => ({ id: category.id, name: category.name }))} placeholder={t('common.select')} className="flex-1" />
-              {canCreateCategory && <button type="button" onClick={() => setShowCatForm(!showCatForm)} aria-label={t('inventory.product.newCategoryPlaceholder')} aria-expanded={showCatForm} className="rounded-lg bg-accent px-3 py-2 text-white hover:bg-accent-hover"><Plus size={16} aria-hidden="true" /></button>}
+              {canCreateCategory && <button type="button" onClick={() => setShowCatForm(!showCatForm)} aria-label={t('inventory.product.newCategoryPlaceholder')} aria-expanded={showCatForm} className="rounded-lg bg-accent px-3 py-2 text-on-accent hover:bg-accent-hover"><Plus size={16} aria-hidden="true" /></button>}
             </div>
-            {showCatForm && <div className="mt-2 flex items-start gap-2"><FormInput form={categoryForm} name="name" ariaLabel={t('inventory.product.newCategoryPlaceholder')} placeholder={t('inventory.product.newCategoryPlaceholder')} className="flex-1" /><button type="button" onClick={() => void categoryForm.handleSubmit()} disabled={createCategory.isPending} className="rounded-lg bg-accent px-3 py-2 text-sm text-white disabled:opacity-50">{t('common.save')}</button></div>}
+            {showCatForm && <div className="mt-2 flex items-start gap-2"><FormInput form={categoryForm} name="name" ariaLabel={t('inventory.product.newCategoryPlaceholder')} placeholder={t('inventory.product.newCategoryPlaceholder')} className="flex-1" /><button type="button" onClick={() => void categoryForm.handleSubmit()} disabled={createCategory.isPending} className="rounded-lg bg-accent px-3 py-2 text-sm text-on-accent disabled:opacity-50">{t('common.save')}</button></div>}
           </div>
           <div className="sm:col-span-2">
             <div className="flex items-end gap-2"><FormCombobox form={form} name="brandId" label={t('inventory.product.brand')} id="product-brand" options={(brands ?? []).map((brand) => ({ id: brand.id, name: brand.name }))} placeholder={t('common.select')} className="flex-1" />
-              {canCreateBrand && <button type="button" onClick={() => setShowBrandForm(!showBrandForm)} aria-label={t('inventory.product.newBrand')} aria-expanded={showBrandForm} className="rounded-lg bg-accent px-3 py-2 text-white hover:bg-accent-hover"><Plus size={16} aria-hidden="true" /></button>}
+              {canCreateBrand && <button type="button" onClick={() => setShowBrandForm(!showBrandForm)} aria-label={t('inventory.product.newBrand')} aria-expanded={showBrandForm} className="rounded-lg bg-accent px-3 py-2 text-on-accent hover:bg-accent-hover"><Plus size={16} aria-hidden="true" /></button>}
             </div>
-            {showBrandForm && <div className="mt-2 flex items-start gap-2"><div className="flex-1"><FormInput form={brandForm} name="name" ariaLabel={t('inventory.product.newBrand')} placeholder={t('inventory.product.newBrand')} /></div><button type="button" onClick={() => void brandForm.handleSubmit()} disabled={createBrand.isPending} className="rounded-lg bg-accent px-3 py-2 text-sm text-white disabled:opacity-50">{t('common.save')}</button></div>}
+            {showBrandForm && <div className="mt-2 flex items-start gap-2"><div className="flex-1"><FormInput form={brandForm} name="name" ariaLabel={t('inventory.product.newBrand')} placeholder={t('inventory.product.newBrand')} /></div><button type="button" onClick={() => void brandForm.handleSubmit()} disabled={createBrand.isPending} className="rounded-lg bg-accent px-3 py-2 text-sm text-on-accent disabled:opacity-50">{t('common.save')}</button></div>}
           </div>
           <FormInput form={form} name="description" label={t('inventory.product.description')} id="product-description" className="sm:col-span-2" />
         </div>
@@ -273,7 +274,7 @@ export function InventoryListView() {
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <FormInput form={form} name="costPrice" label={t('inventory.product.purchaseCost')} id="product-cost" type="number" min={0} step={0.01} required />
           <FormInput form={form} name="unitPrice" label={t('inventory.product.salePrice')} id="product-price" type="number" min={0} step={0.01} required />
-          <FormSelect form={form} name="taxId" label={t('inventory.tax')} id="product-tax" placeholder={t('common.select')} options={(taxes ?? []).map((tax) => ({ value: tax.id, label: `${tax.name} (${tax.type === 'fixed' ? `${tax.rate} ${currency ?? '—'}` : `${tax.rate * 100}%`})` }))} />
+          <FormSelect form={form} name="taxId" label={t('inventory.tax')} id="product-tax" placeholder={t('common.select')} options={vatTaxes.map((tax) => ({ value: tax.id, label: `${tax.name} (${tax.rate}%)` }))} />
           <FormSelect
             form={form}
             name="inventoryBehavior"
@@ -328,7 +329,7 @@ export function InventoryListView() {
       <button
         onClick={handleCreate}
         disabled={submitting}
-        className="rounded-lg bg-accent px-4 py-2 text-sm font-semibold text-white hover:bg-accent-hover disabled:opacity-50"
+        className="rounded-lg bg-accent px-4 py-2 text-sm font-semibold text-on-accent hover:bg-accent-hover disabled:opacity-50"
       >
         {t('common.save')}
       </button>
@@ -443,7 +444,7 @@ export function InventoryListView() {
             </button>
             {canCreate && <button
               onClick={() => setShowForm(true)}
-              className="inline-flex items-center gap-1.5 rounded-lg bg-accent px-3 py-1.5 text-xs font-semibold text-white hover:bg-accent-hover"
+              className="inline-flex items-center gap-1.5 rounded-lg bg-accent px-3 py-1.5 text-xs font-semibold text-on-accent hover:bg-accent-hover"
             >
               <Plus size={14} aria-hidden="true" />
               {t('inventory.product.create')}

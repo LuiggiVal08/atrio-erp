@@ -4,7 +4,6 @@ import { usePosStore, usePosTotals, type PaymentMethod } from '../store/pos-stor
 import type { ChangeLineInput, PaymentAllocationInput } from '../hooks/usePosCheckout';
 import { usePosPricingCurrency } from '../hooks/usePosPricingCurrency';
 import {
-  DEFAULT_IGTF_RATE,
   DESTINATION_FOR_METHOD,
   PAYMENT_METHODS,
   createPaymentRow,
@@ -29,6 +28,9 @@ import { useCurrencyRates } from '@/modules/localization/hooks/useCurrencyRates'
 import { useBankAccounts } from '@/modules/cash/hooks/useBankAccounts';
 import { useWallets } from '@/modules/cash/hooks/useWallets';
 import { useAvailableCashDenominations } from '@/modules/cash/hooks/useCashSession';
+import { useAuthStore } from '@/core/auth/store';
+import { useTenant } from '@/modules/settings/hooks/useTenant';
+import { useTaxes } from '@/modules/localization/hooks/useTaxes';
 import {
   usePaymentMethods,
   type PaymentMethod as CatalogPaymentMethod,
@@ -128,6 +130,22 @@ export function PaymentForm({ onConfirm, onCancel, isProcessing }: Props) {
   const { data: bankAccounts = [] } = useBankAccounts();
   const { data: wallets = [] } = useWallets();
   const { data: catalogMethods = [] } = usePaymentMethods();
+  const authTenantId = useAuthStore((state) => state.user?.tenantId ?? null);
+  const { data: tenant } = useTenant(authTenantId);
+  const { data: taxes = [] } = useTaxes();
+  const tenantCountry = String(tenant?.country ?? '').toUpperCase();
+  const igtfEligibleIssuer = tenantCountry === 'VE' && Boolean(tenant?.isSpecialTaxpayer);
+  const transactionTaxFor = (method?: CatalogPaymentMethod): number => {
+    if (!igtfEligibleIssuer || !method?.applyTransactionTax) return 0;
+    const tax = method.transactionTaxId
+      ? taxes.find((item) => item.id === method.transactionTaxId)
+      : taxes.find(
+        (item) => item.type === 'TRANSACTION_TAX'
+          && (item.localCode === 'IGTF' || item.code === 'VE_IGTF_3'),
+      );
+    if (!tax || tax.type !== 'TRANSACTION_TAX' || !tax.isActive) return 0;
+    return Math.max(0, Number(tax.rate) || 0) / 100;
+  };
   const setPaymentContext = usePosStore((state) => state.setPaymentContext);
   const tenantCurrencyQuery = useTenantCurrencies();
   const effectiveCurrencyQuery = useEffectiveCurrencies(branchId);
@@ -170,7 +188,9 @@ export function PaymentForm({ onConfirm, onCancel, isProcessing }: Props) {
   const commissionRateForRow = (row: PaymentDraft): number =>
     catalogMethodFor(row)?.commissionRate ?? 0;
   const igtfRateForRow = (row: PaymentDraft): number =>
-    normalizeCurrency(row.currency) === normalizeCurrency(baseCurrency) ? 0 : DEFAULT_IGTF_RATE;
+    normalizeCurrency(row.currency) === normalizeCurrency(baseCurrency)
+      ? 0
+      : transactionTaxFor(catalogMethodFor(row));
 
   const paymentSplits = useMemo(
     () =>
@@ -256,7 +276,7 @@ export function PaymentForm({ onConfirm, onCancel, isProcessing }: Props) {
     const registered = findRegisteredRate(currency);
     const targetExchangeRate = Number(registered.rate) > 0 ? Number(registered.rate) : 1;
     const targetIgtfRate = normalizeCurrency(currency) !== normalizeCurrency(baseCurrency)
-      ? DEFAULT_IGTF_RATE
+      ? transactionTaxFor(method)
       : 0;
     const otherApplied = rows.reduce((sum, candidate) => {
       if (candidate.id === row.id) return sum;
@@ -919,7 +939,7 @@ export function PaymentForm({ onConfirm, onCancel, isProcessing }: Props) {
             Recibido: <span className="font-medium tabular-nums text-text-secondary">{formatMoney(receivedBase, documentCurrency)}</span>
             {igtf > 0 && (
               <>
-                {' · IGTF (3 %): '}
+                {' · IGTF: '}
                 <span className="font-medium tabular-nums text-text-secondary">{formatMoney(igtf, documentCurrency)}</span>
               </>
             )}
@@ -1180,12 +1200,20 @@ export function PaymentForm({ onConfirm, onCancel, isProcessing }: Props) {
               )}
               {summary.igtf > 0 && (
                 <div className="flex justify-between">
-                  <span>IGTF incluido (3 %)</span>
+                  <span>IGTF incluido</span>
                   <span className="tabular-nums">{formatMoney(summary.igtf, documentCurrency)}</span>
                 </div>
               )}
               <div className="flex justify-between">
-                <span>Abono del pago (recibido − IGTF)</span>
+                <span>
+                  {summary.igtf > 0 && summary.surcharge > 0
+                    ? 'Abono del pago (recibido − recargo − IGTF)'
+                    : summary.igtf > 0
+                      ? 'Abono del pago (recibido − IGTF)'
+                      : summary.surcharge > 0
+                        ? 'Abono del pago (recibido − recargo)'
+                        : 'Abono del pago'}
+                </span>
                 <span className="tabular-nums">{formatMoney(summary.applied, documentCurrency)}</span>
               </div>
             </div>
@@ -1197,7 +1225,7 @@ export function PaymentForm({ onConfirm, onCancel, isProcessing }: Props) {
         )}
         {rows.length > 0 && !summary.rowsValid && (
           <p className="mb-3 text-xs text-error">
-            Cada pago necesita un monto mayor a 0 y una tasa válida. En moneda extranjera el total debe cubrir el IGTF.
+            Cada pago necesita un monto mayor a 0 y una tasa válida. En moneda extranjera, el total debe cubrir recargos e IGTF cuando correspondan.
           </p>
         )}
         {summary.rowsValid && !destinationValid && (
@@ -1243,7 +1271,7 @@ export function PaymentForm({ onConfirm, onCancel, isProcessing }: Props) {
           <button
             onClick={handleCobrar}
             disabled={!baseCanConfirm}
-            className="flex flex-1 items-center justify-center gap-2 rounded-lg bg-accent px-4 py-2 text-sm font-semibold text-white hover:bg-accent-hover disabled:cursor-not-allowed disabled:opacity-40"
+            className="flex flex-1 items-center justify-center gap-2 rounded-lg bg-accent px-4 py-2 text-sm font-semibold text-on-accent hover:bg-accent-hover disabled:cursor-not-allowed disabled:opacity-40"
           >
             {isProcessing ? 'Procesando...' : 'COBRAR'}
             {!isProcessing && (
@@ -1268,7 +1296,7 @@ export function PaymentForm({ onConfirm, onCancel, isProcessing }: Props) {
             <button
               type="button"
               onClick={savePaymentEditor}
-              className="flex-1 rounded-lg bg-accent px-4 py-2 text-sm font-semibold text-white hover:bg-accent-hover"
+              className="flex-1 rounded-lg bg-accent px-4 py-2 text-sm font-semibold text-on-accent hover:bg-accent-hover"
             >
               Guardar pago
             </button>
@@ -1285,7 +1313,7 @@ export function PaymentForm({ onConfirm, onCancel, isProcessing }: Props) {
           <button
             type="button"
             onClick={closeChangeDrawer}
-            className="w-full rounded-lg bg-accent px-4 py-2 text-sm font-semibold text-white hover:bg-accent-hover"
+            className="w-full rounded-lg bg-accent px-4 py-2 text-sm font-semibold text-on-accent hover:bg-accent-hover"
           >
             Listo
           </button>
@@ -1388,7 +1416,7 @@ export function PaymentForm({ onConfirm, onCancel, isProcessing }: Props) {
                               entry.denomValue,
                               Number(event.target.value),
                             )}
-                            className="w-10 rounded border border-border bg-bg px-1 text-right text-xs tabular-nums"
+                            className="w-10 rounded border border-border bg-surface px-1 text-right text-xs tabular-nums"
                           />
                         </label>
                       );

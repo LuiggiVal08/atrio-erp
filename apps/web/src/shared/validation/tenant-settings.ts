@@ -48,6 +48,8 @@ export const fiscalSettingsSchema = z.object({
   defaultVatRate: optionalPercentage,
   autoWithholding: z.boolean(),
   defaultContributorType: z.string().min(1),
+  country: z.string().trim().regex(/^[A-Za-z]{2}$/, 'Código de país de 2 letras'),
+  isSpecialTaxpayer: z.boolean(),
 });
 
 export const financialSettingsSchema = z.object({

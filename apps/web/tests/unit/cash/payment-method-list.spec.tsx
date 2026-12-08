@@ -7,6 +7,12 @@ import { PaymentMethodListView } from '@/modules/cash/views/PaymentMethodListVie
 const state = vi.hoisted(() => ({
   createMethod: { mutateAsync: vi.fn().mockResolvedValue({}), isPending: false },
   updateMethod: { mutateAsync: vi.fn().mockResolvedValue({}), isPending: false },
+  tenant: {
+    country: 'VE',
+    baseCurrency: 'VES',
+    isSpecialTaxpayer: true,
+    localization: { features: { requiresIgtf: true, supportsSpecialTaxpayer: true } },
+  },
 }));
 
 vi.mock('@/shared/hooks/useTranslation', () => ({
@@ -20,6 +26,9 @@ vi.mock('@/core/components/VirtualGrid', () => ({
         <div key={row.id}>
           <span>{columns.find((column: any) => column.key === 'type').render(row.type, row)}</span>
           <span>{columns.find((column: any) => column.key === 'commissionRate').render(row.commissionRate, row)}</span>
+          {columns.find((column: any) => column.key === 'applyTransactionTax') && (
+            <span>{columns.find((column: any) => column.key === 'applyTransactionTax').render(row.applyTransactionTax, row)}</span>
+          )}
           <span>{columns.find((column: any) => column.key === 'defaultAccountId').render(null, row)}</span>
           <span>{columns.find((column: any) => column.key === 'actions').render(null, row)}</span>
         </div>
@@ -53,6 +62,7 @@ vi.mock('@/modules/cash/hooks/usePaymentMethods', () => ({
       commissionRate: 0,
       defaultAccountId: 'acc-1',
       isActive: true,
+      applyTransactionTax: true,
     }, {
       id: 'pm-system-cash',
       name: 'Efectivo',
@@ -76,15 +86,31 @@ vi.mock('@/modules/cash/hooks/useBankAccounts', () => ({
 }));
 vi.mock('@/modules/cash/hooks/useWallets', () => ({
   useWallets: () => ({
-    data: [{ id: 'wal-1', name: 'Zinli principal', provider: 'ZINLI', isActive: true }],
+    data: [{ id: 'wal-1', name: 'Zinli principal', provider: 'ZINLI', currency: 'USD', isActive: true }],
   }),
 }));
 vi.mock('@/modules/cash/hooks/useCreatePaymentMethod', () => ({ useCreatePaymentMethod: () => state.createMethod }));
 vi.mock('@/modules/cash/hooks/useUpdatePaymentMethod', () => ({ useUpdatePaymentMethod: () => state.updateMethod }));
+vi.mock('@/modules/localization/hooks/useTaxes', () => ({
+  useTaxes: () => ({ data: [], isLoading: false, isError: false, refetch: vi.fn(), isFetching: false }),
+}));
+vi.mock('@/modules/settings/hooks/useTenant', () => ({
+  useTenant: () => ({ data: state.tenant }),
+}));
+vi.mock('@/core/tenant/store', () => ({
+  useTenantStore: (selector: (value: { activeTenantId: string }) => unknown) =>
+    selector({ activeTenantId: 'tenant-1' }),
+}));
 
 afterEach(() => {
   cleanup();
   vi.clearAllMocks();
+  state.tenant = {
+    country: 'VE',
+    baseCurrency: 'VES',
+    isSpecialTaxpayer: true,
+    localization: { features: { requiresIgtf: true, supportsSpecialTaxpayer: true } },
+  };
 });
 
 describe('PaymentMethodListView drawer', () => {
@@ -176,7 +202,7 @@ describe('PaymentMethodListView drawer', () => {
     expect(state.createMethod.mutateAsync).not.toHaveBeenCalled();
   });
 
-  it('disables editing for the system cash method', () => {
+  it('opens the system cash method with locked core fields', () => {
     render(
       <MemoryRouter>
         <PaymentMethodListView />
@@ -185,7 +211,11 @@ describe('PaymentMethodListView drawer', () => {
 
     const editButtons = screen.getAllByRole('button', { name: 'Editar' });
     expect(editButtons).toHaveLength(4);
-    expect(editButtons[3]).toBeDisabled();
+
+    fireEvent.click(editButtons[3]);
+
+    expect(screen.getByText(/Método del sistema/)).toBeTruthy();
+    expect(screen.getByLabelText(/Nombre/)).toBeDisabled();
   });
 
   it('renders configured default accounts and wallets in the list', () => {
@@ -208,5 +238,33 @@ describe('PaymentMethodListView drawer', () => {
 
     expect(screen.getByText(/2,5/)).toBeTruthy();
     expect(screen.getAllByText('Sin recargo').length).toBeGreaterThan(0);
+  });
+
+  it('shows the IGTF state and warns about active foreign-currency methods without IGTF', () => {
+    render(
+      <MemoryRouter>
+        <PaymentMethodListView />
+      </MemoryRouter>,
+    );
+
+    expect(screen.getAllByText('Exento de IGTF').length).toBeGreaterThan(0);
+    expect(screen.getByText('IGTF (3%)')).toBeInTheDocument();
+    expect(screen.getByRole('alert')).toHaveTextContent('métodos activos en divisas sin IGTF configurado');
+    expect(screen.getByRole('alert')).toHaveTextContent('Pago móvil');
+  });
+
+  it('shows contextual IGTF guidance while editing a foreign-currency method', async () => {
+    render(
+      <MemoryRouter>
+        <PaymentMethodListView />
+      </MemoryRouter>,
+    );
+
+    fireEvent.click(screen.getAllByRole('button', { name: 'Editar' })[0]);
+
+    await waitFor(() => {
+      expect(screen.getByRole('dialog').querySelector('[role="alert"]')).toHaveTextContent('recibe en USD');
+      expect(screen.getAllByText('Aplica IGTF (3%)').length).toBeGreaterThan(0);
+    });
   });
 });

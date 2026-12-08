@@ -55,7 +55,6 @@ export const DESTINATION_FOR_METHOD: Record<PaymentMethod, PaymentDestinationTyp
 };
 
 const EPSILON = 0.01;
-export const DEFAULT_IGTF_RATE = 0.03;
 
 export const roundCurrencyAmount = (value: number) =>
   Math.round((value + Number.EPSILON) * 100) / 100;
@@ -104,32 +103,6 @@ export function paymentBaseAmount(row: PaymentDraft): number {
   return amount * rate;
 }
 
-export function paymentIgtfAmount(
-  row: PaymentDraft,
-  baseCurrency: string,
-  rate = DEFAULT_IGTF_RATE,
-  amount = Number(row.amount) || 0,
-  debtAmount?: number,
-): number {
-  if (row.currency.toUpperCase() === baseCurrency.toUpperCase()) return 0;
-  const debt = debtAmount ?? (Number(amount) || 0);
-  return round2(debt * (Number(row.exchangeRate) || 0) * Math.max(0, Number(rate) || 0));
-}
-
-export function paymentAppliedAmount(
-  row: PaymentDraft,
-  baseCurrency: string,
-  rate = DEFAULT_IGTF_RATE,
-  amount = Number(row.amount) || 0,
-): number {
-  const split = splitReceivedAmount(
-    Number(amount) || 0,
-    0,
-    row.currency.toUpperCase() === baseCurrency.toUpperCase() ? 0 : Math.max(0, Number(rate) || 0),
-  );
-  return round2(split.base * (Number(row.exchangeRate) || 0));
-}
-
 export function summarizePayments(
   rows: PaymentDraft[],
   total: number,
@@ -150,9 +123,7 @@ export function summarizePayments(
 
   for (const row of rows) {
     const exchangeRate = Number(row.exchangeRate) || 0;
-    const igtfRate = igtfRateFor
-      ? igtfRateFor(row)
-      : row.currency.toUpperCase() === baseCurrency.toUpperCase() ? 0 : DEFAULT_IGTF_RATE;
+    const igtfRate = igtfRateFor ? igtfRateFor(row) : 0;
     const split = splitReceivedAmount(
       Number(row.amount) || 0,
       commissionRateFor ? commissionRateFor(row) : 0,
