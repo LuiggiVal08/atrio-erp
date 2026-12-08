@@ -107,13 +107,13 @@ function ReportRow({
   const isZ = report.type === 'Z';
 
   return (
-    <div className="rounded-lg border border-border bg-bg p-3">
+    <div className="rounded-lg border border-border bg-surface p-3">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
           <div className="flex items-center gap-2">
             <span
               className={`rounded px-2 py-0.5 text-[11px] font-bold ${
-                isZ ? 'bg-accent/15 text-accent' : 'bg-amber-500/15 text-amber-400'
+                isZ ? 'bg-accent/15 text-accent' : 'bg-warning/15 text-warning'
               }`}
             >
               {report.type}
@@ -143,7 +143,7 @@ function ReportRow({
           {expectedRevealed && (
             <p
               className={`mt-0.5 ${
-                report.differenceBase === 0 ? 'text-emerald-400' : 'text-amber-400'
+                report.differenceBase === 0 ? 'text-success' : 'text-warning'
               }`}
             >
               Diferencia{' '}

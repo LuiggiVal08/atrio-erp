@@ -1,6 +1,6 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useForm } from '@tanstack/react-form';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { Drawer, Dropdown, DropdownItem, DropdownMenu, DropdownPopover, DropdownTrigger } from '@heroui/react';
 import { ArrowRightLeft, Plus, RefreshCw, ShoppingCart, Trash2, X } from 'lucide-react';
 import { useTranslation } from '@/shared/hooks/useTranslation';
@@ -8,6 +8,7 @@ import { VirtualGrid, type GridColumn } from '@/core/components/VirtualGrid';
 import { ListPage } from '@/core/components/ListPage';
 import { ListPagination } from '@/core/components/ListPagination';
 import { usePagination } from '@/shared/hooks/usePagination';
+import { compareSortValues } from '@/shared/hooks/useTableSort';
 import { Modal } from '@/core/components/Modal';
 import { toastService } from '@/core/services/toast-service';
 import { applyServerErrors, clearServerErrors, FormInput, FormSelect, resolveServerErrorMessage } from '@/shared/form';
@@ -107,6 +108,7 @@ function ReplenishMenu({ alert, labels, onReplenish }: ReplenishMenuProps) {
 export function ReorderPointListView() {
   const { t } = useTranslation();
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
   const { data: products = [] } = useInventoryProducts();
   const { data: warehouses } = useWarehouses();
   const { data: reorderPoints = [], isLoading, refetch, isFetching } = useReorderPoints();
@@ -123,6 +125,35 @@ export function ReorderPointListView() {
   const [categoryFilter, setCategoryFilter] = useState('');
   const [brandFilter, setBrandFilter] = useState('');
   const [reviewMode, setReviewMode] = useState<ReviewMode | null>(null);
+
+  const focusProductId = searchParams.get('productId');
+  const focusSku = searchParams.get('sku');
+  const focusLowStock = searchParams.get('focus') === 'low-stock';
+  const lowStockSectionRef = useRef<HTMLElement | null>(null);
+  const focusAppliedRef = useRef<string | null>(null);
+
+  useEffect(() => {
+    if (!lowStock.length) return;
+    if (!focusLowStock && !focusProductId && !focusSku) return;
+    const marker = `${focusLowStock ? 'low-stock' : ''}|${focusProductId ?? ''}|${focusSku ?? ''}`;
+    if (focusAppliedRef.current === marker) return;
+    focusAppliedRef.current = marker;
+
+    if (focusProductId || focusSku) {
+      const keys = lowStock
+        .filter((row) => {
+          if (focusProductId && row.productId === focusProductId) return true;
+          if (!focusSku) return false;
+          const rowSku = row.productSku ?? products.find((product) => product.id === row.productId)?.sku;
+          return rowSku === focusSku;
+        })
+        .map((row) => `${row.productId}:${row.warehouseId}`);
+      if (keys.length) setSelectedKeys(keys);
+    }
+
+    lowStockSectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    lowStockSectionRef.current?.focus();
+  }, [focusLowStock, focusProductId, focusSku, lowStock, products]);
 
   const form = useForm({
     defaultValues: {
@@ -414,7 +445,15 @@ export function ReorderPointListView() {
     }
   };
 
-  const pagination = usePagination(reorderPoints);
+  
+  const [sortColumn, setSortColumn] = useState<string | null>(null);
+  const [sortDirection, setSortDirection] = useState<'asc' | 'desc'>('asc');
+  const sortedRows = useMemo(() => {
+    if (!sortColumn) return reorderPoints;
+    const dir = sortDirection === 'asc' ? 1 : -1;
+    return [...reorderPoints].sort((a: any, b: any) => dir * compareSortValues(a?.[sortColumn], b?.[sortColumn]));
+  }, [reorderPoints, sortColumn, sortDirection]);
+const pagination = usePagination(sortedRows, { resetKey: `${sortColumn}|${sortDirection}` });
 
   const columns: GridColumn<ReorderPoint>[] = [
     {
@@ -536,7 +575,7 @@ export function ReorderPointListView() {
               onClick={openForm}
               disabled={noOptions}
               title={noOptionsReason}
-              className="inline-flex items-center gap-1.5 rounded-lg bg-accent px-3 py-1.5 text-xs font-semibold text-white hover:bg-accent-hover disabled:cursor-not-allowed disabled:opacity-50"
+              className="inline-flex items-center gap-1.5 rounded-lg bg-accent px-3 py-1.5 text-xs font-semibold text-on-accent hover:bg-accent-hover disabled:cursor-not-allowed disabled:opacity-50"
             >
               <Plus size={14} aria-hidden="true" />
               {t('inventory.reorderPoint.create')}
@@ -545,7 +584,7 @@ export function ReorderPointListView() {
         }
       >
         {!!lowStock.length && (
-          <section aria-labelledby="low-stock-title" className="mb-4 shrink-0 rounded-xl border border-warning/30 bg-warning/5">
+          <section ref={lowStockSectionRef} tabIndex={-1} aria-labelledby="low-stock-title" className="mb-4 shrink-0 rounded-xl border border-warning/30 bg-warning/5 outline-none">
             <div className="flex flex-wrap items-center justify-between gap-2 border-b border-warning/20 px-4 py-2">
               <h2 id="low-stock-title" className="text-xs font-semibold uppercase tracking-wide text-warning">
                 {t('inventory.reorderPoint.lowStockTitle')}
@@ -578,7 +617,7 @@ export function ReorderPointListView() {
                     type="button"
                     disabled={!buyGroups.length}
                     onClick={() => setReviewMode('buy')}
-                    className="rounded-lg bg-accent px-2.5 py-1 font-semibold text-white hover:bg-accent-hover disabled:cursor-not-allowed disabled:opacity-50"
+                    className="rounded-lg bg-accent px-2.5 py-1 font-semibold text-on-accent hover:bg-accent-hover disabled:cursor-not-allowed disabled:opacity-50"
                   >
                     {t('inventory.reorderPoint.bulkBuy')}
                   </button>
@@ -703,7 +742,7 @@ export function ReorderPointListView() {
             </span>
           </div>
           <VirtualGrid
-            data={pagination.pageItems}
+            data={pagination.pageItems} onSort={(col, dir) => { setSortColumn(String(col)); setSortDirection(dir); }} sortColumn={sortColumn ?? undefined} sortDirection={sortDirection}
             columns={columns}
             scrollable={false}
             loading={isLoading}
@@ -798,7 +837,7 @@ export function ReorderPointListView() {
                     <button
                       type="submit"
                       disabled={setReorderPoint.isPending}
-                      className="rounded-lg bg-accent px-4 py-2 text-sm font-semibold text-white hover:bg-accent-hover disabled:opacity-50"
+                      className="rounded-lg bg-accent px-4 py-2 text-sm font-semibold text-on-accent hover:bg-accent-hover disabled:opacity-50"
                     >
                       {t('inventory.reorderPoint.save')}
                     </button>
@@ -848,7 +887,7 @@ export function ReorderPointListView() {
             type="button"
             disabled={createTransfer.isPending}
             onClick={() => void submitBulkTransfers()}
-            className="rounded-lg bg-accent px-3 py-2 text-xs font-semibold text-white hover:bg-accent-hover disabled:opacity-50"
+            className="rounded-lg bg-accent px-3 py-2 text-xs font-semibold text-on-accent hover:bg-accent-hover disabled:opacity-50"
           >
             {t('inventory.reorderPoint.bulkCreateTransfers')}
           </button>
@@ -885,7 +924,7 @@ export function ReorderPointListView() {
                 <button
                   type="button"
                   onClick={() => openSupplierOrder(group)}
-                  className="rounded-lg bg-accent px-3 py-1.5 text-xs font-semibold text-white hover:bg-accent-hover"
+                  className="rounded-lg bg-accent px-3 py-1.5 text-xs font-semibold text-on-accent hover:bg-accent-hover"
                 >
                   {t('inventory.reorderPoint.bulkOpenOrder')}
                 </button>

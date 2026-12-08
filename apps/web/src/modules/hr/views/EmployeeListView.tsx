@@ -1,20 +1,52 @@
+import { useMemo, useState } from 'react';
 import { useTranslation } from '@/shared/hooks/useTranslation';
 import { useNavigate } from 'react-router-dom';
-import { Plus, RotateCw, Trash2 } from 'lucide-react';
+import { ChevronDown, ChevronUp, ChevronsUpDown, Plus, RotateCw, Trash2 } from 'lucide-react';
 import { ListPagination } from '@/core/components/ListPagination';
 import { ModuleSkeleton } from '@/core/components/ModuleSkeleton';
 import { ReadErrorAlert } from '@/core/components/ReadErrorAlert';
+import { StatusPill } from '@/core/components/StatusPill';
 import { usePagination } from '@/shared/hooks/usePagination';
+import { useBaseCurrency } from '@/shared/hooks/useBaseCurrency';
+import { formatMoney } from '@/shared/lib/format';
+import { compareSortValues } from '@/shared/hooks/useTableSort';
 import { useEmployees, useDeleteEmployee } from '@/modules/hr/hooks/useEmployees';
 import { useTenantStore } from '@/core/tenant/store';
+
+type SortKey = 'name' | 'identityDoc' | 'department' | 'position' | 'baseSalary' | 'status';
 
 export function EmployeeListView() {
   const { t } = useTranslation();
   const navigate = useNavigate();
+  const baseCurrency = useBaseCurrency();
   const tenantId = useTenantStore((state) => state.activeTenantId);
   const { data: employees = [], isLoading, isError, error, refetch, isFetching } = useEmployees();
   const deleteEmployee = useDeleteEmployee();
-  const pagination = usePagination(employees);
+  const [sortKey, setSortKey] = useState<SortKey>('name');
+  const [sortDir, setSortDir] = useState<'asc' | 'desc'>('asc');
+
+  const sorted = useMemo(() => {
+    const dir = sortDir === 'asc' ? 1 : -1;
+    return [...employees].sort((a, b) => {
+      const av = sortKey === 'name' ? `${a.firstName} ${a.lastName}`.trim() : (a as any)[sortKey];
+      const bv = sortKey === 'name' ? `${b.firstName} ${b.lastName}`.trim() : (b as any)[sortKey];
+      return dir * compareSortValues(av, bv);
+    });
+  }, [employees, sortKey, sortDir]);
+
+  const pagination = usePagination(sorted, { resetKey: `${sortKey}|${sortDir}` });
+
+  const toggleSort = (key: SortKey) => {
+    if (sortKey === key) setSortDir((d) => (d === 'asc' ? 'desc' : 'asc'));
+    else { setSortKey(key); setSortDir('asc'); }
+  };
+
+  const SortIcon = ({ col }: { col: SortKey }) => {
+    if (sortKey !== col) return <ChevronsUpDown size={12} className="text-text-secondary" aria-hidden="true" />;
+    return sortDir === 'asc'
+      ? <ChevronUp size={12} className="text-accent" aria-hidden="true" />
+      : <ChevronDown size={12} className="text-accent" aria-hidden="true" />;
+  };
 
   if (isLoading) {
     return <ModuleSkeleton moduleName={t('hr.employees')} />;
@@ -40,7 +72,7 @@ export function EmployeeListView() {
           </button>
           <button
             onClick={() => navigate('/employees/new')}
-            className="rounded-lg bg-accent px-4 py-1.5 text-xs font-medium text-white hover:bg-accent/90"
+            className="rounded-lg bg-accent px-4 py-1.5 text-xs font-medium text-on-accent hover:bg-accent-hover"
           >
             <Plus size={14} className="inline mr-1" />
             {t('hr.employee.create')}
@@ -48,16 +80,40 @@ export function EmployeeListView() {
         </div>
       </div>
       <div className="flex-1 overflow-auto p-6">
-        <div className="rounded-xl border border-border bg-surface">
-          <table className="w-full text-left text-sm">
+        <div className="overflow-x-auto rounded-xl border border-border bg-surface">
+          <table className="w-full min-w-[880px] text-left text-sm">
             <thead>
               <tr className="border-b border-border text-xs font-semibold text-text-secondary">
-                <th className="px-4 py-3">{t('hr.employee.name')}</th>
-                <th className="px-4 py-3">{t('hr.employee.identityDoc')}</th>
-                <th className="px-4 py-3">{t('hr.employee.department')}</th>
-                <th className="px-4 py-3">{t('hr.employee.position')}</th>
-                <th className="px-4 py-3">{t('hr.employee.baseSalary')}</th>
-                <th className="px-4 py-3">{t('hr.employee.status')}</th>
+                <th className="px-4 py-3" aria-sort={sortKey==='name' ? (sortDir==='asc'?'ascending':'descending') : 'none'}>
+                  <button type="button" onClick={() => toggleSort('name')} className="inline-flex items-center gap-1 hover:text-text-primary">
+                    <span>{t('hr.employee.name')}</span><SortIcon col="name" />
+                  </button>
+                </th>
+                <th className="px-4 py-3" aria-sort={sortKey==='identityDoc' ? (sortDir==='asc'?'ascending':'descending') : 'none'}>
+                  <button type="button" onClick={() => toggleSort('identityDoc')} className="inline-flex items-center gap-1 hover:text-text-primary">
+                    <span>{t('hr.employee.identityDoc')}</span><SortIcon col="identityDoc" />
+                  </button>
+                </th>
+                <th className="px-4 py-3" aria-sort={sortKey==='department' ? (sortDir==='asc'?'ascending':'descending') : 'none'}>
+                  <button type="button" onClick={() => toggleSort('department')} className="inline-flex items-center gap-1 hover:text-text-primary">
+                    <span>{t('hr.employee.department')}</span><SortIcon col="department" />
+                  </button>
+                </th>
+                <th className="px-4 py-3" aria-sort={sortKey==='position' ? (sortDir==='asc'?'ascending':'descending') : 'none'}>
+                  <button type="button" onClick={() => toggleSort('position')} className="inline-flex items-center gap-1 hover:text-text-primary">
+                    <span>{t('hr.employee.position')}</span><SortIcon col="position" />
+                  </button>
+                </th>
+                <th className="px-4 py-3 text-right" aria-sort={sortKey==='baseSalary' ? (sortDir==='asc'?'ascending':'descending') : 'none'}>
+                  <button type="button" onClick={() => toggleSort('baseSalary')} className="ml-auto inline-flex items-center gap-1 hover:text-text-primary">
+                    <span>{t('hr.employee.baseSalary')}</span><SortIcon col="baseSalary" />
+                  </button>
+                </th>
+                <th className="px-4 py-3" aria-sort={sortKey==='status' ? (sortDir==='asc'?'ascending':'descending') : 'none'}>
+                  <button type="button" onClick={() => toggleSort('status')} className="inline-flex items-center gap-1 hover:text-text-primary">
+                    <span>{t('hr.employee.status')}</span><SortIcon col="status" />
+                  </button>
+                </th>
                 <th className="px-4 py-3 text-right">{t('common.actions')}</th>
               </tr>
             </thead>
@@ -72,32 +128,39 @@ export function EmployeeListView() {
                 pagination.pageItems.map((emp) => (
                   <tr
                     key={emp.id}
-                    className="border-b border-border last:border-b-0 hover:bg-bg/50 cursor-pointer"
+                    className="cursor-pointer border-b border-border last:border-b-0 hover:bg-surface-hover"
                     onClick={() => navigate(`/employees/${emp.id}`)}
                   >
-                    <td className="px-4 py-3">
-                      <div className="flex items-center gap-2">
-                        <div className="flex h-8 w-8 items-center justify-center rounded-full bg-accent/10 text-xs font-bold text-accent">
+                    <td className="max-w-[16rem] px-4 py-3">
+                      <div className="flex min-w-0 items-center gap-2">
+                        <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-accent/10 text-xs font-bold text-accent">
                           {emp.firstName.charAt(0)}
                           {emp.lastName.charAt(0)}
                         </div>
-                        <span className="text-text-primary">
+                        <span
+                          className="truncate text-text-primary"
+                          title={`${emp.firstName} ${emp.lastName}`}
+                        >
                           {emp.firstName} {emp.lastName}
                         </span>
                       </div>
                     </td>
-                    <td className="px-4 py-3 text-text-secondary">{emp.identityDoc}</td>
-                    <td className="px-4 py-3 text-text-secondary">{emp.department}</td>
-                    <td className="px-4 py-3 text-text-secondary">{emp.position}</td>
-                    <td className="px-4 py-3 font-mono text-text-primary">
-                      ${Number(emp.baseSalary).toLocaleString()}
+                    <td className="max-w-[10rem] px-4 py-3 font-mono text-xs text-text-secondary">
+                      <span className="block truncate" title={emp.identityDoc}>{emp.identityDoc}</span>
+                    </td>
+                    <td className="max-w-[12rem] px-4 py-3 text-text-secondary">
+                      <span className="block truncate" title={emp.department}>{emp.department}</span>
+                    </td>
+                    <td className="max-w-[12rem] px-4 py-3 text-text-secondary">
+                      <span className="block truncate" title={emp.position}>{emp.position}</span>
+                    </td>
+                    <td className="px-4 py-3 text-right font-mono tabular-nums text-text-primary">
+                      {formatMoney(Number(emp.baseSalary), baseCurrency)}
                     </td>
                     <td className="px-4 py-3">
-                      <span
-                        className={`text-xs font-medium ${emp.status === 'active' ? 'text-emerald-500' : 'text-text-secondary'}`}
-                      >
-                        {emp.status === 'active' ? 'Activo' : 'Inactivo'}
-                      </span>
+                      <StatusPill tone={emp.status === 'active' ? 'success' : 'neutral'} dot>
+                        {emp.status === 'active' ? t('hr.employee.active') : t('hr.employee.inactive')}
+                      </StatusPill>
                     </td>
                     <td className="px-4 py-3 text-right" onClick={(e) => e.stopPropagation()}>
                       <button
@@ -107,7 +170,7 @@ export function EmployeeListView() {
                           }
                         }}
                         disabled={deleteEmployee.isPending}
-                        className="rounded p-1 text-error hover:bg-red-50 disabled:opacity-50"
+                        className="rounded p-1 text-error transition-colors hover:bg-error/10 disabled:opacity-50"
                       >
                         <Trash2 size={16} />
                       </button>

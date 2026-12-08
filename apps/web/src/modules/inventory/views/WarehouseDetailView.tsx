@@ -238,7 +238,7 @@ export function WarehouseDetailView() {
                   <button
                     type="button"
                     onClick={startEditing}
-                    className="inline-flex shrink-0 items-center gap-1.5 rounded-lg bg-accent px-3 py-1.5 text-xs font-semibold text-white hover:bg-accent-hover"
+                    className="inline-flex shrink-0 items-center gap-1.5 rounded-lg bg-accent px-3 py-1.5 text-xs font-semibold text-on-accent hover:bg-accent-hover"
                   >
                     <Pencil size={13} aria-hidden="true" />
                     {t('common.edit')}
@@ -299,7 +299,7 @@ export function WarehouseDetailView() {
                         type="submit"
                         disabled={updateWarehouse.isPending || branchesQuery.isPending || branchesQuery.isError || (!!selectedBranchId && !branches.some((branch) => branch.id === selectedBranchId && branch.isActive))}
                         aria-busy={updateWarehouse.isPending}
-                        className="rounded-lg bg-accent px-3 py-2 text-xs font-semibold text-white disabled:opacity-50"
+                        className="rounded-lg bg-accent px-3 py-2 text-xs font-semibold text-on-accent disabled:opacity-50"
                       >
                         {t('common.save')}
                       </button>

@@ -31,11 +31,11 @@ import {
 } from '../hooks/usePayrolls';
 
 const STATUS_COLORS: Record<string, string> = {
-  OPEN: 'bg-amber-500/10 text-amber-500',
-  CALCULATING: 'bg-blue-500/10 text-blue-500',
-  LOCKED: 'bg-purple-500/10 text-purple-500',
-  PAID: 'bg-emerald-500/10 text-emerald-500',
-  CLOSED: 'bg-gray-500/10 text-gray-400',
+  OPEN: 'bg-warning/10 text-warning',
+  CALCULATING: 'bg-info/10 text-info',
+  LOCKED: 'bg-accent-alpha text-accent',
+  PAID: 'bg-success/10 text-success',
+  CLOSED: 'bg-surface-hover text-text-secondary',
 };
 
 const fieldClass = 'w-full rounded-lg border border-border bg-canvas px-3 py-2 text-xs text-text-primary focus:border-accent focus:outline-none';
@@ -142,7 +142,7 @@ export function PayrollDetailView() {
                 if (confirm(t('payroll.confirmGenerate'))) genPayslips.mutate(period.id);
               }}
               disabled={genPayslips.isPending || inputsError}
-              className="rounded-lg bg-accent min-h-10 px-5 py-2.5 text-sm font-medium text-white hover:bg-accent/90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:opacity-50"
+              className="rounded-lg bg-accent min-h-10 px-5 py-2.5 text-sm font-medium text-on-accent hover:bg-accent-hover focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:opacity-50"
             >
               {genPayslips.isPending ? t('common.loading') : t('payroll.generate')}
             </button>
@@ -211,7 +211,7 @@ export function PayrollDetailView() {
                   (paymentMethod === 'cash' ? registersError : bankAccountsError) ||
                   payPeriod.isPending
                 }
-                className="rounded-lg bg-emerald-500/10 px-4 py-2 text-xs font-medium text-emerald-500 hover:bg-emerald-500/20 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-500 disabled:opacity-50"
+                className="rounded-lg bg-success/10 px-4 py-2 text-xs font-medium text-success hover:bg-success/20 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-success disabled:opacity-50"
               >
                 {payPeriod.isPending ? t('common.loading') : t('payroll.pay')}
               </button>
@@ -426,13 +426,15 @@ export function PayrollDetailView() {
               <h2 className="text-base font-bold text-text-primary">{t('payroll.payslips')}</h2>
               <p className="mt-1 text-xs text-text-secondary">{t('payroll.previewDescription')}</p>
             </div>
-            <div className="flex flex-wrap gap-4">
-              {Array.from(currencyTotals, ([currency, total]) => (
-                <p key={currency} className="text-xs text-text-secondary">
-                  {t('payroll.netTotal')}: <span className="font-mono font-medium text-text-primary">{currencyLabel(currency, total)}</span>
-                </p>
-              ))}
-            </div>
+            {currencyTotals.size > 0 && (
+              <div className="flex flex-wrap gap-3 rounded-xl border border-featured-border bg-featured px-4 py-2">
+                {Array.from(currencyTotals, ([currency, total]) => (
+                  <p key={currency} className="text-xs font-medium text-accent-secondary">
+                    {t('payroll.netTotal')}: <span className="font-mono font-semibold text-text-primary">{currencyLabel(currency, total)}</span>
+                  </p>
+                ))}
+              </div>
+            )}
           </div>
 
           {loadingPayslips ? (

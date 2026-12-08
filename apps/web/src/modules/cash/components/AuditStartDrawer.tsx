@@ -53,7 +53,7 @@ export function AuditStartDrawer({
             ))}
           </select>
           {!isLoadingSessions && openSessions.length === 0 && (
-            <p className="mt-1 text-xs text-amber-400">{t('cash.audit.noOpenSession')}</p>
+            <p className="mt-1 text-xs text-warning">{t('cash.audit.noOpenSession')}</p>
           )}
         </div>
 
@@ -71,7 +71,7 @@ export function AuditStartDrawer({
             type="button"
             onClick={onStart}
             disabled={!canStart || isLoadingSessions}
-            className="rounded-lg bg-accent px-4 py-2 text-sm font-medium text-white hover:opacity-90 disabled:opacity-40"
+            className="rounded-lg bg-accent px-4 py-2 text-sm font-medium text-on-accent hover:opacity-90 disabled:opacity-40"
           >
             {t('cash.audit.start')}
           </button>

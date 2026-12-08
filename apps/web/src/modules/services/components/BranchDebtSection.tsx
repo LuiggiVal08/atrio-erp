@@ -58,7 +58,7 @@ export function BranchDebtSection({
                 amounts={row.balanceByCurrency}
                 fallbackCurrency={baseCurrency}
                 locale={locale}
-                emphasis
+                className="text-text-primary"
               />
             </p>
             <p className="text-[11px] text-text-secondary">{t('services.amountLeft')}</p>
@@ -82,7 +82,7 @@ export function BranchDebtSection({
             <Link
               to={`/services/bills?bill=${row.firstBillId}`}
               onClick={(event) => event.stopPropagation()}
-              className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-lg bg-accent px-3 py-1.5 text-xs font-semibold text-white hover:bg-accent-hover"
+              className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-lg bg-accent px-3 py-1.5 text-xs font-semibold text-on-accent hover:bg-accent-hover"
             >
               {t('services.pay')}
             </Link>
@@ -104,7 +104,7 @@ export function BranchDebtSection({
             amounts={group.balanceByCurrency}
             fallbackCurrency={baseCurrency}
             locale={locale}
-            emphasis
+            className="text-text-primary"
           />
         </span>
       </div>

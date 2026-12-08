@@ -42,7 +42,7 @@ export function InventorySummaryCards() {
     { key: 'healthy', label: t('inventory.summary.healthy'), count: data.stockHealth.healthy, color: 'bg-success' },
     { key: 'low', label: t('inventory.summary.low'), count: data.stockHealth.low, color: 'bg-warning' },
     { key: 'out', label: t('inventory.summary.out'), count: data.stockHealth.out, color: 'bg-error' },
-    { key: 'overstock', label: t('inventory.summary.overstock'), count: data.stockHealth.overstock, color: 'bg-accent' },
+    { key: 'overstock', label: t('inventory.summary.overstock'), count: data.stockHealth.overstock, color: 'bg-info' },
   ];
   const healthBarLabel = healthSegments
     .map((s) => `${s.label}: ${data.totalProducts > 0 ? Math.round((s.count / data.totalProducts) * 100) : 0}%`)
@@ -59,24 +59,28 @@ export function InventorySummaryCards() {
   const maxCategoryValue = Math.max(...visibleCategories.map((c) => c.value), 0);
 
   const coverageBuckets = [
-    { key: 'under7', label: t('inventory.summary.under7'), count: data.coverage.under7 },
-    { key: 'from7to30', label: t('inventory.summary.from7to30'), count: data.coverage.from7to30 },
-    { key: 'over30', label: t('inventory.summary.over30'), count: data.coverage.over30 },
-    { key: 'noSales', label: t('inventory.summary.noSales'), count: data.coverage.noSales },
+    { key: 'under7', label: t('inventory.summary.under7'), count: data.coverage.under7, bar: 'bg-warning' },
+    { key: 'from7to30', label: t('inventory.summary.from7to30'), count: data.coverage.from7to30, bar: 'bg-success' },
+    { key: 'over30', label: t('inventory.summary.over30'), count: data.coverage.over30, bar: 'bg-info' },
+    { key: 'noSales', label: t('inventory.summary.noSales'), count: data.coverage.noSales, bar: 'bg-text-muted/50' },
   ];
+  const maxCoverage = Math.max(...coverageBuckets.map((bucket) => bucket.count), 0);
 
   return (
-    <div className="mb-4 grid gap-4 md:grid-cols-3">
+    <div className="mb-4 grid gap-4 md:grid-cols-2 xl:grid-cols-3">
       <SummaryCard title={t('inventory.summary.healthTitle')} subtitle={t('inventory.summary.healthSubtitle')} icon={HeartPulse}>
         {data.totalProducts === 0 ? (
           <EmptyState text={t('inventory.summary.emptyProducts')} />
         ) : (
           <>
-            <p className="mb-3 text-lg font-bold tracking-tight text-text-primary">
-              {t('inventory.summary.healthyPercentage')
-                .replace('{percent}', String(healthyPercentage))
-                .replace('{healthy}', t('inventory.summary.healthy'))}
-            </p>
+            <div className="mb-3 flex items-center justify-between gap-3">
+              <p className="min-w-0 text-lg font-bold tracking-tight text-text-primary">
+                {t('inventory.summary.healthyPercentage')
+                  .replace('{percent}', String(healthyPercentage))
+                  .replace('{healthy}', t('inventory.summary.healthy'))}
+              </p>
+              <HealthRing value={healthyPercentage} />
+            </div>
             <div role="img" aria-label={healthBarLabel} className="flex h-2.5 w-full gap-0.5">
               {healthSegments.map((s) => (
                 <AnimatedBar
@@ -106,7 +110,7 @@ export function InventorySummaryCards() {
         {visibleCategories.length === 0 ? (
           <EmptyState text={t('inventory.summary.emptyValuation')} />
         ) : (
-          <ul className="mt-3 grid grid-cols-[minmax(0,6rem)_minmax(0,1fr)_minmax(0,5.5rem)] gap-x-2 gap-y-2.5">
+          <ul className="mt-3 grid grid-cols-[minmax(0,7.5rem)_minmax(0,1fr)_minmax(0,5.5rem)] gap-x-2 gap-y-2.5">
             {visibleCategories.map((c) => {
               const name = c.name ?? t('inventory.summary.uncategorized');
               const pct = maxCategoryValue > 0 ? (c.value / maxCategoryValue) * 100 : 0;
@@ -145,19 +149,27 @@ export function InventorySummaryCards() {
             <p className="mt-0.5 text-xs text-text-secondary">
               {t('inventory.summary.medianCaption').replace('{days}', String(data.coverage.periodDays))}
             </p>
-            <div className="mt-4 space-y-2.5">
+            <div aria-hidden="true" className="mt-4 flex h-10 items-end gap-1.5">
+              {coverageBuckets.map((bucket) => (
+                <div
+                  key={bucket.key}
+                  className={`flex-1 rounded-t ${bucket.bar}`}
+                  style={{ height: `${maxCoverage > 0 ? Math.max(6, (bucket.count / maxCoverage) * 100) : 6}%` }}
+                />
+              ))}
+            </div>
+            <div className="mt-3 space-y-2.5">
               {coverageBuckets.map((b) => {
-                const maxCoverage = Math.max(...coverageBuckets.map((bucket) => bucket.count), 0);
                 const pct = maxCoverage > 0 ? (b.count / maxCoverage) * 100 : 0;
                 return (
                 <div key={b.key} className="grid grid-cols-[minmax(5rem,auto)_minmax(4rem,1fr)_auto] items-center gap-2">
-                  <span className="text-xs text-text-secondary">{b.label}</span>
+                  <span className="min-w-0 truncate text-xs text-text-secondary" title={b.label}>{b.label}</span>
                   <div
                     role="img"
                     aria-label={`${b.label}: ${numberFmt.format(b.count)}`}
                     className="h-2 w-full rounded-full bg-surface-hover"
                   >
-                    <AnimatedBar value={pct} className="h-full rounded-full bg-accent" />
+                    <AnimatedBar value={pct} className={`h-full rounded-full ${b.bar}`} />
                   </div>
                   <span className="text-sm font-semibold tabular-nums text-text-primary">{numberFmt.format(b.count)}</span>
                 </div>
@@ -181,10 +193,10 @@ function SummaryCard({ title, subtitle, icon: Icon, children, featured = false }
   return (
     <section
       aria-label={title}
-      className={`rounded-xl border bg-surface p-4 ${
+      className={`rounded-xl border p-4 ${
         featured
-          ? 'border-accent-secondary/40 ring-1 ring-accent-secondary/20 shadow-[0_0_0_1px_var(--accent-secondary-alpha),0_12px_32px_-16px_var(--accent-secondary-glow)]'
-          : 'border-border'
+          ? 'border-featured-border bg-featured ring-1 ring-accent-secondary/20 shadow-[0_0_0_1px_var(--accent-secondary-alpha),0_12px_32px_-16px_var(--accent-secondary-glow)]'
+          : 'border-border bg-surface'
       }`}
     >
       <div className="flex items-center gap-2">
@@ -199,4 +211,34 @@ function SummaryCard({ title, subtitle, icon: Icon, children, featured = false }
 
 function EmptyState({ text }: { text: string }) {
   return <p className="py-6 text-center text-sm text-text-secondary">{text}</p>;
+}
+
+function HealthRing({ value }: { value: number }) {
+  const clamped = Math.max(0, Math.min(100, value));
+  const size = 56;
+  const stroke = 6;
+  const radius = (size - stroke) / 2;
+  const circumference = 2 * Math.PI * radius;
+  return (
+    <svg
+      aria-hidden="true"
+      width={size}
+      height={size}
+      viewBox={`0 0 ${size} ${size}`}
+      className="shrink-0 text-success"
+    >
+      <circle cx={size / 2} cy={size / 2} r={radius} fill="none" stroke="currentColor" strokeOpacity={0.15} strokeWidth={stroke} />
+      <circle
+        cx={size / 2}
+        cy={size / 2}
+        r={radius}
+        fill="none"
+        stroke="currentColor"
+        strokeWidth={stroke}
+        strokeLinecap="round"
+        strokeDasharray={`${(clamped / 100) * circumference} ${circumference}`}
+        transform={`rotate(-90 ${size / 2} ${size / 2})`}
+      />
+    </svg>
+  );
 }

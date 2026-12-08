@@ -28,6 +28,20 @@ import {
   type StockLotExpirationStatus,
 } from '../hooks/useStockMovements';
 
+const LOT_EXPIRATION_STATUS_KEYS: Record<StockLotExpirationStatus, string> = {
+  ACTIVE: 'inventory.stockView.statusActive',
+  EXPIRING: 'inventory.stockView.statusExpiring',
+  EXPIRED: 'inventory.stockView.statusExpired',
+  NO_EXPIRATION: 'inventory.stockView.statusNoExpiration',
+};
+
+const LOT_EXPIRATION_STATUSES: readonly StockLotExpirationStatus[] = [
+  'ACTIVE',
+  'EXPIRING',
+  'EXPIRED',
+  'NO_EXPIRATION',
+];
+
 export function StockMovementsView() {
   const { t, locale } = useTranslation();
   const [params] = useSearchParams();
@@ -386,7 +400,7 @@ export function StockMovementsView() {
               : row.expirationStatus === 'EXPIRING' ? 'text-warning'
                 : 'text-text-secondary'
           }`}>
-            {t(`inventory.stockView.status${row.expirationStatus.charAt(0)}${row.expirationStatus.slice(1).toLowerCase()}`)}
+            {t(LOT_EXPIRATION_STATUS_KEYS[row.expirationStatus])}
           </div>
         </div>
       ),
@@ -428,7 +442,7 @@ export function StockMovementsView() {
       <ListPage
         title={t('inventory.stockView.title')}
         subtitle={t('inventory.stockView.subtitle')}
-        actions={canAdjust && <button type="button" onClick={() => { setAdjusting(null); setShowAdjustment(true); }} disabled={!productsQuery.data?.length || !warehouses?.length} className="rounded-lg bg-accent px-3 py-2 text-xs font-semibold text-white disabled:opacity-50">{t('inventory.stockView.registerStock')}</button>}
+        actions={canAdjust && <button type="button" onClick={() => { setAdjusting(null); setShowAdjustment(true); }} disabled={!productsQuery.data?.length || !warehouses?.length} className="rounded-lg bg-accent px-3 py-2 text-xs font-semibold text-on-accent disabled:opacity-50">{t('inventory.stockView.registerStock')}</button>}
         onRefresh={() => Promise.all([refetchBalances(), refetchMovements(), refetchLots()])}
         refreshing={isFetchingBalances || isFetchingMovements || isFetchingLots}
         pagination={showGrid && (
@@ -500,8 +514,8 @@ export function StockMovementsView() {
                   className="rounded-lg border border-border bg-canvas px-3 py-2 text-sm"
                 >
                   <option value="">{t('inventory.stockView.allStatuses')}</option>
-                  {(['ACTIVE', 'EXPIRING', 'EXPIRED', 'NO_EXPIRATION'] as const).map(status => (
-                    <option key={status} value={status}>{t(`inventory.stockView.status${status.charAt(0)}${status.slice(1).toLowerCase()}`)}</option>
+                  {LOT_EXPIRATION_STATUSES.map(status => (
+                    <option key={status} value={status}>{t(LOT_EXPIRATION_STATUS_KEYS[status])}</option>
                   ))}
                 </select>
               )}

@@ -1,10 +1,11 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { useForm, useStore } from '@tanstack/react-form';
 import { useTranslation } from '@/shared/hooks/useTranslation';
 import { useNavigate } from 'react-router-dom';
-import { CalendarDays, Plus, RotateCw } from 'lucide-react';
+import { CalendarDays, ChevronDown, ChevronUp, ChevronsUpDown, Plus, RotateCw } from 'lucide-react';
 import { ListPagination } from '@/core/components/ListPagination';
 import { usePagination } from '@/shared/hooks/usePagination';
+import { compareSortValues } from '@/shared/hooks/useTableSort';
 import { applyServerErrors, resolveServerErrorMessage, clearServerErrors, FormInput, FormSelect } from '@/shared/form';
 import {
   payrollPeriodFormSchema,
@@ -17,11 +18,11 @@ import {
 } from '../hooks/usePayrolls';
 
 const STATUS_COLORS: Record<string, string> = {
-  OPEN: 'bg-amber-500/10 text-amber-500',
-  CALCULATING: 'bg-blue-500/10 text-blue-500',
-  LOCKED: 'bg-purple-500/10 text-purple-500',
-  PAID: 'bg-emerald-500/10 text-emerald-500',
-  CLOSED: 'bg-gray-500/10 text-gray-400',
+  OPEN: 'bg-warning/10 text-warning',
+  CALCULATING: 'bg-info/10 text-info',
+  LOCKED: 'bg-accent-alpha text-accent',
+  PAID: 'bg-success/10 text-success',
+  CLOSED: 'bg-surface-hover text-text-secondary',
 };
 
 const defaultValues: PayrollPeriodFormValues = {
@@ -69,12 +70,25 @@ export function PayrollListView({ mode = 'process' }: { mode?: 'process' | 'hist
     setShowCreate((visible) => !visible);
   };
 
-  const visiblePeriods = periods.filter((period) =>
-    mode === 'history'
-      ? period.status === 'PAID' || period.status === 'CLOSED'
-      : period.status !== 'PAID' && period.status !== 'CLOSED',
-  );
-  const pagination = usePagination(visiblePeriods);
+  type SortKey = 'period' | 'status' | 'notes';
+  const [sortKey, setSortKey] = useState<SortKey>('period');
+  const [sortDir, setSortDir] = useState<'asc' | 'desc'>('desc');
+  const visiblePeriods = useMemo(() => {
+    const base = periods.filter((period) =>
+      mode === 'history'
+        ? period.status === 'PAID' || period.status === 'CLOSED'
+        : period.status !== 'PAID' && period.status !== 'CLOSED',
+    );
+    const dir = sortDir === 'asc' ? 1 : -1;
+    return [...base].sort((a, b) => {
+      const av = sortKey === 'period' ? a.startDate : sortKey === 'notes' ? (a.notes ?? '') : a.status;
+      const bv = sortKey === 'period' ? b.startDate : sortKey === 'notes' ? (b.notes ?? '') : b.status;
+      return dir * compareSortValues(av, bv);
+    });
+  }, [periods, mode, sortKey, sortDir]);
+  const pagination = usePagination(visiblePeriods, { resetKey: `${mode}|${sortKey}|${sortDir}` });
+  const toggleSort = (key: SortKey) => { if (sortKey === key) setSortDir((d)=>d==='asc'?'desc':'asc'); else { setSortKey(key); setSortDir(key==='period'?'desc':'asc'); } };
+  const SortIcon = ({ col }: { col: SortKey }) => sortKey !== col ? <ChevronsUpDown size={12} className="text-text-secondary" aria-hidden="true" /> : sortDir==='asc' ? <ChevronUp size={12} className="text-accent" aria-hidden="true" /> : <ChevronDown size={12} className="text-accent" aria-hidden="true" />;
 
   if (isLoading) {
     return (
@@ -126,7 +140,7 @@ export function PayrollListView({ mode = 'process' }: { mode?: 'process' | 'hist
           {mode === 'process' && (
             <button
               onClick={toggleCreate}
-              className="rounded-lg bg-accent px-4 py-1.5 text-xs font-medium text-white hover:bg-accent/90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+              className="rounded-lg bg-accent px-4 py-1.5 text-xs font-medium text-on-accent hover:bg-accent-hover focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
             >
               <Plus size={14} className="inline mr-1" />
               {t('payroll.createPeriod')}
@@ -190,7 +204,7 @@ export function PayrollListView({ mode = 'process' }: { mode?: 'process' | 'hist
             <button
               type="submit"
               disabled={!startDate || !endDate || createPeriod.isPending}
-              className="rounded-lg bg-accent min-h-10 px-5 py-2.5 text-sm font-medium text-white hover:bg-accent/90 disabled:opacity-50"
+              className="rounded-lg bg-accent min-h-10 px-5 py-2.5 text-sm font-medium text-on-accent hover:bg-accent-hover disabled:opacity-50"
             >
               {t('common.save')}
             </button>
@@ -208,9 +222,15 @@ export function PayrollListView({ mode = 'process' }: { mode?: 'process' | 'hist
           <table className="w-full text-left text-sm">
             <thead>
               <tr className="border-b border-border text-xs font-semibold text-text-secondary">
-                <th className="px-4 py-3">{t('payroll.period')}</th>
-                <th className="px-4 py-3">{t('payroll.status')}</th>
-                <th className="px-4 py-3">{t('payroll.notes')}</th>
+                <th className="px-4 py-3" aria-sort={sortKey==='period'?(sortDir==='asc'?'ascending':'descending'):'none'}>
+                  <button type="button" onClick={()=>toggleSort('period')} className="inline-flex items-center gap-1 hover:text-text-primary"><span>{t('payroll.period')}</span><SortIcon col="period" /></button>
+                </th>
+                <th className="px-4 py-3" aria-sort={sortKey==='status'?(sortDir==='asc'?'ascending':'descending'):'none'}>
+                  <button type="button" onClick={()=>toggleSort('status')} className="inline-flex items-center gap-1 hover:text-text-primary"><span>{t('payroll.status')}</span><SortIcon col="status" /></button>
+                </th>
+                <th className="px-4 py-3" aria-sort={sortKey==='notes'?(sortDir==='asc'?'ascending':'descending'):'none'}>
+                  <button type="button" onClick={()=>toggleSort('notes')} className="inline-flex items-center gap-1 hover:text-text-primary"><span>{t('payroll.notes')}</span><SortIcon col="notes" /></button>
+                </th>
                 <th className="px-4 py-3 text-right">{t('common.actions')}</th>
               </tr>
             </thead>
@@ -225,7 +245,7 @@ export function PayrollListView({ mode = 'process' }: { mode?: 'process' | 'hist
                 pagination.pageItems.map((p) => (
                   <tr
                     key={p.id}
-                    className="border-b border-border last:border-b-0 hover:bg-bg/50 cursor-pointer"
+                    className="border-b border-border last:border-b-0 hover:bg-surface-hover cursor-pointer"
                     onClick={() => navigate(`/employees/process/${p.id}`)}
                   >
                     <td className="px-4 py-3">

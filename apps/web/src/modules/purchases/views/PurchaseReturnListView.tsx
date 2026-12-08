@@ -6,7 +6,7 @@ import {
 } from '@/modules/purchases/hooks/usePurchaseReturns';
 import { VirtualGrid, type GridColumn } from '@/core/components/VirtualGrid';
 import { DocumentStateBadge } from '@/core/components/DocumentStateBadge';
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useForm, useStore } from '@tanstack/react-form';
 import { Plus, RotateCcw, CheckCircle2, RotateCw } from 'lucide-react';
 import { Modal } from '@/core/components/Modal';
@@ -18,6 +18,7 @@ import {
 import { toastService } from '@/core/services/toast-service';
 import { ListPagination } from '@/core/components/ListPagination';
 import { usePagination } from '@/shared/hooks/usePagination';
+import { compareSortValues } from '@/shared/hooks/useTableSort';
 import { FormInput, FormSelect } from '@/shared/form';
 import {
   purchaseReturnSchema,
@@ -135,7 +136,15 @@ export function PurchaseReturnListView() {
   });
   const selectedReturnLine = returnableLines.find((line) => line.lineId === selectedLineId);
 
-  const pagination = usePagination(returns ?? []);
+  
+  const [sortColumn, setSortColumn] = useState<string | null>(null);
+  const [sortDirection, setSortDirection] = useState<'asc' | 'desc'>('asc');
+  const sortedRows = useMemo(() => {
+    if (!sortColumn) return returns ?? [];
+    const dir = sortDirection === 'asc' ? 1 : -1;
+    return [...returns ?? []].sort((a: any, b: any) => dir * compareSortValues(a?.[sortColumn], b?.[sortColumn]));
+  }, [returns ?? [], sortColumn, sortDirection]);
+const pagination = usePagination(sortedRows, { resetKey: `${sortColumn}|${sortDirection}` });
 
   const columns: GridColumn<PurchaseReturn>[] = [
     { key: 'id', label: 'ID', width: 280 },
@@ -221,7 +230,7 @@ export function PurchaseReturnListView() {
           <button
             type="button"
             onClick={() => setOpen(true)}
-            className="inline-flex items-center gap-2 rounded-lg bg-accent px-4 py-2 text-sm font-medium text-white"
+            className="inline-flex items-center gap-2 rounded-lg bg-accent px-4 py-2 text-sm font-medium text-on-accent"
           >
             <Plus className="h-4 w-4" /> Nueva devolución
           </button>
@@ -229,7 +238,7 @@ export function PurchaseReturnListView() {
       </div>
       <div className="flex-1 overflow-auto p-6">
         <VirtualGrid
-          data={pagination.pageItems}
+          data={pagination.pageItems} onSort={(col, dir) => { setSortColumn(String(col)); setSortDirection(dir); }} sortColumn={sortColumn ?? undefined} sortDirection={sortDirection}
           columns={columns}
           loading={isLoading}
           emptyMessage={t('purchasing.returnsEmpty')}
@@ -361,7 +370,7 @@ export function PurchaseReturnListView() {
             <button
               type="submit"
               disabled={createMutation.isPending}
-              className="rounded-lg bg-accent px-4 py-2 text-sm font-medium text-white disabled:opacity-50"
+              className="rounded-lg bg-accent px-4 py-2 text-sm font-medium text-on-accent disabled:opacity-50"
             >
               {createMutation.isPending ? 'Guardando...' : 'Crear devolución'}
             </button>

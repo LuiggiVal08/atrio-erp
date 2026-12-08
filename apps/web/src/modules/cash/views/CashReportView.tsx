@@ -74,7 +74,7 @@ function CashReportDocument({ report }: { report: CashSessionReport }) {
       </section>
 
       {!snapshot.expectedRevealed && (
-        <p className="mt-4 rounded-lg border border-amber-500/40 bg-amber-500/10 p-3 text-xs text-amber-500">
+        <p className="mt-4 rounded-lg border border-warning/40 bg-warning/10 p-3 text-xs text-warning">
           Corte ciego: el efectivo esperado y la diferencia se revelan al registrar el conteo del turno.
         </p>
       )}
@@ -112,7 +112,7 @@ function CashReportDocument({ report }: { report: CashSessionReport }) {
                   <td
                     className={`py-1.5 text-right tabular-nums ${
                       snapshot.expectedRevealed && Math.abs(difference) > snapshot.tolerance
-                        ? 'font-semibold text-red-400'
+                        ? 'font-semibold text-error'
                         : ''
                     }`}
                   >
@@ -169,7 +169,7 @@ function CashReportDocument({ report }: { report: CashSessionReport }) {
             <p className="text-[11px] uppercase tracking-wide text-text-secondary">Diferencia (base)</p>
             <p
               className={`font-semibold tabular-nums ${
-                Math.abs(snapshot.differenceBase) > snapshot.tolerance ? 'text-red-400' : 'text-emerald-400'
+                Math.abs(snapshot.differenceBase) > snapshot.tolerance ? 'text-error' : 'text-success'
               }`}
             >
               {formatMoney(snapshot.differenceBase, report.baseCurrency)}
@@ -183,7 +183,7 @@ function CashReportDocument({ report }: { report: CashSessionReport }) {
           </p>
         )}
         {snapshot.requiresApproval && (
-          <p className="mt-2 text-xs font-semibold text-amber-500">
+          <p className="mt-2 text-xs font-semibold text-warning">
             Este corte requiere aprobación por diferencia fuera de tolerancia.
           </p>
         )}
@@ -233,7 +233,7 @@ export function CashReportView() {
           <button
             type="button"
             onClick={() => window.print()}
-            className="inline-flex items-center gap-1.5 rounded-lg bg-accent px-3 py-1.5 text-xs font-semibold text-white hover:bg-accent-hover"
+            className="inline-flex items-center gap-1.5 rounded-lg bg-accent px-3 py-1.5 text-xs font-semibold text-on-accent hover:bg-accent-hover"
           >
             <Printer className="h-4 w-4" aria-hidden /> Imprimir
           </button>

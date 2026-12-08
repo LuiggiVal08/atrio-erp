@@ -1,3 +1,4 @@
+import { useMemo, useState } from 'react';
 import { useTranslation } from '@/shared/hooks/useTranslation';
 import { useNavigate } from 'react-router-dom';
 import {
@@ -10,6 +11,7 @@ import { VirtualGrid, type GridColumn } from '@/core/components/VirtualGrid';
 import { DocumentStateBadge } from '@/core/components/DocumentStateBadge';
 import { ListPagination } from '@/core/components/ListPagination';
 import { usePagination } from '@/shared/hooks/usePagination';
+import { compareSortValues } from '@/shared/hooks/useTableSort';
 import { formatMoney } from '@/shared/lib/format';
 import { RotateCw } from 'lucide-react';
 
@@ -20,7 +22,15 @@ export function PurchaseOrderListView() {
   const approveMutation = useApprovePurchaseOrder();
   const deleteMutation = useDeletePurchaseOrder();
 
-  const pagination = usePagination(orders ?? []);
+  
+  const [sortColumn, setSortColumn] = useState<string | null>(null);
+  const [sortDirection, setSortDirection] = useState<'asc' | 'desc'>('asc');
+  const sortedRows = useMemo(() => {
+    if (!sortColumn) return orders ?? [];
+    const dir = sortDirection === 'asc' ? 1 : -1;
+    return [...orders ?? []].sort((a: any, b: any) => dir * compareSortValues(a?.[sortColumn], b?.[sortColumn]));
+  }, [orders ?? [], sortColumn, sortDirection]);
+const pagination = usePagination(sortedRows, { resetKey: `${sortColumn}|${sortDirection}` });
 
   const columns: GridColumn<PurchaseOrder>[] = [
     { key: 'documentId', label: t('purchasing.orderNumber'), width: 140, sortable: true },
@@ -115,7 +125,7 @@ export function PurchaseOrderListView() {
           </button>
           <button
             onClick={() => navigate('/purchasing/new')}
-            className="rounded-lg bg-accent px-4 py-2 text-sm font-medium text-white hover:opacity-90"
+            className="rounded-lg bg-accent px-4 py-2 text-sm font-medium text-on-accent hover:opacity-90"
           >
             {t('purchasing.createOrder')}
           </button>
@@ -123,7 +133,7 @@ export function PurchaseOrderListView() {
       </div>
       <div className="flex-1 overflow-auto p-6">
         <VirtualGrid
-          data={pagination.pageItems}
+          data={pagination.pageItems} onSort={(col, dir) => { setSortColumn(String(col)); setSortDirection(dir); }} sortColumn={sortColumn ?? undefined} sortDirection={sortDirection}
           columns={columns}
           loading={isLoading}
           emptyMessage={t('purchasing.emptyList')}

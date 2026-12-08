@@ -120,7 +120,7 @@ export function AuditFormView({ onApprove }: { onApprove?: () => void }) {
           <button
             type="button"
             onClick={() => setShowDenominations(false)}
-            className="rounded-lg bg-accent px-4 py-2 text-sm font-medium text-white"
+            className="rounded-lg bg-accent px-4 py-2 text-sm font-medium text-on-accent"
           >
             Aplicar conteo
           </button>
@@ -173,7 +173,7 @@ export function AuditFormView({ onApprove }: { onApprove?: () => void }) {
                   />
                 </td>
                 <td className={`px-3 py-2 text-right text-sm font-medium ${
-                  diff === 0 ? 'text-emerald-400' : 'text-red-400'
+                  diff === 0 ? 'text-success' : 'text-error'
                 }`}>
                   {diff >= 0 ? '+' : ''}{formatMoney(diff, displayCurrency)}
                 </td>
@@ -186,7 +186,7 @@ export function AuditFormView({ onApprove }: { onApprove?: () => void }) {
             <td className="px-3 py-2 text-sm text-text-primary">{t('cash.audit.difference')}</td>
             <td colSpan={2} />
             <td className={`px-3 py-2 text-right text-sm ${
-              (audit.isBalanced ?? false) ? 'text-emerald-400' : 'text-red-400'
+              (audit.isBalanced ?? false) ? 'text-success' : 'text-error'
             }`}>
               {audit.difference !== null
                 ? `${audit.difference >= 0 ? '+' : ''}${formatMoney(audit.difference, baseCurrency)}`
@@ -230,7 +230,7 @@ export function AuditFormView({ onApprove }: { onApprove?: () => void }) {
       <div className="mt-4 rounded-lg border border-border p-3">
         <div className="flex items-center justify-between">
           <span className="text-xs text-text-secondary">Diferencia física de efectivo</span>
-          <span className={`text-sm font-semibold ${cashDifference === 0 ? 'text-emerald-400' : cashDifference > 0 ? 'text-amber-400' : 'text-red-400'}`}>
+          <span className={`text-sm font-semibold ${cashDifference === 0 ? 'text-success' : cashDifference > 0 ? 'text-warning' : 'text-error'}`}>
             {cashDifference >= 0 ? '+' : ''}{formatMoney(cashDifference, baseCurrency)}
           </span>
         </div>
@@ -251,12 +251,12 @@ export function AuditFormView({ onApprove }: { onApprove?: () => void }) {
       <div className="mt-4 flex items-center justify-between">
         <div>
           {audit.isBalanced === true && (
-            <span className="rounded bg-emerald-500/10 px-2 py-0.5 text-xs font-medium text-emerald-400">
+            <span className="rounded bg-success/10 px-2 py-0.5 text-xs font-medium text-success">
               {t('cash.audit.balanced')}
             </span>
           )}
           {audit.isBalanced === false && (
-            <span className="rounded bg-red-500/10 px-2 py-0.5 text-xs font-medium text-red-400">
+            <span className="rounded bg-error/10 px-2 py-0.5 text-xs font-medium text-error">
               {t('cash.audit.unbalanced')}
             </span>
           )}
@@ -274,7 +274,7 @@ export function AuditFormView({ onApprove }: { onApprove?: () => void }) {
               approve();
             }}
             disabled={audit.countedCash === null || needsNote}
-            className="rounded-lg bg-accent px-4 py-2 text-xs font-medium text-white hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-40"
+            className="rounded-lg bg-accent px-4 py-2 text-xs font-medium text-on-accent hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-40"
           >
             {t('cash.audit.approve')}
           </button>

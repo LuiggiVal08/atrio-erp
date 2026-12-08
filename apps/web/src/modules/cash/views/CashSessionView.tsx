@@ -146,10 +146,10 @@ export function CashSessionView() {
   };
 
   const differenceClass = (difference: number) => {
-    if (Math.abs(difference) <= TOLERANCE) return 'bg-emerald-500/10 text-emerald-400';
+    if (Math.abs(difference) <= TOLERANCE) return 'bg-success/10 text-success';
     return difference > 0
-      ? 'bg-amber-500/10 text-amber-400'
-      : 'bg-red-500/10 text-red-400';
+      ? 'bg-warning/10 text-warning'
+      : 'bg-error/10 text-error';
   };
 
   const handleCountChange = (currency: string, denomination: number, value: string) => {
@@ -245,7 +245,7 @@ export function CashSessionView() {
             </div>
             <span
               className={`shrink-0 rounded-full px-3 py-1 text-xs font-semibold ${
-                isOpen ? 'bg-emerald-500/10 text-emerald-400' : 'bg-slate-500/10 text-text-secondary'
+                isOpen ? 'bg-success/10 text-success' : 'bg-surface-hover text-text-secondary'
               }`}
             >
               {isOpen ? t('cash.session.statusOpen') : t('cash.session.statusClosed')}
@@ -337,7 +337,7 @@ export function CashSessionView() {
                                   disabled={!isOpen}
                                   value={counts[`${currency}:${denomination}`] ?? ''}
                                   onChange={(event) => handleCountChange(currency, denomination, event.target.value)}
-                                  className="w-full rounded border border-border bg-bg px-1.5 py-1 text-right text-sm tabular-nums text-text-primary disabled:opacity-60"
+                                  className="w-full rounded border border-border bg-surface px-1.5 py-1 text-right text-sm tabular-nums text-text-primary disabled:opacity-60"
                                 />
                               </label>
                             ))}
@@ -362,7 +362,7 @@ export function CashSessionView() {
             type="button"
             onClick={() => void handleSubmitCounts()}
             disabled={!isOpen || submitCounts.isPending}
-            className="rounded-lg bg-accent px-3 py-1.5 text-xs font-semibold text-white disabled:opacity-50"
+            className="rounded-lg bg-accent px-3 py-1.5 text-xs font-semibold text-on-accent hover:bg-accent-hover disabled:opacity-50"
           >
             {t('cash.session.submitCounts')}
           </button>
@@ -370,12 +370,12 @@ export function CashSessionView() {
         <div className="grid gap-4 border-t border-border p-5 lg:grid-cols-[1fr_320px]">
           <div className="space-y-2">
             {hasDiscrepancy && canReveal && (
-              <p className="rounded-lg border border-amber-500/40 bg-amber-500/10 p-3 text-xs text-amber-400">
+              <p className="rounded-lg border border-warning/40 bg-warning/10 p-3 text-xs text-warning">
                 {t('cash.session.discrepancyHint')}
               </p>
             )}
             {summary.justificationNote && !isOpen && (
-              <p className="text-xs text-amber-400">
+              <p className="text-xs text-warning">
                 {t('cash.session.justification')}: {summary.justificationNote}
               </p>
             )}
@@ -389,7 +389,7 @@ export function CashSessionView() {
                 disabled={!isOpen}
                 onChange={(event) => setJustification(event.target.value)}
                 placeholder={t('cash.session.justificationPlaceholder')}
-                className="rounded-lg border border-border bg-bg px-3 py-2 text-sm text-text-primary disabled:opacity-60"
+                className="rounded-lg border border-border bg-surface px-3 py-2 text-sm text-text-primary disabled:opacity-60"
               />
             </label>
             <button
@@ -411,7 +411,7 @@ export function CashSessionView() {
               type="button"
               onClick={() => void handleClose()}
               disabled={!isOpen || closeSession.isPending || (blindClose && !countsSubmitted)}
-              className="w-full rounded-lg bg-accent px-4 py-2 text-sm font-semibold text-white disabled:opacity-50"
+              className="w-full rounded-lg bg-accent px-4 py-2 text-sm font-semibold text-on-accent hover:bg-accent-hover disabled:opacity-50"
             >
               {t('cash.session.close')}
             </button>
@@ -438,7 +438,7 @@ export function CashSessionView() {
               <p className="mt-0.5 text-[11px] text-text-secondary">{group.method} · {group.currency}</p>
               <div className="mt-3 flex items-center justify-between gap-3 text-xs">
                 <span className="text-text-secondary">{t('cash.session.received')}</span>
-                <span className="font-semibold tabular-nums text-emerald-400">
+                <span className="font-semibold tabular-nums text-success">
                   {formatMoney(group.received, group.currency)}
                 </span>
               </div>

@@ -66,7 +66,7 @@ export function ProductionEntryListView() {
           <button
             type="button"
             onClick={() => setShowForm(true)}
-            className="inline-flex items-center gap-1.5 rounded-lg bg-accent px-3 py-1.5 text-xs font-semibold text-white hover:bg-accent-hover"
+            className="inline-flex items-center gap-1.5 rounded-lg bg-accent px-3 py-1.5 text-xs font-semibold text-on-accent hover:bg-accent-hover"
           >
             <Plus size={14} aria-hidden="true" />
             {t('production.new')}
@@ -94,7 +94,7 @@ export function ProductionEntryListView() {
                       type="button"
                       onClick={() => void postEntry.mutateAsync(entry.id)}
                       disabled={postEntry.isPending}
-                      className="rounded-lg bg-accent px-3 py-1.5 text-xs font-semibold text-white disabled:opacity-50"
+                      className="rounded-lg bg-accent px-3 py-1.5 text-xs font-semibold text-on-accent disabled:opacity-50"
                     >
                       {t('production.post')}
                     </button>
@@ -169,7 +169,7 @@ export function ProductionEntryListView() {
                   <button
                     type="submit"
                     disabled={createEntry.isPending}
-                    className="w-full rounded-lg bg-accent px-4 py-2 text-sm font-semibold text-white disabled:opacity-50"
+                    className="w-full rounded-lg bg-accent px-4 py-2 text-sm font-semibold text-on-accent disabled:opacity-50"
                   >
                     {t('common.save')}
                   </button>

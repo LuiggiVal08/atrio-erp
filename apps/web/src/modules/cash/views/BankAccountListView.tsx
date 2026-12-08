@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useForm, useStore } from '@tanstack/react-form';
 import { Drawer, Switch } from '@heroui/react';
-import { Landmark, Wallet, X } from 'lucide-react';
+import { ArrowDown, ArrowUp, Landmark, Wallet, X } from 'lucide-react';
 import { useTranslation } from '@/shared/hooks/useTranslation';
 import { useBankAccounts } from '@/modules/cash/hooks/useBankAccounts';
 import { useCreateBankAccount } from '@/modules/cash/hooks/useCreateBankAccount';
@@ -167,7 +167,10 @@ export function BankAccountListView() {
   const isActive = useStore(form.store, (state) => state.values.isActive);
   const currencyOptions = useMemo(() => getCurrencyOptions(locale || 'es'), [locale]);
 
-  const rows = useMemo<AccountRow[]>(() => [
+  const [sortColumn, setSortColumn] = useState<string | null>(null);
+  const [sortDirection, setSortDirection] = useState<'asc' | 'desc'>('asc');
+  const rows = useMemo<AccountRow[]>(() => {
+    const base: AccountRow[] = [
     ...accounts.map((account) => ({
       id: account.id,
       kind: 'BANK' as const,
@@ -196,7 +199,15 @@ export function BankAccountListView() {
       provider: (wallet.provider as WalletProvider) ?? 'OTHER',
       reference: wallet.reference ?? '',
     })),
-  ], [accounts, wallets]);
+  ];
+    if (!sortColumn) return base;
+    const dir = sortDirection === 'asc' ? 1 : -1;
+    return [...base].sort((a: any, b: any) => {
+      const av = a?.[sortColumn]; const bv = b?.[sortColumn];
+      if (typeof av === 'number' && typeof bv === 'number') return dir * (av - bv);
+      return dir * String(av ?? '').localeCompare(String(bv ?? ''), undefined, { numeric: true, sensitivity: 'base' });
+    });
+  }, [accounts, wallets, sortColumn, sortDirection]);
 
   const openDetail = (row: AccountRow) => {
     setDetailAccount(row);
@@ -321,10 +332,38 @@ export function BankAccountListView() {
         contentClassName="gap-4 overflow-y-auto"
         onRefresh={refresh}
         refreshing={accountsFetching || walletsFetching}
+        toolbar={
+          <div className="flex flex-wrap items-center gap-2 text-xs">
+            <label className="flex items-center gap-1.5 text-text-secondary">
+              <span>{t('cash.bankAccounts.sortBy')}:</span>
+              <select
+                value={sortColumn ?? ''}
+                onChange={(event) => setSortColumn(event.target.value || null)}
+                className="rounded-lg border border-border bg-surface px-2 py-1 text-text-primary"
+              >
+                <option value="">{t('cash.bankAccounts.sortDefault')}</option>
+                <option value="name">{t('cash.bankAccounts.name')}</option>
+                <option value="balance">{t('cash.bankAccounts.balance')}</option>
+                <option value="kind">{t('cash.bankAccounts.sortKind')}</option>
+                <option value="currency">{t('cash.bankAccounts.sortCurrency')}</option>
+              </select>
+            </label>
+            <button
+              type="button"
+              disabled={!sortColumn}
+              onClick={() => setSortDirection((current) => (current === 'asc' ? 'desc' : 'asc'))}
+              aria-label={sortDirection === 'asc' ? t('cash.bankAccounts.sortAscending') : t('cash.bankAccounts.sortDescending')}
+              title={sortDirection === 'asc' ? t('cash.bankAccounts.sortAscending') : t('cash.bankAccounts.sortDescending')}
+              className="rounded-lg border border-border p-1.5 text-text-secondary transition-colors hover:text-text-primary disabled:cursor-not-allowed disabled:opacity-50"
+            >
+              {sortDirection === 'asc' ? <ArrowUp size={14} aria-hidden="true" /> : <ArrowDown size={14} aria-hidden="true" />}
+            </button>
+          </div>
+        }
         actions={
           <button
             onClick={openCreateForm}
-            className="rounded-lg bg-accent px-3 py-1.5 text-xs font-semibold text-white hover:bg-accent-hover"
+            className="rounded-lg bg-accent px-3 py-1.5 text-xs font-semibold text-on-accent hover:bg-accent-hover"
           >
             + {t('common.create')}
           </button>
@@ -459,7 +498,7 @@ export function BankAccountListView() {
                     type="submit"
                     form="account-form"
                     disabled={isSaving}
-                    className="rounded-lg bg-accent px-4 py-2 text-sm font-semibold text-white hover:bg-accent-hover disabled:opacity-50"
+                    className="rounded-lg bg-accent px-4 py-2 text-sm font-semibold text-on-accent hover:bg-accent-hover disabled:opacity-50"
                   >
                     {t('common.save')}
                   </button>
@@ -519,7 +558,7 @@ export function BankAccountListView() {
                   });
                 }}
                 disabled={isSaving}
-                className="rounded-lg bg-accent px-4 py-2 text-sm font-semibold text-white hover:bg-accent-hover disabled:opacity-50"
+                className="rounded-lg bg-accent px-4 py-2 text-sm font-semibold text-on-accent hover:bg-accent-hover disabled:opacity-50"
               >
                 {isSaving ? t('common.loading') : 'Desactivar cuenta'}
               </button>

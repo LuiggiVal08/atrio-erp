@@ -1,13 +1,14 @@
-import { useDeferredValue, useRef, useState } from 'react';
+import { useDeferredValue, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useForm } from '@tanstack/react-form';
 import { useTranslation } from '@/shared/hooks/useTranslation';
 import { useClientsPage } from '@/shared/hooks/useClients';
 import { useCreateClient } from '@/modules/client-vendor/hooks/useCreateClient';
 import { Drawer } from '@heroui/react';
-import { VirtualGrid, type GridColumn } from '@/core/components/VirtualGrid';
 import { ListPage } from '@/core/components/ListPage';
 import { ListPagination } from '@/core/components/ListPagination';
+import { compareSortValues } from '@/shared/hooks/useTableSort';
+import { ChevronDown, ChevronUp, ChevronsUpDown } from 'lucide-react';
 import {
   applyServerErrors, resolveServerErrorMessage,
   clearServerErrors,
@@ -142,20 +143,32 @@ export function ClientListView() {
     setShowForm(true);
   };
 
-  const rows: ClientRow[] = clients.map((c: any) => ({
-    id: c.id,
-    legalName: c.legalName,
-    documentId: c.documentId,
-    email: c.email ?? '',
-    phone: c.phone ?? '',
-  }));
+  const [sortColumn, setSortColumn] = useState<keyof ClientRow | null>('legalName');
+  const [sortDirection, setSortDirection] = useState<'asc' | 'desc'>('asc');
+  const rows: ClientRow[] = useMemo(() => {
+    const base = clients.map((c: any) => ({
+      id: c.id,
+      legalName: c.legalName,
+      documentId: c.documentId,
+      email: c.email ?? '',
+      phone: c.phone ?? '',
+    }));
+    if (!sortColumn) return base;
+    const dir = sortDirection === 'asc' ? 1 : -1;
+    return [...base].sort((a, b) => dir * compareSortValues(a[sortColumn], b[sortColumn]));
+  }, [clients, sortColumn, sortDirection]);
 
-  const columns: GridColumn<ClientRow>[] = [
-    { key: 'legalName', label: t('clients.legalName'), sortable: true },
-    { key: 'documentId', label: t('clients.documentId'), width: 160 },
-    { key: 'email', label: 'Email', width: 200 },
-    { key: 'phone', label: 'Phone', width: 140 },
-  ];
+  const toggleSort = (key: keyof ClientRow) => {
+    if (sortColumn === key) setSortDirection((d) => (d === 'asc' ? 'desc' : 'asc'));
+    else { setSortColumn(key); setSortDirection('asc'); }
+  };
+
+  const SortIcon = ({ col }: { col: keyof ClientRow }) => {
+    if (sortColumn !== col) return <ChevronsUpDown size={12} className="text-text-secondary" aria-hidden="true" />;
+    return sortDirection === 'asc'
+      ? <ChevronUp size={12} className="text-accent" aria-hidden="true" />
+      : <ChevronDown size={12} className="text-accent" aria-hidden="true" />;
+  };
 
   const clientFields = (
     <div>
@@ -203,7 +216,7 @@ export function ClientListView() {
       <button
         onClick={() => void form.handleSubmit()}
         disabled={createClient.isPending}
-        className="rounded-lg bg-accent px-4 py-2 text-sm font-semibold text-white hover:bg-accent-hover disabled:opacity-50"
+        className="rounded-lg bg-accent px-4 py-2 text-sm font-semibold text-on-accent hover:bg-accent-hover disabled:opacity-50"
       >
         {t('common.save')}
       </button>
@@ -239,20 +252,84 @@ export function ClientListView() {
             />
             <button
               onClick={openForm}
-              className="rounded-lg bg-accent px-3 py-1.5 text-xs font-semibold text-white hover:bg-accent-hover"
+              className="rounded-lg bg-accent px-3 py-1.5 text-xs font-semibold text-on-accent hover:bg-accent-hover"
             >
               + {t('common.create')}
             </button>
           </>
         }
       >
-        <VirtualGrid
-          data={rows}
-          columns={columns}
-          loading={isLoading}
-          emptyMessage={t('common.noResults')}
-          onRowClick={(row) => navigate(`/clients/${row.id}`)}
-        />
+        <div className="overflow-x-auto rounded-xl border border-border bg-surface">
+          <table className="w-full min-w-[860px] text-left text-sm">
+            <thead>
+              <tr className="border-b border-border text-xs font-semibold text-text-secondary">
+                <th className="px-4 py-3" aria-sort={sortColumn==='legalName' ? (sortDirection==='asc'?'ascending':'descending') : 'none'}>
+                  <button type="button" onClick={() => toggleSort('legalName')} className="inline-flex items-center gap-1 hover:text-text-primary">
+                    <span>{t('clients.legalName')}</span><SortIcon col="legalName" />
+                  </button>
+                </th>
+                <th className="px-4 py-3" aria-sort={sortColumn==='documentId' ? (sortDirection==='asc'?'ascending':'descending') : 'none'}>
+                  <button type="button" onClick={() => toggleSort('documentId')} className="inline-flex items-center gap-1 hover:text-text-primary">
+                    <span>{t('clients.documentId')}</span><SortIcon col="documentId" />
+                  </button>
+                </th>
+                <th className="px-4 py-3" aria-sort={sortColumn==='email' ? (sortDirection==='asc'?'ascending':'descending') : 'none'}>
+                  <button type="button" onClick={() => toggleSort('email')} className="inline-flex items-center gap-1 hover:text-text-primary">
+                    <span>Email</span><SortIcon col="email" />
+                  </button>
+                </th>
+                <th className="px-4 py-3" aria-sort={sortColumn==='phone' ? (sortDirection==='asc'?'ascending':'descending') : 'none'}>
+                  <button type="button" onClick={() => toggleSort('phone')} className="inline-flex items-center gap-1 hover:text-text-primary">
+                    <span>Phone</span><SortIcon col="phone" />
+                  </button>
+                </th>
+              </tr>
+            </thead>
+            <tbody>
+              {isLoading ? (
+                Array.from({ length: 6 }).map((_, i) => (
+                  <tr key={i} className="border-b border-border last:border-b-0">
+                    {Array.from({ length: 4 }).map((__, j) => (
+                      <td key={j} className="px-4 py-3"><div className="h-4 animate-pulse rounded bg-surface-hover" /></td>
+                    ))}
+                  </tr>
+                ))
+              ) : rows.length === 0 ? (
+                <tr>
+                  <td colSpan={4} className="px-4 py-8 text-center text-text-secondary">
+                    {t('common.noResults')}
+                  </td>
+                </tr>
+              ) : (
+                rows.map((row) => (
+                  <tr
+                    key={row.id}
+                    className="cursor-pointer border-b border-border last:border-b-0 hover:bg-surface-hover"
+                    onClick={() => navigate(`/clients/${row.id}`)}
+                  >
+                    <td className="max-w-[16rem] px-4 py-3">
+                      <div className="flex min-w-0 items-center gap-2">
+                        <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-accent/10 text-xs font-bold text-accent">
+                          {(row.legalName || '?').charAt(0).toUpperCase()}
+                        </div>
+                        <span className="truncate text-text-primary" title={row.legalName}>{row.legalName}</span>
+                      </div>
+                    </td>
+                    <td className="max-w-[10rem] px-4 py-3 font-mono text-xs text-text-secondary">
+                      <span className="block truncate" title={row.documentId}>{row.documentId || '—'}</span>
+                    </td>
+                    <td className="max-w-[14rem] px-4 py-3 text-text-secondary">
+                      <span className="block truncate" title={row.email}>{row.email || '—'}</span>
+                    </td>
+                    <td className="max-w-[10rem] px-4 py-3 font-mono text-xs tabular-nums text-text-secondary">
+                      <span className="block truncate" title={row.phone}>{row.phone || '—'}</span>
+                    </td>
+                  </tr>
+                ))
+              )}
+            </tbody>
+          </table>
+        </div>
       </ListPage>
       <Drawer.Root isOpen={showForm} onOpenChange={setShowForm}>
         <Drawer.Backdrop isDismissable>

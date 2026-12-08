@@ -79,14 +79,14 @@ export function BillPaymentPanel({
           }}
         />
         {serverError && (
-          <p role="alert" className="text-xs text-danger">
+          <p role="alert" className="text-xs text-error">
             {serverError}
           </p>
         )}
         <button
           type="submit"
           disabled={!selected || pending}
-          className="inline-flex items-center rounded-lg bg-accent min-h-10 px-5 py-2.5 text-sm font-semibold text-white hover:bg-accent-hover disabled:cursor-not-allowed disabled:opacity-50"
+          className="inline-flex items-center rounded-lg bg-accent min-h-10 px-5 py-2.5 text-sm font-semibold text-on-accent hover:bg-accent-hover disabled:cursor-not-allowed disabled:opacity-50"
         >
           {pending ? t('common.saving') : t('services.pay')}
         </button>

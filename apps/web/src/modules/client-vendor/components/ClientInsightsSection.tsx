@@ -160,7 +160,7 @@ export function ClientInsightsSection({ clientId }: { clientId: string }) {
                     {preferences.categories.map((item) => (
                       <span
                         key={item.name}
-                        className="rounded-full bg-accent-secondary-alpha px-2.5 py-1 text-xs font-medium text-accent-secondary"
+                        className="rounded-full border border-border/70 bg-surface-hover px-2.5 py-1 text-xs font-medium text-text-secondary"
                       >
                         {item.name} · {item.quantity}
                       </span>
@@ -177,7 +177,7 @@ export function ClientInsightsSection({ clientId }: { clientId: string }) {
                     {preferences.brands.map((item) => (
                       <span
                         key={item.name}
-                        className="rounded-full bg-accent-alpha px-2.5 py-1 text-xs font-medium text-accent"
+                        className="rounded-full border border-border/70 bg-surface-hover px-2.5 py-1 text-xs font-medium text-text-secondary"
                       >
                         {item.name} · {item.quantity}
                       </span>

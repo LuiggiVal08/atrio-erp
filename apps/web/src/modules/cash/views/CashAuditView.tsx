@@ -3,8 +3,6 @@ import { useNavigate } from 'react-router-dom';
 import api from '@/shared/lib/api/client';
 import { getCurrencyOptions, normalizeCurrency } from '@/shared/lib/currency';
 import { formatMoney } from '@/shared/lib/format';
-import { useCashAuditStore, type ExpectedAmounts } from '@/modules/cash/store/cash-audit-store';
-import { AuditFormView } from '@/modules/cash/components/AuditFormView';
 import { CashDashboard } from '@/modules/cash/components/CashDashboard';
 import { AuditStartDrawer } from '@/modules/cash/components/AuditStartDrawer';
 import { CashSessionReportsModal } from '@/modules/cash/components/CashSessionReportsModal';
@@ -15,7 +13,6 @@ import { useForm, useStore } from '@tanstack/react-form';
 import { Modal } from '@/core/components/Modal';
 import { useAuthStore } from '@/core/auth/store';
 import { usePosSessions } from '@/modules/sales/hooks/usePosSessions';
-import { useCloseCashSession, useSubmitCashCounts } from '@/modules/cash/hooks/useCashSession';
 import { useCreateCashMovement } from '@/modules/cash/hooks/useCashMovements';
 import { useCurrencyRates } from '@/modules/localization/hooks/useCurrencyRates';
 import { useBaseCurrency } from '@/shared/hooks/useBaseCurrency';
@@ -28,7 +25,6 @@ import {
 export function CashAuditView() {
   const { t, locale } = useTranslation();
   const navigate = useNavigate();
-  const { audit, startAudit, isAuditing } = useCashAuditStore();
   const { data: registers = [] } = useCashRegisters();
   const { data: posSessions = [] } = usePosSessions();
   const currentUser = useAuthStore((state) => state.user);
@@ -44,9 +40,6 @@ export function CashAuditView() {
   const movementMutation = useCreateCashMovement(registerId);
   const baseCurrency = useBaseCurrency();
   const { data: rates = [] } = useCurrencyRates();
-  const sessionId = registerDetail?.session?.id ?? '';
-  const closeSessionMutation = useCloseCashSession(sessionId);
-  const submitCountsMutation = useSubmitCashCounts(sessionId);
   const currencyOptions = useMemo(() => getCurrencyOptions(locale || 'es'), [locale]);
 
   const openZReport = async (closedSessionId: string) => {
@@ -131,46 +124,11 @@ export function CashAuditView() {
   }, [movementCurrency, baseCurrency, rates]);
 
   const handleStartAudit = () => {
-    if (!registerId || !registerDetail?.session) return;
-    const payments = registerDetail?.totals.payments ?? [];
-    const card = payments
-      .filter((payment) => ['card', 'point'].includes(payment.method))
-      .reduce((sum, payment) => sum + (payment.baseAmount ?? payment.amount), 0);
-    const transfer = payments
-      .filter((payment) => ['transfer', 'mobile_payment'].includes(payment.method))
-      .reduce((sum, payment) => sum + (payment.baseAmount ?? payment.amount), 0);
-    const expected: ExpectedAmounts = {
-      cash: registerDetail?.totals.expectedCash ?? selectedRegister?.balance ?? 0,
-      card,
-      transfer,
-      cashByCurrency: registerDetail?.totals.expectedCashByCurrency ?? Object.fromEntries(
-        (registerDetail?.totals.cashByCurrency ?? []).map((cash) => [
-          normalizeCurrency(cash.currency),
-          cash.amount,
-        ]),
-      ),
-      digitalByCurrency: registerDetail?.totals.digitalByCurrency ?? [],
-    };
-    startAudit(registerId, expected);
-    setShowAuditDrawer(false);
-  };
-
-  const handleApproveAudit = async () => {
-    if (!sessionId || !audit) return;
-    const counts = Object.entries(audit.closingDenominations).flatMap(([currency, denominations]) =>
-      Object.entries(denominations).map(([denomination, quantity]) => ({
-        currency,
-        denomination: Number(denomination),
-        quantity,
-      })),
+    const openSession = posSessions.find(
+      (session) => session.status === 'open' && session.cashRegisterId === registerId,
     );
-    if (counts.length > 0) {
-      await submitCountsMutation.mutateAsync({ countType: 'CLOSING', counts });
-    }
-    await closeSessionMutation.mutateAsync({
-      justificationNote: audit.closingNote || undefined,
-      countedBalances: audit.countedCashByCurrency,
-    });
+    setShowAuditDrawer(false);
+    if (openSession) navigate(`/cash/sessions/${openSession.id}`);
   };
 
   const movementMethodLabels: Record<string, string> = {
@@ -188,15 +146,13 @@ export function CashAuditView() {
       <div className="flex items-center justify-between border-b border-border px-6 py-3">
         <h1 className="text-lg font-bold text-text-primary">{t('cash.audit.title')}</h1>
         <div className="flex items-center gap-2">
-          {!isAuditing && (
-            <button
-              type="button"
-              onClick={() => setShowAuditDrawer(true)}
-              className="rounded-lg bg-accent px-4 py-2 text-sm font-medium text-white hover:opacity-90"
-            >
-              {t('cash.audit.start')}
-            </button>
-          )}
+          <button
+            type="button"
+            onClick={() => setShowAuditDrawer(true)}
+            className="rounded-lg bg-accent px-4 py-2 text-sm font-medium text-on-accent hover:opacity-90"
+          >
+            {t('cash.audit.start')}
+          </button>
           {registerDetail?.session && registerDetail.session.user?.id === currentUser?.id && (
             <button
               type="button"
@@ -217,8 +173,6 @@ export function CashAuditView() {
           showMovements={false}
         />
         <div className="space-y-4">
-          {isAuditing && <AuditFormView onApprove={handleApproveAudit} />}
-
           <section className="rounded-xl border border-border bg-surface">
             <div className="flex items-center justify-between border-b border-border px-5 py-3">
               <h2 className="text-sm font-semibold text-text-primary">Movimientos del turno</h2>
@@ -252,7 +206,7 @@ export function CashAuditView() {
                   </div>
                   <div className="text-right">
                     <p className={`text-sm font-semibold tabular-nums ${
-                      movement.type === 'out' ? 'text-red-400' : 'text-emerald-400'
+                      movement.type === 'out' ? 'text-error' : 'text-success'
                     }`}>
                       {movement.type === 'out' ? '-' : '+'}
                       {formatMoney(movement.amount, movement.currency)}
@@ -290,7 +244,7 @@ export function CashAuditView() {
                         {new Date(session.openedAt).toLocaleString()} — {session.closedAt ? new Date(session.closedAt).toLocaleString() : ''}
                       </p>
                       {session.closingNote && (
-                        <p className="mt-1 text-xs text-amber-400">{session.closingNote}</p>
+                        <p className="mt-1 text-xs text-warning">{session.closingNote}</p>
                       )}
                     </div>
                     <div className="text-right">
@@ -298,7 +252,7 @@ export function CashAuditView() {
                         {formatMoney(session.closingBalance ?? 0, baseCurrency)}
                       </p>
                       {session.closingDifference != null && (
-                        <p className={`mt-1 text-xs ${session.closingDifference === 0 ? 'text-emerald-400' : 'text-amber-400'}`}>
+                        <p className={`mt-1 text-xs ${session.closingDifference === 0 ? 'text-success' : 'text-warning'}`}>
                           Diferencia {(session.closingDifference >= 0 ? '+' : '')}{formatMoney(session.closingDifference, baseCurrency)}
                         </p>
                       )}
@@ -372,7 +326,7 @@ export function CashAuditView() {
                   step="any"
                   value={movementExchangeRate}
                   readOnly
-                  className="rounded-lg border border-border bg-bg px-3 py-2 text-sm text-text-primary"
+                  className="rounded-lg border border-border bg-surface px-3 py-2 text-sm text-text-primary"
                 />
               </label>
             </div>
@@ -406,7 +360,7 @@ export function CashAuditView() {
                     type="file"
                     accept="image/*,.pdf"
                     onChange={(event) => setMovementReceipt(event.target.files?.[0] || null)}
-                    className="rounded-lg border border-border bg-bg px-3 py-2 text-sm text-text-primary"
+                    className="rounded-lg border border-border bg-surface px-3 py-2 text-sm text-text-primary"
                   />
                 </label>
               </>
@@ -425,7 +379,7 @@ export function CashAuditView() {
               <button
                 type="submit"
                 disabled={movementMutation.isPending || !movementAmount || !movementDescription.trim()}
-                className="rounded-lg bg-accent px-4 py-2 text-sm font-medium text-white disabled:opacity-50"
+                className="rounded-lg bg-accent px-4 py-2 text-sm font-medium text-on-accent disabled:opacity-50"
               >
                 Registrar movimiento
               </button>

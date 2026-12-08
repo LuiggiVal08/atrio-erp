@@ -156,7 +156,7 @@ export function BaseCurrencyChangeDialog({
                 type="button"
                 disabled={!canConfirm}
                 onClick={() => void handleConfirm()}
-                className="rounded-lg bg-accent px-4 py-2 text-sm font-medium text-white disabled:opacity-50"
+                className="rounded-lg bg-accent px-4 py-2 text-sm font-medium text-on-accent disabled:opacity-50"
               >
                 {t('settings.currencies.baseChangeConfirm')}
               </button>

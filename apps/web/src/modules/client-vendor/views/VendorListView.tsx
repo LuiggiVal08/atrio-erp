@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { useForm, useStore } from '@tanstack/react-form';
 import { Switch } from '@heroui/react';
 import { Cell, Pie, PieChart, ResponsiveContainer, Tooltip } from 'recharts';
+import { Building2, ChevronDown, ChevronUp, ChevronsUpDown, UserCheck, UserMinus } from 'lucide-react';
 import { useTranslation } from '@/shared/hooks/useTranslation';
 import { getCurrencyOptions } from '@/shared/lib/currency';
 import { useVendors, useVendorsPage } from '@/shared/hooks/useVendors';
@@ -10,9 +11,10 @@ import { useCategories } from '@/shared/hooks/useCategories';
 import { useBrands } from '@/modules/inventory/hooks/useBrands';
 import { useCreateVendor } from '@/modules/client-vendor/hooks/useCreateVendor';
 import { Drawer } from '@heroui/react';
-import { VirtualGrid, type GridColumn } from '@/core/components/VirtualGrid';
 import { ListPage } from '@/core/components/ListPage';
 import { ListPagination } from '@/core/components/ListPagination';
+import { StatusPill } from '@/core/components/StatusPill';
+import { compareSortValues } from '@/shared/hooks/useTableSort';
 import {
   applyServerErrors,
   clearServerErrors,
@@ -36,6 +38,7 @@ interface VendorRow {
   documentId: string;
   email: string;
   phone: string;
+  isActive: boolean;
 }
 
 const defaultValues: VendorFormValues = {
@@ -123,16 +126,17 @@ export function VendorListView() {
     const active = list.filter((vendor) => vendor.isActive !== false).length;
     return { total: list.length, active, inactive: list.length - active };
   }, [allVendors]);
+  const activeRate = metrics.total > 0 ? Math.round((metrics.active / metrics.total) * 100) : 0;
   const distribution = useMemo(
     () => [
-      { name: t('vendors.metricsActive'), value: metrics.active },
-      { name: t('vendors.metricsInactive'), value: metrics.inactive },
+      { name: t('vendors.metricsActive'), value: metrics.active, color: 'var(--status-success)' },
+      { name: t('vendors.metricsInactive'), value: metrics.inactive, color: 'var(--status-error)' },
     ],
     [metrics.active, metrics.inactive, t],
   );
   const hasMetrics = metrics.total > 0;
   const chartData = useMemo(
-    () => (hasMetrics ? distribution : [{ name: 'empty', value: 1 }]),
+    () => (hasMetrics ? distribution : [{ name: 'empty', value: 1, color: 'var(--bg-surface-hover)' }]),
     [distribution, hasMetrics],
   );
   const { data: categories } = useCategories();
@@ -273,20 +277,35 @@ export function VendorListView() {
     setContacts((prev) => prev.map((c) => ({ ...c, isPrimary: c.key === key })));
   };
 
-  const rows: VendorRow[] = vendors.map((v: any) => ({
-    id: v.id,
-    legalName: v.legalName,
-    documentId: v.documentId,
-    email: v.email ?? '',
-    phone: v.phone ?? '',
-  }));
+  const [sortColumn, setSortColumn] = useState<keyof VendorRow | null>('legalName');
+  const [sortDirection, setSortDirection] = useState<'asc' | 'desc'>('asc');
+  const rows: VendorRow[] = useMemo(() => {
+    const base = vendors.map((v: any) => ({
+      id: v.id,
+      legalName: v.legalName,
+      documentId: v.documentId,
+      email: v.email ?? '',
+      phone: v.phone ?? '',
+      isActive: v.isActive !== false,
+    }));
+    if (!sortColumn) return base;
+    const dir = sortDirection === 'asc' ? 1 : -1;
+    return [...base].sort((a, b) => dir * compareSortValues(a[sortColumn], b[sortColumn]));
+  }, [vendors, sortColumn, sortDirection]);
 
-  const columns: GridColumn<VendorRow>[] = [
-    { key: 'legalName', label: t('vendors.legalName'), sortable: true },
-    { key: 'documentId', label: t('vendors.documentId'), width: 160 },
-    { key: 'email', label: 'Email', width: 200 },
-    { key: 'phone', label: 'Phone', width: 140 },
-  ];
+  const toggleSort = (key: keyof VendorRow) => {
+    if (sortColumn === key) setSortDirection((d) => (d === 'asc' ? 'desc' : 'asc'));
+    else { setSortColumn(key); setSortDirection('asc'); }
+  };
+
+  const SortIcon = ({ col }: { col: keyof VendorRow }) => {
+    if (sortColumn !== col) return <ChevronsUpDown size={12} className="text-text-secondary" aria-hidden="true" />;
+    return sortDirection === 'asc'
+      ? <ChevronUp size={12} className="text-accent" aria-hidden="true" />
+      : <ChevronDown size={12} className="text-accent" aria-hidden="true" />;
+  };
+
+
 
   const vendorFields = (
     <div className="space-y-8">
@@ -616,7 +635,7 @@ export function VendorListView() {
       <button
         onClick={() => void form.handleSubmit()}
         disabled={createVendor.isPending}
-        className="rounded-lg bg-accent px-4 py-2 text-sm font-semibold text-white hover:bg-accent-hover disabled:opacity-50"
+        className="rounded-lg bg-accent px-4 py-2 text-sm font-semibold text-on-accent hover:bg-accent-hover disabled:opacity-50"
       >
         {t('common.save')}
       </button>
@@ -661,7 +680,7 @@ export function VendorListView() {
                 setServerError('');
                 setShowForm(true);
               }}
-              className="rounded-lg bg-accent px-3 py-1.5 text-xs font-semibold text-white hover:bg-accent-hover"
+              className="rounded-lg bg-accent px-3 py-1.5 text-xs font-semibold text-on-accent hover:bg-accent-hover"
             >
               + {t('common.create')}
             </button>
@@ -669,86 +688,184 @@ export function VendorListView() {
         }
       >
         <div className="mb-4 grid shrink-0 grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
-          <div className="flex min-h-[120px] flex-col rounded-xl border border-border bg-surface p-4">
-            <p className="text-[11px] font-medium uppercase tracking-wide text-text-secondary">
-              {t('vendors.metricsDistribution')}
-            </p>
-            <div className="mt-auto flex items-center gap-3 pt-3">
-              <div className="h-14 w-14 shrink-0">
+          <div className="flex min-h-[132px] flex-col rounded-xl border border-accent-secondary/40 bg-accent-secondary-alpha p-4 ring-1 ring-accent-secondary/20 shadow-[0_0_0_1px_var(--accent-secondary-alpha),0_12px_32px_-16px_var(--accent-secondary-glow)]">
+            <div className="flex items-center justify-between gap-2">
+              <p className="text-[11px] font-medium uppercase tracking-wide text-accent-secondary">
+                {t('vendors.metricsDistribution')}
+              </p>
+              <span className="rounded-md bg-surface/70 px-1.5 py-0.5 font-mono text-[10px] font-semibold tabular-nums text-accent-secondary">
+                {activeRate}%
+              </span>
+            </div>
+            <div className="mt-3 flex items-center gap-4">
+              <div className="relative h-20 w-20 shrink-0">
                 {metricsPending ? (
                   <div className="h-full w-full animate-pulse rounded-full bg-surface-hover" />
                 ) : (
-                  <ResponsiveContainer width="100%" height="100%">
-                    <PieChart>
-                      <Pie
-                        data={chartData}
-                        dataKey="value"
-                        nameKey="name"
-                        innerRadius={18}
-                        outerRadius={26}
-                        paddingAngle={hasMetrics ? 2 : 0}
-                        stroke="none"
-                        isAnimationActive={false}
-                      >
-                        {hasMetrics ? (
-                          <>
-                            <Cell style={{ fill: 'var(--status-success)' }} />
-                            <Cell style={{ fill: 'var(--status-error)' }} />
-                          </>
-                        ) : (
-                          <Cell style={{ fill: 'var(--bg-surface-hover)' }} />
+                  <>
+                    <ResponsiveContainer width="100%" height="100%">
+                      <PieChart>
+                        <Pie
+                          data={chartData}
+                          dataKey="value"
+                          nameKey="name"
+                          innerRadius={28}
+                          outerRadius={38}
+                          paddingAngle={hasMetrics ? 3 : 0}
+                          cornerRadius={4}
+                          stroke="var(--bg-surface)"
+                          strokeWidth={2}
+                          isAnimationActive={false}
+                        >
+                          {chartData.map((entry) => (
+                            <Cell key={entry.name} fill={entry.color} />
+                          ))}
+                        </Pie>
+                        {hasMetrics && (
+                          <Tooltip
+                            contentStyle={{
+                              backgroundColor: 'var(--bg-surface)',
+                              border: '1px solid var(--border-thin)',
+                              borderRadius: '8px',
+                              fontSize: '12px',
+                              color: 'var(--text-primary)',
+                            }}
+                            formatter={(value, name) => [String(value), String(name)]}
+                          />
                         )}
-                      </Pie>
-                      {hasMetrics && (
-                        <Tooltip
-                          contentStyle={{
-                            backgroundColor: 'var(--bg-surface)',
-                            border: '1px solid var(--border-thin)',
-                            borderRadius: '8px',
-                            fontSize: '12px',
-                          }}
-                          formatter={(value, name) => [String(value), String(name)]}
-                        />
-                      )}
-                    </PieChart>
-                  </ResponsiveContainer>
+                      </PieChart>
+                    </ResponsiveContainer>
+                    <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center">
+                      <span className="font-mono text-sm font-bold tabular-nums text-text-primary">{metrics.total}</span>
+                      <span className="text-[9px] uppercase tracking-wide text-text-secondary">{t('vendors.metricsTotal')}</span>
+                    </div>
+                  </>
                 )}
               </div>
-              <ul className="min-w-0 flex-1 space-y-1 text-[11px]">
-                <li className="flex items-center gap-1.5 text-text-secondary">
+              <ul className="min-w-0 flex-1 space-y-2 text-[11px]">
+                <li className="flex min-w-0 items-center gap-1.5 text-text-secondary">
                   <span className="h-2 w-2 shrink-0 rounded-full bg-success" aria-hidden="true" />
-                  <span className="truncate">{t('vendors.metricsActive')}</span>
-                  <span className="ml-auto font-mono font-semibold text-text-primary">{metrics.active}</span>
+                  <span className="min-w-0 truncate" title={t('vendors.metricsActive')}>{t('vendors.metricsActive')}</span>
+                  <span className="ml-auto font-mono font-semibold tabular-nums text-text-primary">{metrics.active}</span>
                 </li>
-                <li className="flex items-center gap-1.5 text-text-secondary">
+                <li className="flex min-w-0 items-center gap-1.5 text-text-secondary">
                   <span className="h-2 w-2 shrink-0 rounded-full bg-error" aria-hidden="true" />
-                  <span className="truncate">{t('vendors.metricsInactive')}</span>
-                  <span className="ml-auto font-mono font-semibold text-text-primary">{metrics.inactive}</span>
+                  <span className="min-w-0 truncate" title={t('vendors.metricsInactive')}>{t('vendors.metricsInactive')}</span>
+                  <span className="ml-auto font-mono font-semibold tabular-nums text-text-primary">{metrics.inactive}</span>
+                </li>
+                <li className="pt-1">
+                  <div role="img" aria-label={`${t('vendors.metricsActive')}: ${activeRate}%`} className="h-1.5 w-full overflow-hidden rounded-full bg-surface-hover">
+                    <div className="h-full rounded-full bg-success" style={{ width: `${activeRate}%` }} />
+                  </div>
                 </li>
               </ul>
             </div>
           </div>
-          <MetricCard label={t('vendors.metricsTotal')} value={metrics.total} loading={metricsPending} />
           <MetricCard
-            label={t('vendors.metricsInactive')}
-            value={metrics.inactive}
-            color="var(--status-error)"
+            label={t('vendors.metricsTotal')}
+            value={metrics.total}
             loading={metricsPending}
+            icon={Building2}
+            tone="secondary"
+            featuredHint={`${activeRate}% ${t('vendors.metricsActive').toLowerCase()}`}
           />
           <MetricCard
             label={t('vendors.metricsActive')}
             value={metrics.active}
-            color="var(--status-success)"
             loading={metricsPending}
+            icon={UserCheck}
+            tone="success"
+            featuredHint={metrics.total > 0 ? `${metrics.active}/${metrics.total}` : undefined}
+          />
+          <MetricCard
+            label={t('vendors.metricsInactive')}
+            value={metrics.inactive}
+            loading={metricsPending}
+            icon={UserMinus}
+            tone={metrics.inactive > 0 ? 'error' : 'neutral'}
           />
         </div>
-        <VirtualGrid
-          data={rows}
-          columns={columns}
-          loading={isLoading}
-          emptyMessage={t('common.noResults')}
-          onRowClick={(row) => navigate(`/vendors/${row.id}`)}
-        />
+        <div className="overflow-x-auto rounded-xl border border-border bg-surface">
+          <table className="w-full min-w-[920px] text-left text-sm">
+            <thead>
+              <tr className="border-b border-border text-xs font-semibold text-text-secondary">
+                <th className="px-4 py-3" aria-sort={sortColumn==='legalName' ? (sortDirection==='asc'?'ascending':'descending') : 'none'}>
+                  <button type="button" onClick={() => toggleSort('legalName')} className="inline-flex items-center gap-1 hover:text-text-primary">
+                    <span>{t('vendors.legalName')}</span><SortIcon col="legalName" />
+                  </button>
+                </th>
+                <th className="px-4 py-3" aria-sort={sortColumn==='documentId' ? (sortDirection==='asc'?'ascending':'descending') : 'none'}>
+                  <button type="button" onClick={() => toggleSort('documentId')} className="inline-flex items-center gap-1 hover:text-text-primary">
+                    <span>{t('vendors.documentId')}</span><SortIcon col="documentId" />
+                  </button>
+                </th>
+                <th className="px-4 py-3" aria-sort={sortColumn==='email' ? (sortDirection==='asc'?'ascending':'descending') : 'none'}>
+                  <button type="button" onClick={() => toggleSort('email')} className="inline-flex items-center gap-1 hover:text-text-primary">
+                    <span>Email</span><SortIcon col="email" />
+                  </button>
+                </th>
+                <th className="px-4 py-3" aria-sort={sortColumn==='phone' ? (sortDirection==='asc'?'ascending':'descending') : 'none'}>
+                  <button type="button" onClick={() => toggleSort('phone')} className="inline-flex items-center gap-1 hover:text-text-primary">
+                    <span>Phone</span><SortIcon col="phone" />
+                  </button>
+                </th>
+                <th className="px-4 py-3" aria-sort={sortColumn==='isActive' ? (sortDirection==='asc'?'ascending':'descending') : 'none'}>
+                  <button type="button" onClick={() => toggleSort('isActive')} className="inline-flex items-center gap-1 hover:text-text-primary">
+                    <span>{t('common.status')}</span><SortIcon col="isActive" />
+                  </button>
+                </th>
+              </tr>
+            </thead>
+            <tbody>
+              {isLoading ? (
+                Array.from({ length: 6 }).map((_, i) => (
+                  <tr key={i} className="border-b border-border last:border-b-0">
+                    {Array.from({ length: 5 }).map((__, j) => (
+                      <td key={j} className="px-4 py-3"><div className="h-4 animate-pulse rounded bg-surface-hover" /></td>
+                    ))}
+                  </tr>
+                ))
+              ) : rows.length === 0 ? (
+                <tr>
+                  <td colSpan={5} className="px-4 py-8 text-center text-text-secondary">
+                    {t('common.noResults')}
+                  </td>
+                </tr>
+              ) : (
+                rows.map((row) => (
+                  <tr
+                    key={row.id}
+                    className="cursor-pointer border-b border-border last:border-b-0 hover:bg-surface-hover"
+                    onClick={() => navigate(`/vendors/${row.id}`)}
+                  >
+                    <td className="max-w-[16rem] px-4 py-3">
+                      <div className="flex min-w-0 items-center gap-2">
+                        <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-accent/10 text-xs font-bold text-accent">
+                          {(row.legalName || '?').charAt(0).toUpperCase()}
+                        </div>
+                        <span className="truncate text-text-primary" title={row.legalName}>{row.legalName}</span>
+                      </div>
+                    </td>
+                    <td className="max-w-[10rem] px-4 py-3 font-mono text-xs text-text-secondary">
+                      <span className="block truncate" title={row.documentId}>{row.documentId || '—'}</span>
+                    </td>
+                    <td className="max-w-[14rem] px-4 py-3 text-text-secondary">
+                      <span className="block truncate" title={row.email}>{row.email || '—'}</span>
+                    </td>
+                    <td className="max-w-[10rem] px-4 py-3 font-mono text-xs tabular-nums text-text-secondary">
+                      <span className="block truncate" title={row.phone}>{row.phone || '—'}</span>
+                    </td>
+                    <td className="px-4 py-3">
+                      <StatusPill tone={row.isActive ? 'success' : 'neutral'} dot>
+                        {row.isActive ? t('vendors.metricsActive') : t('vendors.metricsInactive')}
+                      </StatusPill>
+                    </td>
+                  </tr>
+                ))
+              )}
+            </tbody>
+          </table>
+        </div>
       </ListPage>
       <Drawer.Root isOpen={showForm} onOpenChange={setShowForm}>
         <Drawer.Backdrop isDismissable>
@@ -779,26 +896,49 @@ export function VendorListView() {
   );
 }
 
+type MetricTone = 'secondary' | 'success' | 'error' | 'neutral';
+
+const metricToneStyles: Record<MetricTone, { icon: string; chip: string; ring: string }> = {
+  secondary: { icon: 'bg-accent-secondary-alpha text-accent-secondary', chip: 'text-accent-secondary', ring: 'ring-accent-secondary/10' },
+  success: { icon: 'bg-success/10 text-success', chip: 'text-success', ring: 'ring-success/10' },
+  error: { icon: 'bg-error/10 text-error', chip: 'text-error', ring: 'ring-error/10' },
+  neutral: { icon: 'bg-surface-hover text-text-secondary', chip: 'text-text-secondary', ring: 'ring-border' },
+};
+
 function MetricCard({
   label,
   value,
-  color,
   loading,
+  icon: Icon,
+  tone = 'neutral',
+  featuredHint,
 }: {
   label: string;
   value: number;
-  color?: string;
   loading: boolean;
+  icon: React.ComponentType<{ size?: number; className?: string; 'aria-hidden'?: boolean | 'true' | 'false' }>;
+  tone?: MetricTone;
+  featuredHint?: string;
 }) {
+  const toneStyle = metricToneStyles[tone];
   return (
-    <div className="flex min-h-[120px] flex-col rounded-xl border border-border bg-surface p-4">
-      <p className="text-[11px] font-medium uppercase tracking-wide text-text-secondary">{label}</p>
-      <p className="mt-auto flex items-center gap-2 pt-3 text-2xl font-bold text-text-primary">
-        {color && (
-          <span className="h-2 w-2 shrink-0 rounded-full" style={{ backgroundColor: color }} aria-hidden="true" />
-        )}
+    <div className={`flex min-h-[132px] flex-col rounded-xl border border-border bg-surface p-4 ring-1 ${toneStyle.ring}`}>
+      <div className="flex items-start justify-between gap-3">
+        <p className="min-w-0 truncate text-[11px] font-medium uppercase tracking-wide text-text-secondary" title={label}>
+          {label}
+        </p>
+        <span className={`shrink-0 rounded-lg p-1.5 ${toneStyle.icon}`}>
+          <Icon size={15} aria-hidden={true} />
+        </span>
+      </div>
+      <p className="mt-auto pt-4 font-mono text-2xl font-bold tabular-nums text-text-primary">
         {loading ? '—' : value}
       </p>
+      {featuredHint && (
+        <p className={`mt-1 truncate font-mono text-[10px] tabular-nums ${toneStyle.chip}`} title={featuredHint}>
+          {featuredHint}
+        </p>
+      )}
     </div>
   );
 }

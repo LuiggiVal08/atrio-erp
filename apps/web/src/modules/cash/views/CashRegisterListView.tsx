@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { isAxiosError } from 'axios';
 import { useForm } from '@tanstack/react-form';
 import { useQueries } from '@tanstack/react-query';
@@ -18,6 +18,7 @@ import { VirtualGrid, type GridColumn } from '@/core/components/VirtualGrid';
 import { ListPage } from '@/core/components/ListPage';
 import { ListPagination } from '@/core/components/ListPagination';
 import { usePagination } from '@/shared/hooks/usePagination';
+import { compareSortValues } from '@/shared/hooks/useTableSort';
 import { Modal } from '@/core/components/Modal';
 import { useNavigate } from 'react-router-dom';
 import api from '@/shared/lib/api/client';
@@ -306,7 +307,15 @@ export function CashRegisterListView() {
     }
   };
 
-  const pagination = usePagination(registers ?? []);
+  
+  const [sortColumn, setSortColumn] = useState<string | null>(null);
+  const [sortDirection, setSortDirection] = useState<'asc' | 'desc'>('asc');
+  const sortedRows = useMemo(() => {
+    if (!sortColumn) return registers ?? [];
+    const dir = sortDirection === 'asc' ? 1 : -1;
+    return [...registers ?? []].sort((a: any, b: any) => dir * compareSortValues(a?.[sortColumn], b?.[sortColumn]));
+  }, [registers ?? [], sortColumn, sortDirection]);
+const pagination = usePagination(sortedRows, { resetKey: `${sortColumn}|${sortDirection}` });
 
   const columns: GridColumn<CashRegister>[] = [
     { key: 'name', label: 'Caja', sortable: true },
@@ -414,7 +423,7 @@ export function CashRegisterListView() {
               <button
                 type="button"
                 onClick={() => navigate(`/cash/sessions/${session.id}`)}
-                className="rounded-lg bg-accent px-2.5 py-1.5 text-xs font-semibold text-white hover:opacity-90"
+                className="rounded-lg bg-accent px-2.5 py-1.5 text-xs font-semibold text-on-accent hover:opacity-90"
               >
                 {t('cash.closeAndCount')}
               </button>
@@ -446,7 +455,7 @@ export function CashRegisterListView() {
               type="button"
               onClick={() => handleStartOpening(row.id)}
               disabled={openSession.isPending}
-              className="rounded-lg bg-accent min-h-10 px-5 py-2.5 text-sm font-semibold text-white hover:opacity-90"
+              className="rounded-lg bg-accent min-h-10 px-5 py-2.5 text-sm font-semibold text-on-accent hover:opacity-90"
             >
               {t('cash.openSession')}
             </button>
@@ -477,7 +486,7 @@ export function CashRegisterListView() {
         actions={
           <button
             onClick={toggleForm}
-            className="rounded-lg bg-accent min-h-10 px-5 py-2.5 text-sm font-semibold text-white hover:bg-accent-hover"
+            className="rounded-lg bg-accent min-h-10 px-5 py-2.5 text-sm font-semibold text-on-accent hover:bg-accent-hover"
           >
             + {t('common.create')}
           </button>
@@ -548,20 +557,20 @@ export function CashRegisterListView() {
               <button
                 type="submit"
                 disabled={createRegister.isPending || updateRegister.isPending}
-                className="rounded-lg bg-accent min-h-10 px-5 py-2.5 text-sm font-semibold text-white disabled:opacity-50"
+                className="rounded-lg bg-accent min-h-10 px-5 py-2.5 text-sm font-semibold text-on-accent disabled:opacity-50"
               >
                 {t('common.save')}
               </button>
             </div>
             {serverError && (
-              <p role="alert" className="mt-2 text-xs text-red-500">
+              <p role="alert" className="mt-2 text-xs text-error">
                 {serverError}
               </p>
             )}
           </form>
         )}
         <VirtualGrid
-          data={pagination.pageItems}
+          data={pagination.pageItems} onSort={(col, dir) => { setSortColumn(String(col)); setSortDirection(dir); }} sortColumn={sortColumn ?? undefined} sortDirection={sortDirection}
           columns={columns}
           loading={isLoading}
           emptyMessage="No hay cajas"
@@ -616,7 +625,7 @@ export function CashRegisterListView() {
                           onChange={(event) =>
                             handleOpeningDenomination(currency, denomination, event.target.value)
                           }
-                          className="min-w-0 w-full rounded border border-border bg-bg px-1.5 py-1 text-right text-sm tabular-nums text-text-primary"
+                          className="min-w-0 w-full rounded border border-border bg-surface px-1.5 py-1 text-right text-sm tabular-nums text-text-primary"
                         />
                       </label>
                     ))}
@@ -633,7 +642,7 @@ export function CashRegisterListView() {
               step="0.01"
               value={openingBalance}
               onChange={(event) => setOpeningBalance(event.target.value)}
-              className="rounded-lg border border-border bg-bg px-3 py-2 text-sm text-text-primary"
+              className="rounded-lg border border-border bg-surface px-3 py-2 text-sm text-text-primary"
             />
           </label>
           <div className="flex justify-end gap-2">
@@ -646,7 +655,7 @@ export function CashRegisterListView() {
             <button
               onClick={handleOpenSession}
               disabled={openSession.isPending}
-              className="rounded-lg bg-accent px-4 py-2 text-sm font-medium text-white disabled:opacity-50"
+              className="rounded-lg bg-accent px-4 py-2 text-sm font-medium text-on-accent disabled:opacity-50"
             >
               Asumir responsabilidad
             </button>
@@ -670,7 +679,7 @@ export function CashRegisterListView() {
             <select
               value={movementType}
               onChange={(event) => setMovementType(event.target.value)}
-              className="rounded-lg border border-border bg-bg px-3 py-2 text-sm text-text-primary"
+              className="rounded-lg border border-border bg-surface px-3 py-2 text-sm text-text-primary"
             >
               <option value="TOP_UP">Ingreso / reposición</option>
               <option value="WITHDRAWAL">Retiro</option>
@@ -688,7 +697,7 @@ export function CashRegisterListView() {
               value={movementReason}
               onChange={(event) => setMovementReason(event.target.value)}
               placeholder="Ej. reposición de cambio"
-              className="rounded-lg border border-border bg-bg px-3 py-2 text-sm text-text-primary"
+              className="rounded-lg border border-border bg-surface px-3 py-2 text-sm text-text-primary"
             />
           </label>
           <div className="grid gap-3">
@@ -718,7 +727,7 @@ export function CashRegisterListView() {
                             [currency]: { ...legs[currency], amount: event.target.value },
                           }))
                         }
-                        className="w-28 rounded border border-border bg-bg px-2 py-1 text-right text-sm tabular-nums text-text-primary"
+                        className="w-28 rounded border border-border bg-surface px-2 py-1 text-right text-sm tabular-nums text-text-primary"
                       />
                     </label>
                   </div>
@@ -737,7 +746,7 @@ export function CashRegisterListView() {
                           onChange={(event) =>
                             handleMovementDenomination(currency, denomination, event.target.value)
                           }
-                          className="min-w-0 w-full rounded border border-border bg-bg px-1.5 py-1 text-right text-sm tabular-nums text-text-primary"
+                          className="min-w-0 w-full rounded border border-border bg-surface px-1.5 py-1 text-right text-sm tabular-nums text-text-primary"
                         />
                       </label>
                     ))}
@@ -746,7 +755,7 @@ export function CashRegisterListView() {
                     Total desglose: {formatMoney(total, currency)}
                   </div>
                   {total > 0 && Math.abs(total - Number(leg.amount)) > 0.01 && (
-                    <p className="mt-1 text-right text-xs text-red-500">
+                    <p className="mt-1 text-right text-xs text-error">
                       El desglose no coincide con el monto en {currency}.
                     </p>
                   )}
@@ -773,7 +782,7 @@ export function CashRegisterListView() {
                 !activeMovementLegs.length ||
                 hasMovementMismatch
               }
-              className="rounded-lg bg-accent px-4 py-2 text-sm font-medium text-white disabled:opacity-50"
+              className="rounded-lg bg-accent px-4 py-2 text-sm font-medium text-on-accent disabled:opacity-50"
             >
               Registrar movimiento
             </button>

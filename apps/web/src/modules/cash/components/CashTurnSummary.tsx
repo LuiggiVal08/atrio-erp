@@ -48,9 +48,9 @@ export function CashTurnSummary({ detail, isLoading }: CashTurnSummaryProps) {
   return (
     <div className="space-y-4">
       <div className="grid grid-cols-2 gap-3">
-        <div className="rounded-lg border border-border bg-surface p-3">
-          <p className="text-xs text-text-secondary">{t('cash.audit.expectedCashBase')}</p>
-          <p className="mt-1 text-lg font-bold tabular-nums text-emerald-400">
+        <div className="rounded-lg border border-featured-border bg-featured p-3">
+          <p className="text-xs font-medium text-accent-secondary">{t('cash.audit.expectedCashBase')}</p>
+          <p className="mt-1 text-lg font-bold tabular-nums text-text-primary">
             {formatMoney(expectedBase, baseCurrency)}
           </p>
           <p className="mt-1 text-xs text-text-muted">
@@ -67,7 +67,7 @@ export function CashTurnSummary({ detail, isLoading }: CashTurnSummaryProps) {
           <div className="rounded-lg border border-border bg-surface p-3">
             <p className="text-xs text-text-secondary">{t('cash.audit.countedCashBase')}</p>
             <p className={`mt-1 text-lg font-bold tabular-nums ${
-              countedBase - expectedBase === 0 ? 'text-emerald-400' : 'text-amber-400'
+              countedBase - expectedBase === 0 ? 'text-success' : 'text-warning'
             }`}>
               {formatMoney(countedBase, baseCurrency)}
             </p>
@@ -85,7 +85,7 @@ export function CashTurnSummary({ detail, isLoading }: CashTurnSummaryProps) {
       </div>
 
       {(totals?.unpricedCurrencies?.length ?? 0) > 0 && (
-        <div role="alert" className="rounded-lg border border-amber-500/40 bg-amber-500/10 px-4 py-3 text-xs text-amber-400">
+        <div role="alert" className="rounded-lg border border-warning/40 bg-warning/10 px-4 py-3 text-xs text-warning">
           {t('cash.audit.missingRates')}: {totals?.unpricedCurrencies?.join(', ')}
         </div>
       )}
@@ -123,7 +123,7 @@ export function CashTurnSummary({ detail, isLoading }: CashTurnSummaryProps) {
                       {audit ? formatMoney(counted, currency) : '—'}
                     </td>
                     <td className={`px-3 py-2 text-right text-sm tabular-nums ${
-                      !audit || difference === 0 ? 'text-text-secondary' : 'text-amber-400'
+                      !audit || difference === 0 ? 'text-text-secondary' : 'text-warning'
                     }`}>
                       {audit ? `${difference >= 0 ? '+' : ''}${formatMoney(difference, currency)}` : '—'}
                     </td>

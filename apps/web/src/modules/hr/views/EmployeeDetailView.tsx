@@ -37,15 +37,15 @@ export function EmployeeDetailView() {
           </h1>
           <span className={`rounded px-2 py-0.5 text-[10px] font-medium ${
             employee.status === 'active'
-              ? 'bg-emerald-500/10 text-emerald-500'
-              : 'bg-gray-500/10 text-gray-400'
+              ? 'bg-success/10 text-success'
+              : 'bg-surface-hover text-text-secondary'
           }`}>
             {employee.status === 'active' ? 'Activo' : 'Inactivo'}
           </span>
         </div>
         <Link
           to={`/employees/${employee.id}/edit`}
-          className="rounded-lg bg-accent px-4 py-1.5 text-xs font-medium text-white hover:bg-accent/90"
+          className="rounded-lg bg-accent px-4 py-1.5 text-xs font-medium text-on-accent hover:bg-accent-hover"
         >
           {t('common.edit')}
         </Link>

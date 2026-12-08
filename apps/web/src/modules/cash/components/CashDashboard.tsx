@@ -35,7 +35,7 @@ export function CashDashboard({ registerName, registerBalance, registerId, showM
         </div>
         <div className="rounded-lg border border-border bg-surface p-3">
           <p className="text-xs text-text-secondary">Estado</p>
-          <p className={`mt-1 text-sm font-semibold ${detail?.session ? 'text-emerald-400' : 'text-text-secondary'}`}>
+          <p className={`mt-1 text-sm font-semibold ${detail?.session ? 'text-success' : 'text-text-secondary'}`}>
             {detail?.session ? 'Turno abierto' : 'Sin turno abierto'}
           </p>
         </div>
@@ -71,7 +71,7 @@ export function CashDashboard({ registerName, registerBalance, registerId, showM
                   <p className="text-xs text-text-primary">{movement.description}</p>
                   <p className="text-[10px] text-text-secondary">{new Date(movement.createdAt).toLocaleString()}</p>
                 </div>
-                <span className={`text-xs font-medium ${movement.type === 'out' ? 'text-red-400' : 'text-emerald-400'}`}>
+                <span className={`text-xs font-medium ${movement.type === 'out' ? 'text-error' : 'text-success'}`}>
                   {movement.type === 'out' ? '-' : '+'}{formatMoney(movement.amount, movement.currency)}
                 </span>
               </div>

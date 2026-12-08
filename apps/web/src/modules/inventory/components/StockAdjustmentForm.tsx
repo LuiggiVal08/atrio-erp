@@ -104,7 +104,7 @@ export function StockAdjustmentForm({ balance, balances, products, warehouses, o
       {serverError && <p role="alert" className="text-sm text-error">{serverError}</p>}
       <div className="flex justify-end gap-2">
         <button type="button" disabled={mutation.isPending} onClick={onClose} className="rounded-lg border border-border px-4 py-2 text-sm disabled:opacity-50">{t('common.cancel')}</button>
-        <button type="submit" disabled={mutation.isPending} aria-busy={mutation.isPending} className="rounded-lg bg-accent px-4 py-2 text-sm font-medium text-white disabled:opacity-50">{t(mutation.isPending ? 'common.saving' : 'inventory.stockView.registerAdjustment')}</button>
+        <button type="submit" disabled={mutation.isPending} aria-busy={mutation.isPending} className="rounded-lg bg-accent px-4 py-2 text-sm font-medium text-on-accent disabled:opacity-50">{t(mutation.isPending ? 'common.saving' : 'inventory.stockView.registerAdjustment')}</button>
       </div>
     </form>
   );
