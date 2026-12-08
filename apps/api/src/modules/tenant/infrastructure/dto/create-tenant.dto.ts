@@ -1,4 +1,4 @@
-import { IsString, IsNotEmpty, IsOptional, IsEnum } from 'class-validator';
+import { IsString, IsNotEmpty, IsOptional, IsEnum, Matches } from 'class-validator';
 
 export enum SubscriptionPlan {
   FREE = 'free',
@@ -22,7 +22,12 @@ export class CreateTenantDto {
 
   @IsString()
   @IsOptional()
-  baseCurrency? = 'VES';
+  @Matches(/^[A-Za-z]{2}$/)
+  country?: string;
+
+  @IsString()
+  @IsOptional()
+  baseCurrency?: string;
 
   @IsString()
   @IsOptional()

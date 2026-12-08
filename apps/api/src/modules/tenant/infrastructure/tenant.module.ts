@@ -5,6 +5,7 @@ import { GetTenantUseCase } from '../application/get-tenant.use-case';
 import { UpdateTenantUseCase } from '../application/update-tenant.use-case';
 import { TenantModuleService } from '../application/tenant-module.service';
 import { PrismaTenantRepository } from './prisma-tenant.repository';
+import { PlatformAdminGuard } from '@/common/auth/platform-admin.guard';
 
 export const TENANT_REPOSITORY = 'TENANT_REPOSITORY';
 
@@ -12,6 +13,7 @@ export const TENANT_REPOSITORY = 'TENANT_REPOSITORY';
   controllers: [TenantController],
   providers: [
     { provide: TENANT_REPOSITORY, useClass: PrismaTenantRepository },
+    PlatformAdminGuard,
     {
       provide: CreateTenantUseCase,
       useFactory: (repo: any) => new CreateTenantUseCase(repo),
