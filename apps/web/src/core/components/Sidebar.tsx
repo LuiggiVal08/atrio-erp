@@ -50,7 +50,7 @@ export function Sidebar() {
 
   return (
     <aside
-      className="z-50 my-auto ml-3 flex max-h-[calc(100vh-24px)] w-[49px] flex-col justify-self-start overflow-hidden rounded-[28px] border border-white/10 bg-overlay/85 shadow-[0_12px_40px_rgba(0,0,0,0.24)] backdrop-blur-xl"
+      className="z-50 my-auto ml-3 flex max-h-[calc(100vh-24px)] w-[49px] flex-col justify-self-start overflow-hidden rounded-[28px] border border-border/70 bg-overlay/85 shadow-[0_12px_40px_rgba(0,0,0,0.18)] backdrop-blur-xl"
     >
       <nav className="flex flex-col items-center space-y-0.5 overflow-y-auto p-1">
         {isCollapsed ? (
@@ -70,7 +70,7 @@ export function Sidebar() {
                 <span className="text-xs">{t('common.search')}</span>
               </Tooltip.Content>
             </Tooltip>
-            <div className="mx-1.5 my-1 h-px w-8 bg-white/10" aria-hidden="true" />
+            <div className="mx-1.5 my-1 h-px w-8 bg-border/70" aria-hidden="true" />
           </>
         ) : (
           <button

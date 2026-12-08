@@ -35,7 +35,7 @@ export function Modal({ open, onClose, title, children, size = 'md', dismissible
       className="bg-black/60 backdrop-blur-sm"
     >
       <HeroModal.Container size="lg" className="p-4 sm:p-6">
-        <HeroModal.Dialog aria-label={title} className={`border border-border shadow-2xl ${sizeClasses[size]}`}>
+        <HeroModal.Dialog aria-label={title} className={`border border-border bg-overlay text-text-primary shadow-2xl ${sizeClasses[size]}`}>
           <HeroModal.Header className="flex shrink-0 flex-row items-center justify-between gap-3 border-b border-border pb-4">
             <HeroModal.Heading className="font-brand text-base font-extrabold text-text-primary">
               {title}

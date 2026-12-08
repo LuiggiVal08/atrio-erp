@@ -49,7 +49,7 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
             </p>
             <button
               onClick={this.handleRetry}
-              className="rounded-lg bg-accent px-4 py-2 text-xs font-medium text-white hover:bg-accent/90"
+              className="rounded-lg bg-accent px-4 py-2 text-xs font-medium text-on-accent hover:bg-accent-hover"
             >
               Retry
             </button>

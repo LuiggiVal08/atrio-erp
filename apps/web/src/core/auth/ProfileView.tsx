@@ -9,6 +9,7 @@ import {
   type LucideIcon,
 } from 'lucide-react';
 import { useTranslation } from '@/shared/hooks/useTranslation';
+import { Avatar } from '@/shared/ui/Avatar';
 import api from '@/shared/lib/api/client';
 import { useAuthStore } from './store';
 import { employeeDisplayName, useEmployees } from '@/shared/hooks/useEmployees';
@@ -299,13 +300,6 @@ export function ProfileView() {
     }
   };
 
-  const initials = (user?.name ?? profileQuery.data?.name ?? 'U')
-    .split(' ')
-    .map((part) => part[0])
-    .filter(Boolean)
-    .join('')
-    .toUpperCase()
-    .slice(0, 2);
 
   return (
     <div className="flex h-full flex-col">
@@ -365,7 +359,7 @@ export function ProfileView() {
                       {displayUrl ? (
                         <img src={displayUrl} alt={user?.name ?? ''} className="h-full w-full object-cover" />
                       ) : (
-                        <span className="text-3xl font-bold">{initials}</span>
+                        <Avatar name={user?.name || user?.email || 'user'} size={112} alt={user?.name ?? 'Profile'} />
                       )}
                     </div>
                     <button
@@ -373,7 +367,7 @@ export function ProfileView() {
                       aria-label={t('profile.photo.title')}
                       onClick={() => fileInputRef.current?.click()}
                       disabled={uploading}
-                      className="absolute -bottom-1 -right-1 flex h-9 w-9 items-center justify-center rounded-full border-2 border-canvas bg-accent text-white shadow-md transition-colors hover:bg-accent-hover disabled:opacity-50"
+                      className="absolute -bottom-1 -right-1 flex h-9 w-9 items-center justify-center rounded-full border-2 border-canvas bg-accent text-on-accent shadow-md transition-colors hover:bg-accent-hover disabled:opacity-50"
                     >
                       <Camera size={14} />
                     </button>
@@ -426,7 +420,7 @@ export function ProfileView() {
                         <button
                           type="submit"
                           disabled={submitting || !name.trim()}
-                          className="rounded-lg bg-accent min-h-10 px-5 py-2.5 text-sm font-semibold text-white hover:bg-accent-hover disabled:opacity-50"
+                          className="rounded-lg bg-accent min-h-10 px-5 py-2.5 text-sm font-semibold text-on-accent hover:bg-accent-hover disabled:opacity-50"
                         >
                           {submitting ? t('common.loading') : t('common.save')}
                         </button>
@@ -544,7 +538,7 @@ export function ProfileView() {
                         <button
                           type="submit"
                           disabled={submitting || !current || !next || !confirm}
-                          className="rounded-lg bg-accent min-h-10 px-5 py-2.5 text-sm font-semibold text-white hover:bg-accent-hover disabled:opacity-50"
+                          className="rounded-lg bg-accent min-h-10 px-5 py-2.5 text-sm font-semibold text-on-accent hover:bg-accent-hover disabled:opacity-50"
                         >
                           {submitting ? t('common.loading') : t('profile.security.updatePassword')}
                         </button>
@@ -611,7 +605,7 @@ export function ProfileView() {
                           <button
                             type="submit"
                             disabled={submitting || !password}
-                            className="rounded-lg bg-accent min-h-10 px-5 py-2.5 text-sm font-semibold text-white hover:bg-accent-hover disabled:opacity-50"
+                            className="rounded-lg bg-accent min-h-10 px-5 py-2.5 text-sm font-semibold text-on-accent hover:bg-accent-hover disabled:opacity-50"
                           >
                             {submitting
                               ? t('profile.security.verifying')
@@ -654,7 +648,7 @@ export function ProfileView() {
                         <button
                           type="submit"
                           disabled={submitting}
-                          className="rounded-lg bg-accent min-h-10 px-5 py-2.5 text-sm font-semibold text-white hover:bg-accent-hover disabled:opacity-50"
+                          className="rounded-lg bg-accent min-h-10 px-5 py-2.5 text-sm font-semibold text-on-accent hover:bg-accent-hover disabled:opacity-50"
                         >
                           {submitting ? t('common.loading') : t('profile.security.saveQuestions')}
                         </button>

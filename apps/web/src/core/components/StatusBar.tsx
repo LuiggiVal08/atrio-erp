@@ -41,7 +41,7 @@ export function StatusBar() {
     : null;
 
   return (
-    <footer className="relative mx-1 mb-1 flex h-7 items-center justify-between rounded-2xl border border-white/10 bg-overlay/85 px-3 text-[11px] shrink-0 shadow-[0_8px_24px_rgba(0,0,0,0.16)] backdrop-blur-xl">
+    <footer className="relative mx-1 mb-1 flex h-7 items-center justify-between rounded-2xl border border-border/70 bg-overlay/85 px-3 text-[11px] shrink-0 shadow-[0_8px_24px_rgba(0,0,0,0.12)] backdrop-blur-xl">
       <span className="absolute left-3 top-0 h-px w-16 rounded-full bg-accent/40" />
       <div className="flex items-center gap-2">
         <span

@@ -28,7 +28,7 @@ export function PhoneInput({
         </label>
       )}
       <div
-        className={`w-full rounded-lg border border-border bg-canvas text-sm text-text-primary focus-within:border-accent [&_.PhoneInputInput]:w-full [&_.PhoneInputInput]:border-none [&_.PhoneInputInput]:bg-transparent [&_.PhoneInputInput]:px-3 [&_.PhoneInputInput]:py-2 [&_.PhoneInputInput]:text-sm [&_.PhoneInputInput]:text-text-primary [&_.PhoneInputInput]:outline-none [&_.PhoneInputInput]:placeholder:text-text-secondary ${error ? 'border-red-500' : ''}`}
+        className={`w-full rounded-lg border border-border bg-canvas text-sm text-text-primary focus-within:border-accent [&_.PhoneInputInput]:w-full [&_.PhoneInputInput]:border-none [&_.PhoneInputInput]:bg-transparent [&_.PhoneInputInput]:px-3 [&_.PhoneInputInput]:py-2 [&_.PhoneInputInput]:text-sm [&_.PhoneInputInput]:text-text-primary [&_.PhoneInputInput]:outline-none [&_.PhoneInputInput]:placeholder:text-text-secondary ${error ? 'border-error' : ''}`}
       >
         <PhoneInputLib
           international
