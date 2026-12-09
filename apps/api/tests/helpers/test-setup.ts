@@ -99,17 +99,25 @@ export async function seedTestData(
   });
 
   for (const code of ALL_PERMISSIONS) {
-    const perm = await prisma.permission.upsert({
-      where: { code },
-      update: {},
-      create: {
-        id: crypto.randomUUID(),
-        code,
-        name: code,
-        module: code.split(':')[0],
-        action: code.split(':').slice(1).join(':'),
-      },
-    });
+    let perm = await prisma.permission.findUnique({ where: { code } });
+    if (!perm) {
+      try {
+        perm = await prisma.permission.create({
+          data: {
+            id: crypto.randomUUID(),
+            code,
+            name: code,
+            module: code.split(':')[0],
+            action: code.split(':').slice(1).join(':'),
+          },
+        });
+      } catch (err: any) {
+        // Parallel suites may create the same global permission code.
+        if (err?.code !== 'P2002') throw err;
+        perm = await prisma.permission.findUnique({ where: { code } });
+      }
+    }
+    if (!perm) throw new Error(`Permission not found after upsert/create: ${code}`);
     await prisma.rolePermission.upsert({
       where: { roleId_permissionId: { roleId, permissionId: perm.id } },
       update: {},
@@ -130,7 +138,8 @@ export async function seedTestData(
   return { tenantId, userId, token };
 }
 
-export async function cleanupTestData(app: INestApplication, seed: TestSeed): Promise<void> {
+export async function cleanupTestData(app: INestApplication, seed: TestSeed | undefined): Promise<void> {
+  if (!seed) return;
   const prisma = app.get(PrismaService);
   await prisma.userRole.deleteMany({ where: { userId: seed.userId } }).catch(() => {});
   await prisma.rolePermission.deleteMany({
