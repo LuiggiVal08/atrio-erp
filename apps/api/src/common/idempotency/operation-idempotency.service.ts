@@ -65,6 +65,18 @@ export class OperationIdempotencyService {
     return { replay: false, resultRef: null };
   }
 
+  async release(input: OperationIdClaim): Promise<void> {
+    await this.prisma.operationIdempotency.deleteMany({
+      where: {
+        tenantId: input.tenantId,
+        operationType: input.operationType,
+        operationId: input.operationId,
+        payloadHash: input.payloadHash,
+        resultRef: null,
+      },
+    });
+  }
+
   async complete(input: OperationIdClaim, resultRef: string): Promise<void> {
     await this.prisma.operationIdempotency.update({
       where: {

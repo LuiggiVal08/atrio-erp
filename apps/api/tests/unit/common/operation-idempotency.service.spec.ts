@@ -34,6 +34,19 @@ describe('OperationIdempotencyService.claim', () => {
     await expect(service.claim(key)).rejects.toBeInstanceOf(ConflictException);
   });
 
+  it('releases only an uncompleted claim', async () => {
+    const prisma = {
+      operationIdempotency: { deleteMany: jest.fn().mockResolvedValue({ count: 1 }) },
+    } as any;
+    const service = new OperationIdempotencyService(prisma);
+
+    await service.release(key);
+
+    expect(prisma.operationIdempotency.deleteMany).toHaveBeenCalledWith({
+      where: { ...key, resultRef: null },
+    });
+  });
+
   it('claims a new operationId', async () => {
     const prisma = {
       operationIdempotency: {
