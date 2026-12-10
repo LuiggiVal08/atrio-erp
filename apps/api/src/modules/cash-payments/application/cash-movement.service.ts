@@ -57,7 +57,7 @@ export class CashMovementService {
             movement.registerId === data.cashRegisterId &&
             movement.referenceId === data.payrollPeriodId &&
             movement.currency === payment.currency &&
-            Math.abs(movement.amount - payment.amount) < 0.005,
+            Math.abs(Number(movement.amount) - payment.amount) < 0.005,
           ),
         );
         if (!matches) throw new BadRequestException('Payroll payout already exists with different details');
@@ -120,7 +120,7 @@ export class CashMovementService {
       }
 
       const totalBaseAmount = convertedPayments.reduce((total, payment) => total + payment.baseAmount, 0);
-      if (register.balance < totalBaseAmount) throw new BadRequestException('Insufficient cash register balance');
+      if (Number(register.balance) < totalBaseAmount) throw new BadRequestException('Insufficient cash register balance');
       const debited = await tx.cashRegister.updateMany({
         where: {
           id: register.id,

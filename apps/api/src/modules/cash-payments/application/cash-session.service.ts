@@ -12,6 +12,10 @@ import {
 import { buildZReportNumber, type CashReportType } from '../domain/cash-report.entity';
 
 const round2 = (value: number) => Math.round((value + Number.EPSILON) * 100) / 100;
+const asReportSession = <T extends { closeTolerance: unknown }>(session: T): Omit<T, 'closeTolerance'> & { closeTolerance: number } => ({
+  ...session,
+  closeTolerance: Number(session.closeTolerance),
+});
 
 interface SessionReportSource {
   id: string;
@@ -136,7 +140,7 @@ export class CashSessionService {
     if (!session) throw new NotFoundException('Session not found');
     if (session.status !== 'open') throw new BadRequestException('Session is not open');
 
-    const data = await this.computeReportData(session, {
+    const data = await this.computeReportData(asReportSession(session), {
       countedFallback: input.countedBalances,
     });
     if (session.blindClose && !session.countsSubmittedAt) {
@@ -191,7 +195,7 @@ export class CashSessionService {
         type: 'Z',
         number,
         sequence,
-        session,
+        session: asReportSession(session),
         register: session.register,
         data,
         revealExpected: true,
@@ -243,13 +247,13 @@ export class CashSessionService {
     if (session.status !== 'open') throw new BadRequestException('Session is not open');
 
     const generatedAt = new Date();
-    const data = await this.computeReportData(session);
+    const data = await this.computeReportData(asReportSession(session));
     const revealExpected = !session.blindClose || !!session.countsSubmittedAt;
     const snapshot = this.buildReportSnapshot({
       type: 'X',
       number: null,
       sequence: null,
-      session,
+      session: asReportSession(session),
       register: session.register,
       data,
       revealExpected,
@@ -572,7 +576,7 @@ export class CashSessionService {
       denomValue: Number(row.denomValue),
       subtotal: Number(row.subtotal),
     }));
-    const movements = await this.prisma.cashMovement.findMany({
+    const movementRows = await this.prisma.cashMovement.findMany({
       where: {
         registerId: session.cashRegisterId,
         OR: [
@@ -581,6 +585,11 @@ export class CashSessionService {
         ],
       },
     });
+    const movements = movementRows.map((movement) => ({
+      ...movement,
+      amount: Number(movement.amount),
+      baseAmount: Number(movement.baseAmount ?? movement.amount),
+    }));
     return computeExpectedByCurrency(opening, openingCounts, movements);
   }
 
@@ -641,8 +650,8 @@ export class CashSessionService {
           destinationId: line.destinationId,
           destinationName,
           currency: line.currency,
-          received: isRefund ? 0 : round2(line.amount),
-          paid: isRefund ? round2(line.amount) : 0,
+          received: isRefund ? 0 : round2(Number(line.amount)),
+          paid: isRefund ? round2(Number(line.amount)) : 0,
           paymentReference: line.paymentReference,
           createdAt: line.createdAt,
         };

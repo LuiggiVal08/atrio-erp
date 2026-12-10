@@ -23,7 +23,7 @@ export class CashBalanceService {
       where: { tenantId, registerId },
     });
     return rows.reduce<Record<string, number>>((acc, row) => {
-      acc[row.currency] = this.round2(row.balance);
+      acc[row.currency] = this.round2(Number(row.balance));
       return acc;
     }, {});
   }
@@ -33,7 +33,7 @@ export class CashBalanceService {
     const row = await this.prisma.cashRegisterBalance.findUnique({
       where: { registerId_currency: { registerId, currency: normalized } },
     });
-    return this.round2(row?.balance ?? 0);
+    return this.round2(Number(row?.balance ?? 0));
   }
 
   async setBalances(
@@ -81,7 +81,7 @@ export class CashBalanceService {
               registerId_currency: { registerId, currency: normalizeCurrency(currency) },
             },
           });
-          return this.round2(row?.balance ?? 0);
+          return this.round2(Number(row?.balance ?? 0));
         })()
       : await this.getBalance(tenantId, registerId, currency);
     if (available + 1e-9 < amount) {
@@ -112,7 +112,7 @@ export class CashBalanceService {
         data: { balance: { increment: this.round2(input.baseDelta) } },
       });
     }
-    return this.round2(row.balance);
+    return this.round2(Number(row.balance));
   }
 
   private round2(value: number): number {

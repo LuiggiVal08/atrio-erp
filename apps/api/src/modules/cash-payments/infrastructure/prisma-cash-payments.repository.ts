@@ -28,7 +28,7 @@ export class PrismaCashPaymentsRepository implements CashPaymentsRepository {
       },
       include: { branch: true },
     });
-    return new CashRegister(r.id, r.tenantId, r.name, r.location, r.balance, r.currency, r.isActive, r.createdAt, r.updatedAt, r.branchId, r.code, r.branch?.name);
+    return new CashRegister(r.id, r.tenantId, r.name, r.location, Number(r.balance), r.currency, r.isActive, r.createdAt, r.updatedAt, r.branchId, r.code, r.branch?.name);
   }
 
   async findAllRegisters(tenantId: string): Promise<CashRegister[]> {
@@ -37,13 +37,13 @@ export class PrismaCashPaymentsRepository implements CashPaymentsRepository {
       include: { branch: true },
       orderBy: [{ branch: { name: 'asc' } }, { code: 'asc' }],
     });
-    return records.map(r => new CashRegister(r.id, r.tenantId, r.name, r.location, r.balance, r.currency, r.isActive, r.createdAt, r.updatedAt, r.branchId, r.code, r.branch?.name));
+    return records.map(r => new CashRegister(r.id, r.tenantId, r.name, r.location, Number(r.balance), r.currency, r.isActive, r.createdAt, r.updatedAt, r.branchId, r.code, r.branch?.name));
   }
 
   async findRegisterById(id: string): Promise<CashRegister | null> {
     const r = await this.prisma.cashRegister.findUnique({ where: { id }, include: { branch: true } });
     if (!r) return null;
-    return new CashRegister(r.id, r.tenantId, r.name, r.location, r.balance, r.currency, r.isActive, r.createdAt, r.updatedAt, r.branchId, r.code, r.branch?.name);
+    return new CashRegister(r.id, r.tenantId, r.name, r.location, Number(r.balance), r.currency, r.isActive, r.createdAt, r.updatedAt, r.branchId, r.code, r.branch?.name);
   }
 
   async updateRegisterBalance(id: string, delta: number): Promise<CashRegister> {
@@ -52,7 +52,7 @@ export class PrismaCashPaymentsRepository implements CashPaymentsRepository {
       data: { balance: { increment: delta } },
       include: { branch: true },
     });
-    return new CashRegister(r.id, r.tenantId, r.name, r.location, r.balance, r.currency, r.isActive, r.createdAt, r.updatedAt, r.branchId, r.code, r.branch?.name);
+    return new CashRegister(r.id, r.tenantId, r.name, r.location, Number(r.balance), r.currency, r.isActive, r.createdAt, r.updatedAt, r.branchId, r.code, r.branch?.name);
   }
 
   async softDeleteRegister(id: string): Promise<void> {
@@ -191,12 +191,12 @@ export class PrismaCashPaymentsRepository implements CashPaymentsRepository {
         category: data.category ?? null, receiptName: data.receiptName ?? null,
       },
     });
-    return new CashMovement(r.id, r.registerId, r.type as any, r.amount, r.referenceType, r.referenceId, r.description, r.createdAt, r.userId, r.currency, r.exchangeRate, r.baseAmount, r.paymentMethod, r.category, r.receiptName);
+    return new CashMovement(r.id, r.registerId, r.type as any, Number(r.amount), r.referenceType, r.referenceId, r.description, r.createdAt, r.userId, r.currency, r.exchangeRate, Number(r.baseAmount), r.paymentMethod, r.category, r.receiptName);
   }
 
   async findMovements(registerId: string): Promise<CashMovement[]> {
     const records = await this.prisma.cashMovement.findMany({ where: { registerId }, orderBy: { createdAt: 'desc' } });
-    return records.map(r => new CashMovement(r.id, r.registerId, r.type as any, r.amount, r.referenceType, r.referenceId, r.description, r.createdAt, r.userId, r.currency, r.exchangeRate, r.baseAmount, r.paymentMethod, r.category, r.receiptName));
+    return records.map(r => new CashMovement(r.id, r.registerId, r.type as any, Number(r.amount), r.referenceType, r.referenceId, r.description, r.createdAt, r.userId, r.currency, r.exchangeRate, Number(r.baseAmount), r.paymentMethod, r.category, r.receiptName));
   }
 
   // Bank Accounts

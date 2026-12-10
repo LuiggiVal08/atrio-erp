@@ -1480,9 +1480,9 @@ model PosSession {
   tenantId             String    @map("tenant_id") @db.Uuid
   cashRegisterId       String    @map("cash_register_id") @db.Uuid
   userId               String    @map("user_id") @db.Uuid
-  openingBalance       Float     @default(0) @map("opening_balance")
-  closingBalance       Float?    @map("closing_balance")
-  closingDifference    Float?    @map("closing_difference")
+  openingBalance       Decimal   @default(0) @map("opening_balance") @db.Decimal(18, 2)
+  closingBalance       Decimal?  @map("closing_balance") @db.Decimal(18, 2)
+  closingDifference    Decimal?  @map("closing_difference") @db.Decimal(18, 2)
   closingNote          String?   @map("closing_note")
   justificationNote    String?   @map("justification_note")
   closingDenominations Json?     @map("closing_denominations")
@@ -1492,7 +1492,7 @@ model PosSession {
   differenceByCurrency Json?     @map("difference_by_currency")
   expectedByCurrency   Json?     @map("expected_by_currency")
   openingDenominations Json?     @map("opening_denominations")
-  closeTolerance       Float     @default(0.01) @map("close_tolerance")
+  closeTolerance       Decimal   @default(0.01) @map("close_tolerance") @db.Decimal(18, 4)
   requiresApproval     Boolean   @default(false) @map("requires_approval")
   hasDiscrepancy       Boolean   @default(false) @map("has_discrepancy")
   blindClose           Boolean   @default(true) @map("blind_close")
@@ -1523,7 +1523,7 @@ model CashRegister {
   name      String
   location  String   @default("")
   currency  String   @default("USD")
-  balance   Float    @default(0)
+  balance   Decimal  @default(0) @db.Decimal(18, 2)
   isActive  Boolean  @default(true) @map("is_active")
   createdAt DateTime @default(now()) @map("created_at")
   updatedAt DateTime @updatedAt @map("updated_at")
@@ -1569,20 +1569,20 @@ model CashMovement {
   id                    String   @id @default(uuid()) @db.Uuid
   registerId            String   @map("register_id") @db.Uuid
   type                  String
-  amount                Float    @default(0)
+  amount                Decimal  @default(0) @db.Decimal(18, 2)
   currency              String   @default("VES") @map("currency")
   exchangeRate          Float    @default(1) @map("exchange_rate")
-  baseAmount            Float    @default(0) @map("base_amount")
+  baseAmount            Decimal  @default(0) @map("base_amount") @db.Decimal(18, 2)
   paymentMethod         String?  @map("payment_method")
   destinationType       String?  @map("destination_type")
   destinationId         String?  @map("destination_id") @db.Uuid
   currencyRateId        String?  @map("currency_rate_id") @db.Uuid
   rateReason            String?  @map("rate_reason")
-  appliedDocumentAmount Float?   @map("applied_document_amount")
-  igtfAmount            Float?   @map("igtf_amount")
-  igtfBaseAmount        Float?   @map("igtf_base_amount")
-  surchargeAmount       Float?   @map("surcharge_amount")
-  surchargeBaseAmount   Float?   @map("surcharge_base_amount")
+  appliedDocumentAmount Decimal? @map("applied_document_amount") @db.Decimal(18, 2)
+  igtfAmount            Decimal? @map("igtf_amount") @db.Decimal(18, 2)
+  igtfBaseAmount        Decimal? @map("igtf_base_amount") @db.Decimal(18, 2)
+  surchargeAmount       Decimal? @map("surcharge_amount") @db.Decimal(18, 2)
+  surchargeBaseAmount   Decimal? @map("surcharge_base_amount") @db.Decimal(18, 2)
   paymentReference      String?  @map("payment_reference")
   sessionId             String?  @map("session_id") @db.Uuid
   movementType          String?  @map("movement_type")
@@ -1611,7 +1611,7 @@ model CashRegisterBalance {
   tenantId   String   @map("tenant_id") @db.Uuid
   registerId String   @map("register_id") @db.Uuid
   currency   String   @db.VarChar(8)
-  balance    Float    @default(0)
+  balance    Decimal  @default(0) @db.Decimal(18, 2)
   updatedAt  DateTime @updatedAt @map("updated_at")
 
   tenant   Tenant       @relation(fields: [tenantId], references: [id])
@@ -1700,18 +1700,18 @@ model PaymentLine {
   destinationType       String   @map("destination_type")
   destinationId         String?  @map("destination_id") @db.Uuid
   currency              String   @db.VarChar(8)
-  amount                Float    @default(0)
+  amount                Decimal  @default(0) @db.Decimal(18, 2)
   exchangeRate          Float    @default(1) @map("exchange_rate")
-  baseAmount            Float    @default(0) @map("base_amount")
-  appliedDocumentAmount Float?   @map("applied_document_amount")
+  baseAmount            Decimal  @default(0) @map("base_amount") @db.Decimal(18, 2)
+  appliedDocumentAmount Decimal? @map("applied_document_amount") @db.Decimal(18, 2)
   currencyRateId        String?  @map("currency_rate_id") @db.Uuid
   rateReason            String?  @map("rate_reason")
-  igtfAmount            Float?   @map("igtf_amount")
-  igtfBaseAmount        Float?   @map("igtf_base_amount")
-  surchargeAmount       Float?   @map("surcharge_amount")
-  surchargeBaseAmount   Float?   @map("surcharge_base_amount")
-  withholdingAmount     Float?   @map("withholding_amount")
-  withholdingBaseAmount Float?   @map("withholding_base_amount")
+  igtfAmount            Decimal? @map("igtf_amount") @db.Decimal(18, 2)
+  igtfBaseAmount        Decimal? @map("igtf_base_amount") @db.Decimal(18, 2)
+  surchargeAmount       Decimal? @map("surcharge_amount") @db.Decimal(18, 2)
+  surchargeBaseAmount   Decimal? @map("surcharge_base_amount") @db.Decimal(18, 2)
+  withholdingAmount     Decimal? @map("withholding_amount") @db.Decimal(18, 2)
+  withholdingBaseAmount Decimal? @map("withholding_base_amount") @db.Decimal(18, 2)
   withholdingTaxType    String?  @map("withholding_tax_type")
   paymentReference      String?  @map("payment_reference")
   lineType              String   @default("PAYMENT") @map("line_type")

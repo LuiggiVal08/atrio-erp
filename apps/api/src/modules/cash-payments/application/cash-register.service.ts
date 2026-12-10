@@ -103,7 +103,7 @@ export class CashRegisterService {
     const user = session
       ? await this.prisma.user.findUnique({ where: { id: session.userId }, select: { id: true, name: true, email: true } })
       : null;
-    const movements = await this.prisma.cashMovement.findMany({
+    const movementRows = await this.prisma.cashMovement.findMany({
       where: {
         registerId: id,
         ...(session ? {
@@ -115,6 +115,11 @@ export class CashRegisterService {
       },
       orderBy: { createdAt: 'desc' },
     });
+    const movements = movementRows.map((movement) => ({
+      ...movement,
+      amount: Number(movement.amount),
+      baseAmount: Number(movement.baseAmount ?? movement.amount),
+    }));
 
     let cashPayments = 0;
     let cashOut = 0;
@@ -166,7 +171,7 @@ export class CashRegisterService {
       }
     }
 
-    const openingBalance = session?.openingBalance ?? 0;
+    const openingBalance = Number(session?.openingBalance ?? 0);
     const openingByCurrency = (session?.openingByCurrency as CurrencyMap | null) ?? {};
     if (session && Object.keys(openingByCurrency).length > 0) {
       for (const [code, amount] of Object.entries(openingByCurrency)) {
