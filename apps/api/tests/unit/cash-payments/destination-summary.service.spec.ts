@@ -45,7 +45,14 @@ describe('DestinationSummaryService', () => {
   it('returns zeroed days when there are no payments in the period', async () => {
     const result = await service.getSummary('t1', '2026-12-01', '2026-12-02');
 
-    expect(result.totals).toMatchObject({ gross: 0, deductions: 0, net: 0, cash: 0, bank: 0, wallet: 0 });
+    expect(result.totals).toMatchObject({
+      gross: 0,
+      deductions: 0,
+      net: 0,
+      cash: 0,
+      bank: 0,
+      wallet: 0,
+    });
     expect(result.days).toEqual([
       { date: '2026-12-01', cash: 0, bank: 0, wallet: 0, total: 0 },
       { date: '2026-12-02', cash: 0, bank: 0, wallet: 0, total: 0 },
@@ -53,6 +60,8 @@ describe('DestinationSummaryService', () => {
   });
 
   it('rejects an inverted date range', async () => {
-    await expect(service.getSummary('t1', '2026-12-02', '2026-12-01')).rejects.toThrow(BadRequestException);
+    await expect(service.getSummary('t1', '2026-12-02', '2026-12-01')).rejects.toThrow(
+      BadRequestException,
+    );
   });
 });
