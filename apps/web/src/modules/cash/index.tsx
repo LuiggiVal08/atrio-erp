@@ -13,7 +13,9 @@ export function CashModule() {
     <Routes>
       <Route element={<CashLayout />}>
         <Route index element={<CashAuditView />} />
+
         <Route path="registers" element={<CashRegisterListView />} />
+
         <Route path="sessions/:sessionId" element={<CashSessionView />} />
         <Route path="reports/:reportId" element={<CashReportView />} />
         <Route path="payment-methods" element={<PaymentMethodListView />} />

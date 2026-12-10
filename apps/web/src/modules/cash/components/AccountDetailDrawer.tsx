@@ -1,11 +1,13 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
 import { Drawer } from '@heroui/react';
 import { ArrowDownLeft, ArrowUpRight, Search, X } from 'lucide-react';
+import { isAxiosError } from 'axios';
 import { formatMoney } from '@/shared/lib/format';
 import { useTranslation } from '@/shared/hooks/useTranslation';
 import { CardSkeleton } from '@/core/components/CardSkeleton';
 import {
   useAccountMovements,
+  useCreateAccountOutflow,
   type AccountKind,
 } from '@/modules/cash/hooks/useAccountMovements';
 
@@ -29,6 +31,100 @@ const toDateInputValue = (date: Date) => {
   return `${year}-${month}-${day}`;
 };
 
+function AccountOutflowForm({
+  kind,
+  accountId,
+  currency,
+  onClose,
+}: {
+  kind: AccountKind;
+  accountId: string;
+  currency: string;
+  onClose: () => void;
+}) {
+  const [amount, setAmount] = useState('');
+  const [description, setDescription] = useState('');
+  const [error, setError] = useState('');
+  const createOutflow = useCreateAccountOutflow(kind, accountId);
+
+  const handleSubmit = async (event: FormEvent) => {
+    event.preventDefault();
+    setError('');
+    const numericAmount = Number(amount);
+    if (!Number.isFinite(numericAmount) || numericAmount <= 0) {
+      setError('El monto debe ser mayor a cero.');
+      return;
+    }
+
+    try {
+      await createOutflow.mutateAsync({
+        amount: numericAmount,
+        description: description.trim() || undefined,
+      });
+      onClose();
+    } catch (submitError) {
+      setError(getOutflowErrorMessage(submitError));
+    }
+  };
+
+  return (
+    <form onSubmit={(event) => void handleSubmit(event)} className="space-y-3">
+      <p className="text-sm font-semibold text-text-primary">Registrar salida</p>
+      <div className="grid gap-3 sm:grid-cols-2">
+        <label className="grid gap-1 text-xs font-medium text-text-secondary">
+          Monto en {currency}
+          <input
+            type="number"
+            min="0.01"
+            step="0.01"
+            required
+            value={amount}
+            onChange={(event) => setAmount(event.target.value)}
+            className="rounded-lg border border-border bg-surface px-3 py-2 text-sm tabular-nums text-text-primary"
+          />
+        </label>
+        <label className="grid gap-1 text-xs font-medium text-text-secondary">
+          Concepto
+          <input
+            value={description}
+            onChange={(event) => setDescription(event.target.value)}
+            placeholder="Retiro del encargado"
+            className="rounded-lg border border-border bg-surface px-3 py-2 text-sm text-text-primary placeholder:text-text-muted"
+          />
+        </label>
+      </div>
+      {error && (
+        <p role="alert" className="text-xs text-error">
+          {error}
+        </p>
+      )}
+      <div className="flex justify-end gap-2">
+        <button
+          type="button"
+          onClick={onClose}
+          className="rounded-lg border border-border px-4 py-2 text-sm text-text-secondary hover:bg-surface-hover"
+        >
+          Cancelar
+        </button>
+        <button
+          type="submit"
+          disabled={createOutflow.isPending || !amount}
+          className="rounded-lg bg-error px-4 py-2 text-sm font-semibold text-white hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50"
+        >
+          {createOutflow.isPending ? 'Registrando…' : 'Registrar salida'}
+        </button>
+      </div>
+    </form>
+  );
+}
+
+function getOutflowErrorMessage(error: unknown) {
+  if (!isAxiosError<{ message?: string | string[] }>(error))
+    return 'No se pudo registrar la salida.';
+  const message = error.response?.data?.message;
+  return Array.isArray(message) ? message.join(', ') : message || 'No se pudo registrar la salida.';
+}
+
 export function AccountDetailDrawer({
   kind,
   accountId,
@@ -40,21 +136,19 @@ export function AccountDetailDrawer({
   const [debouncedReference, setDebouncedReference] = useState('');
   const [fromDate, setFromDate] = useState('');
   const [toDate, setToDate] = useState('');
-  const { data, isLoading } = useAccountMovements(
-    kind,
-    isOpen ? accountId : null,
-    {
-      reference: debouncedReference,
-      from: startOfDayIso(fromDate),
-      to: endOfDayIso(toDate),
-    },
-  );
+  const [showOutflow, setShowOutflow] = useState(false);
+  const { data, isLoading } = useAccountMovements(kind, isOpen ? accountId : null, {
+    reference: debouncedReference,
+    from: startOfDayIso(fromDate),
+    to: endOfDayIso(toDate),
+  });
 
   useEffect(() => {
     setReference('');
     setDebouncedReference('');
     setFromDate('');
     setToDate('');
+    setShowOutflow(false);
   }, [accountId, isOpen]);
 
   useEffect(() => {
@@ -164,6 +258,32 @@ export function AccountDetailDrawer({
                   </button>
                 )}
               </div>
+              {data?.account.isActive && accountId && (
+                <div className="mb-4 rounded-lg border border-border bg-canvas p-3">
+                  {showOutflow ? (
+                    <AccountOutflowForm
+                      kind={kind}
+                      accountId={accountId}
+                      currency={data.account.currency}
+                      onClose={() => setShowOutflow(false)}
+                    />
+                  ) : (
+                    <div className="flex items-center justify-between gap-3">
+                      <p className="text-xs text-text-secondary">
+                        Registra una salida o retiro de esta{' '}
+                        {kind === 'BANK' ? 'cuenta' : 'billetera'}.
+                      </p>
+                      <button
+                        type="button"
+                        onClick={() => setShowOutflow(true)}
+                        className="shrink-0 rounded-lg border border-error/40 px-3 py-2 text-xs font-semibold text-error hover:bg-error/10"
+                      >
+                        Registrar salida
+                      </button>
+                    </div>
+                  )}
+                </div>
+              )}
               {isLoading ? (
                 <CardSkeleton lines={8} />
               ) : !data || data.movements.length === 0 ? (
@@ -177,8 +297,12 @@ export function AccountDetailDrawer({
                   <table className="w-full text-left text-sm">
                     <thead>
                       <tr className="border-b border-border text-[11px] uppercase tracking-wide text-text-secondary">
-                        <th className="py-2 pr-3 font-medium">{t('cash.bankAccounts.movementDate')}</th>
-                        <th className="py-2 pr-3 font-medium">{t('cash.bankAccounts.movementType')}</th>
+                        <th className="py-2 pr-3 font-medium">
+                          {t('cash.bankAccounts.movementDate')}
+                        </th>
+                        <th className="py-2 pr-3 font-medium">
+                          {t('cash.bankAccounts.movementType')}
+                        </th>
                         <th className="py-2 pr-3 text-right font-medium">
                           {t('cash.bankAccounts.movementAmount')}
                         </th>
@@ -215,9 +339,7 @@ export function AccountDetailDrawer({
                             <td className="py-2.5 pr-3">
                               <span
                                 className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-semibold ${
-                                  isIn
-                                    ? 'bg-success/10 text-success'
-                                    : 'bg-error/10 text-error'
+                                  isIn ? 'bg-success/10 text-success' : 'bg-error/10 text-error'
                                 }`}
                               >
                                 <Icon size={11} aria-hidden="true" />

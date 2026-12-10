@@ -1,4 +1,4 @@
-import { keepPreviousData, useQuery } from '@tanstack/react-query';
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import api from '@/shared/lib/api/client';
 
 export type AccountKind = 'BANK' | 'WALLET';
@@ -36,6 +36,30 @@ export interface AccountMovementFilters {
   reference?: string;
   from?: string;
   to?: string;
+}
+
+export function useCreateAccountOutflow(kind: AccountKind, id: string | null) {
+  const queryClient = useQueryClient();
+  const basePath = kind === 'BANK' ? 'bank-accounts' : 'wallets';
+
+  return useMutation({
+    mutationFn: async (data: { amount: number; description?: string }) => {
+      if (!id) throw new Error('Account not selected');
+      const res = await api.post(`/cash-payments/${basePath}/${id}/movements`, data);
+      return res.data;
+    },
+    onSuccess: async () => {
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ['cash', 'account-movements', kind, id] }),
+        queryClient.invalidateQueries({ queryKey: ['cash', 'destination-summary'] }),
+        queryClient.invalidateQueries({ queryKey: ['cash-registers'] }),
+        queryClient.invalidateQueries({ queryKey: ['cash-register-detail'] }),
+        queryClient.invalidateQueries({
+          queryKey: kind === 'BANK' ? ['bank-accounts'] : ['wallets'],
+        }),
+      ]);
+    },
+  });
 }
 
 export function useAccountMovements(

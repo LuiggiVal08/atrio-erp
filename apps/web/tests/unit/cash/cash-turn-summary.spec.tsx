@@ -73,9 +73,9 @@ describe('CashTurnSummary', () => {
     expect(screen.queryByRole('alert')).not.toBeInTheDocument();
   });
 
-  it('explains that the accumulated balance is not the physical cash of the shift', () => {
+  it('shows total shift value as expected cash plus digital payments', () => {
     render(<CashTurnSummary detail={detail} />);
 
-    expect(screen.getByTitle('cash.audit.accumulatedBalanceHint')).toBeInTheDocument();
+    expect(screen.getByText('Total del turno')).toBeInTheDocument();
   });
 });

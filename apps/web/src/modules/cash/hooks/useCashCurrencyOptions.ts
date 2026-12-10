@@ -1,6 +1,9 @@
 import { useMemo } from 'react';
 import { useCashDenominations, type CashDenomination } from './useCashSession';
-import { useTenantCurrencies, type TenantCurrency } from '@/modules/localization/hooks/useCurrencyConfig';
+import {
+  useTenantCurrencies,
+  type TenantCurrency,
+} from '@/modules/localization/hooks/useCurrencyConfig';
 import { useBaseCurrency } from '@/shared/hooks/useBaseCurrency';
 import { normalizeCurrency } from '@/shared/lib/currency';
 
@@ -9,18 +12,26 @@ export function buildCashCurrencyOptions(
   currencies: TenantCurrency[],
   denominations: CashDenomination[],
 ) {
-  const uniqueCurrencies = new Set<string>([normalizeCurrency(baseCurrency, '')]);
-  for (const currency of currencies) uniqueCurrencies.add(normalizeCurrency(currency.currency, ''));
-  for (const denomination of denominations) uniqueCurrencies.add(normalizeCurrency(denomination.currency, ''));
-  uniqueCurrencies.delete('');
+  const normalizedBaseCurrency = normalizeCurrency(baseCurrency, '');
+  const uniqueCurrencies = new Set<string>(normalizedBaseCurrency ? [normalizedBaseCurrency] : []);
+  const handledCurrencies = new Set<string>(uniqueCurrencies);
+
+  for (const currency of currencies) {
+    if (!(currency.isBase || currency.isEnabled)) continue;
+    const normalizedCurrency = normalizeCurrency(currency.currency, '');
+    if (!normalizedCurrency) continue;
+    uniqueCurrencies.add(normalizedCurrency);
+    handledCurrencies.add(normalizedCurrency);
+  }
 
   const orderedCurrencies = [...uniqueCurrencies];
   const denominationOptions: Record<string, number[]> = Object.fromEntries(
     orderedCurrencies.map((currency) => [currency, []]),
   );
   for (const denomination of denominations) {
+    if (denomination.isActive === false) continue;
     const currency = normalizeCurrency(denomination.currency, '');
-    if (!currency || !denominationOptions[currency]) continue;
+    if (!currency || !handledCurrencies.has(currency) || !denominationOptions[currency]) continue;
     denominationOptions[currency].push(denomination.denomValue);
   }
   for (const values of Object.values(denominationOptions)) values.sort((a, b) => b - a);

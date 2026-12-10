@@ -9,13 +9,19 @@ interface DrawerProps {
   title: string;
   children: ReactNode;
   footer?: ReactNode;
+  icon?: ReactNode;
 }
 
-export function Drawer({ open, onClose, title, children, footer }: DrawerProps) {
+export function Drawer({ open, onClose, title, children, footer, icon }: DrawerProps) {
   const { t } = useTranslation();
 
   return (
-    <HeroDrawer.Root isOpen={open} onOpenChange={(nextOpen) => { if (!nextOpen) onClose(); }}>
+    <HeroDrawer.Root
+      isOpen={open}
+      onOpenChange={(nextOpen) => {
+        if (!nextOpen) onClose();
+      }}
+    >
       <HeroDrawer.Backdrop className="bg-black/60 backdrop-blur-sm">
         <HeroDrawer.Content placement="right">
           <HeroDrawer.Dialog
@@ -23,7 +29,15 @@ export function Drawer({ open, onClose, title, children, footer }: DrawerProps) 
             className="flex h-full w-full flex-col bg-overlay p-0 sm:w-[560px]"
           >
             <HeroDrawer.Header className="flex shrink-0 items-center justify-between border-b border-border px-6 py-4">
-              <HeroDrawer.Heading className="font-brand text-base font-extrabold text-text-primary">
+              <HeroDrawer.Heading className="flex min-w-0 flex-1 items-center justify-start gap-2 text-left font-brand text-base font-extrabold text-text-primary">
+                {icon && (
+                  <span
+                    className="inline-flex shrink-0 items-center text-accent"
+                    aria-hidden="true"
+                  >
+                    {icon}
+                  </span>
+                )}
                 {title}
               </HeroDrawer.Heading>
               <HeroDrawer.CloseTrigger
