@@ -26,6 +26,50 @@ export class WalletService {
     return wallet;
   }
 
+  async registerOutflow(
+    tenantId: string,
+    id: string,
+    data: { amount: number; description?: string },
+    userId: string,
+  ) {
+    if (!Number.isFinite(data.amount) || data.amount <= 0) {
+      throw new BadRequestException('Amount must be positive');
+    }
+    const amount = Math.round((data.amount + Number.EPSILON) * 100) / 100;
+    if (amount <= 0) throw new BadRequestException('Amount must be positive');
+
+    return this.prisma.$transaction(async (tx) => {
+      const wallet = await tx.wallet.findFirst({
+        where: { id, tenantId, isActive: true },
+      });
+      if (!wallet) throw new NotFoundException('Active wallet not found for this tenant');
+
+      const debited = await tx.wallet.updateMany({
+        where: { id, tenantId, isActive: true, balance: { gte: amount } },
+        data: { balance: { decrement: amount } },
+      });
+      if (debited.count !== 1) throw new BadRequestException('Insufficient wallet balance');
+
+      return tx.walletMovement.create({
+        data: {
+          tenantId,
+          walletId: id,
+          type: 'out',
+          amount,
+          currency: wallet.currency,
+          exchangeRate: 1,
+          accountAmount: amount,
+          referenceType: 'manual',
+          referenceId: null,
+          paymentMethod: 'manual',
+          idempotencyKey: null,
+          description: data.description?.trim() || null,
+          userId,
+        },
+      });
+    });
+  }
+
   async findMovements(
     tenantId: string,
     id: string,
@@ -95,13 +139,16 @@ export class WalletService {
     };
   }
 
-  async create(tenantId: string, data: {
-    name: string;
-    provider?: WalletProvider;
-    reference?: string;
-    currency?: string;
-    isActive?: boolean;
-  }) {
+  async create(
+    tenantId: string,
+    data: {
+      name: string;
+      provider?: WalletProvider;
+      reference?: string;
+      currency?: string;
+      isActive?: boolean;
+    },
+  ) {
     const provider = data.provider ?? 'OTHER';
     if (!WALLET_PROVIDERS.includes(provider)) {
       throw new BadRequestException('Proveedor de billetera no válido');
@@ -133,7 +180,10 @@ export class WalletService {
     if (data.isActive === false && wallet.isActive) {
       const linked = await this.repo.findActivePaymentMethodsByDefaultWallet(id, wallet.tenantId);
       if (linked.length > 0 && options?.deactivateLinkedPaymentMethods) {
-        await this.repo.deactivatePaymentMethods(linked.map((m) => m.id), wallet.tenantId);
+        await this.repo.deactivatePaymentMethods(
+          linked.map((m) => m.id),
+          wallet.tenantId,
+        );
       }
     }
     return this.prisma.wallet.update({

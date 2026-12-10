@@ -22,11 +22,15 @@ import { CashRegisterService } from '../application/cash-register.service';
 import { CashMovementService } from '../application/cash-movement.service';
 import { CashSessionService } from '../application/cash-session.service';
 import { CashDenominationService } from '../application/cash-denomination.service';
-import { PaymentLineService, normalizeDenominationBreakdown } from '../application/payment-line.service';
+import {
+  PaymentLineService,
+  normalizeDenominationBreakdown,
+} from '../application/payment-line.service';
 import { DestinationSummaryService } from '../application/destination-summary.service';
 import { BankAccountService } from '../application/bank-account.service';
 import { WalletService } from '../application/wallet.service';
 import {
+  CreateAccountOutflowDto,
   CreateBankAccountDto,
   CreateCashRegisterDto,
   CreatePaymentMethodDto,
@@ -209,7 +213,11 @@ export class CashPaymentsController {
 
   @Post('registers/:id/movements')
   @ApiOperation({ summary: 'Register cash movement (in/out)' })
-  async registerMovement(@Param('id') id: string, @Body() dto: RegisterMovementDto, @CurrentUser() user: any) {
+  async registerMovement(
+    @Param('id') id: string,
+    @Body() dto: RegisterMovementDto,
+    @CurrentUser() user: any,
+  ) {
     return this.movementService.register({
       tenantId: user.effectiveTenantId,
       cashRegisterId: id,
@@ -380,7 +388,10 @@ export class CashPaymentsController {
 
   @Get('bank-accounts')
   @ApiOperation({ summary: 'List bank accounts' })
-  async listBankAccounts(@CurrentUser() user: any, @Query('includeInactive') includeInactive?: string) {
+  async listBankAccounts(
+    @CurrentUser() user: any,
+    @Query('includeInactive') includeInactive?: string,
+  ) {
     return this.bankAccountService.findAll(user.effectiveTenantId, {
       includeInactive: includeInactive === 'true',
     });
@@ -392,6 +403,16 @@ export class CashPaymentsController {
     return this.bankAccountService.findById(id);
   }
 
+  @Post('bank-accounts/:id/movements')
+  @ApiOperation({ summary: 'Register an outflow from a bank account' })
+  async createBankAccountOutflow(
+    @Param('id') id: string,
+    @Body() dto: CreateAccountOutflowDto,
+    @CurrentUser() user: any,
+  ) {
+    return this.bankAccountService.registerOutflow(user.effectiveTenantId, id, dto, user.id);
+  }
+
   @Get('bank-accounts/:id/movements')
   @ApiOperation({ summary: 'List bank account transaction history with running balance' })
   async getBankAccountMovements(
@@ -401,13 +422,7 @@ export class CashPaymentsController {
     @Query('to') to: string | undefined,
     @CurrentUser() user: any,
   ) {
-    return this.bankAccountService.findMovements(
-      user.effectiveTenantId,
-      id,
-      reference,
-      from,
-      to,
-    );
+    return this.bankAccountService.findMovements(user.effectiveTenantId, id, reference, from, to);
   }
 
   @Patch('bank-accounts/:id')
@@ -437,6 +452,16 @@ export class CashPaymentsController {
     return this.walletService.findById(id);
   }
 
+  @Post('wallets/:id/movements')
+  @ApiOperation({ summary: 'Register an outflow from a wallet' })
+  async createWalletOutflow(
+    @Param('id') id: string,
+    @Body() dto: CreateAccountOutflowDto,
+    @CurrentUser() user: any,
+  ) {
+    return this.walletService.registerOutflow(user.effectiveTenantId, id, dto, user.id);
+  }
+
   @Get('wallets/:id/movements')
   @ApiOperation({ summary: 'List wallet transaction history with running balance' })
   async getWalletMovements(
@@ -446,13 +471,7 @@ export class CashPaymentsController {
     @Query('to') to: string | undefined,
     @CurrentUser() user: any,
   ) {
-    return this.walletService.findMovements(
-      user.effectiveTenantId,
-      id,
-      reference,
-      from,
-      to,
-    );
+    return this.walletService.findMovements(user.effectiveTenantId, id, reference, from, to);
   }
 
   @Post('wallets')
@@ -490,15 +509,16 @@ export class CashPaymentsController {
     tenantId: string,
   ) {
     const type = normalizePaymentMethodType(dto.type ?? undefined) ?? 'OTHER';
-    const destinationType = normalizePaymentDestinationType(dto.destinationType ?? undefined)
-      ?? DEFAULT_DESTINATION_FOR_METHOD_TYPE[type];
+    const destinationType =
+      normalizePaymentDestinationType(dto.destinationType ?? undefined) ??
+      DEFAULT_DESTINATION_FOR_METHOD_TYPE[type];
     if (!DESTINATIONS_FOR_METHOD_TYPE[type].includes(destinationType)) {
-      throw new BadRequestException(
-        `El tipo ${type} no admite el destino ${destinationType}`,
-      );
+      throw new BadRequestException(`El tipo ${type} no admite el destino ${destinationType}`);
     }
     if (destinationType === 'CASH_DRAWER' && !dto.isSystem) {
-      throw new ForbiddenException('El destino Caja solo corresponde al método Efectivo del sistema');
+      throw new ForbiddenException(
+        'El destino Caja solo corresponde al método Efectivo del sistema',
+      );
     }
     if (dto.isSystem && destinationType !== 'CASH_DRAWER') {
       throw new BadRequestException('El método del sistema debe conservar destino Caja');
@@ -518,7 +538,9 @@ export class CashPaymentsController {
     const applyTransactionTax = dto.applyTransactionTax ?? false;
     const transactionTaxId = dto.transactionTaxId ?? null;
     if (applyTransactionTax && !transactionTaxId) {
-      throw new BadRequestException('Selecciona el impuesto de transacción para este medio de pago');
+      throw new BadRequestException(
+        'Selecciona el impuesto de transacción para este medio de pago',
+      );
     }
     if (applyTransactionTax && transactionTaxId) {
       const tax = await this.prisma.localizationTax.findFirst({

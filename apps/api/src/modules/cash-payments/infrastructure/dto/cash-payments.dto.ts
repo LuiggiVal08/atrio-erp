@@ -79,6 +79,11 @@ export class UpdatePaymentMethodDto {
   @IsOptional() @IsUUID() transactionTaxId?: string | null;
 }
 
+export class CreateAccountOutflowDto {
+  @IsNumber() @Min(0.01) amount!: number;
+  @IsOptional() @IsString() description?: string;
+}
+
 export class RegisterMovementDto {
   @IsIn(['in', 'out']) type!: 'in' | 'out';
   @IsNumber() @Min(1) amount!: number;
