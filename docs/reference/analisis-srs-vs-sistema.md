@@ -184,14 +184,14 @@ El sistema cubre con solidez la **operación diaria** (inventario multi-almacén
 
 | Requisito | Estado | Evidencia / diferencia |
 |---|---|---|
-| Reporte X — cierre parcial (sin cerrar turno) | ❌ | No existe endpoint ni servicio de corte parcial. `GET /cash/sessions/:id` (`CashSessionService.getSummary`, `cash-session.service.ts:176`) devuelve un resumen **en vivo**, no un snapshot congelado ni reimprimible; en cierre ciego además oculta el esperado hasta enviar el conteo. |
-| Reporte Z — cierre total / fiscal de caja | 🟡 | `close()` (`cash-session.service.ts:82-165`, `POST /cash/sessions/:id/close`, `cash-payments.controller.ts:274`) persiste `closingBalance`, `closingDifference`, `expectedByCurrency`, `countedByCurrency`, `differenceByCurrency`, `closingDenominations`, `hasDiscrepancy` y `requiresApproval`. Es el **dato** de un Z, pero no genera un documento Z formal: sin numeración/secuencia, sin identidad inmutable propia y sin vista imprimible dedicada. |
-| Reimpresión / exportación del corte | ❌ | `CashAuditView.tsx:287` ejecuta `window.print()` sobre la vista actual e **ignora la sesión de la fila**; no hay reimpresión por sesión ni export PDF/CSV/XLSX (FR-003 de `specs/004-a-reportes/spec.md` no implementado). |
+| Reporte X — cierre parcial (sin cerrar turno) | ✅ | `generateX()` (`cash-session.service.ts`) crea un X parcial con blind-close y secuencia de documento; endpoint `POST /cash-payments/sessions/:id/reports/x` (`cash-payments.controller.ts:296`). Vista imprimible `CashReportView` y ruta web `/cash/reports/:reportId`. |
+| Reporte Z — cierre total / fiscal de caja | ✅ | `close()` transaccional crea un documento `CashSessionReport` con numeración `DocumentSequence`, identidad inmutable y snapshot congelado (`cash-session.service.ts:82-165`). Endpoints `GET /cash-payments/reports/:id` y reimpresión desde historial (`CashAuditView`). |
+| Reimpresión / exportación del corte | ✅ | `GET /cash-payments/reports/:id/export` devuelve CSV (`exportReportCsv`); web reimprime Z desde `CashAuditView` y `CashSessionReportsModal` (listado por sesión). |
 | Aprobación de descuadre | 🟡 | Solo se marca `requiresApproval`/`hasDiscrepancy`; no hay flujo de revisión/aprobación posterior al cierre. |
 
-**Por qué:** la prioridad fue operar el turno (apertura, conteo ciego, cierre con diferencias, tolerancias, IGTF), no producir los comprobantes fiscales X/Z. El cierre quedó como mutación de estado (`PosSession` → `closed`) más que como documento con ciclo de vida propio. Esto coincide con `specs/000-system-blueprint.md:1207` ("Cierre Z y reporte X: objetivo, hoy no implementado").
+**Estado histórico y cierre de brecha:** la prioridad inicial fue operar el turno (apertura, conteo ciego, cierre con diferencias, tolerancias, IGTF), no producir los comprobantes X/Z; el cierre quedaba como mutación de estado (`PosSession` → `closed`). Esta brecha se cerró en el PR #3: X y Z son ahora documentos `CashSessionReport` con numeración `DocumentSequence`, snapshot congelado, export CSV y reimpresión. Permanece pendiente el flujo de aprobación posterior al descuadre.
 
-**Matiz de diseño:** `close()` recalcula el esperado en el instante del cierre. Para un Z es correcto, pero un X parcial requiere un snapshot congelado con su tasa declarada; hoy `closingBalance` se guarda convertido a moneda base sin dejar explícita la tasa usada.
+**Matiz de diseño resuelto:** el X parcial ya congela su snapshot con tasa declarada, en lugar de recalcular el esperado en vivo.
 
 ---
 
@@ -273,7 +273,7 @@ Las diferencias no son aleatorias; responden a cuatro causas:
 12. **Diferencias cambiarias realizadas** como registro/asiento (RF-FIN-01).
 13. **Capa "empresa"** dentro del tenant (`Company`/`companyId`) (RF-CORE-01 / principio 2).
 14. **Campos personalizados / atributos dinámicos** por tenant (RF-CORE-03).
-15. **Reporte X (corte parcial reimprimible) y Reporte Z (documento de cierre fiscal de caja)** con numeración, snapshot inmutable, reimpresión y export (ver 4.7.1).
+15. ~~**Reporte X y Reporte Z** con numeración, snapshot inmutable, reimpresión y export (ver 4.7.1).~~ **RESUELTO en PR #3** (`CashSessionReport`, `DocumentSequence`, export CSV, validación de denominaciones).
 
 ### P2 — Alineación y madurez
 
@@ -299,7 +299,7 @@ Las diferencias no son aleatorias; responden a cuatro causas:
 
 ## 11. Conclusión
 
-El sistema **cumple el "núcleo operativo" del SRS** (documento con estados, inventario multi-almacén, compras con recepción y matching, tesorería multimoneda, fiscal por adaptadores) y **sobresale en la operación retail y en localización VE/CO**. No cumple todavía los **pilares de ERP de gestión**: contabilidad por movimientos, tercero unificado con rol de empleado y riesgo, límites de aprobación, campos personalizados, requisiciones/cotizaciones, landed costs, conciliación, aging, FIFO y comprobantes de caja X/Z; y arrastra una **deuda de precisión decimal** que el SRS prohíbe explícitamente.
+El sistema **cumple el "núcleo operativo" del SRS** (documento con estados, inventario multi-almacén, compras con recepción y matching, tesorería multimoneda, fiscal por adaptadores) y **sobresale en la operación retail y en localización VE/CO**. No cumple todavía los **pilares de ERP de gestión**: contabilidad por movimientos, tercero unificado con rol de empleado y riesgo, límites de aprobación, campos personalizados, requisiciones/cotizaciones, landed costs, conciliación, aging y FIFO; y arrastra una **deuda de precisión decimal** que el SRS prohíbe explícitamente. Los comprobantes de caja X/Z ya se cerraron en el PR #3.
 
 La brecha no es de capacidad técnica sino de **prioridad de producto**: Atrio se construyó para vender y cobrar bien hoy; el SRS describe un ERP consolidado de gestión. Cerrar P0 (decimal, libro mayor, tercero/riesgo, aprobaciones) acercaría al sistema al SRS sin perder su ventaja operativa.
 
