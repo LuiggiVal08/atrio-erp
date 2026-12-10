@@ -70,7 +70,7 @@ export function PaymentView() {
       <div className="flex h-full items-center justify-center bg-canvas">
         <button
           onClick={() => navigate('/pos')}
-          className="rounded-lg bg-accent px-4 py-2 text-sm font-medium text-white"
+          className="rounded-lg bg-accent px-4 py-2 text-sm font-medium text-on-accent"
         >
           Volver a la venta
         </button>

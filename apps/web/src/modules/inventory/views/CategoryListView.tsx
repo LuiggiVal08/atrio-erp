@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useForm } from '@tanstack/react-form';
 import { usePermission } from '@/core/auth/usePermission';
@@ -12,6 +12,7 @@ import { VirtualGrid, type GridColumn } from '@/core/components/VirtualGrid';
 import { ListPage } from '@/core/components/ListPage';
 import { ListPagination } from '@/core/components/ListPagination';
 import { usePagination } from '@/shared/hooks/usePagination';
+import { compareSortValues } from '@/shared/hooks/useTableSort';
 import { Modal } from '@/core/components/Modal';
 import { applyServerErrors, resolveServerErrorMessage, clearServerErrors, FormInput, FormSelect } from '@/shared/form';
 import { categoryFormSchema, type CategoryFormValues } from '@/shared/validation/category';
@@ -143,7 +144,15 @@ export function CategoryListView() {
     });
   };
 
-  const pagination = usePagination(categories);
+  
+  const [sortColumn, setSortColumn] = useState<string | null>(null);
+  const [sortDirection, setSortDirection] = useState<'asc' | 'desc'>('asc');
+  const sortedRows = useMemo(() => {
+    if (!sortColumn) return categories;
+    const dir = sortDirection === 'asc' ? 1 : -1;
+    return [...categories].sort((a: any, b: any) => dir * compareSortValues(a?.[sortColumn], b?.[sortColumn]));
+  }, [categories, sortColumn, sortDirection]);
+const pagination = usePagination(sortedRows, { resetKey: `${sortColumn}|${sortDirection}` });
 
   const parentOptions = categories.filter((c) => c.id !== editing?.id);
 
@@ -296,7 +305,7 @@ export function CategoryListView() {
         canCreate ? <button
           onClick={toggleForm}
           aria-expanded={showForm}
-          className="inline-flex items-center gap-1.5 rounded-lg bg-accent min-h-10 px-5 py-2.5 text-sm font-semibold text-white hover:bg-accent-hover"
+          className="inline-flex items-center gap-1.5 rounded-lg bg-accent min-h-10 px-5 py-2.5 text-sm font-semibold text-on-accent hover:bg-accent-hover"
         >
           <Plus size={14} aria-hidden="true" />
           {t('inventory.categoryView.create')}
@@ -355,7 +364,7 @@ export function CategoryListView() {
             <button
               type="submit"
               disabled={createCategory.isPending}
-              className="rounded-lg bg-accent min-h-10 px-5 py-2.5 text-sm font-semibold text-white hover:bg-accent-hover disabled:opacity-50"
+              className="rounded-lg bg-accent min-h-10 px-5 py-2.5 text-sm font-semibold text-on-accent hover:bg-accent-hover disabled:opacity-50"
             >
               {t('common.save')}
             </button>
@@ -364,7 +373,7 @@ export function CategoryListView() {
       )}
 
       <VirtualGrid
-        data={pagination.pageItems}
+        data={pagination.pageItems} onSort={(col, dir) => { setSortColumn(String(col)); setSortDirection(dir); }} sortColumn={sortColumn ?? undefined} sortDirection={sortDirection}
         columns={columns}
         loading={isLoading}
         emptyMessage={t('inventory.categoryView.empty')}

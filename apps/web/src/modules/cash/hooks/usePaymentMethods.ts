@@ -16,6 +16,8 @@ export interface PaymentMethod {
   isActive: boolean;
   isSystem?: boolean;
   linkedDestinationInactive?: boolean;
+  applyTransactionTax?: boolean;
+  transactionTaxId?: string | null;
 }
 
 export function usePaymentMethods() {

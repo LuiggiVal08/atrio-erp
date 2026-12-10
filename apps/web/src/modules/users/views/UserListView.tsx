@@ -1,10 +1,15 @@
-import { useDeferredValue, useState } from 'react';
+import { useDeferredValue, useMemo, useState } from 'react';
 import { useTranslation } from '@/shared/hooks/useTranslation';
 import { useNavigate } from 'react-router-dom';
-import { RotateCw, Trash2 } from 'lucide-react';
+import { ChevronDown, ChevronUp, ChevronsUpDown, RotateCw, Trash2 } from 'lucide-react';
 import { ListPagination } from '@/core/components/ListPagination';
+import { StatusPill } from '@/core/components/StatusPill';
 import { usePagination } from '@/shared/hooks/usePagination';
+import { Avatar } from '@/shared/ui/Avatar';
+import { compareSortValues } from '@/shared/hooks/useTableSort';
 import { useUsers, useDeleteUser } from '../hooks/useUsers';
+
+type SortKey = 'name' | 'email' | 'roles' | 'status' | 'lastLoginAt';
 
 export function UserListView() {
   const { t } = useTranslation();
@@ -13,15 +18,34 @@ export function UserListView() {
   const deleteUser = useDeleteUser();
   const [search, setSearch] = useState('');
   const deferredSearch = useDeferredValue(search);
+  const [sortKey, setSortKey] = useState<SortKey>('name');
+  const [sortDir, setSortDir] = useState<'asc' | 'desc'>('asc');
 
-  const displayed = deferredSearch
-    ? users.filter(
-        (u) =>
-          u.name.toLowerCase().includes(deferredSearch.toLowerCase()) ||
-          u.email.toLowerCase().includes(deferredSearch.toLowerCase()),
-      )
-    : users;
-  const pagination = usePagination(displayed, { resetKey: search });
+  const displayed = useMemo(() => {
+    const base = deferredSearch
+      ? users.filter(
+          (u) =>
+            u.name.toLowerCase().includes(deferredSearch.toLowerCase()) ||
+            u.email.toLowerCase().includes(deferredSearch.toLowerCase()),
+        )
+      : users;
+    const dir = sortDir === 'asc' ? 1 : -1;
+    return [...base].sort((a, b) => {
+      const av = sortKey === 'roles' ? (a.roles?.map((r: any) => r.role?.name).join(', ') ?? '') : (a as any)[sortKey];
+      const bv = sortKey === 'roles' ? (b.roles?.map((r: any) => r.role?.name).join(', ') ?? '') : (b as any)[sortKey];
+      return dir * compareSortValues(av, bv);
+    });
+  }, [users, deferredSearch, sortKey, sortDir]);
+  const pagination = usePagination(displayed, { resetKey: `${search}|${sortKey}|${sortDir}` });
+
+  const toggleSort = (key: SortKey) => {
+    if (sortKey === key) setSortDir((d) => (d === 'asc' ? 'desc' : 'asc'));
+    else { setSortKey(key); setSortDir('asc'); }
+  };
+  const SortIcon = ({ col }: { col: SortKey }) => {
+    if (sortKey !== col) return <ChevronsUpDown size={12} className="text-text-secondary" aria-hidden="true" />;
+    return sortDir === 'asc' ? <ChevronUp size={12} className="text-accent" aria-hidden="true" /> : <ChevronDown size={12} className="text-accent" aria-hidden="true" />;
+  };
 
   if (isLoading) {
     return (
@@ -55,22 +79,32 @@ export function UserListView() {
           </button>
           <button
             onClick={() => navigate('/users/new')}
-            className="rounded-lg bg-accent px-4 py-1.5 text-xs font-medium text-white hover:bg-accent/90"
+            className="rounded-lg bg-accent px-4 py-1.5 text-xs font-medium text-on-accent hover:bg-accent-hover"
           >
             {t('users.create')}
           </button>
         </div>
       </div>
       <div className="flex-1 overflow-auto p-6">
-        <div className="rounded-xl border border-border bg-surface">
-          <table className="w-full text-left text-sm">
+        <div className="overflow-x-auto rounded-xl border border-border bg-surface">
+          <table className="w-full min-w-[820px] text-left text-sm">
             <thead>
               <tr className="border-b border-border text-xs font-semibold text-text-secondary">
-                <th className="px-4 py-3">{t('users.name')}</th>
-                <th className="px-4 py-3">{t('users.email')}</th>
-                <th className="px-4 py-3">{t('users.roles')}</th>
-                <th className="px-4 py-3">{t('users.status')}</th>
-                <th className="px-4 py-3">{t('users.lastLogin')}</th>
+                <th className="px-4 py-3" aria-sort={sortKey==='name'?(sortDir==='asc'?'ascending':'descending'):'none'}>
+                  <button type="button" onClick={()=>toggleSort('name')} className="inline-flex items-center gap-1 hover:text-text-primary"><span>{t('users.name')}</span><SortIcon col="name" /></button>
+                </th>
+                <th className="px-4 py-3" aria-sort={sortKey==='email'?(sortDir==='asc'?'ascending':'descending'):'none'}>
+                  <button type="button" onClick={()=>toggleSort('email')} className="inline-flex items-center gap-1 hover:text-text-primary"><span>{t('users.email')}</span><SortIcon col="email" /></button>
+                </th>
+                <th className="px-4 py-3" aria-sort={sortKey==='roles'?(sortDir==='asc'?'ascending':'descending'):'none'}>
+                  <button type="button" onClick={()=>toggleSort('roles')} className="inline-flex items-center gap-1 hover:text-text-primary"><span>{t('users.roles')}</span><SortIcon col="roles" /></button>
+                </th>
+                <th className="px-4 py-3" aria-sort={sortKey==='status'?(sortDir==='asc'?'ascending':'descending'):'none'}>
+                  <button type="button" onClick={()=>toggleSort('status')} className="inline-flex items-center gap-1 hover:text-text-primary"><span>{t('users.status')}</span><SortIcon col="status" /></button>
+                </th>
+                <th className="px-4 py-3" aria-sort={sortKey==='lastLoginAt'?(sortDir==='asc'?'ascending':'descending'):'none'}>
+                  <button type="button" onClick={()=>toggleSort('lastLoginAt')} className="inline-flex items-center gap-1 hover:text-text-primary"><span>{t('users.lastLogin')}</span><SortIcon col="lastLoginAt" /></button>
+                </th>
                 <th className="px-4 py-3 text-right">{t('common.actions')}</th>
               </tr>
             </thead>
@@ -85,27 +119,24 @@ export function UserListView() {
                 pagination.pageItems.map((user) => (
                   <tr
                     key={user.id}
-                    className="border-b border-border last:border-b-0 hover:bg-bg/50"
+                    className="border-b border-border last:border-b-0 hover:bg-surface-hover"
                   >
-                    <td className="px-4 py-3">
-                      <div className="flex items-center gap-2">
-                        <div className="flex h-8 w-8 items-center justify-center rounded-full bg-accent/10 text-xs font-bold text-accent">
-                          {user.name.charAt(0).toUpperCase()}
-                        </div>
-                        <span className="text-text-primary">{user.name}</span>
+                    <td className="max-w-[14rem] px-4 py-3">
+                      <div className="flex min-w-0 items-center gap-2">
+                        <Avatar name={user.name || user.email} imageUrl={user.imageUrl} size={32} />
+                        <span className="truncate text-text-primary" title={user.name}>{user.name}</span>
                       </div>
                     </td>
-                    <td className="px-4 py-3 text-text-secondary">{user.email}</td>
+                    <td className="max-w-[16rem] px-4 py-3 text-text-secondary">
+                      <span className="block truncate" title={user.email}>{user.email}</span>
+                    </td>
                     <td className="px-4 py-3">
                       <div className="flex flex-wrap gap-1">
                         {user.roles?.length > 0 ? (
                           user.roles.map((ur) => (
-                            <span
-                              key={ur.role.id}
-                              className="rounded bg-accent/10 px-2 py-0.5 text-[10px] font-medium text-accent"
-                            >
+                            <StatusPill key={ur.role.id} tone="accent">
                               {ur.role.name}
-                            </span>
+                            </StatusPill>
                           ))
                         ) : (
                           <span className="text-xs text-text-secondary">-</span>
@@ -113,13 +144,11 @@ export function UserListView() {
                       </div>
                     </td>
                     <td className="px-4 py-3">
-                      <span
-                        className={`text-xs font-medium ${user.status === 'active' ? 'text-emerald-500' : 'text-text-secondary'}`}
-                      >
+                      <StatusPill tone={user.status === 'active' ? 'success' : 'neutral'} dot>
                         {user.status === 'active' ? t('users.active') : t('users.inactive')}
-                      </span>
+                      </StatusPill>
                     </td>
-                    <td className="px-4 py-3 text-xs text-text-secondary">
+                    <td className="whitespace-nowrap px-4 py-3 font-mono text-xs tabular-nums text-text-secondary">
                       {user.lastLoginAt ? new Date(user.lastLoginAt).toLocaleDateString() : '-'}
                     </td>
                     <td className="px-4 py-3 text-right">
@@ -130,7 +159,7 @@ export function UserListView() {
                           }
                         }}
                         disabled={deleteUser.isPending}
-                        className="rounded p-1 text-red-500 hover:bg-red-50 disabled:opacity-50"
+                        className="rounded p-1 text-error transition-colors hover:bg-error/10 disabled:opacity-50"
                         title={t('common.delete')}
                       >
                         <Trash2 size={16} />

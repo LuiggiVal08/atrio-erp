@@ -17,7 +17,7 @@ export function TotalsPanel() {
     <div
       role="region"
       aria-label="Totales"
-      className="border-t border-border bg-surface-hover px-4 py-3"
+      className="border-t border-featured-border bg-featured px-4 py-3"
     >
       <div className="w-full space-y-1">
         <div className="flex items-center justify-between text-sm text-text-secondary">

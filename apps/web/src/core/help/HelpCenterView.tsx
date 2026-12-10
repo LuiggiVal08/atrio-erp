@@ -144,7 +144,7 @@ export function HelpCenterView() {
             <p className="mt-3 text-sm leading-6 text-text-secondary">{t('help.contact.description')}</p>
             <a
               href={`mailto:${t('help.contact.email')}`}
-              className="mt-5 inline-flex w-full items-center justify-center gap-2 rounded-xl bg-accent px-4 py-3 text-sm font-medium text-white transition-opacity hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-surface"
+              className="mt-5 inline-flex w-full items-center justify-center gap-2 rounded-xl bg-accent px-4 py-3 text-sm font-medium text-on-accent transition-opacity hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-surface"
             >
               <Mail size={16} aria-hidden="true" />
               {t('help.contact.action')}

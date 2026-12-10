@@ -2,7 +2,7 @@ import type { PartnerTaxRegime } from '@/core/business-partners/domain/partner.e
 import { Client } from './client.entity';
 import { Vendor } from './vendor.entity';
 
-export type UpdateClientData = Partial<Omit<Client, 'id' | 'tenantId' | 'createdAt' | 'email' | 'phone'>> & {
+export type UpdateClientData = Partial<Omit<Client, 'id' | 'tenantId' | 'createdAt' | 'email' | 'phone' | 'address'>> & {
   tenantId?: string;
   updatedById?: string;
   email?: string | null;

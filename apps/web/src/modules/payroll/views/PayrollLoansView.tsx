@@ -132,7 +132,7 @@ export function PayrollLoansView() {
           <button
             type="submit"
             disabled={!employees.length || createLoan.isPending}
-            className="self-end rounded-lg bg-accent min-h-10 px-5 py-2.5 text-sm font-medium text-white hover:bg-accent/90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:opacity-50"
+            className="self-end rounded-lg bg-accent min-h-10 px-5 py-2.5 text-sm font-medium text-on-accent hover:bg-accent-hover focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:opacity-50"
           >
             {createLoan.isPending ? t('common.loading') : t('payroll.registerLoan')}
           </button>
@@ -168,7 +168,7 @@ export function PayrollLoansView() {
                   <td className="px-4 py-3 text-right font-mono text-text-primary">{formatMoney(loan.outstandingBalance, loan.currency)}</td>
                   <td className="max-w-64 truncate px-4 py-3 text-text-secondary" title={loan.reason}>{loan.reason}</td>
                   <td className="px-4 py-3">
-                    <span className={`rounded px-2 py-1 text-[10px] ${loan.isActive ? 'bg-amber-500/10 text-amber-500' : 'bg-emerald-500/10 text-emerald-500'}`}>
+                    <span className={`rounded px-2 py-1 text-[10px] ${loan.isActive ? 'bg-warning/10 text-warning' : 'bg-success/10 text-success'}`}>
                       {loan.isActive ? t('payroll.active') : t('payroll.settled')}
                     </span>
                   </td>

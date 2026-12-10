@@ -31,6 +31,8 @@ const fixtures = vi.hoisted(() => ({
       destinationType: 'CASH_DRAWER',
       commissionRate: null,
       isActive: true,
+      applyTransactionTax: true,
+      transactionTaxId: 'tax-igtf',
     },
     {
       id: 'pm-point',
@@ -50,6 +52,8 @@ const fixtures = vi.hoisted(() => ({
       defaultWalletId: 'wal-1',
       defaultDestinationCurrency: 'USD',
       isActive: true,
+      applyTransactionTax: true,
+      transactionTaxId: 'tax-igtf',
     },
     {
       id: 'pm-binance',
@@ -60,6 +64,8 @@ const fixtures = vi.hoisted(() => ({
       defaultWalletId: 'wal-1',
       defaultDestinationCurrency: 'USD',
       isActive: true,
+      applyTransactionTax: true,
+      transactionTaxId: 'tax-igtf',
     },
     {
       id: 'pm-mobile',
@@ -71,6 +77,23 @@ const fixtures = vi.hoisted(() => ({
       isActive: true,
     },
   ],
+}));
+
+vi.mock('@/modules/settings/hooks/useTenant', () => ({
+  useTenant: () => ({ data: { country: 'VE', isSpecialTaxpayer: true } }),
+}));
+
+vi.mock('@/modules/localization/hooks/useTaxes', () => ({
+  useTaxes: () => ({
+    data: [
+      { id: 'tax-igtf', name: 'IGTF', code: 'VE_IGTF_3', localCode: 'IGTF', rate: 3, type: 'TRANSACTION_TAX', country: 'VE', isActive: true },
+    ],
+  }),
+}));
+
+vi.mock('@/core/auth/store', () => ({
+  useAuthStore: (selector: (state: { user: { tenantId: string | null } | null }) => unknown) =>
+    selector({ user: { tenantId: 'tenant-1' } }),
 }));
 
 vi.mock('@/shared/hooks/useTranslation', () => ({
@@ -409,9 +432,9 @@ describe('PaymentForm catalog autofill', () => {
       element?.tagName === 'P' && (element.textContent ?? '').includes('Recargo 3 %'));
     expect(methodLine).toHaveTextContent('US$ 0.06 · IGTF 3 %: US$ 0.06 · Base del pago US$ 1.84');
     expect(screen.getByText('Total de la venta').parentElement).toHaveTextContent('106,54');
-    expect(screen.getByText('IGTF incluido (3 %)')).toBeInTheDocument();
+    expect(screen.getByText('IGTF incluido')).toBeInTheDocument();
     expect(screen.getByText('Deuda de la venta (productos + IVA)')).toBeInTheDocument();
-    expect(screen.getByText('Abono del pago (recibido − IGTF)')).toBeInTheDocument();
+    expect(screen.getByText('Abono del pago (recibido − recargo − IGTF)')).toBeInTheDocument();
   });
 
   it('rounds the suggested foreign amount up so the sale is covered', async () => {
@@ -453,6 +476,7 @@ describe('PaymentForm catalog autofill', () => {
     render(<PaymentForm onConfirm={vi.fn()} onCancel={vi.fn()} isProcessing={false} />);
 
     const drawer = await openNewPayment(user);
+    await user.click(within(drawer).getByRole('button', { name: 'Efectivo' }));
     await user.selectOptions(within(drawer).getByRole('combobox', { name: 'Moneda' }), 'USD');
     await user.clear(within(drawer).getByRole('spinbutton', { name: 'Monto recibido' }));
     await user.type(within(drawer).getByRole('spinbutton', { name: 'Monto recibido' }), '15');
@@ -484,7 +508,11 @@ describe('PaymentForm catalog autofill', () => {
 
     render(<PaymentForm onConfirm={vi.fn()} onCancel={vi.fn()} isProcessing={false} />);
 
-    await setReceivedAmount(user, '40');
+    const drawer = await openNewPayment(user);
+    await user.click(within(drawer).getByRole('button', { name: 'Efectivo' }));
+    await user.clear(within(drawer).getByRole('spinbutton', { name: 'Monto recibido' }));
+    await user.type(within(drawer).getByRole('spinbutton', { name: 'Monto recibido' }), '40');
+    await savePaymentEditor(user);
     await user.click(screen.getByRole('button', { name: 'Agregar pago' }));
     await choosePaymentMethod(user, 'Pago Móvil Mercantil', 2);
     const editorAmount = () => within(paymentEditor(2)).getByRole('spinbutton', { name: 'Monto recibido' });

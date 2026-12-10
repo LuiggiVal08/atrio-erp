@@ -7,7 +7,7 @@ import { useBaseCurrency } from '@/shared/hooks/useBaseCurrency';
 import { useDefaultWarehouse } from '@/modules/inventory/hooks/useWarehouses';
 import { offlineQueue } from '@/modules/sales/services/offline-queue';
 import { audioService } from '@/platform/interaction';
-import { usePosCheckout, type ChangeLineInput, type PaymentAllocationInput } from './usePosCheckout';
+import { usePosCheckout, type ChangeLineInput, type CheckoutInput, type PaymentAllocationInput } from './usePosCheckout';
 import { usePosPricingCurrency } from './usePosPricingCurrency';
 import { calculatePosTotals, usePosStore, usePosTotals, type CartLine } from '../store/pos-store';
 
@@ -90,21 +90,25 @@ export function useConfirmPayment() {
       customerTaxId: state.customer?.taxId,
     };
 
+    const operationId = crypto.randomUUID();
+    const checkoutInput: CheckoutInput = {
+      cashRegisterId: state.session.cashRegisterId,
+      customerId: state.customer?.id ?? null,
+      currency: documentCurrency,
+      changeCurrency: changeCurrency ?? documentCurrency,
+      changeLines,
+      allocations,
+      items: state.cart.map((line) => ({
+        productId: line.productId,
+        quantity: line.quantity,
+        unitPrice: line.price,
+        warehouseId: line.inventoryBehavior === 'SERVICE' ? undefined : defaultWarehouse?.id,
+      })),
+      operationId,
+    };
+
     try {
-        const result = await checkoutMutation.mutateAsync({
-          cashRegisterId: state.session.cashRegisterId,
-          customerId: state.customer?.id ?? null,
-          currency: documentCurrency,
-          changeCurrency: changeCurrency ?? documentCurrency,
-          changeLines,
-          allocations,
-          items: state.cart.map((line) => ({
-            productId: line.productId,
-            quantity: line.quantity,
-            unitPrice: line.price,
-            warehouseId: line.inventoryBehavior === 'SERVICE' ? undefined : defaultWarehouse?.id,
-          })),
-        });
+        const result = await checkoutMutation.mutateAsync(checkoutInput);
 
         setPaymentStatus('SUCCESS');
         audioService.playPayment();
@@ -143,7 +147,7 @@ export function useConfirmPayment() {
 
         try {
           await offlineQueue.save({
-            id: crypto.randomUUID(),
+            id: operationId,
             tenantId: user?.tenantId ?? 'offline',
             branchId: '',
             items: state.cart.map((line) => ({
@@ -160,6 +164,10 @@ export function useConfirmPayment() {
             createdAt: new Date().toISOString(),
             syncedAt: null,
             retryCount: 0,
+            checkout: {
+              input: checkoutInput,
+              baseCurrency,
+            },
           });
           setPaymentStatus('SUCCESS');
           audioService.playPayment();

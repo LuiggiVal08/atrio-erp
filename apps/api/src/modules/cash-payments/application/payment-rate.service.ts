@@ -22,6 +22,9 @@ export interface ResolvedPaymentRate {
   igtfAmount: number;
   igtfBaseAmount: number;
   igtfDocumentAmount: number;
+  transactionTaxId?: string | null;
+  transactionTaxCode?: string | null;
+  transactionTaxLocalCode?: string | null;
   rateReason?: string;
 }
 
@@ -42,10 +45,14 @@ export class PaymentRateService {
     exchangeRate?: number;
     currencyRateId?: string | null;
     rateReason?: string;
+    paymentMethodId?: string | null;
+    applyTransactionTax?: boolean;
+    transactionTaxId?: string | null;
+    issuerIsSpecialTaxpayer?: boolean;
   }): Promise<ResolvedPaymentRate> {
     const tenant = await this.prisma.tenant.findUnique({
       where: { id: input.tenantId },
-      select: { baseCurrency: true, country: true },
+      select: { baseCurrency: true, country: true, isSpecialTaxpayer: true },
     });
     const baseCurrency = normalizeCurrency(tenant?.baseCurrency ?? 'VES');
     const lineCurrency = normalizeCurrency(input.currency);
@@ -82,9 +89,16 @@ export class PaymentRateService {
     const rateToDocument = await this.rateBetween(
       input.tenantId, lineCurrency, documentCurrency, baseCurrency, exchangeRate,
     );
-    const igtfRate = lineCurrency === baseCurrency
-      ? 0
-      : await this.findIgtfRate(input.tenantId, String(tenant?.country ?? '').toUpperCase());
+    const transactionTax = await this.resolveTransactionTax({
+      tenantId: input.tenantId,
+      country: String(tenant?.country ?? '').toUpperCase(),
+      lineCurrency,
+      issuerIsSpecialTaxpayer: input.issuerIsSpecialTaxpayer ?? Boolean((tenant as any)?.isSpecialTaxpayer),
+      paymentMethodId: input.paymentMethodId ?? null,
+      applyTransactionTax: input.applyTransactionTax,
+      transactionTaxId: input.transactionTaxId ?? null,
+    });
+    const igtfRate = transactionTax?.rate ?? 0;
     const igtfAmount = roundCurrencyAmount(debtAmount * igtfRate, lineCurrency);
     const igtfBaseAmount = roundCurrencyAmount(igtfAmount * exchangeRate, baseCurrency);
     const igtfDocumentAmount = roundCurrencyAmount(igtfAmount * rateToDocument, documentCurrency);
@@ -106,6 +120,9 @@ export class PaymentRateService {
       igtfAmount,
       igtfBaseAmount,
       igtfDocumentAmount,
+      transactionTaxId: transactionTax?.id ?? null,
+      transactionTaxCode: transactionTax?.code ?? null,
+      transactionTaxLocalCode: transactionTax?.localCode ?? null,
       ...(input.rateReason?.trim() ? { rateReason: input.rateReason.trim() } : {}),
     };
   }
@@ -199,21 +216,64 @@ export class PaymentRateService {
     return { id: rate.id, rate: Number(rate.rate) };
   }
 
-  private async findIgtfRate(tenantId: string, country: string): Promise<number> {
-    const tax = await this.prisma.localizationTax?.findFirst({
-      where: {
-        tenantId,
-        country,
-        isActive: true,
-        OR: [
-          { type: { contains: 'IGTF', mode: 'insensitive' } },
-          { name: { contains: 'IGTF', mode: 'insensitive' } },
-        ],
-      },
-      orderBy: { createdAt: 'desc' },
-    });
-    const configured = Number(tax?.rate);
-    if (!Number.isFinite(configured) || configured <= 0) return 0;
-    return configured > 1 ? configured / 100 : configured;
+  private async resolveTransactionTax(input: {
+    tenantId: string;
+    country: string;
+    lineCurrency: string;
+    issuerIsSpecialTaxpayer: boolean;
+    paymentMethodId: string | null;
+    applyTransactionTax?: boolean;
+    transactionTaxId: string | null;
+  }): Promise<{ id: string; code: string | null; localCode: string | null; rate: number } | null> {
+    if (input.country !== 'VE') return null;
+    if (normalizeCurrency(input.lineCurrency) === 'VES') return null;
+    if (!input.issuerIsSpecialTaxpayer) return null;
+
+    let applyTransactionTax = input.applyTransactionTax;
+    let transactionTaxId = input.transactionTaxId;
+
+    if (input.paymentMethodId) {
+      const method = await this.prisma.paymentMethod.findFirst({
+        where: { id: input.paymentMethodId, tenantId: input.tenantId },
+        select: { applyTransactionTax: true, transactionTaxId: true },
+      });
+      if (method) {
+        if (applyTransactionTax === undefined) applyTransactionTax = Boolean((method as any).applyTransactionTax);
+        if (!transactionTaxId) transactionTaxId = (method as any).transactionTaxId ?? null;
+      }
+    }
+
+    if (!applyTransactionTax) return null;
+
+    const tax = transactionTaxId
+      ? await this.prisma.localizationTax.findFirst({
+          where: {
+            id: transactionTaxId,
+            tenantId: input.tenantId,
+            country: input.country,
+            isActive: true,
+            type: 'TRANSACTION_TAX',
+          },
+        })
+      : await this.prisma.localizationTax.findFirst({
+          where: {
+            tenantId: input.tenantId,
+            country: input.country,
+            isActive: true,
+            type: 'TRANSACTION_TAX',
+            OR: [{ localCode: 'IGTF' }, { code: 'VE_IGTF_3' }, { name: { contains: 'IGTF', mode: 'insensitive' } }],
+          },
+          orderBy: { validFrom: 'desc' },
+        });
+
+    if (!tax) return null;
+    const percent = Number((tax as any).rate ?? 0);
+    if (!Number.isFinite(percent) || percent <= 0) return null;
+    return {
+      id: tax.id,
+      code: (tax as any).code ?? null,
+      localCode: (tax as any).localCode ?? null,
+      rate: percent / 100,
+    };
   }
 }

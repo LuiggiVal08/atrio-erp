@@ -186,6 +186,7 @@ export function PurchasingMetricsView() {
               : undefined
           }
           tone={deliveryReady && totals.compliance != null ? (totals.compliance >= 0.8 ? 'success' : 'error') : undefined}
+          progress={deliveryReady && totals.compliance != null ? totals.compliance * 100 : undefined}
         />
         <Stat
           label="Desvío promedio"
@@ -240,7 +241,7 @@ export function PurchasingMetricsView() {
                 aria-pressed={timingFilter === option.key}
                 className={`inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 text-xs font-medium transition-colors ${
                   timingFilter === option.key
-                    ? 'bg-accent text-white'
+                    ? 'bg-accent text-on-accent'
                     : 'text-text-secondary hover:bg-surface-hover hover:text-text-primary'
                 }`}
               >
@@ -302,7 +303,7 @@ export function PurchasingMetricsView() {
                           className="group flex w-full items-center gap-2 text-left"
                         >
                           <span className="min-w-0">
-                            <span className="block truncate text-text-primary group-hover:text-accent">{row.vendorName}</span>
+                            <span className="block truncate text-text-primary group-hover:text-accent" title={row.vendorName}>{row.vendorName}</span>
                             <span className="mt-1 flex h-1.5 w-28 overflow-hidden rounded-full bg-surface-hover" aria-hidden="true">
                               <span className="bg-info" style={{ width: `${classified ? (row.early / classified) * 100 : 0}%` }} />
                               <span className="bg-success" style={{ width: `${classified ? (row.onTime / classified) * 100 : 0}%` }} />
@@ -432,12 +433,15 @@ export function PurchasingMetricsView() {
               <tbody>
                 {pendingFiltered.map((row) => (
                   <tr key={row.id} className="border-b border-border/60 last:border-0 hover:bg-surface-hover">
-                    <td className="px-4 py-2.5 text-text-primary">{row.vendorName}</td>
+                    <td className="max-w-[16rem] px-4 py-2.5">
+                      <span className="block min-w-0 truncate text-text-primary" title={row.vendorName}>{row.vendorName}</span>
+                    </td>
                     <td className="px-4 py-2.5">
                       <button
                         type="button"
                         onClick={() => navigate(`/purchasing/${row.id}`)}
-                        className="font-mono text-[12px] text-accent hover:underline"
+                        className="font-mono text-[12px] tabular-nums text-accent hover:underline"
+                        title={row.documentId}
                       >
                         {row.documentId}
                       </button>
@@ -495,7 +499,9 @@ export function PurchasingMetricsView() {
               <tbody>
                 {spendRows.map((row) => (
                   <tr key={row.categoryId ?? 'uncategorized'} className="border-b border-border/60 last:border-0 hover:bg-surface-hover">
-                    <td className="px-4 py-2.5 text-text-primary">{row.categoryName}</td>
+                    <td className="max-w-[16rem] px-4 py-2.5">
+                      <span className="block min-w-0 truncate text-text-primary" title={row.categoryName}>{row.categoryName}</span>
+                    </td>
                     <td className="px-4 py-2.5 text-right font-mono text-[12px] tabular-nums text-text-secondary">{row.orders}</td>
                     <td className="px-4 py-2.5 text-right font-mono text-[12px] font-medium tabular-nums text-text-primary">{formatMoney(row.totalSpend, currency)}</td>
                   </tr>
@@ -608,7 +614,9 @@ export function PurchasingMetricsView() {
                             <tbody>
                               {historyRows.map((order) => (
                                 <tr key={order.id} className="border-b border-border/60 last:border-0">
-                                  <td className="px-3 py-2 font-mono text-[11px] text-text-primary">{order.documentId}</td>
+                                  <td className="max-w-[10rem] px-3 py-2">
+                                    <span className="block truncate font-mono text-[11px] text-text-primary" title={order.documentId}>{order.documentId}</span>
+                                  </td>
                                   <td className="px-3 py-2 text-right font-mono text-[11px] tabular-nums text-text-secondary">
                                     {formatShortDate(order.expectedDate)}
                                   </td>
@@ -657,19 +665,54 @@ export function PurchasingMetricsView() {
   );
 }
 
-function Stat({ label, value, hint, tone }: {
+function Stat({ label, value, hint, tone, progress }: {
   label: string;
   value: string;
   hint?: string;
   tone?: 'error' | 'success';
+  progress?: number;
 }) {
   const toneClass = tone === 'error' ? 'text-error' : tone === 'success' ? 'text-success' : 'text-text-primary';
+  const ringClass = tone === 'error' ? 'text-error' : tone === 'success' ? 'text-success' : 'text-accent';
   return (
-    <div>
+    <div className="min-w-0">
       <p className="text-xs text-text-secondary">{label}</p>
-      <p className={`mt-1 break-words font-mono text-lg font-semibold tabular-nums ${toneClass}`}>{value}</p>
-      {hint && <p className="mt-0.5 text-[11px] text-text-secondary">{hint}</p>}
+      <div className="mt-1 flex items-center justify-between gap-2">
+        <p title={value} className={`min-w-0 truncate font-mono text-lg font-semibold tabular-nums ${toneClass}`}>{value}</p>
+        {progress !== undefined && <SmallRing value={progress} className={ringClass} />}
+      </div>
+      {hint && <p className="mt-0.5 line-clamp-2 text-[11px] text-text-secondary">{hint}</p>}
     </div>
+  );
+}
+
+function SmallRing({ value, className }: { value: number; className: string }) {
+  const clamped = Math.max(0, Math.min(100, value));
+  const size = 36;
+  const stroke = 3;
+  const radius = (size - stroke) / 2;
+  const circumference = 2 * Math.PI * radius;
+  return (
+    <svg
+      aria-hidden="true"
+      width={size}
+      height={size}
+      viewBox={`0 0 ${size} ${size}`}
+      className={`shrink-0 ${className}`}
+    >
+      <circle cx={size / 2} cy={size / 2} r={radius} fill="none" stroke="currentColor" strokeOpacity={0.15} strokeWidth={stroke} />
+      <circle
+        cx={size / 2}
+        cy={size / 2}
+        r={radius}
+        fill="none"
+        stroke="currentColor"
+        strokeWidth={stroke}
+        strokeLinecap="round"
+        strokeDasharray={`${(clamped / 100) * circumference} ${circumference}`}
+        transform={`rotate(-90 ${size / 2} ${size / 2})`}
+      />
+    </svg>
   );
 }
 

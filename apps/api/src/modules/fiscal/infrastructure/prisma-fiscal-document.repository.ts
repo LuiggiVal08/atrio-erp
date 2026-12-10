@@ -107,6 +107,8 @@ export class PrismaFiscalDocumentRepository implements FiscalDocumentRepository 
         quantity: line.quantity,
         unitPrice: line.unitPrice,
         taxRate: line.taxRate,
+        taxCode: (line as any).taxCode ?? null,
+        taxLocalCode: (line as any).taxLocalCode ?? null,
         discountAmount: line.discountAmount,
         taxAmount: line.taxAmount,
         lineTotal: line.lineTotal,

@@ -2,18 +2,18 @@
 name: Atrio ERP
 description: Compact, dark-first ERP workspace for fast, keyboard-driven operations
 colors:
-  canvas: "#0D0F14"
-  surface: "#181C26"
-  overlay: "#161A24"
-  surface-hover: "#1E2330"
-  surface-active: "#242A3A"
-  border: "#222838"
-  border-light: "#2C3348"
+  canvas: "#090909"
+  surface: "#141414"
+  overlay: "#111111"
+  surface-hover: "#1C1C1C"
+  surface-active: "#242424"
+  border: "#262626"
+  border-light: "#333333"
   accent: "#D4785C"
   accent-hover: "#C06448"
-  text-primary: "#E8EAED"
-  text-secondary: "#9098AD"
-  text-muted: "#5C637A"
+  text-primary: "#EDEDED"
+  text-secondary: "#A1A1A1"
+  text-muted: "#6E6E6E"
   success: "#3DA06B"
   error: "#D45C5C"
   warning: "#D4A04A"
@@ -99,21 +99,24 @@ Atrio uses a restrained, operational visual language designed to keep attention 
 
 **The State-First Rule.** Color communicates state before decoration. Accent is for selection, focus, and primary action; semantic colors are reserved for success, error, warning, and information.
 
+**Accent roles.** The primary accent (copper in the default theme) is reserved for selection, focus rings, and primary actions. The secondary accent (salvia/sage `#A3B18A` in the calm preset) marks a single featured or focal surface per view. Sage is never a success state: positive deltas and "on time" values keep using `success` (`#3DA06B`). Do not place sage and success side by side as if they carried the same meaning.
+
 ## Colors
 
-The default premium-dark theme uses a near-black canvas, layered slate surfaces, muted cool-gray text, and a restrained copper accent. Nordic Light, Warm Light, and Obsidian Emerald are full theme variants rather than isolated component recolors.
+The default premium-dark theme uses a near-black canvas, layered neutral charcoal surfaces, muted neutral-gray text, and a restrained copper accent. Nordic Light, Warm Light, and Obsidian Emerald are full theme variants rather than isolated component recolors.
 
-- Canvas: `#0D0F14`
-- Surface: `#181C26`
-- Overlay: `#161A24`
-- Primary text: `#E8EAED`
-- Secondary text: `#9098AD`
-- Muted text: `#5C637A`
+- Canvas: `#090909`
+- Surface: `#141414`
+- Overlay: `#111111`
+- Primary text: `#EDEDED`
+- Secondary text: `#A1A1A1`
+- Muted text: `#6E6E6E`
 - Accent: `#D4785C`
 - Success: `#3DA06B`
 - Error: `#D45C5C`
 - Warning: `#D4A04A`
 - Info: `#5C8DD4`
+- Secondary accent (salvia): `#A3B18A` (light theme: `#5F7350`)
 
 **The Theme Continuity Rule.** Every theme must preserve the same surface hierarchy and semantic role; change values, not the meaning of state.
 

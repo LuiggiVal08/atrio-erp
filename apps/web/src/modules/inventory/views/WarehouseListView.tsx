@@ -311,7 +311,7 @@ export function WarehouseListView() {
           </select>
           <button
             onClick={toggleForm}
-            className="ml-auto inline-flex items-center gap-1.5 whitespace-nowrap rounded-lg bg-accent min-h-10 px-5 py-2.5 text-sm font-semibold text-white hover:bg-accent-hover"
+            className="ml-auto inline-flex items-center gap-1.5 whitespace-nowrap rounded-lg bg-accent min-h-10 px-5 py-2.5 text-sm font-semibold text-on-accent hover:bg-accent-hover"
           >
             <Plus size={14} aria-hidden="true" />
             {t('inventory.warehouseView.createTitle')}
@@ -406,7 +406,7 @@ export function WarehouseListView() {
                 type="submit"
                 disabled={createWarehouse.isPending || branchesQuery.isPending || branchesQuery.isError || !branchAllowed(selectedBranchId)}
                 aria-busy={createWarehouse.isPending}
-                className="rounded-lg bg-accent min-h-10 px-5 py-2.5 text-sm font-semibold text-white disabled:opacity-50"
+                className="rounded-lg bg-accent min-h-10 px-5 py-2.5 text-sm font-semibold text-on-accent disabled:opacity-50"
               >
                 {t('common.save')}
               </button>

@@ -351,6 +351,8 @@ model DocumentLine {
   priceListId              String?       @map("price_list_id") @db.Uuid
   exchangeRateSnapshot     Decimal?      @map("exchange_rate_snapshot") @db.Decimal(15, 6)
   taxRate                  Decimal       @map("tax_rate") @db.Decimal(5, 2)
+  taxCode                  String?       @map("tax_code")
+  taxLocalCode             String?       @map("tax_local_code")
   taxLiability             TaxLiability? @map("tax_liability")
   isIncludedInPrice        Boolean       @default(false) @map("is_included_in_price")
   taxAmount                Decimal       @map("tax_amount") @db.Decimal(15, 2)
@@ -618,6 +620,7 @@ model Tenant {
   defaultWarehouseId String?          @unique @map("default_warehouse_id") @db.Uuid
   settings           Json?
   fiscalDriverKey    String?          @map("fiscal_driver_key")
+  isSpecialTaxpayer  Boolean          @default(false) @map("is_special_taxpayer")
   createdAt          DateTime         @default(now()) @map("created_at")
   updatedAt          DateTime         @updatedAt @map("updated_at")
   deletedAt          DateTime?        @map("deleted_at")
@@ -1300,8 +1303,9 @@ model LocalizationTax {
   id              String             @id @default(uuid()) @db.Uuid
   tenantId        String             @map("tenant_id") @db.Uuid
   code            String?
+  localCode       String?            @map("local_code")
   name            String
-  rate            Float              @default(0)
+  rate            Decimal            @default(0) @db.Decimal(5, 2)
   type            String
   country         String             @default("VE")
   liability       TaxLiability       @default(GRAVADO)
@@ -1315,16 +1319,18 @@ model LocalizationTax {
   createdAt       DateTime           @default(now()) @map("created_at")
   updatedAt       DateTime           @updatedAt @map("updated_at")
 
-  tenant       Tenant            @relation(fields: [tenantId], references: [id])
-  products     Product[]
-  categories   ProductCategory[]
-  taxRegime    TaxRegime?        @relation("TaxBelongsToRegime", fields: [taxRegimeId], references: [id])
-  regimes      TaxRegime[]       @relation("TaxRegimeDefaultTax")
-  supersededBy LocalizationTax?  @relation("TaxVersions", fields: [supersededById], references: [id])
-  supersedes   LocalizationTax[] @relation("TaxVersions")
+  tenant                 Tenant            @relation(fields: [tenantId], references: [id])
+  products               Product[]
+  categories             ProductCategory[]
+  taxRegime              TaxRegime?        @relation("TaxBelongsToRegime", fields: [taxRegimeId], references: [id])
+  regimes                TaxRegime[]       @relation("TaxRegimeDefaultTax")
+  supersededBy           LocalizationTax?  @relation("TaxVersions", fields: [supersededById], references: [id])
+  supersedes             LocalizationTax[] @relation("TaxVersions")
+  paymentMethodsAsTransactionTax PaymentMethod[] @relation("PaymentMethodTransactionTax")
 
   @@index([tenantId, code, validFrom])
   @@index([tenantId, country, isActive, validFrom])
+  @@index([tenantId, localCode, validFrom])
   @@map("localization_taxes")
 }
 
@@ -1535,22 +1541,25 @@ model CashRegister {
 }
 
 model PaymentMethod {
-  id               String   @id @default(uuid()) @db.Uuid
-  tenantId         String   @map("tenant_id") @db.Uuid
-  name             String
-  type             String
-  currency         String   @default("VES")
-  destinationType  String   @default("CASH_DRAWER") @map("destination_type")
-  commissionRate   Float?   @map("commission_rate")
-  defaultAccountId String?  @map("default_account_id") @db.Uuid
-  defaultWalletId  String?  @map("default_wallet_id") @db.Uuid
-  isActive         Boolean  @default(true) @map("is_active")
-  isSystem         Boolean  @default(false) @map("is_system")
-  createdAt        DateTime @default(now()) @map("created_at")
+  id                 String   @id @default(uuid()) @db.Uuid
+  tenantId           String   @map("tenant_id") @db.Uuid
+  name               String
+  type               String
+  currency           String   @default("VES")
+  destinationType    String   @default("CASH_DRAWER") @map("destination_type")
+  commissionRate     Float?   @map("commission_rate")
+  defaultAccountId   String?  @map("default_account_id") @db.Uuid
+  defaultWalletId    String?  @map("default_wallet_id") @db.Uuid
+  applyTransactionTax Boolean @default(false) @map("apply_transaction_tax")
+  transactionTaxId   String?  @map("transaction_tax_id") @db.Uuid
+  isActive           Boolean  @default(true) @map("is_active")
+  isSystem           Boolean  @default(false) @map("is_system")
+  createdAt          DateTime @default(now()) @map("created_at")
 
-  tenant         Tenant       @relation(fields: [tenantId], references: [id])
-  defaultAccount BankAccount? @relation("PaymentMethodDefaultAccount", fields: [defaultAccountId], references: [id])
-  defaultWallet  Wallet?      @relation("PaymentMethodDefaultWallet", fields: [defaultWalletId], references: [id])
+  tenant         Tenant           @relation(fields: [tenantId], references: [id])
+  defaultAccount BankAccount?     @relation("PaymentMethodDefaultAccount", fields: [defaultAccountId], references: [id])
+  defaultWallet  Wallet?          @relation("PaymentMethodDefaultWallet", fields: [defaultWalletId], references: [id])
+  transactionTax LocalizationTax? @relation("PaymentMethodTransactionTax", fields: [transactionTaxId], references: [id])
 
   @@unique([tenantId, name])
   @@map("payment_methods")

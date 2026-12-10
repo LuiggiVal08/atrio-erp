@@ -12,6 +12,8 @@ export function useCreatePaymentMethod() {
       commissionRate?: number;
       defaultAccountId?: string | null;
       defaultWalletId?: string | null;
+      applyTransactionTax?: boolean;
+      transactionTaxId?: string | null;
     }) => {
       const res = await api.post('/cash-payments/payment-methods', data);
       return res.data;

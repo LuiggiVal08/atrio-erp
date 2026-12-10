@@ -1,3 +1,4 @@
+import { useMemo, useState } from 'react';
 import { RotateCw } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { DocumentStateBadge } from '@/core/components/DocumentStateBadge';
@@ -9,12 +10,21 @@ import {
   type PurchaseInvoice,
 } from '@/modules/purchases/hooks/usePurchaseInvoices';
 import { usePagination } from '@/shared/hooks/usePagination';
+import { compareSortValues } from '@/shared/hooks/useTableSort';
 import { formatMoney } from '@/shared/lib/format';
 
 export function PurchaseInvoiceListView() {
   const navigate = useNavigate();
   const { data: invoices, isLoading, isFetching, refetch } = usePurchaseInvoices();
-  const pagination = usePagination(invoices ?? []);
+  
+  const [sortColumn, setSortColumn] = useState<string | null>(null);
+  const [sortDirection, setSortDirection] = useState<'asc' | 'desc'>('asc');
+  const sortedRows = useMemo(() => {
+    if (!sortColumn) return invoices ?? [];
+    const dir = sortDirection === 'asc' ? 1 : -1;
+    return [...invoices ?? []].sort((a: any, b: any) => dir * compareSortValues(a?.[sortColumn], b?.[sortColumn]));
+  }, [invoices ?? [], sortColumn, sortDirection]);
+const pagination = usePagination(sortedRows, { resetKey: `${sortColumn}|${sortDirection}` });
 
   const columns: GridColumn<PurchaseInvoice>[] = [
     { key: 'invoiceNumber', label: 'Factura', width: 150, sortable: true },
@@ -85,7 +95,7 @@ export function PurchaseInvoiceListView() {
           <button
             type="button"
             onClick={() => navigate('/purchasing/invoices/new')}
-            className="rounded-lg bg-accent px-4 py-2 text-sm font-medium text-white hover:opacity-90"
+            className="rounded-lg bg-accent px-4 py-2 text-sm font-medium text-on-accent hover:opacity-90"
           >
             Nueva factura
           </button>
@@ -93,7 +103,7 @@ export function PurchaseInvoiceListView() {
       </div>
       <div className="flex-1 overflow-auto p-6">
         <VirtualGrid
-          data={pagination.pageItems}
+          data={pagination.pageItems} onSort={(col, dir) => { setSortColumn(String(col)); setSortDirection(dir); }} sortColumn={sortColumn ?? undefined} sortDirection={sortDirection}
           columns={columns}
           loading={isLoading}
           emptyMessage="No hay facturas registradas"

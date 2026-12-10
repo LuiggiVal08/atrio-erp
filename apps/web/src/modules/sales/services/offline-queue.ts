@@ -1,3 +1,10 @@
+import type { CheckoutInput } from '@/modules/pos/lib/checkout-api';
+
+export interface OfflineCheckout {
+  input: CheckoutInput;
+  baseCurrency: string;
+}
+
 export interface OfflineTransaction {
   id: string;
   tenantId: string;
@@ -16,6 +23,27 @@ export interface OfflineTransaction {
   createdAt: string;
   syncedAt: string | null;
   retryCount: number;
+  /** Full current-POS checkout. Legacy or incomplete records remain pending for manual review. */
+  checkout?: OfflineCheckout;
+}
+
+export function isReplayableOfflineCheckout(tx: Pick<OfflineTransaction, 'checkout'>): boolean {
+  const checkout = tx.checkout;
+  const input = checkout?.input;
+  if (!checkout?.baseCurrency || !input?.operationId || !input.cashRegisterId) return false;
+  if (!Array.isArray(input.items) || input.items.length === 0) return false;
+  if (!Array.isArray(input.allocations) || input.allocations.length === 0) return false;
+  const itemsAreValid = input.items.every((item) =>
+    Boolean(item.productId)
+    && Number.isFinite(item.quantity)
+    && item.quantity > 0,
+  );
+  const allocationsAreValid = input.allocations.every((allocation) =>
+    Boolean(allocation.method && allocation.currency)
+    && Number.isFinite(allocation.amount)
+    && allocation.amount > 0,
+  );
+  return itemsAreValid && allocationsAreValid;
 }
 
 const DB_NAME = 'atrio-pos-offline';
@@ -54,6 +82,9 @@ function promisifyRequest<T>(req: IDBRequest<T>): Promise<T> {
 
 export const offlineQueue = {
   async save(tx: OfflineTransaction): Promise<void> {
+    if (!isReplayableOfflineCheckout(tx)) {
+      throw new Error('No se puede encolar una venta sin checkout POS completo y reproducible.');
+    }
     await withDb(async (db) => {
       const tx_ = db.transaction(STORE_NAME, 'readwrite');
       const store = tx_.objectStore(STORE_NAME);
@@ -82,6 +113,18 @@ export const offlineQueue = {
     return all.filter((tx) => tx.syncedAt === null);
   },
 
+  async incrementRetryCount(id: string): Promise<void> {
+    await withDb(async (db) => {
+      const tx_ = db.transaction(STORE_NAME, 'readwrite');
+      const store = tx_.objectStore(STORE_NAME);
+      const record = await promisifyRequest(store.get(id));
+      if (record) {
+        record.retryCount = (record.retryCount ?? 0) + 1;
+        await promisifyRequest(store.put(record));
+      }
+    });
+  },
+
   async markSynced(id: string): Promise<void> {
     await withDb(async (db) => {
       const tx_ = db.transaction(STORE_NAME, 'readwrite');
@@ -100,6 +143,13 @@ export const offlineQueue = {
       const store = tx_.objectStore(STORE_NAME);
       await promisifyRequest(store.delete(id));
     });
+  },
+
+  async clearIncomplete(): Promise<void> {
+    const all = await this.getAll();
+    for (const tx of all) {
+      if (tx.syncedAt === null && !isReplayableOfflineCheckout(tx)) await this.remove(tx.id);
+    }
   },
 
   async clearSynced(): Promise<void> {

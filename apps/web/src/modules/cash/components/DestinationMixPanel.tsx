@@ -53,7 +53,7 @@ export function DestinationMixPanel() {
               type="button"
               aria-pressed={preset === period}
               onClick={() => setPreset(period)}
-              className="min-h-9 rounded-md px-2.5 py-1 font-medium transition-colors aria-pressed:bg-accent-main aria-pressed:text-white"
+              className="min-h-9 rounded-md px-2.5 py-1 font-medium transition-colors aria-pressed:bg-accent aria-pressed:text-on-accent"
             >
               {t(LABEL_KEYS[period])}
             </button>

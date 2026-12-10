@@ -166,7 +166,13 @@ export class PurchasingController {
   @ApiOperation({ summary: 'Create purchase invoice from a received purchase order' })
   async createInvoice(@Body() dto: CreatePurchaseInvoiceDto, @CurrentUser() user: any) {
     const { varianceReason, ...input } = dto;
-    return this.invoiceService.create(input, { ...this.invoiceActor(user), varianceReason });
+    return this.invoiceService.create({
+      ...input,
+      lines: input.lines.map((line) => ({
+        ...line,
+        documentLineId: line.documentLineId ?? line.purchaseOrderLineId ?? line.lineId!,
+      })),
+    }, { ...this.invoiceActor(user), varianceReason });
   }
 
   @Get('invoices')

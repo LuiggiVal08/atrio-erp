@@ -7,7 +7,6 @@ import { CurrentUser } from '@/common/decorators/current-user.decorator';
 import { ModuleEnabledGuard } from '@/common/guards/module-enabled.guard';
 import { RequireModule } from '@/common/guards/require-module.decorator';
 import { PaymentLineService } from '@/modules/cash-payments/application/payment-line.service';
-import { PaymentRateService } from '@/modules/cash-payments/application/payment-rate.service';
 import { ServiceCatalogService } from '../application/service-catalog.service';
 import { ServicePaymentService } from '../application/service-payment.service';
 import {
@@ -27,7 +26,6 @@ export class ServicesController {
     private readonly catalog: ServiceCatalogService,
     private readonly payments: ServicePaymentService,
     private readonly paymentLines: PaymentLineService,
-    private readonly rates: PaymentRateService,
   ) {}
 
   @Post()
@@ -124,22 +122,12 @@ export class ServicesController {
       createdById: user.id,
       updatedById: user.id,
     });
-    const probe = await this.rates.resolve({
-      tenantId,
-      amount: dto.amount,
-      currency: dto.currency,
-      documentCurrency: dto.currency,
-      branchId: dto.branchId,
-    });
-    const paymentAmount = probe.igtfRate > 0
-      ? Math.round((dto.amount / (1 - probe.igtfRate) + Number.EPSILON) * 100) / 100
-      : dto.amount;
     return this.payments.pay({
       ...dto,
       tenantId,
       userId: user.id,
       billId: bill.id,
-      amount: paymentAmount,
+      amount: dto.amount,
     });
   }
 

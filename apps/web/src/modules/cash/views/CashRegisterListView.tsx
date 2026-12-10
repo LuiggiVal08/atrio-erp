@@ -1,16 +1,15 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { isAxiosError } from 'axios';
 import { useForm } from '@tanstack/react-form';
 import { useQueries } from '@tanstack/react-query';
+import { Banknote, ChevronDown } from 'lucide-react';
 import { useTranslation } from '@/shared/hooks/useTranslation';
 import { formatMoney } from '@/shared/lib/format';
+import { getCurrencyDigits, getCurrencyName, getCurrencySymbol } from '@/shared/lib/currency';
 import { useCashRegisters, type CashRegister } from '@/modules/cash/hooks/useCashRegisters';
 import { useCreateCashRegister } from '@/modules/cash/hooks/useCreateCashRegister';
 import { useUpdateCashRegister } from '@/modules/cash/hooks/useUpdateCashRegister';
-import {
-  useManualCashMovement,
-  useOpenCashSession,
-} from '@/modules/cash/hooks/useCashSession';
+import { useManualCashMovement, useOpenCashSession } from '@/modules/cash/hooks/useCashSession';
 import { useCashCurrencyOptions } from '@/modules/cash/hooks/useCashCurrencyOptions';
 import { toastService } from '@/core/services/toast-service';
 import type { CashRegisterDetail } from '@/modules/cash/hooks/useCashRegisterDetail';
@@ -18,10 +17,17 @@ import { VirtualGrid, type GridColumn } from '@/core/components/VirtualGrid';
 import { ListPage } from '@/core/components/ListPage';
 import { ListPagination } from '@/core/components/ListPagination';
 import { usePagination } from '@/shared/hooks/usePagination';
-import { Modal } from '@/core/components/Modal';
+import { compareSortValues } from '@/shared/hooks/useTableSort';
+import { Drawer } from '@/core/components/Drawer';
 import { useNavigate } from 'react-router-dom';
 import api from '@/shared/lib/api/client';
-import { applyServerErrors, resolveServerErrorMessage, clearServerErrors, FormInput, FormSelect } from '@/shared/form';
+import {
+  applyServerErrors,
+  resolveServerErrorMessage,
+  clearServerErrors,
+  FormInput,
+  FormSelect,
+} from '@/shared/form';
 import { useBranches } from '@/modules/inventory/hooks/useBranches';
 import {
   cashRegisterFormSchema,
@@ -52,7 +58,7 @@ const movementTotal = (leg: MovementLeg) =>
   );
 
 export function CashRegisterListView() {
-  const { t } = useTranslation();
+  const { t, locale } = useTranslation();
   const { baseCurrency, currencies, denominationOptions } = useCashCurrencyOptions();
   const { data: registers, isLoading, refetch, isFetching } = useCashRegisters();
   const { data: branches = [] } = useBranches(true);
@@ -78,16 +84,28 @@ export function CashRegisterListView() {
   const [openingDenominations, setOpeningDenominations] = useState<
     Record<string, Record<string, number>>
   >({});
+  const [openingDenominationsSnapshot, setOpeningDenominationsSnapshot] = useState<
+    Record<string, Record<string, number>>
+  >({});
+  const [openingBalanceSnapshot, setOpeningBalanceSnapshot] = useState('0');
+  const [expandedOpeningCurrencies, setExpandedOpeningCurrencies] = useState<
+    Record<string, boolean>
+  >({});
   const [movementSessionId, setMovementSessionId] = useState('');
   const [movementType, setMovementType] = useState('TOP_UP');
   const [movementReason, setMovementReason] = useState('');
-  const [movementLegs, setMovementLegs] = useState<Record<string, MovementLeg>>(
-    () => emptyMovementLegs(currencies),
+  const [movementLegs, setMovementLegs] = useState<Record<string, MovementLeg>>(() =>
+    emptyMovementLegs(currencies),
   );
+  const [expandedMovementCurrencies, setExpandedMovementCurrencies] = useState<
+    Record<string, boolean>
+  >({});
 
   useEffect(() => {
     setMovementLegs((legs) => ({
-      ...Object.fromEntries(currencies.map((currency) => [currency, legs[currency] ?? emptyMovementLeg()])),
+      ...Object.fromEntries(
+        currencies.map((currency) => [currency, legs[currency] ?? emptyMovementLeg()]),
+      ),
       ...legs,
     }));
   }, [currencies]);
@@ -100,7 +118,8 @@ export function CashRegisterListView() {
   const hasMovementMismatch = activeMovementLegs.some(
     (currency) =>
       movementTotal(movementLegs[currency]) > 0 &&
-      Math.abs(movementTotal(movementLegs[currency]) - Number(movementLegs[currency].amount)) > 0.01,
+      Math.abs(movementTotal(movementLegs[currency]) - Number(movementLegs[currency].amount)) >
+        0.01,
   );
 
   const form = useForm({
@@ -118,7 +137,10 @@ export function CashRegisterListView() {
         };
         if (editingRegisterId) {
           await updateRegister.mutateAsync(payload);
-          toastService.success('Caja actualizada', 'Los datos de la caja se guardaron correctamente.');
+          toastService.success(
+            'Caja actualizada',
+            'Los datos de la caja se guardaron correctamente.',
+          );
         } else {
           await createRegister.mutateAsync(payload);
           toastService.success('Caja creada', 'La caja ya está disponible.');
@@ -168,17 +190,25 @@ export function CashRegisterListView() {
   const handleOpenSession = async () => {
     if (!openingRegisterId) return;
     try {
+      const handledCurrencies = new Set(currencies);
+      const supportedOpeningDenominations = Object.fromEntries(
+        Object.entries(openingDenominations)
+          .filter(([currency]) => handledCurrencies.has(currency))
+          .map(([currency, denominations]) => [currency, denominations]),
+      );
       await openSession.mutateAsync({
         cashRegisterId: openingRegisterId,
         openingBalance: Number(openingBalance) || 0,
-        openingDenominations,
-        openingBalances: Object.entries(openingDenominations).map(([currency, denominations]) => ({
-          currency,
-          amount: Object.entries(denominations).reduce(
-            (sum, [denomination, quantity]) => sum + Number(denomination) * Number(quantity),
-            0,
-          ),
-        })),
+        openingDenominations: supportedOpeningDenominations,
+        openingBalances: Object.entries(supportedOpeningDenominations).map(
+          ([currency, denominations]) => ({
+            currency,
+            amount: Object.entries(denominations).reduce(
+              (sum, [denomination, quantity]) => sum + Number(denomination) * Number(quantity),
+              0,
+            ),
+          }),
+        ),
         blindClose: true,
       });
       setOpeningRegisterId('');
@@ -199,20 +229,224 @@ export function CashRegisterListView() {
 
   const handleStartOpening = (registerId: string) => {
     const denominations = registerDetails[registerId]?.previousClosing?.closingDenominations ?? {};
-    setOpeningDenominations(structuredClone(denominations));
-    const baseTotal = Object.entries(denominations[baseCurrency] ?? {}).reduce(
+    const handledCurrencies = new Set(currencies);
+    const clonedDenominations = Object.fromEntries(
+      Object.entries(denominations)
+        .filter(([currency]) => handledCurrencies.has(currency))
+        .map(([currency, counts]) => [currency, { ...counts }]),
+    );
+    const baseTotal = Object.entries(clonedDenominations[baseCurrency] ?? {}).reduce(
       (sum, [denomination, quantity]) => sum + Number(denomination) * Number(quantity),
       0,
     );
+    setOpeningDenominations(clonedDenominations);
+    setOpeningDenominationsSnapshot(structuredClone(clonedDenominations));
+    setExpandedOpeningCurrencies(
+      Object.fromEntries(
+        currencies.map((currency) => [
+          currency,
+          currency === baseCurrency ||
+            Object.values(clonedDenominations[currency] ?? {}).some((quantity) => quantity > 0),
+        ]),
+      ),
+    );
     setOpeningBalance(String(baseTotal));
+    setOpeningBalanceSnapshot(String(baseTotal));
     setOpeningRegisterId(registerId);
   };
 
-  const handleMovementDenomination = (
-    currency: string,
-    denomination: number,
-    value: string,
-  ) => {
+  const handleCancelOpening = () => {
+    setOpeningDenominations(structuredClone(openingDenominationsSnapshot));
+    setOpeningBalance(openingBalanceSnapshot);
+    setOpeningRegisterId('');
+  };
+
+  const renderMovementDenomination = (currency: string, denomination: number) => {
+    const key = String(denomination);
+    const leg = movementLegs[currency] ?? emptyMovementLeg();
+    const quantity = leg.denominations[key] ?? 0;
+    const denominationLabel = denomination.toLocaleString(locale || 'es');
+    const formattedDenomination = formatMoney(denomination, currency);
+    const currencyName = getCurrencyName(currency, locale || 'es');
+    const subtotal = denomination * quantity;
+    const quantityLabel = `${t('cash.session.breakdownQuantity')} ${denominationLabel}`;
+
+    return (
+      <tr key={denomination} className="border-b border-border/60 last:border-b-0">
+        <td className="py-3 pr-3 align-middle">
+          <div className="flex min-w-0 items-center gap-2 font-medium text-text-primary">
+            <Banknote size={16} className="shrink-0 text-accent" aria-hidden="true" />
+            <span className="min-w-0 truncate">
+              {formattedDenomination} {currencyName}
+            </span>
+          </div>
+        </td>
+        <td className="px-3 py-3 align-middle">
+          <div className="inline-flex items-center overflow-hidden rounded-lg border border-border bg-surface">
+            <button
+              type="button"
+              onClick={() =>
+                handleMovementDenomination(
+                  currency,
+                  denomination,
+                  String(Math.max(0, quantity - 1)),
+                )
+              }
+              disabled={quantity === 0}
+              className="px-2.5 py-1.5 text-sm text-text-secondary transition-colors hover:bg-surface-hover hover:text-text-primary disabled:cursor-not-allowed disabled:opacity-40"
+              aria-label={`${t('cash.session.reduceQuantity')} ${denominationLabel}`}
+            >
+              −
+            </button>
+            <input
+              type="number"
+              min="0"
+              step="1"
+              value={quantity}
+              onChange={(event) =>
+                handleMovementDenomination(currency, denomination, event.target.value)
+              }
+              className="w-14 border-x border-border bg-canvas px-1 py-1.5 text-center text-sm tabular-nums text-text-primary"
+              aria-label={quantityLabel}
+            />
+            <button
+              type="button"
+              onClick={() =>
+                handleMovementDenomination(currency, denomination, String(quantity + 1))
+              }
+              className="px-2.5 py-1.5 text-sm text-text-secondary transition-colors hover:bg-surface-hover hover:text-text-primary"
+              aria-label={`${t('cash.session.increaseQuantity')} ${denominationLabel}`}
+            >
+              +
+            </button>
+          </div>
+        </td>
+        <td className="py-3 pl-3 text-right align-middle text-sm tabular-nums text-text-primary">
+          {formatMoney(subtotal, currency)}
+        </td>
+      </tr>
+    );
+  };
+
+  const renderMovementCurrency = (currency: string) => {
+    const leg = movementLegs[currency] ?? emptyMovementLeg();
+    const total = movementTotal(leg);
+    const configuredDenominations = movementDenominationValues(currency);
+    const recordedDenominations = Object.keys(leg.denominations)
+      .map(Number)
+      .filter((denomination) => Number.isFinite(denomination) && denomination > 0);
+    const values = new Set([...configuredDenominations, ...recordedDenominations]);
+    const listedDenominations = [...values].sort((a, b) => b - a);
+    const currencySupportsCents = getCurrencyDigits(currency) > 0;
+    const wholeDenominations = currencySupportsCents
+      ? listedDenominations.filter((denomination) => denomination >= 1)
+      : listedDenominations;
+    const fractionalDenominations = currencySupportsCents
+      ? listedDenominations.filter((denomination) => denomination < 1)
+      : [];
+    const symbol = getCurrencySymbol(currency);
+    const currencyName = getCurrencyName(currency, locale || 'es');
+    const formattedTotal = formatMoney(total, currency);
+    const mismatch = total > 0 && Math.abs(total - Number(leg.amount)) > 0.01;
+    const expanded = expandedMovementCurrencies[currency] ?? currency === baseCurrency;
+
+    const coinsAndFractionsSeparator = currencySupportsCents ? (
+      <tr key="coins-and-fractions" className="border-0">
+        <td colSpan={3} className="py-0">
+          <div
+            className="my-4 flex items-center gap-3"
+            role="separator"
+            aria-label={t('cash.session.coinsAndFractions')}
+          >
+            <span className="h-px flex-1 bg-border" aria-hidden="true" />
+            <span className="text-[11px] font-medium text-text-secondary">
+              {t('cash.session.coinsAndFractions')}
+            </span>
+            <span className="h-px flex-1 bg-border" aria-hidden="true" />
+          </div>
+        </td>
+      </tr>
+    ) : null;
+
+    return (
+      <section key={currency} className="rounded-lg border border-border p-4">
+        <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
+          <button
+            type="button"
+            onClick={() =>
+              setExpandedMovementCurrencies((current) => ({
+                ...current,
+                [currency]: !(current[currency] ?? currency === baseCurrency),
+              }))
+            }
+            className="inline-flex min-w-0 items-center gap-2 text-left text-xs font-semibold text-text-primary"
+            aria-expanded={expanded}
+          >
+            <span className="truncate">
+              {symbol} {currencyName}
+            </span>
+            <span className="shrink-0 rounded-full bg-surface-hover px-2 py-0.5 text-[10px] text-text-secondary">
+              {currency}
+            </span>
+            <ChevronDown
+              size={16}
+              className={`shrink-0 transition-transform ${expanded ? 'rotate-180' : ''}`}
+              aria-hidden="true"
+            />
+          </button>
+          <label className="flex items-center gap-2 text-[11px] text-text-secondary">
+            Monto
+            <input
+              type="number"
+              min="0"
+              step="0.01"
+              value={leg.amount}
+              onChange={(event) =>
+                setMovementLegs((legs) => ({
+                  ...legs,
+                  [currency]: {
+                    ...(legs[currency] ?? emptyMovementLeg()),
+                    amount: event.target.value,
+                  },
+                }))
+              }
+              className="w-28 rounded border border-border bg-surface px-2 py-1 text-right text-sm tabular-nums text-text-primary"
+            />
+          </label>
+        </div>
+        {expanded && (
+          <table className="w-full border-collapse text-sm">
+            <thead>
+              <tr className="border-b border-border text-left text-[11px] uppercase tracking-wide text-text-secondary">
+                <th className="pb-2 pr-3 font-medium">{t('cash.session.denomination')}</th>
+                <th className="px-3 pb-2 font-medium">{t('cash.session.quantityBills')}</th>
+                <th className="pb-2 pl-3 text-right font-medium">{t('cash.session.subtotal')}</th>
+              </tr>
+            </thead>
+            <tbody>
+              {wholeDenominations.map((denomination) =>
+                renderMovementDenomination(currency, denomination),
+              )}
+              {coinsAndFractionsSeparator}
+              {fractionalDenominations.map((denomination) =>
+                renderMovementDenomination(currency, denomination),
+              )}
+            </tbody>
+          </table>
+        )}
+        <div className="mt-3 flex justify-end text-xs text-text-secondary">
+          Total desglose: {formattedTotal}
+        </div>
+        {mismatch && (
+          <p className="mt-1 text-right text-xs text-error">
+            El desglose no coincide con el monto en {currency}.
+          </p>
+        )}
+      </section>
+    );
+  };
+
+  const handleMovementDenomination = (currency: string, denomination: number, value: string) => {
     const current = movementLegs[currency] ?? emptyMovementLeg();
     const denominations = { ...current.denominations };
     const quantity = Math.max(0, parseInt(value, 10) || 0);
@@ -231,7 +465,12 @@ export function CashRegisterListView() {
   };
 
   const handleManualMovement = async () => {
-    if (!movementSessionId || !movementReason.trim() || !activeMovementLegs.length || hasMovementMismatch) {
+    if (
+      !movementSessionId ||
+      !movementReason.trim() ||
+      !activeMovementLegs.length ||
+      hasMovementMismatch
+    ) {
       return;
     }
     const reference = `MANUAL-${Date.now()}`;
@@ -295,7 +534,7 @@ export function CashRegisterListView() {
   const handleOpeningDenomination = (currency: string, denomination: number, value: string) => {
     const next = structuredClone(openingDenominations);
     next[currency] = { ...(next[currency] ?? {}) };
-    next[currency][String(denomination)] = Math.max(0, parseInt(value, 10) || 0);
+    next[currency][String(denomination)] = Math.max(0, Math.floor(Number(value) || 0));
     setOpeningDenominations(next);
     if (currency === baseCurrency) {
       const baseTotal = Object.entries(next[baseCurrency] ?? {}).reduce(
@@ -306,7 +545,175 @@ export function CashRegisterListView() {
     }
   };
 
-  const pagination = usePagination(registers ?? []);
+  const handleOpeningDenominationStep = (currency: string, denomination: number, delta: number) => {
+    const key = String(denomination);
+    const currentQuantity = openingDenominations[currency]?.[key] ?? 0;
+    handleOpeningDenomination(currency, denomination, String(Math.max(0, currentQuantity + delta)));
+  };
+
+  const renderOpeningDenomination = (currency: string, denomination: number) => {
+    const key = String(denomination);
+    const quantity = openingDenominations[currency]?.[key] ?? 0;
+    const denominationLabel = denomination.toLocaleString(locale || 'es');
+    const formattedDenomination = formatMoney(denomination, currency);
+    const currencyName = getCurrencyName(currency, locale || 'es');
+    const subtotal = denomination * quantity;
+    const quantityLabel = `${t('cash.session.breakdownQuantity')} ${denominationLabel}`;
+
+    return (
+      <tr key={denomination} className="border-b border-border/60 last:border-b-0">
+        <td className="py-3 pr-3 align-middle">
+          <div className="flex min-w-0 items-center gap-2 font-medium text-text-primary">
+            <Banknote size={16} className="shrink-0 text-accent" aria-hidden="true" />
+            <span className="min-w-0 truncate">
+              {formattedDenomination} {currencyName}
+            </span>
+          </div>
+        </td>
+        <td className="px-3 py-3 align-middle">
+          <div className="inline-flex items-center overflow-hidden rounded-lg border border-border bg-surface">
+            <button
+              type="button"
+              onClick={() => handleOpeningDenominationStep(currency, denomination, -1)}
+              disabled={quantity === 0}
+              className="px-2.5 py-1.5 text-sm text-text-secondary transition-colors hover:bg-surface-hover hover:text-text-primary disabled:cursor-not-allowed disabled:opacity-40"
+              aria-label={`${t('cash.session.reduceQuantity')} ${denominationLabel}`}
+            >
+              −
+            </button>
+            <input
+              type="number"
+              min="0"
+              step="1"
+              value={quantity}
+              onChange={(event) =>
+                handleOpeningDenomination(currency, denomination, event.target.value)
+              }
+              className="w-14 border-x border-border bg-canvas px-1 py-1.5 text-center text-sm tabular-nums text-text-primary"
+              aria-label={quantityLabel}
+            />
+            <button
+              type="button"
+              onClick={() => handleOpeningDenominationStep(currency, denomination, 1)}
+              className="px-2.5 py-1.5 text-sm text-text-secondary transition-colors hover:bg-surface-hover hover:text-text-primary"
+              aria-label={`${t('cash.session.increaseQuantity')} ${denominationLabel}`}
+            >
+              +
+            </button>
+          </div>
+        </td>
+        <td className="py-3 pl-3 text-right align-middle text-sm tabular-nums text-text-primary">
+          {formatMoney(subtotal, currency)}
+        </td>
+      </tr>
+    );
+  };
+
+  const renderOpeningCurrency = (currency: string) => {
+    const configuredDenominations = movementDenominationValues(currency);
+    const recordedDenominations = Object.keys(openingDenominations[currency] ?? {})
+      .map(Number)
+      .filter((denomination) => Number.isFinite(denomination) && denomination > 0);
+    const values = new Set([...configuredDenominations, ...recordedDenominations]);
+    const listedDenominations = [...values].sort((a, b) => b - a);
+    const currencySupportsCents = getCurrencyDigits(currency) > 0;
+    const wholeDenominations = currencySupportsCents
+      ? listedDenominations.filter((denomination) => denomination >= 1)
+      : listedDenominations;
+    const fractionalDenominations = currencySupportsCents
+      ? listedDenominations.filter((denomination) => denomination < 1)
+      : [];
+    const symbol = getCurrencySymbol(currency);
+    const currencyName = getCurrencyName(currency, locale || 'es');
+    const currencyTotal = Object.entries(openingDenominations[currency] ?? {}).reduce(
+      (sum, [denomination, quantity]) => sum + Number(denomination) * quantity,
+      0,
+    );
+    const formattedTotal = formatMoney(currencyTotal, currency);
+    const expanded = expandedOpeningCurrencies[currency] ?? currency === baseCurrency;
+
+    const coinsAndFractionsSeparator = currencySupportsCents ? (
+      <tr key="coins-and-fractions" className="border-0">
+        <td colSpan={3} className="py-0">
+          <div
+            className="my-4 flex items-center gap-3"
+            role="separator"
+            aria-label={t('cash.session.coinsAndFractions')}
+          >
+            <span className="h-px flex-1 bg-border" aria-hidden="true" />
+            <span className="text-[11px] font-medium text-text-secondary">
+              {t('cash.session.coinsAndFractions')}
+            </span>
+            <span className="h-px flex-1 bg-border" aria-hidden="true" />
+          </div>
+        </td>
+      </tr>
+    ) : null;
+
+    return (
+      <section key={currency} className="rounded-lg border border-border p-4">
+        <button
+          type="button"
+          onClick={() =>
+            setExpandedOpeningCurrencies((current) => ({
+              ...current,
+              [currency]: !(current[currency] ?? currency === baseCurrency),
+            }))
+          }
+          className="mb-2 flex w-full items-center justify-between gap-3 text-left"
+          aria-expanded={expanded}
+        >
+          <span className="inline-flex min-w-0 items-center gap-2 text-xs font-semibold text-text-primary">
+            <span className="truncate">
+              {symbol} {currencyName}
+            </span>
+            <span className="shrink-0 rounded-full bg-surface-hover px-2 py-0.5 text-[10px] text-text-secondary">
+              {currency}
+            </span>
+          </span>
+          <span className="flex shrink-0 items-center gap-2 text-xs tabular-nums text-text-secondary">
+            {formattedTotal}
+            <ChevronDown
+              size={16}
+              className={`transition-transform ${expanded ? 'rotate-180' : ''}`}
+              aria-hidden="true"
+            />
+          </span>
+        </button>
+        {expanded && (
+          <table className="w-full border-collapse text-sm">
+            <thead>
+              <tr className="border-b border-border text-left text-[11px] uppercase tracking-wide text-text-secondary">
+                <th className="pb-2 pr-3 font-medium">{t('cash.session.denomination')}</th>
+                <th className="px-3 pb-2 font-medium">{t('cash.session.quantityBills')}</th>
+                <th className="pb-2 pl-3 text-right font-medium">{t('cash.session.subtotal')}</th>
+              </tr>
+            </thead>
+            <tbody>
+              {wholeDenominations.map((denomination) =>
+                renderOpeningDenomination(currency, denomination),
+              )}
+              {coinsAndFractionsSeparator}
+              {fractionalDenominations.map((denomination) =>
+                renderOpeningDenomination(currency, denomination),
+              )}
+            </tbody>
+          </table>
+        )}
+      </section>
+    );
+  };
+
+  const [sortColumn, setSortColumn] = useState<string | null>(null);
+  const [sortDirection, setSortDirection] = useState<'asc' | 'desc'>('asc');
+  const sortedRows = useMemo(() => {
+    if (!sortColumn) return registers ?? [];
+    const dir = sortDirection === 'asc' ? 1 : -1;
+    return [...(registers ?? [])].sort(
+      (a: any, b: any) => dir * compareSortValues(a?.[sortColumn], b?.[sortColumn]),
+    );
+  }, [registers ?? [], sortColumn, sortDirection]);
+  const pagination = usePagination(sortedRows, { resetKey: `${sortColumn}|${sortDirection}` });
 
   const columns: GridColumn<CashRegister>[] = [
     { key: 'name', label: 'Caja', sortable: true },
@@ -329,8 +736,11 @@ export function CashRegisterListView() {
       render: (_value, row) => {
         const detail = registerDetails[row.id];
         const byCurrency = new Map<string, number>();
-        [...(detail?.totals.cashByCurrency ?? []), ...(detail?.totals.digitalByCurrency ?? [])].forEach(
-          ({ currency, amount }) => byCurrency.set(currency, (byCurrency.get(currency) ?? 0) + amount),
+        [
+          ...(detail?.totals.cashByCurrency ?? []),
+          ...(detail?.totals.digitalByCurrency ?? []),
+        ].forEach(({ currency, amount }) =>
+          byCurrency.set(currency, (byCurrency.get(currency) ?? 0) + amount),
         );
         const summary = currencySummary(
           [...byCurrency].map(([currency, amount]) => ({ currency, amount })),
@@ -338,7 +748,9 @@ export function CashRegisterListView() {
         return (
           <div className="min-w-0">
             <p className="truncate text-xs text-text-primary">
-              {detail ? summary || formatMoney(Number(row.balance || 0), baseCurrency) : 'Cargando…'}
+              {detail
+                ? summary || formatMoney(Number(row.balance || 0), baseCurrency)
+                : 'Cargando…'}
             </p>
             <p className="text-[10px] text-text-secondary">Efectivo + pagos digitales</p>
           </div>
@@ -414,7 +826,7 @@ export function CashRegisterListView() {
               <button
                 type="button"
                 onClick={() => navigate(`/cash/sessions/${session.id}`)}
-                className="rounded-lg bg-accent px-2.5 py-1.5 text-xs font-semibold text-white hover:opacity-90"
+                className="rounded-lg bg-accent px-2.5 py-1.5 text-xs font-semibold text-on-accent hover:opacity-90"
               >
                 {t('cash.closeAndCount')}
               </button>
@@ -446,7 +858,7 @@ export function CashRegisterListView() {
               type="button"
               onClick={() => handleStartOpening(row.id)}
               disabled={openSession.isPending}
-              className="rounded-lg bg-accent min-h-10 px-5 py-2.5 text-sm font-semibold text-white hover:opacity-90"
+              className="rounded-lg bg-accent min-h-10 px-5 py-2.5 text-sm font-semibold text-on-accent hover:opacity-90"
             >
               {t('cash.openSession')}
             </button>
@@ -477,7 +889,7 @@ export function CashRegisterListView() {
         actions={
           <button
             onClick={toggleForm}
-            className="rounded-lg bg-accent min-h-10 px-5 py-2.5 text-sm font-semibold text-white hover:bg-accent-hover"
+            className="rounded-lg bg-accent min-h-10 px-5 py-2.5 text-sm font-semibold text-on-accent hover:bg-accent-hover"
           >
             + {t('common.create')}
           </button>
@@ -520,18 +932,8 @@ export function CashRegisterListView() {
                 options={branches.map((branch) => ({ value: branch.id, label: branch.name }))}
                 className="w-44"
               />
-              <FormInput
-                form={form}
-                name="code"
-                placeholder="Código"
-                className="w-24"
-              />
-              <FormInput
-                form={form}
-                name="location"
-                placeholder="Ubicación"
-                className="w-44"
-              />
+              <FormInput form={form} name="code" placeholder="Código" className="w-24" />
+              <FormInput form={form} name="location" placeholder="Ubicación" className="w-44" />
               <form.Subscribe selector={(state) => state.values.isActive}>
                 {(isActive) => (
                   <label className="flex items-center gap-2 text-xs text-text-secondary">
@@ -548,13 +950,13 @@ export function CashRegisterListView() {
               <button
                 type="submit"
                 disabled={createRegister.isPending || updateRegister.isPending}
-                className="rounded-lg bg-accent min-h-10 px-5 py-2.5 text-sm font-semibold text-white disabled:opacity-50"
+                className="rounded-lg bg-accent min-h-10 px-5 py-2.5 text-sm font-semibold text-on-accent disabled:opacity-50"
               >
                 {t('common.save')}
               </button>
             </div>
             {serverError && (
-              <p role="alert" className="mt-2 text-xs text-red-500">
+              <p role="alert" className="mt-2 text-xs text-error">
                 {serverError}
               </p>
             )}
@@ -562,17 +964,40 @@ export function CashRegisterListView() {
         )}
         <VirtualGrid
           data={pagination.pageItems}
+          onSort={(col, dir) => {
+            setSortColumn(String(col));
+            setSortDirection(dir);
+          }}
+          sortColumn={sortColumn ?? undefined}
+          sortDirection={sortDirection}
           columns={columns}
           loading={isLoading}
           emptyMessage="No hay cajas"
         />
       </ListPage>
 
-      <Modal
+      <Drawer
         open={!!openingRegisterId}
-        onClose={() => setOpeningRegisterId('')}
+        onClose={handleCancelOpening}
         title={`Revisar caja${openingRegister ? ` · ${openingRegister.name}` : ''}`}
-        size="xl"
+        icon={<Banknote size={18} aria-hidden="true" />}
+        footer={
+          <div className="flex justify-end gap-2">
+            <button
+              onClick={handleCancelOpening}
+              className="rounded-lg border border-border px-4 py-2 text-sm text-text-secondary"
+            >
+              Cancelar
+            </button>
+            <button
+              onClick={handleOpenSession}
+              disabled={openSession.isPending}
+              className="rounded-lg bg-accent px-4 py-2 text-sm font-medium text-on-accent disabled:opacity-50"
+            >
+              Asumir responsabilidad
+            </button>
+          </div>
+        }
       >
         <div className="grid gap-4">
           <div className="rounded-lg border border-border bg-canvas p-3">
@@ -597,33 +1022,7 @@ export function CashRegisterListView() {
                 Se cargaron desde el último cierre; ajusta si hubo cambios.
               </p>
             </div>
-            <div className="grid grid-cols-[repeat(auto-fit,minmax(220px,1fr))] gap-3">
-              {currencies.map((currency) => (
-                <div key={currency} className="rounded-lg border border-border p-3">
-                  <p className="mb-2 text-xs font-semibold text-text-primary">{currency}</p>
-                  <div className="grid grid-cols-[repeat(auto-fit,minmax(62px,1fr))] gap-2">
-                    {movementDenominationValues(currency).map((denomination) => (
-                      <label
-                        key={denomination}
-                        className="grid gap-1 text-[11px] text-text-secondary"
-                      >
-                        {denomination.toLocaleString('es-VE')}
-                        <input
-                          type="number"
-                          min="0"
-                          step="1"
-                          value={openingDenominations[currency]?.[String(denomination)] || ''}
-                          onChange={(event) =>
-                            handleOpeningDenomination(currency, denomination, event.target.value)
-                          }
-                          className="min-w-0 w-full rounded border border-border bg-bg px-1.5 py-1 text-right text-sm tabular-nums text-text-primary"
-                        />
-                      </label>
-                    ))}
-                  </div>
-                </div>
-              ))}
-            </div>
+            <div className="space-y-4">{currencies.map(renderOpeningCurrency)}</div>
           </div>
           <label className="grid gap-1 text-xs font-medium text-text-secondary">
             Fondo inicial
@@ -633,28 +1032,13 @@ export function CashRegisterListView() {
               step="0.01"
               value={openingBalance}
               onChange={(event) => setOpeningBalance(event.target.value)}
-              className="rounded-lg border border-border bg-bg px-3 py-2 text-sm text-text-primary"
+              className="rounded-lg border border-border bg-surface px-3 py-2 text-sm text-text-primary"
             />
           </label>
-          <div className="flex justify-end gap-2">
-            <button
-              onClick={() => setOpeningRegisterId('')}
-              className="rounded-lg border border-border px-4 py-2 text-sm text-text-secondary"
-            >
-              Cancelar
-            </button>
-            <button
-              onClick={handleOpenSession}
-              disabled={openSession.isPending}
-              className="rounded-lg bg-accent px-4 py-2 text-sm font-medium text-white disabled:opacity-50"
-            >
-              Asumir responsabilidad
-            </button>
-          </div>
         </div>
-      </Modal>
+      </Drawer>
 
-      <Modal
+      <Drawer
         open={!!movementSessionId}
         onClose={() => {
           setMovementSessionId('');
@@ -662,7 +1046,7 @@ export function CashRegisterListView() {
           setMovementLegs(emptyMovementLegs(currencies));
         }}
         title="Movimiento manual de efectivo"
-        size="xl"
+        icon={<Banknote size={18} aria-hidden="true" />}
       >
         <div className="grid gap-4">
           <label className="grid gap-1 text-xs font-medium text-text-secondary">
@@ -670,7 +1054,7 @@ export function CashRegisterListView() {
             <select
               value={movementType}
               onChange={(event) => setMovementType(event.target.value)}
-              className="rounded-lg border border-border bg-bg px-3 py-2 text-sm text-text-primary"
+              className="rounded-lg border border-border bg-surface px-3 py-2 text-sm text-text-primary"
             >
               <option value="TOP_UP">Ingreso / reposición</option>
               <option value="WITHDRAWAL">Retiro</option>
@@ -688,7 +1072,7 @@ export function CashRegisterListView() {
               value={movementReason}
               onChange={(event) => setMovementReason(event.target.value)}
               placeholder="Ej. reposición de cambio"
-              className="rounded-lg border border-border bg-bg px-3 py-2 text-sm text-text-primary"
+              className="rounded-lg border border-border bg-surface px-3 py-2 text-sm text-text-primary"
             />
           </label>
           <div className="grid gap-3">
@@ -698,61 +1082,7 @@ export function CashRegisterListView() {
                 Registra cuántos billetes entran o salen físicamente de la caja por moneda.
               </p>
             </div>
-            {currencies.map((currency) => {
-              const leg = movementLegs[currency] ?? emptyMovementLeg();
-              const total = movementTotal(leg);
-              return (
-                <div key={currency} className="rounded-lg border border-border bg-canvas p-3">
-                  <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
-                    <p className="text-xs font-semibold text-text-primary">{currency}</p>
-                    <label className="flex items-center gap-2 text-[11px] text-text-secondary">
-                      Monto
-                      <input
-                        type="number"
-                        min="0"
-                        step="0.01"
-                        value={leg.amount}
-                        onChange={(event) =>
-                          setMovementLegs((legs) => ({
-                            ...legs,
-                            [currency]: { ...legs[currency], amount: event.target.value },
-                          }))
-                        }
-                        className="w-28 rounded border border-border bg-bg px-2 py-1 text-right text-sm tabular-nums text-text-primary"
-                      />
-                    </label>
-                  </div>
-                  <div className="grid grid-cols-[repeat(auto-fit,minmax(74px,1fr))] gap-2">
-                    {movementDenominationValues(currency).map((denomination) => (
-                      <label
-                        key={denomination}
-                        className="grid gap-1 text-[11px] text-text-secondary"
-                      >
-                        {denomination.toLocaleString('es-VE')}
-                        <input
-                          type="number"
-                          min="0"
-                          step="1"
-                          value={leg.denominations[String(denomination)] || ''}
-                          onChange={(event) =>
-                            handleMovementDenomination(currency, denomination, event.target.value)
-                          }
-                          className="min-w-0 w-full rounded border border-border bg-bg px-1.5 py-1 text-right text-sm tabular-nums text-text-primary"
-                        />
-                      </label>
-                    ))}
-                  </div>
-                  <div className="mt-2 flex justify-end text-xs text-text-secondary">
-                    Total desglose: {formatMoney(total, currency)}
-                  </div>
-                  {total > 0 && Math.abs(total - Number(leg.amount)) > 0.01 && (
-                    <p className="mt-1 text-right text-xs text-red-500">
-                      El desglose no coincide con el monto en {currency}.
-                    </p>
-                  )}
-                </div>
-              );
-            })}
+            {currencies.map(renderMovementCurrency)}
           </div>
           <div className="flex justify-end gap-2">
             <button
@@ -773,13 +1103,13 @@ export function CashRegisterListView() {
                 !activeMovementLegs.length ||
                 hasMovementMismatch
               }
-              className="rounded-lg bg-accent px-4 py-2 text-sm font-medium text-white disabled:opacity-50"
+              className="rounded-lg bg-accent px-4 py-2 text-sm font-medium text-on-accent disabled:opacity-50"
             >
               Registrar movimiento
             </button>
           </div>
         </div>
-      </Modal>
+      </Drawer>
     </>
   );
 }

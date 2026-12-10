@@ -67,5 +67,7 @@ export class PaymentMethod {
     public readonly defaultAccountId: string | null = null,
     public readonly defaultWalletId: string | null = null,
     public readonly isSystem: boolean = false,
+    public readonly applyTransactionTax: boolean = false,
+    public readonly transactionTaxId: string | null = null,
   ) {}
 }

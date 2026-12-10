@@ -88,9 +88,20 @@ export class PrismaNotificationsRepository implements NotificationsRepository {
     return rows.filter((row) => !row.readByUserIds.includes(userId)).length;
   }
 
-  async deleteNotIn(tenantId: string, dedupeKeys: string[]): Promise<number> {
+  async deleteNotIn(
+    tenantId: string,
+    dedupeKeys: string[],
+    dedupeKeyPrefixes: string[],
+  ): Promise<number> {
+    if (dedupeKeyPrefixes.length === 0) return 0;
     const result = await this.prisma.notification.deleteMany({
-      where: { tenantId, dedupeKey: { notIn: dedupeKeys } },
+      where: {
+        tenantId,
+        AND: [
+          { OR: dedupeKeyPrefixes.map((prefix) => ({ dedupeKey: { startsWith: prefix } })) },
+          { dedupeKey: { notIn: dedupeKeys } },
+        ],
+      },
     });
     return result.count;
   }

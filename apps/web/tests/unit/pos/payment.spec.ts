@@ -34,6 +34,8 @@ describe('mixed payment summary', () => {
       'VES',
       'VES',
       1,
+      undefined,
+      () => 0.03,
     );
 
     expect(summary.paid).toBe(103.2);
@@ -101,7 +103,7 @@ describe('mixed payment summary', () => {
 
     expect(paymentBaseAmount(foreign)).toBe(400);
 
-    const summary = summarizePayments([foreign], 412, 'VES', 'VES', 1);
+    const summary = summarizePayments([foreign], 412, 'VES', 'VES', 1, undefined, () => 0.03);
     expect(summary.valid).toBe(false);
     expect(summary.igtf).toBe(11.6);
     expect(summary.remaining).toBe(12);
@@ -119,6 +121,7 @@ describe('mixed payment summary', () => {
       'VES',
       'VES',
       1,
+      () => 0.03,
       () => 0.03,
     );
 

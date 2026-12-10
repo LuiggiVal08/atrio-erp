@@ -1,9 +1,10 @@
 import { useState, useRef, useMemo, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { useForm, useStore } from '@tanstack/react-form';
 import { Switch } from '@heroui/react';
 import { useTranslation } from '@/shared/hooks/useTranslation';
 import { toastService } from '@/core/services/toast-service';
+import { controlClass } from '@/shared/form/styles';
 import { Combobox } from '@/core/components/Combobox';
 import { BaseCurrencyChangeDialog } from './BaseCurrencyChangeDialog';
 import { getActiveCurrencyOptions, getCurrencyLabel, getCurrencyOptions } from '@/shared/lib/currency';
@@ -43,7 +44,7 @@ import {
 } from '@/modules/localization/hooks/useCurrencyConfig';
 import { useCashDenominations, useUpsertCashDenomination } from '@/modules/cash/hooks/useCashSession';
 import { useBranches } from '@/modules/inventory/hooks/useBranches';
-import { useThemeStore, accentOptions } from '@/core/store/theme-store';
+import { useThemeStore, accentOptions, type BackdropMode } from '@/core/store/theme-store';
 import {
   Settings,
   Building2,
@@ -58,6 +59,7 @@ import {
   ArrowRight,
   Eye,
   EyeOff,
+  AlertTriangle,
 } from 'lucide-react';
 
 const MODULES = [
@@ -89,6 +91,7 @@ const SIDEBAR_GROUPS: SidebarGroup[] = [
     label: 'settings.groups.general',
     tabs: [
       { id: 'company', label: 'settings.tabs.company', icon: Building2 },
+      { id: 'fiscal', label: 'settings.tabs.fiscal', icon: Receipt },
     ],
   },
   {
@@ -125,7 +128,6 @@ const SIDEBAR_GROUPS: SidebarGroup[] = [
     label: 'settings.groups.sales',
     tabs: [
       { id: 'sales', label: 'settings.tabs.sales', icon: ShoppingCart },
-      { id: 'fiscal', label: 'settings.tabs.fiscal', icon: Receipt },
     ],
   },
   {
@@ -188,7 +190,7 @@ function SettingsCard({ title, subtitle, children, onSave, isPending, isSuccess 
           <button
             onClick={onSave}
             disabled={isPending}
-            className="rounded-lg bg-accent px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-accent/90 disabled:opacity-50"
+            className="rounded-lg bg-accent px-4 py-2 text-sm font-medium text-on-accent transition-colors hover:bg-accent/90 disabled:opacity-50"
           >
             {isPending ? t('common.loading') : t('common.save')}
           </button>
@@ -528,7 +530,7 @@ function CashDenominationsCard({ branchId }: { branchId: string }) {
           type="button"
           disabled={upsertDenomination.isPending || !selectedCurrency}
           onClick={() => void add()}
-          className="rounded-lg bg-accent px-3 py-1.5 text-xs font-medium text-white disabled:opacity-50"
+          className="rounded-lg bg-accent px-3 py-1.5 text-xs font-medium text-on-accent disabled:opacity-50"
         >
           {t('settings.currencies.addDenomination')}
         </button>
@@ -594,7 +596,7 @@ function SidebarNav({
     <nav className="sticky top-0 flex w-[240px] shrink-0 flex-col self-start overflow-hidden rounded-lg border border-border bg-surface shadow-sm">
       <div className="border-b border-border bg-gradient-to-r from-accent-alpha to-transparent px-4 py-4">
         <div className="flex items-center gap-2.5">
-          <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-accent text-white shadow-sm">
+          <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-accent text-on-accent shadow-sm">
             <Settings size={18} />
           </div>
           <span className="text-sm font-bold text-text-primary">{t('settings.title')}</span>
@@ -777,12 +779,15 @@ export function TenantSettingsView() {
       defaultVatRate: undefined,
       autoWithholding: false,
       defaultContributorType: 'ordinary',
+      country: 'VE',
+      isSpecialTaxpayer: false,
     } as FiscalSettingsValues,
     validators: { onSubmit: fiscalSettingsSchema },
     onSubmit: async ({ value }) => {
       setServerError('');
       try {
         await updateTenant.mutateAsync({
+          isSpecialTaxpayer: value.isSpecialTaxpayer,
           settings: {
             ...getExistingSettings(tenant),
             defaultVatRate: Number(value.defaultVatRate ?? 0),
@@ -821,8 +826,10 @@ export function TenantSettingsView() {
   });
 
   const stockAlertEmail = useStore(generalForm.store, (state) => state.values.stockAlertEmail);
+  const defaultContributorType = useStore(fiscalForm.store, (state) => state.values.defaultContributorType);
+  const isSpecialTaxpayer = useStore(fiscalForm.store, (state) => state.values.isSpecialTaxpayer);
 
-  const { mode: themeMode, primary, secondary, setMode: setThemeMode, setPrimary, setSecondary } = useThemeStore();
+  const { mode: themeMode, primary, secondary, backdrop, setMode: setThemeMode, setPrimary, setSecondary, setBackdrop } = useThemeStore();
 
   const sectionIds = useMemo(() => ALL_SECTIONS.map((s) => s.id), []);
   const activeSection = useScrollSpy(sectionIds);
@@ -878,6 +885,8 @@ export function TenantSettingsView() {
         defaultVatRate: s.defaultVatRate === undefined ? undefined : Number(s.defaultVatRate),
         autoWithholding: s.autoWithholding === true,
         defaultContributorType: s.defaultContributorType || 'ordinary',
+        country: tenant?.country ?? 'VE',
+        isSpecialTaxpayer: tenant?.isSpecialTaxpayer === true,
       },
       { keepDefaultValues: true },
     );
@@ -920,6 +929,17 @@ export function TenantSettingsView() {
   if (!tenant) {
     return <div className="flex h-full items-center justify-center text-text-secondary">{t('common.error')}</div>;
   }
+
+  const fiscalFeatures = tenant.localization?.features;
+  const hasAutomaticWithholdings = fiscalFeatures?.hasAutomaticWithholdings
+    ?? fiscalFeatures?.supportsAutomaticWithholdings
+    ?? false;
+  const requiresIgtf = fiscalFeatures?.requiresIgtf ?? fiscalFeatures?.requiresIGTF ?? false;
+  const supportsSpecialTaxpayer = fiscalFeatures?.supportsSpecialTaxpayer
+    ?? fiscalFeatures?.requiresSpecialTaxpayerForWithholdings
+    ?? false;
+  const showIgtfWarning = (requiresIgtf && defaultContributorType === 'special')
+    || (supportsSpecialTaxpayer && isSpecialTaxpayer);
 
   const toggleModule = (id: string) => {
     setSelectedModules((prev) =>
@@ -967,6 +987,79 @@ export function TenantSettingsView() {
                   { value: 'UTC', label: 'UTC' },
                 ]}
               />
+            </div>
+          </SettingsCard>
+        </section>
+
+        <section id="fiscal">
+          <SettingsCard
+            title={t('settings.fiscal.title')}
+            subtitle={t('settings.fiscal.subtitle')}
+            onSave={() => void trackSave('fiscal', () => fiscalForm.handleSubmit())}
+            isPending={savingSection === 'fiscal'}
+            isSuccess={savedSection === 'fiscal'}
+          >
+            <div className="space-y-5">
+              <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-3">
+                <FormInput
+                  form={fiscalForm}
+                  name="defaultVatRate"
+                  label={t('settings.fiscal.defaultVatRate')}
+                  type="number"
+                  min={0}
+                  max={100}
+                />
+                <FormSelect
+                  form={fiscalForm}
+                  name="defaultContributorType"
+                  label={t('settings.fiscal.defaultContributorType')}
+                  options={[
+                    { value: 'ordinary', label: t('settings.fiscal.contributorTypes.ordinary') },
+                    { value: 'formal', label: t('settings.fiscal.contributorTypes.formal') },
+                    { value: 'special', label: t('settings.fiscal.contributorTypes.special') },
+                  ]}
+                />
+                <FormInput
+                  form={fiscalForm}
+                  name="country"
+                  label="País fiscal (ISO 2)"
+                  disabled
+                />
+                <label className="grid gap-1.5 text-sm font-medium text-text-secondary">
+                  Moneda base
+                  <input
+                    value={tenant.baseCurrency}
+                    readOnly
+                    aria-readonly="true"
+                    className={controlClass}
+                  />
+                </label>
+              </div>
+              <p className="text-xs text-text-muted">
+                El país fiscal y la moneda base se asignan automáticamente según la localización de la empresa.
+              </p>
+              {supportsSpecialTaxpayer && (
+                <FormCheckbox
+                  form={fiscalForm}
+                  name="isSpecialTaxpayer"
+                  label="¿Es Contribuyente Especial (Agente de Retención SENIAT)?"
+                />
+              )}
+              {hasAutomaticWithholdings && (
+                <FormCheckbox form={fiscalForm} name="autoWithholding" label={t('settings.fiscal.autoWithholding')} />
+              )}
+              {showIgtfWarning && (
+                <div role="alert" className="flex items-start gap-3 rounded-lg border border-warning/30 bg-warning/10 px-4 py-3 text-sm text-text-primary">
+                  <AlertTriangle size={18} className="mt-0.5 shrink-0 text-warning" aria-hidden="true" />
+                  <p className="leading-relaxed">
+                    Al operar como Contribuyente Especial, debes revisar tus{' '}
+                    <Link to="/cash/payment-methods" className="font-semibold text-warning underline underline-offset-2 hover:text-text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-warning">
+                      Métodos de Pago
+                    </Link>{' '}
+                    en divisas para activar el cobro del <strong>IGTF (3%)</strong>, y configurar las retenciones de IVA correspondientes en tus proveedores.
+                  </p>
+                </div>
+              )}
             </div>
           </SettingsCard>
         </section>
@@ -1065,7 +1158,7 @@ export function TenantSettingsView() {
                 <button
                   onClick={handleModulesSave}
                   disabled={savingSection === 'modules'}
-                  className="rounded-lg bg-accent px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-accent/90 disabled:opacity-50"
+                  className="rounded-lg bg-accent px-4 py-2 text-sm font-medium text-on-accent transition-colors hover:bg-accent/90 disabled:opacity-50"
                 >
                   {savingSection === 'modules' ? t('common.loading') : t('common.save')}
                 </button>
@@ -1127,6 +1220,18 @@ export function TenantSettingsView() {
               <p className="text-xs text-text-secondary">
                 El secundario se usa para destacar elementos fuera de lo cotidiano (ej. la card o KPI más importante).
               </p>
+              <div>
+                <label className="mb-1 block text-sm font-medium text-text-secondary">Fondo de pantalla</label>
+                <select
+                  value={backdrop}
+                  onChange={(e) => setBackdrop(e.target.value as BackdropMode)}
+                  className="w-full rounded-lg border border-border bg-canvas px-3 py-2.5 text-sm text-text-primary focus:border-accent focus:outline-none"
+                >
+                  <option value="neutral">Neutro (sin acento de fondo)</option>
+                  <option value="primary">Acento principal (radial con formas)</option>
+                  <option value="secondary">Acento secundario (radial con formas)</option>
+                </select>
+              </div>
             </div>
           </SettingsCard>
         </section>
@@ -1193,40 +1298,6 @@ export function TenantSettingsView() {
               />
               <FormCheckbox form={salesForm} name="enableCommissions" label={t('settings.sales.enableCommissions')} />
               <FormCheckbox form={salesForm} name="autoInvoiceNumbering" label={t('settings.sales.autoInvoiceNumbering')} />
-            </div>
-          </SettingsCard>
-        </section>
-
-        <section id="fiscal">
-          <SettingsCard
-            title={t('settings.fiscal.title')}
-            subtitle={t('settings.fiscal.subtitle')}
-            onSave={() => void trackSave('fiscal', () => fiscalForm.handleSubmit())}
-            isPending={savingSection === 'fiscal'}
-            isSuccess={savedSection === 'fiscal'}
-          >
-            <div className="space-y-5">
-              <div className="grid grid-cols-2 gap-5">
-                <FormInput
-                  form={fiscalForm}
-                  name="defaultVatRate"
-                  label={t('settings.fiscal.defaultVatRate')}
-                  type="number"
-                  min={0}
-                  max={100}
-                />
-                <FormSelect
-                  form={fiscalForm}
-                  name="defaultContributorType"
-                  label={t('settings.fiscal.defaultContributorType')}
-                  options={[
-                    { value: 'ordinary', label: t('settings.fiscal.contributorTypes.ordinary') },
-                    { value: 'formal', label: t('settings.fiscal.contributorTypes.formal') },
-                    { value: 'special', label: t('settings.fiscal.contributorTypes.special') },
-                  ]}
-                />
-              </div>
-              <FormCheckbox form={fiscalForm} name="autoWithholding" label={t('settings.fiscal.autoWithholding')} />
             </div>
           </SettingsCard>
         </section>

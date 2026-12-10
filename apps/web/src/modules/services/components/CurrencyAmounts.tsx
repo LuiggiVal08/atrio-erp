@@ -5,18 +5,22 @@ export function CurrencyAmounts({
   amounts,
   fallbackCurrency,
   locale,
-  emphasis = false,
+  className = '',
 }: {
   amounts: CurrencyAmount[];
   fallbackCurrency: string;
   locale: string;
-  emphasis?: boolean;
+  className?: string;
 }) {
+  const text =
+    amounts.length === 0
+      ? formatMoney(0, fallbackCurrency, 2, locale)
+      : amounts.map((amount) => formatMoney(amount.amount, amount.currency, 2, locale)).join(' · ');
+
   return (
-    <span className={`tabular-nums ${emphasis ? 'text-text-primary' : 'text-text-secondary'}`}>
-      {amounts.length === 0
-        ? formatMoney(0, fallbackCurrency, 2, locale)
-        : amounts.map((amount) => formatMoney(amount.amount, amount.currency, 2, locale)).join(' · ')}
+    <span className={`block min-w-0 truncate tabular-nums ${className}`} title={text}>
+      {text}
     </span>
   );
 }
+

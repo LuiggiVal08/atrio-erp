@@ -70,7 +70,7 @@ export function ThermalReceipt({ sale }: Props) {
           <ReceiptRow label="Recargo" value={money(sale.surchargeTotal)} />
         )}
         {sale.transactionTaxTotal > 0 && (
-          <ReceiptRow label="IGTF 3 %" value={money(sale.transactionTaxTotal)} />
+          <ReceiptRow label="IGTF" value={money(sale.transactionTaxTotal)} />
         )}
         <div className="mt-1 flex justify-between gap-3 border-t border-black pt-1 text-sm font-bold">
           <span>Total</span>

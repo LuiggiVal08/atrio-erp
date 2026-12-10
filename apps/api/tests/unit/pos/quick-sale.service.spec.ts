@@ -27,7 +27,7 @@ describe('QuickSaleService', () => {
   let cashBalances: { adjust: jest.Mock };
   let paymentLines: { record: jest.Mock };
   let currencyConfig: { resolveReferenceCurrency: jest.Mock };
-  let idempotency: { claim: jest.Mock; complete: jest.Mock };
+  let idempotency: { claim: jest.Mock; complete: jest.Mock; release: jest.Mock };
   let priceLists: { resolvePrice: jest.Mock };
 
   const makeInput = (overrides: Record<string, unknown> = {}) => ({
@@ -39,9 +39,7 @@ describe('QuickSaleService', () => {
     total: 116,
     currency: 'VED',
     paymentMethod: 'cash',
-    paymentAllocations: [
-      { method: 'cash', amount: 116, currency: 'VED', exchangeRate: 1 },
-    ],
+    paymentAllocations: [{ method: 'cash', amount: 116, currency: 'VED', exchangeRate: 1 }],
     items: [{ productId: 'product-1', warehouseId: 'warehouse-1', quantity: 1, unitPrice: 100 }],
     userId: 'user-1',
     ...overrides,
@@ -70,7 +68,10 @@ describe('QuickSaleService', () => {
       },
       partner: { findFirst: jest.fn().mockResolvedValue(null) },
       product: { findMany: jest.fn().mockResolvedValue([catalogProduct()]) },
-      document: { findFirst: jest.fn().mockResolvedValue(null), create: jest.fn().mockResolvedValue({ id: 'document-1' }) },
+      document: {
+        findFirst: jest.fn().mockResolvedValue(null),
+        create: jest.fn().mockResolvedValue({ id: 'document-1' }),
+      },
       documentSequence: { upsert: jest.fn().mockResolvedValue({ nextValue: 1 }) },
       salesInvoice: { create: jest.fn().mockResolvedValue({ id: 'invoice-1' }) },
       invoiceTaxDetail: { createMany: jest.fn().mockResolvedValue({ count: 1 }) },
@@ -100,39 +101,61 @@ describe('QuickSaleService', () => {
       }),
     };
     rates = {
-      resolve: jest.fn(async ({ amount, currency, documentCurrency }: {
-        amount: number; currency: string; documentCurrency: string;
-      }) => {
-        const exchangeRate = currency === 'USD' ? 40 : 1;
-        const baseAmount = round2(amount * exchangeRate);
-        return {
-          exchangeRate,
-          currencyRateId: currency === 'USD' ? 'rate-usd-ves' : null,
-          baseAmount,
-          appliedDocumentAmount: documentCurrency === currency ? amount : baseAmount,
-          baseCurrency: 'VES',
-          documentToBaseRate: documentCurrency === 'USD' ? 40 : 1,
-          igtfRate: 0,
-          igtfAmount: 0,
-          igtfBaseAmount: 0,
-          rateReason: undefined,
-        };
-      }),
-      convert: jest.fn(async ({ amount, fromCurrency, toCurrency }: {
-        amount: number; fromCurrency: string; toCurrency: string;
-      }) => {
-        const rate = fromCurrency === 'USD' && toCurrency === 'VES'
-          ? 40
-          : fromCurrency === 'VES' && toCurrency === 'USD'
-            ? 1 / 40
-            : 1;
-        return {
-          amount: round2(amount * rate),
-          exchangeRate: fromCurrency === 'VES' && toCurrency === 'USD' ? 40 : toCurrency === 'VES' ? rate : 1 / rate,
-          currencyRateId: 'rate-usd-ves',
-          rate,
-        };
-      }),
+      resolve: jest.fn(
+        async ({
+          amount,
+          currency,
+          documentCurrency,
+        }: {
+          amount: number;
+          currency: string;
+          documentCurrency: string;
+        }) => {
+          const exchangeRate = currency === 'USD' ? 40 : 1;
+          const baseAmount = round2(amount * exchangeRate);
+          return {
+            exchangeRate,
+            currencyRateId: currency === 'USD' ? 'rate-usd-ves' : null,
+            baseAmount,
+            appliedDocumentAmount: documentCurrency === currency ? amount : baseAmount,
+            baseCurrency: 'VES',
+            documentToBaseRate: documentCurrency === 'USD' ? 40 : 1,
+            igtfRate: 0,
+            igtfAmount: 0,
+            igtfBaseAmount: 0,
+            rateReason: undefined,
+          };
+        },
+      ),
+      convert: jest.fn(
+        async ({
+          amount,
+          fromCurrency,
+          toCurrency,
+        }: {
+          amount: number;
+          fromCurrency: string;
+          toCurrency: string;
+        }) => {
+          const rate =
+            fromCurrency === 'USD' && toCurrency === 'VES'
+              ? 40
+              : fromCurrency === 'VES' && toCurrency === 'USD'
+                ? 1 / 40
+                : 1;
+          return {
+            amount: round2(amount * rate),
+            exchangeRate:
+              fromCurrency === 'VES' && toCurrency === 'USD'
+                ? 40
+                : toCurrency === 'VES'
+                  ? rate
+                  : 1 / rate,
+            currencyRateId: 'rate-usd-ves',
+            rate,
+          };
+        },
+      ),
     };
     cashBalances = { adjust: jest.fn().mockResolvedValue(0) };
     paymentLines = { record: jest.fn().mockResolvedValue(1) };
@@ -146,6 +169,7 @@ describe('QuickSaleService', () => {
     idempotency = {
       claim: jest.fn().mockResolvedValue({ replay: false, resultRef: null }),
       complete: jest.fn().mockResolvedValue(undefined),
+      release: jest.fn().mockResolvedValue(undefined),
     };
     priceLists = { resolvePrice: jest.fn().mockResolvedValue(null) };
     service = new QuickSaleService(
@@ -177,25 +201,32 @@ describe('QuickSaleService', () => {
       igtfDocumentAmount: 3.6,
     });
 
-    const result = await service.execute(makeInput({
-      currency: 'VES',
-      paymentAllocations: [{ method: 'digital', amount: 2.99, currency: 'USD' }],
-    }));
+    const result = await service.execute(
+      makeInput({
+        currency: 'VES',
+        paymentAllocations: [{ method: 'digital', amount: 2.99, currency: 'USD' }],
+      }),
+    );
 
     expect(result.grandTotal).toBe(119.6);
-    expect(prisma.document.create).toHaveBeenCalledWith(expect.objectContaining({
-      data: expect.objectContaining({
-        taxTotal: 16,
-        transactionTaxTotal: 3.6,
-        grandTotal: 119.6,
+    expect(prisma.document.create).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({
+          taxTotal: 16,
+          transactionTaxTotal: 3.6,
+          grandTotal: 119.6,
+        }),
       }),
-    }));
+    );
   });
 
   it('calculates surcharge and IGTF independently from the applied debt amount', async () => {
     prisma.product.findMany.mockResolvedValueOnce([catalogProduct({ unitPrice: 887.93 })]);
     destinations.resolve.mockResolvedValueOnce({
-      type: 'WALLET', id: 'wallet-1', currency: 'USD', commissionRate: 0.03,
+      type: 'WALLET',
+      id: 'wallet-1',
+      currency: 'USD',
+      commissionRate: 0.03,
     });
     rates.resolve.mockResolvedValueOnce({
       exchangeRate: 40,
@@ -210,23 +241,29 @@ describe('QuickSaleService', () => {
       igtfDocumentAmount: 30.8,
     });
 
-    const result = await service.execute(makeInput({
-      total: 1030,
-      currency: 'VES',
-      paymentMethod: 'digital',
-      paymentAllocations: [{ method: 'digital', amount: 25.75, currency: 'USD' }],
-      items: [{ productId: 'product-1', warehouseId: 'warehouse-1', quantity: 1, unitPrice: 887.93 }],
-    }));
+    const result = await service.execute(
+      makeInput({
+        total: 1030,
+        currency: 'VES',
+        paymentMethod: 'digital',
+        paymentAllocations: [{ method: 'digital', amount: 25.75, currency: 'USD' }],
+        items: [
+          { productId: 'product-1', warehouseId: 'warehouse-1', quantity: 1, unitPrice: 887.93 },
+        ],
+      }),
+    );
 
     expect(result.surchargeTotal).toBe(30.8);
     expect(result.transactionTaxTotal).toBe(30.8);
     expect(result.grandTotal).toBe(1091.6);
     expect(result.paid).toBe(1091.6);
-    expect(paymentLines.record).toHaveBeenCalledWith(expect.objectContaining({
-      lines: expect.arrayContaining([
-        expect.objectContaining({ amount: 27.29, appliedDocumentAmount: 1030 }),
-      ]),
-    }));
+    expect(paymentLines.record).toHaveBeenCalledWith(
+      expect.objectContaining({
+        lines: expect.arrayContaining([
+          expect.objectContaining({ amount: 27.29, appliedDocumentAmount: 1030 }),
+        ]),
+      }),
+    );
   });
 
   it('records the actual cash received when the split leaves a one-cent rounding gap', async () => {
@@ -259,42 +296,55 @@ describe('QuickSaleService', () => {
         igtfDocumentAmount: 0,
       });
 
-    const result = await service.execute(makeInput({
-      subtotal: 39759.34,
-      taxAmount: 0,
-      total: 39759.34,
-      paymentMethod: 'cash',
-      paymentAllocations: [
-        {
-          method: 'cash',
-          amount: 38.83,
-          receivedAmount: 40,
-          currency: 'USD',
-          exchangeRate: 926.3592,
-          rateReason: 'registered',
-        },
-        { method: 'digital', amount: 3788.81, currency: 'VES' },
-      ],
-      items: [{ productId: 'product-1', warehouseId: 'warehouse-1', quantity: 1, unitPrice: 39759.34 }],
-    }));
+    const result = await service.execute(
+      makeInput({
+        subtotal: 39759.34,
+        taxAmount: 0,
+        total: 39759.34,
+        paymentMethod: 'cash',
+        paymentAllocations: [
+          {
+            method: 'cash',
+            amount: 38.83,
+            receivedAmount: 40,
+            currency: 'USD',
+            exchangeRate: 926.3592,
+            rateReason: 'registered',
+          },
+          { method: 'digital', amount: 3788.81, currency: 'VES' },
+        ],
+        items: [
+          { productId: 'product-1', warehouseId: 'warehouse-1', quantity: 1, unitPrice: 39759.34 },
+        ],
+      }),
+    );
 
     expect(result.change).toBe(9.26);
-    expect(paymentLines.record).toHaveBeenCalledWith(expect.objectContaining({
-      lines: expect.arrayContaining([
-        expect.objectContaining({
-          method: 'cash',
-          amount: 40,
-          baseAmount: 37054.37,
-          appliedDocumentAmount: 35970.53,
-          igtfAmount: 1.16,
-        }),
-      ]),
-    }));
-    expect(prisma.cashMovement.createMany).toHaveBeenCalledWith(expect.objectContaining({
-      data: expect.arrayContaining([
-        expect.objectContaining({ type: 'in', amount: 40, currency: 'USD', baseAmount: 37054.37 }),
-      ]),
-    }));
+    expect(paymentLines.record).toHaveBeenCalledWith(
+      expect.objectContaining({
+        lines: expect.arrayContaining([
+          expect.objectContaining({
+            method: 'cash',
+            amount: 40,
+            baseAmount: 37054.37,
+            appliedDocumentAmount: 35970.53,
+            igtfAmount: 1.16,
+          }),
+        ]),
+      }),
+    );
+    expect(prisma.cashMovement.createMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.arrayContaining([
+          expect.objectContaining({
+            type: 'in',
+            amount: 40,
+            currency: 'USD',
+            baseAmount: 37054.37,
+          }),
+        ]),
+      }),
+    );
   });
 
   it('splits the change across currencies when the cash drawer cannot cover it in one currency', async () => {
@@ -326,61 +376,78 @@ describe('QuickSaleService', () => {
         igtfBaseAmount: 0,
         igtfDocumentAmount: 0,
       });
-    rates.convert.mockImplementation(async ({ amount, fromCurrency, toCurrency }: {
-      amount: number; fromCurrency: string; toCurrency: string;
-    }) => {
-      const rate = fromCurrency === 'USD' && toCurrency === 'VES'
-        ? 926.3592
-        : fromCurrency === 'VES' && toCurrency === 'USD'
-          ? 1 / 926.3592
-          : 1;
-      return {
-        amount: round2(amount * rate),
-        exchangeRate: toCurrency === 'VES' ? rate : 1 / rate,
-        currencyRateId: 'rate-usd-ves',
-        rate,
-      };
-    });
+    rates.convert.mockImplementation(
+      async ({
+        amount,
+        fromCurrency,
+        toCurrency,
+      }: {
+        amount: number;
+        fromCurrency: string;
+        toCurrency: string;
+      }) => {
+        const rate =
+          fromCurrency === 'USD' && toCurrency === 'VES'
+            ? 926.3592
+            : fromCurrency === 'VES' && toCurrency === 'USD'
+              ? 1 / 926.3592
+              : 1;
+        return {
+          amount: round2(amount * rate),
+          exchangeRate: toCurrency === 'VES' ? rate : 1 / rate,
+          currencyRateId: 'rate-usd-ves',
+          rate,
+        };
+      },
+    );
 
-    const result = await service.execute(makeInput({
-      subtotal: 39759.34,
-      taxAmount: 0,
-      total: 39759.34,
-      paymentMethod: 'cash',
-      paymentAllocations: [
-        {
-          method: 'cash',
-          amount: 38.83,
-          receivedAmount: 40.01,
-          currency: 'USD',
-          exchangeRate: 926.3592,
-          rateReason: 'registered',
-        },
-        { method: 'digital', amount: 3788.81, currency: 'VES' },
-      ],
-      changeLines: [
-        { currency: 'USD', amount: 0.01 },
-        { currency: 'VES', amount: 9.27, acceptedByCustomer: true },
-      ],
-      items: [{ productId: 'product-1', warehouseId: 'warehouse-1', quantity: 1, unitPrice: 39759.34 }],
-    }));
+    const result = await service.execute(
+      makeInput({
+        subtotal: 39759.34,
+        taxAmount: 0,
+        total: 39759.34,
+        paymentMethod: 'cash',
+        paymentAllocations: [
+          {
+            method: 'cash',
+            amount: 38.83,
+            receivedAmount: 40.01,
+            currency: 'USD',
+            exchangeRate: 926.3592,
+            rateReason: 'registered',
+          },
+          { method: 'digital', amount: 3788.81, currency: 'VES' },
+        ],
+        changeLines: [
+          { currency: 'USD', amount: 0.01 },
+          { currency: 'VES', amount: 9.27, acceptedByCustomer: true },
+        ],
+        items: [
+          { productId: 'product-1', warehouseId: 'warehouse-1', quantity: 1, unitPrice: 39759.34 },
+        ],
+      }),
+    );
 
     expect(result.change).toBe(18.53);
     expect(result.changeLines).toEqual([
       expect.objectContaining({ currency: 'USD', amount: 0.01 }),
       expect.objectContaining({ currency: 'VES', amount: 9.27 }),
     ]);
-    expect(paymentLines.record).toHaveBeenCalledWith(expect.objectContaining({
-      lines: expect.arrayContaining([
-        expect.objectContaining({ currency: 'USD', amount: 0.01, lineType: 'CHANGE' }),
-        expect.objectContaining({ currency: 'VES', amount: 9.27, lineType: 'CHANGE' }),
-      ]),
-    }));
+    expect(paymentLines.record).toHaveBeenCalledWith(
+      expect.objectContaining({
+        lines: expect.arrayContaining([
+          expect.objectContaining({ currency: 'USD', amount: 0.01, lineType: 'CHANGE' }),
+          expect.objectContaining({ currency: 'VES', amount: 9.27, lineType: 'CHANGE' }),
+        ]),
+      }),
+    );
     expect(prisma.cashMovement.create).toHaveBeenCalledTimes(2);
-    expect(cashBalances.adjust).toHaveBeenCalledWith(expect.objectContaining({
-      currency: 'VES',
-      delta: -9.27,
-    }));
+    expect(cashBalances.adjust).toHaveBeenCalledWith(
+      expect.objectContaining({
+        currency: 'VES',
+        delta: -9.27,
+      }),
+    );
   });
 
   it('rejects an alternative change currency when the customer has not accepted it', async () => {
@@ -413,28 +480,41 @@ describe('QuickSaleService', () => {
         igtfDocumentAmount: 0,
       });
 
-    await expect(service.execute(makeInput({
-      subtotal: 39759.34,
-      taxAmount: 0,
-      total: 39759.34,
-      paymentMethod: 'cash',
-      paymentAllocations: [
-        {
-          method: 'cash',
-          amount: 38.83,
-          receivedAmount: 40.01,
-          currency: 'USD',
-          exchangeRate: 926.3592,
-          rateReason: 'registered',
-        },
-        { method: 'digital', amount: 3788.81, currency: 'VES' },
-      ],
-      changeLines: [
-        { currency: 'USD', amount: 0.01 },
-        { currency: 'VES', amount: 9.26 },
-      ],
-      items: [{ productId: 'product-1', warehouseId: 'warehouse-1', quantity: 1, unitPrice: 39759.34 }],
-    }))).rejects.toThrow('El cliente debe aceptar el vuelto en una moneda diferente a la del efectivo recibido');
+    await expect(
+      service.execute(
+        makeInput({
+          subtotal: 39759.34,
+          taxAmount: 0,
+          total: 39759.34,
+          paymentMethod: 'cash',
+          paymentAllocations: [
+            {
+              method: 'cash',
+              amount: 38.83,
+              receivedAmount: 40.01,
+              currency: 'USD',
+              exchangeRate: 926.3592,
+              rateReason: 'registered',
+            },
+            { method: 'digital', amount: 3788.81, currency: 'VES' },
+          ],
+          changeLines: [
+            { currency: 'USD', amount: 0.01 },
+            { currency: 'VES', amount: 9.26 },
+          ],
+          items: [
+            {
+              productId: 'product-1',
+              warehouseId: 'warehouse-1',
+              quantity: 1,
+              unitPrice: 39759.34,
+            },
+          ],
+        }),
+      ),
+    ).rejects.toThrow(
+      'El cliente debe aceptar el vuelto en una moneda diferente a la del efectivo recibido',
+    );
   });
 
   it('replays a completed quick sale by operationId', async () => {
@@ -447,10 +527,12 @@ describe('QuickSaleService', () => {
 
     expect(result).toEqual({ documentId: 'doc-1', grandTotal: 116 });
     expect(prisma.document.create).not.toHaveBeenCalled();
-    expect(idempotency.claim).toHaveBeenCalledWith(expect.objectContaining({
-      operationType: 'pos.quick_sale',
-      operationId: 'op-1',
-    }));
+    expect(idempotency.claim).toHaveBeenCalledWith(
+      expect.objectContaining({
+        operationType: 'pos.quick_sale',
+        operationId: 'op-1',
+      }),
+    );
   });
 
   it('rejects a sale when there is no open register session', async () => {
@@ -458,6 +540,22 @@ describe('QuickSaleService', () => {
 
     await expect(service.execute(makeInput())).rejects.toThrow(BadRequestException);
     expect(prisma.salesOrder.create).not.toHaveBeenCalled();
+  });
+
+  it('releases an incomplete idempotency claim when checkout fails before committing', async () => {
+    posRepo.findOpenSession.mockResolvedValue(null);
+
+    await expect(
+      service.execute(makeInput({ operationId: 'offline-operation-1' })),
+    ).rejects.toThrow(BadRequestException);
+
+    expect(idempotency.release).toHaveBeenCalledWith(
+      expect.objectContaining({
+        operationType: 'pos.quick_sale',
+        operationId: 'offline-operation-1',
+      }),
+    );
+    expect(idempotency.complete).not.toHaveBeenCalled();
   });
 
   it('invoices in the base currency while pricing the catalog in the reference currency', async () => {
@@ -476,26 +574,24 @@ describe('QuickSaleService', () => {
         taxAmount: 0,
         total: 100,
         currency: 'VES',
-        paymentAllocations: [
-          { method: 'cash', amount: 100, currency: 'VES', exchangeRate: 1 },
-        ],
+        paymentAllocations: [{ method: 'cash', amount: 100, currency: 'VES', exchangeRate: 1 }],
       }),
     );
 
     expect(result.total).toBe(100);
-    expect(rates.convert).toHaveBeenCalledWith(expect.objectContaining({
-      fromCurrency: 'USD',
-      toCurrency: 'VES',
-      amount: 1,
-    }));
+    expect(rates.convert).toHaveBeenCalledWith(
+      expect.objectContaining({
+        fromCurrency: 'USD',
+        toCurrency: 'VES',
+        amount: 1,
+      }),
+    );
     expect(prisma.document.create).toHaveBeenCalledWith(
       expect.objectContaining({
         data: expect.objectContaining({
           currency: 'VES',
           lines: {
-            create: [
-              expect.objectContaining({ unitPrice: 100, lineTotal: 100 }),
-            ],
+            create: [expect.objectContaining({ unitPrice: 100, lineTotal: 100 })],
           },
         }),
       }),
@@ -518,16 +614,16 @@ describe('QuickSaleService', () => {
         taxAmount: 0,
         total: 100,
         currency: 'VES',
-        paymentAllocations: [
-          { method: 'cash', amount: 2.5, currency: 'USD', exchangeRate: 1 },
-        ],
+        paymentAllocations: [{ method: 'cash', amount: 2.5, currency: 'USD', exchangeRate: 1 }],
       }),
     );
 
-    expect(rates.resolve).toHaveBeenCalledWith(expect.objectContaining({
-      currency: 'USD',
-      documentCurrency: 'VES',
-    }));
+    expect(rates.resolve).toHaveBeenCalledWith(
+      expect.objectContaining({
+        currency: 'USD',
+        documentCurrency: 'VES',
+      }),
+    );
     expect(result.paid).toBe(100);
     expect(result.change).toBe(0);
     expect(prisma.document.create).toHaveBeenCalledWith(
@@ -587,9 +683,7 @@ describe('QuickSaleService', () => {
   it('returns change when cash exceeds the total', async () => {
     const result = await service.execute(
       makeInput({
-        paymentAllocations: [
-          { method: 'cash', amount: 120, currency: 'VED', exchangeRate: 1 },
-        ],
+        paymentAllocations: [{ method: 'cash', amount: 120, currency: 'VED', exchangeRate: 1 }],
       }),
     );
 
@@ -605,7 +699,9 @@ describe('QuickSaleService', () => {
   });
 
   it('entrega el vuelto en otra moneda usando la tasa aplicada', async () => {
-    prisma.product.findMany.mockResolvedValueOnce([catalogProduct({ unitPrice: 15, tax: { rate: 0, isActive: true, type: 'IVA' } })]);
+    prisma.product.findMany.mockResolvedValueOnce([
+      catalogProduct({ unitPrice: 15, tax: { rate: 0, isActive: true, type: 'IVA' } }),
+    ]);
     currencyConfig.resolveReferenceCurrency.mockResolvedValueOnce({
       baseCurrency: 'VES',
       currency: 'USD',
@@ -619,20 +715,20 @@ describe('QuickSaleService', () => {
         total: 600,
         currency: 'VES',
         changeCurrency: 'USD',
-        paymentAllocations: [
-          { method: 'cash', amount: 800, currency: 'VES', exchangeRate: 1 },
-        ],
+        paymentAllocations: [{ method: 'cash', amount: 800, currency: 'VES', exchangeRate: 1 }],
       }),
     );
 
     expect(result.change).toBe(200);
     expect(result.changeCurrency).toBe('USD');
     expect(result.changeAmount).toBe(5);
-    expect(rates.convert).toHaveBeenCalledWith(expect.objectContaining({
-      fromCurrency: 'VES',
-      toCurrency: 'USD',
-      amount: 200,
-    }));
+    expect(rates.convert).toHaveBeenCalledWith(
+      expect.objectContaining({
+        fromCurrency: 'VES',
+        toCurrency: 'USD',
+        amount: 200,
+      }),
+    );
     expect(cashBalances.adjust).toHaveBeenCalledWith(
       expect.objectContaining({ currency: 'VES', delta: 800 }),
     );
@@ -672,36 +768,41 @@ describe('QuickSaleService', () => {
       { currency: 'USD', denomValue: 1, quantity: 4 },
     ]);
 
-    await expect(service.execute(
-      makeInput({
-        subtotal: 600,
-        taxAmount: 0,
-        total: 600,
-        currency: 'VES',
-        paymentAllocations: [
-          { method: 'cash', amount: 800, currency: 'VES', exchangeRate: 1 },
-        ],
-        changeLines: [
-          { currency: 'USD', amount: 5, denominationBreakdown: { 1: 5 }, acceptedByCustomer: true },
-        ],
-      }),
-    )).rejects.toThrow('No hay suficientes billetes de 1 USD para el vuelto');
+    await expect(
+      service.execute(
+        makeInput({
+          subtotal: 600,
+          taxAmount: 0,
+          total: 600,
+          currency: 'VES',
+          paymentAllocations: [{ method: 'cash', amount: 800, currency: 'VES', exchangeRate: 1 }],
+          changeLines: [
+            {
+              currency: 'USD',
+              amount: 5,
+              denominationBreakdown: { 1: 5 },
+              acceptedByCustomer: true,
+            },
+          ],
+        }),
+      ),
+    ).rejects.toThrow('No hay suficientes billetes de 1 USD para el vuelto');
   });
 
   it('registra el IGTF del pago en divisa sin incluirlo en la base imponible', async () => {
-    rates.resolve.mockImplementationOnce(async ({ amount, documentCurrency }: {
-      amount: number; documentCurrency: string;
-    }) => ({
-      exchangeRate: 40,
-      currencyRateId: 'rate-usd-ves',
-      baseAmount: round2(amount * 40),
-      appliedDocumentAmount: amount,
-      baseCurrency: 'VES',
-      documentToBaseRate: documentCurrency === 'USD' ? 40 : 1,
-      igtfRate: 0.03,
-      igtfAmount: round2(amount * 0.03),
-      igtfBaseAmount: round2(amount * 0.03 * 40),
-    }));
+    rates.resolve.mockImplementationOnce(
+      async ({ amount, documentCurrency }: { amount: number; documentCurrency: string }) => ({
+        exchangeRate: 40,
+        currencyRateId: 'rate-usd-ves',
+        baseAmount: round2(amount * 40),
+        appliedDocumentAmount: amount,
+        baseCurrency: 'VES',
+        documentToBaseRate: documentCurrency === 'USD' ? 40 : 1,
+        igtfRate: 0.03,
+        igtfAmount: round2(amount * 0.03),
+        igtfBaseAmount: round2(amount * 0.03 * 40),
+      }),
+    );
 
     await service.execute(
       makeInput({
@@ -723,14 +824,14 @@ describe('QuickSaleService', () => {
   });
 
   it('stores the original amount and the base amount for foreign currency payments', async () => {
-    prisma.product.findMany.mockResolvedValueOnce([catalogProduct({ unitPrice: 400, tax: { rate: 0, isActive: true, type: 'IVA' } })]);
+    prisma.product.findMany.mockResolvedValueOnce([
+      catalogProduct({ unitPrice: 400, tax: { rate: 0, isActive: true, type: 'IVA' } }),
+    ]);
 
     await service.execute(
       makeInput({
         total: 400,
-        paymentAllocations: [
-          { method: 'card', amount: 10, currency: 'USD', exchangeRate: 40 },
-        ],
+        paymentAllocations: [{ method: 'card', amount: 10, currency: 'USD', exchangeRate: 40 }],
       }),
     );
 
@@ -748,21 +849,39 @@ describe('QuickSaleService', () => {
   });
 
   it('registers one 50 USD mixed payment with three currencies, destinations and frozen rates', async () => {
-    prisma.product.findMany.mockResolvedValueOnce([catalogProduct({ unitPrice: 50, tax: { rate: 0, isActive: true, type: 'IVA' } })]);
-    rates.resolve.mockImplementation(async ({ amount, currency, documentCurrency }: {
-      amount: number; currency: string; documentCurrency: string;
-    }) => {
-      if (currency === 'USD') {
+    prisma.product.findMany.mockResolvedValueOnce([
+      catalogProduct({ unitPrice: 50, tax: { rate: 0, isActive: true, type: 'IVA' } }),
+    ]);
+    rates.resolve.mockImplementation(
+      async ({
+        amount,
+        currency,
+        documentCurrency,
+      }: {
+        amount: number;
+        currency: string;
+        documentCurrency: string;
+      }) => {
+        if (currency === 'USD') {
+          return {
+            exchangeRate: 54.5,
+            currencyRateId: 'rate-usd-ves',
+            baseAmount: round2(amount * 54.5),
+            appliedDocumentAmount: amount,
+            baseCurrency: 'VES',
+            rateReason: undefined,
+          };
+        }
         return {
-          exchangeRate: 54.5, currencyRateId: 'rate-usd-ves', baseAmount: round2(amount * 54.5),
-          appliedDocumentAmount: amount, baseCurrency: 'VES', rateReason: undefined,
+          exchangeRate: 1,
+          currencyRateId: null,
+          baseAmount: amount,
+          appliedDocumentAmount: round2(amount / 54.5),
+          baseCurrency: 'VES',
+          rateReason: 'Tasa del banco',
         };
-      }
-      return {
-        exchangeRate: 1, currencyRateId: null, baseAmount: amount,
-        appliedDocumentAmount: round2(amount / 54.5), baseCurrency: 'VES', rateReason: 'Tasa del banco',
-      };
-    });
+      },
+    );
 
     const result = await service.execute(
       makeInput({
@@ -770,7 +889,13 @@ describe('QuickSaleService', () => {
         currency: 'USD',
         paymentAllocations: [
           { method: 'cash', amount: 20, currency: 'USD', exchangeRate: 54.5 },
-          { method: 'mobile_payment', amount: 545, currency: 'VES', exchangeRate: 1, rateReason: 'Tasa del banco' },
+          {
+            method: 'mobile_payment',
+            amount: 545,
+            currency: 'VES',
+            exchangeRate: 1,
+            rateReason: 'Tasa del banco',
+          },
           { method: 'digital', amount: 20, currency: 'USD', exchangeRate: 54.5 },
         ],
       }),
@@ -781,24 +906,42 @@ describe('QuickSaleService', () => {
     expect(prisma.cashMovement.createMany).toHaveBeenCalledWith({
       data: [
         expect.objectContaining({
-          amount: 20, currency: 'USD', exchangeRate: 54.5, baseAmount: 1090,
-          appliedDocumentAmount: 20, destinationType: 'CASH_DRAWER', destinationId: 'register-1',
+          amount: 20,
+          currency: 'USD',
+          exchangeRate: 54.5,
+          baseAmount: 1090,
+          appliedDocumentAmount: 20,
+          destinationType: 'CASH_DRAWER',
+          destinationId: 'register-1',
           currencyRateId: 'rate-usd-ves',
         }),
         expect.objectContaining({
-          amount: 545, currency: 'VES', exchangeRate: 1, baseAmount: 545,
-          appliedDocumentAmount: 10, destinationType: 'BANK_ACCOUNT', destinationId: 'bank-1',
+          amount: 545,
+          currency: 'VES',
+          exchangeRate: 1,
+          baseAmount: 545,
+          appliedDocumentAmount: 10,
+          destinationType: 'BANK_ACCOUNT',
+          destinationId: 'bank-1',
         }),
         expect.objectContaining({
-          amount: 20, currency: 'USD', exchangeRate: 54.5, baseAmount: 1090,
-          appliedDocumentAmount: 20, destinationType: 'WALLET', destinationId: 'wallet-1',
+          amount: 20,
+          currency: 'USD',
+          exchangeRate: 54.5,
+          baseAmount: 1090,
+          appliedDocumentAmount: 20,
+          destinationType: 'WALLET',
+          destinationId: 'wallet-1',
         }),
       ],
     });
     expect(prisma.bankMovement.create).toHaveBeenCalledWith(
       expect.objectContaining({
         data: expect.objectContaining({
-          bankAccountId: 'bank-1', amount: 545, currency: 'VES', accountAmount: 545,
+          bankAccountId: 'bank-1',
+          amount: 545,
+          currency: 'VES',
+          accountAmount: 545,
           paymentMethod: 'mobile_payment',
         }),
       }),
@@ -806,10 +949,19 @@ describe('QuickSaleService', () => {
     expect(prisma.walletMovement.create).toHaveBeenCalledWith(
       expect.objectContaining({
         data: expect.objectContaining({
-          walletId: 'wallet-1', amount: 20, currency: 'USD', paymentMethod: 'digital',
+          walletId: 'wallet-1',
+          amount: 20,
+          currency: 'USD',
+          accountAmount: 20,
+          exchangeRate: 54.5,
+          paymentMethod: 'digital',
         }),
       }),
     );
+    expect(prisma.wallet.update).toHaveBeenCalledWith({
+      where: { id: 'wallet-1' },
+      data: { balance: { increment: 20 } },
+    });
     expect(prisma.cashRegister.update).toHaveBeenCalledWith({
       where: { id: 'register-1' },
       data: { balance: { increment: 1090 } },
@@ -820,14 +972,23 @@ describe('QuickSaleService', () => {
     await service.execute(
       makeInput({
         paymentAllocations: [
-          { method: 'mobile_payment', amount: 116, currency: 'VES', exchangeRate: 1, destinationId: 'banesco-ves' },
+          {
+            method: 'mobile_payment',
+            amount: 116,
+            currency: 'VES',
+            exchangeRate: 1,
+            destinationId: 'banesco-ves',
+          },
         ],
       }),
     );
 
     expect(destinations.resolve).toHaveBeenCalledWith(
       expect.objectContaining({
-        method: 'mobile_payment', currency: 'VES', cashRegisterId: 'register-1', destinationId: 'banesco-ves',
+        method: 'mobile_payment',
+        currency: 'VES',
+        cashRegisterId: 'register-1',
+        destinationId: 'banesco-ves',
       }),
     );
   });
@@ -836,9 +997,7 @@ describe('QuickSaleService', () => {
     await expect(
       service.execute(
         makeInput({
-          paymentAllocations: [
-            { method: 'card', amount: 120, currency: 'VED', exchangeRate: 1 },
-          ],
+          paymentAllocations: [{ method: 'card', amount: 120, currency: 'VED', exchangeRate: 1 }],
         }),
       ),
     ).rejects.toThrow('Solo el efectivo puede exceder el total');
@@ -849,9 +1008,7 @@ describe('QuickSaleService', () => {
     await expect(
       service.execute(
         makeInput({
-          paymentAllocations: [
-            { method: 'cash', amount: 100, currency: 'VED', exchangeRate: 1 },
-          ],
+          paymentAllocations: [{ method: 'cash', amount: 100, currency: 'VED', exchangeRate: 1 }],
         }),
       ),
     ).rejects.toThrow('El pago no cubre el total de la venta');
@@ -873,9 +1030,7 @@ describe('QuickSaleService', () => {
     await expect(
       service.execute(
         makeInput({
-          paymentAllocations: [
-            { method: 'cash', amount: 0, currency: 'VED', exchangeRate: 1 },
-          ],
+          paymentAllocations: [{ method: 'cash', amount: 0, currency: 'VED', exchangeRate: 1 }],
         }),
       ),
     ).rejects.toThrow('Cada pago debe tener un monto mayor a 0');
@@ -883,9 +1038,7 @@ describe('QuickSaleService', () => {
     await expect(
       service.execute(
         makeInput({
-          paymentAllocations: [
-            { method: 'cash', amount: 116, currency: 'VED', exchangeRate: 0 },
-          ],
+          paymentAllocations: [{ method: 'cash', amount: 116, currency: 'VED', exchangeRate: 0 }],
         }),
       ),
     ).rejects.toThrow('Cada pago debe tener una tasa de cambio mayor a 0');
@@ -931,7 +1084,9 @@ describe('QuickSaleService', () => {
   });
 
   it('deducts stock for every sold item', async () => {
-    prisma.product.findMany.mockResolvedValueOnce([catalogProduct({ tax: { rate: 0, isActive: true, type: 'IVA' } })]);
+    prisma.product.findMany.mockResolvedValueOnce([
+      catalogProduct({ tax: { rate: 0, isActive: true, type: 'IVA' } }),
+    ]);
 
     await service.execute(
       makeInput({
@@ -939,7 +1094,9 @@ describe('QuickSaleService', () => {
         taxAmount: 0,
         total: 300,
         paymentAllocations: [{ method: 'cash', amount: 300, currency: 'VED', exchangeRate: 1 }],
-        items: [{ productId: 'product-1', warehouseId: 'warehouse-1', quantity: 3, unitPrice: 100 }],
+        items: [
+          { productId: 'product-1', warehouseId: 'warehouse-1', quantity: 3, unitPrice: 100 },
+        ],
       }),
     );
 
@@ -960,7 +1117,9 @@ describe('QuickSaleService', () => {
   });
 
   it('consumes the FEFO lot when a sale reduces tracked stock', async () => {
-    prisma.product.findMany.mockResolvedValueOnce([catalogProduct({ tax: { rate: 0, isActive: true, type: 'IVA' } })]);
+    prisma.product.findMany.mockResolvedValueOnce([
+      catalogProduct({ tax: { rate: 0, isActive: true, type: 'IVA' } }),
+    ]);
     prisma.stock.findUnique
       .mockResolvedValueOnce({ quantity: 10, committedQuantity: 0 })
       .mockResolvedValueOnce({ quantity: 7 });
@@ -980,7 +1139,9 @@ describe('QuickSaleService', () => {
         taxAmount: 0,
         total: 300,
         paymentAllocations: [{ method: 'cash', amount: 300, currency: 'VED', exchangeRate: 1 }],
-        items: [{ productId: 'product-1', warehouseId: 'warehouse-1', quantity: 3, unitPrice: 100 }],
+        items: [
+          { productId: 'product-1', warehouseId: 'warehouse-1', quantity: 3, unitPrice: 100 },
+        ],
       }),
     );
 
@@ -989,13 +1150,17 @@ describe('QuickSaleService', () => {
       where: expect.objectContaining({ id: 'lot-a', quantity: { gte: 3 } }),
       data: { quantity: { decrement: 3 } },
     });
-    expect(prisma.stockMovement.create).toHaveBeenCalledWith(expect.objectContaining({
-      data: expect.objectContaining({ quantity: 3, lotId: 'lot-a' }),
-    }));
+    expect(prisma.stockMovement.create).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({ quantity: 3, lotId: 'lot-a' }),
+      }),
+    );
   });
 
   it('spreads a sale across FEFO lots when one lot cannot cover the sale', async () => {
-    prisma.product.findMany.mockResolvedValueOnce([catalogProduct({ tax: { rate: 0, isActive: true, type: 'IVA' } })]);
+    prisma.product.findMany.mockResolvedValueOnce([
+      catalogProduct({ tax: { rate: 0, isActive: true, type: 'IVA' } }),
+    ]);
     prisma.stock.findUnique
       .mockResolvedValueOnce({ quantity: 10, committedQuantity: 0 })
       .mockResolvedValueOnce({ quantity: 3 });
@@ -1022,25 +1187,37 @@ describe('QuickSaleService', () => {
         taxAmount: 0,
         total: 700,
         paymentAllocations: [{ method: 'cash', amount: 700, currency: 'VED', exchangeRate: 1 }],
-        items: [{ productId: 'product-1', warehouseId: 'warehouse-1', quantity: 7, unitPrice: 100 }],
+        items: [
+          { productId: 'product-1', warehouseId: 'warehouse-1', quantity: 7, unitPrice: 100 },
+        ],
       }),
     );
 
-    expect(prisma.stockLot.updateMany).toHaveBeenNthCalledWith(1, expect.objectContaining({
-      where: expect.objectContaining({ id: 'lot-a' }),
-      data: { quantity: { decrement: 4 } },
-    }));
-    expect(prisma.stockLot.updateMany).toHaveBeenNthCalledWith(2, expect.objectContaining({
-      where: expect.objectContaining({ id: 'lot-b' }),
-      data: { quantity: { decrement: 3 } },
-    }));
-    expect(prisma.stockMovement.create).toHaveBeenCalledWith(expect.objectContaining({
-      data: expect.objectContaining({ quantity: 7, lotId: 'lot-a' }),
-    }));
+    expect(prisma.stockLot.updateMany).toHaveBeenNthCalledWith(
+      1,
+      expect.objectContaining({
+        where: expect.objectContaining({ id: 'lot-a' }),
+        data: { quantity: { decrement: 4 } },
+      }),
+    );
+    expect(prisma.stockLot.updateMany).toHaveBeenNthCalledWith(
+      2,
+      expect.objectContaining({
+        where: expect.objectContaining({ id: 'lot-b' }),
+        data: { quantity: { decrement: 3 } },
+      }),
+    );
+    expect(prisma.stockMovement.create).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({ quantity: 7, lotId: 'lot-a' }),
+      }),
+    );
   });
 
   it('rejects a sale when a concurrent operation already consumed the FEFO lot', async () => {
-    prisma.product.findMany.mockResolvedValueOnce([catalogProduct({ tax: { rate: 0, isActive: true, type: 'IVA' } })]);
+    prisma.product.findMany.mockResolvedValueOnce([
+      catalogProduct({ tax: { rate: 0, isActive: true, type: 'IVA' } }),
+    ]);
     prisma.stock.findUnique
       .mockResolvedValueOnce({ quantity: 10, committedQuantity: 0 })
       .mockResolvedValueOnce({ quantity: 7 });
@@ -1055,15 +1232,19 @@ describe('QuickSaleService', () => {
     ]);
     prisma.stockLot.updateMany.mockResolvedValueOnce({ count: 0 });
 
-    await expect(service.execute(
-      makeInput({
-        subtotal: 300,
-        taxAmount: 0,
-        total: 300,
-        paymentAllocations: [{ method: 'cash', amount: 300, currency: 'VED', exchangeRate: 1 }],
-        items: [{ productId: 'product-1', warehouseId: 'warehouse-1', quantity: 3, unitPrice: 100 }],
-      }),
-    )).rejects.toThrow('Select a lot through inventory: unallocated stock is insufficient');
+    await expect(
+      service.execute(
+        makeInput({
+          subtotal: 300,
+          taxAmount: 0,
+          total: 300,
+          paymentAllocations: [{ method: 'cash', amount: 300, currency: 'VED', exchangeRate: 1 }],
+          items: [
+            { productId: 'product-1', warehouseId: 'warehouse-1', quantity: 3, unitPrice: 100 },
+          ],
+        }),
+      ),
+    ).rejects.toThrow('Select a lot through inventory: unallocated stock is insufficient');
     expect(prisma.stockMovement.create).not.toHaveBeenCalled();
   });
 
@@ -1081,7 +1262,10 @@ describe('QuickSaleService', () => {
 
   it('decrements only available stock for elaborated products and allows a zero balance', async () => {
     prisma.product.findMany.mockResolvedValueOnce([
-      catalogProduct({ inventoryBehavior: 'ELABORATED', tax: { rate: 0, isActive: true, type: 'IVA' } }),
+      catalogProduct({
+        inventoryBehavior: 'ELABORATED',
+        tax: { rate: 0, isActive: true, type: 'IVA' },
+      }),
     ]);
     prisma.stock.findUnique
       .mockResolvedValueOnce({ quantity: 2, committedQuantity: 0 })
@@ -1093,23 +1277,27 @@ describe('QuickSaleService', () => {
         taxAmount: 0,
         total: 500,
         paymentAllocations: [{ method: 'cash', amount: 500, currency: 'VED', exchangeRate: 1 }],
-        items: [{ productId: 'product-1', warehouseId: 'warehouse-1', quantity: 5, unitPrice: 100 }],
+        items: [
+          { productId: 'product-1', warehouseId: 'warehouse-1', quantity: 5, unitPrice: 100 },
+        ],
       }),
     );
 
     expect(prisma.stock.findUnique).toHaveBeenCalledTimes(2);
-    expect(prisma.stock.update).toHaveBeenCalledWith(expect.objectContaining({
-      data: { quantity: { decrement: 2 } },
-    }));
-    expect(prisma.stockMovement.create).toHaveBeenCalledWith(expect.objectContaining({
-      data: expect.objectContaining({ quantity: 2 }),
-    }));
+    expect(prisma.stock.update).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: { quantity: { decrement: 2 } },
+      }),
+    );
+    expect(prisma.stockMovement.create).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({ quantity: 2 }),
+      }),
+    );
   });
 
   it('allows resale without stock when blockOnNoStock is false', async () => {
-    prisma.product.findMany.mockResolvedValueOnce([
-      catalogProduct({ blockOnNoStock: false }),
-    ]);
+    prisma.product.findMany.mockResolvedValueOnce([catalogProduct({ blockOnNoStock: false })]);
     prisma.stock.findUnique.mockResolvedValue({ quantity: 0 });
 
     await expect(service.execute(makeInput())).resolves.toBeDefined();
@@ -1131,34 +1319,59 @@ describe('QuickSaleService', () => {
 
   it('uses the active sales price list when invoicing', async () => {
     priceLists.resolvePrice.mockResolvedValueOnce({
-      unitPrice: 80, unitPriceSnapshot: 80, priceListId: 'list-1',
-      priceCurrency: 'VED', exchangeRate: 1, rateSource: 'SAME_CURRENCY',
+      unitPrice: 80,
+      unitPriceSnapshot: 80,
+      priceListId: 'list-1',
+      priceCurrency: 'VED',
+      exchangeRate: 1,
+      rateSource: 'SAME_CURRENCY',
     });
 
     await service.execute(makeInput({ priceListId: 'list-1' }));
 
-    expect(priceLists.resolvePrice).toHaveBeenCalledWith(expect.objectContaining({
-      tenantId: 'tenant-1', productId: 'product-1', quantity: 1, priceListId: 'list-1',
-    }));
-    expect(prisma.document.create).toHaveBeenCalledWith(expect.objectContaining({
-      data: expect.objectContaining({
-        lines: { create: expect.arrayContaining([expect.objectContaining({ unitPrice: 80 })]) },
+    expect(priceLists.resolvePrice).toHaveBeenCalledWith(
+      expect.objectContaining({
+        tenantId: 'tenant-1',
+        productId: 'product-1',
+        quantity: 1,
+        priceListId: 'list-1',
       }),
-    }));
+    );
+    expect(prisma.document.create).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({
+          lines: { create: expect.arrayContaining([expect.objectContaining({ unitPrice: 80 })]) },
+        }),
+      }),
+    );
   });
 
   it('uses the hourly rate as the unit price and keeps hours as quantity', async () => {
     prisma.product.findMany.mockResolvedValueOnce([
-      catalogProduct({ pricingMode: 'POR_HORA', rate: 50, tax: { rate: 0, isActive: true, type: 'IVA' } }),
+      catalogProduct({
+        pricingMode: 'POR_HORA',
+        rate: 50,
+        tax: { rate: 0, isActive: true, type: 'IVA' },
+      }),
     ]);
 
-    await service.execute(makeInput({ items: [{ productId: 'product-1', warehouseId: 'warehouse-1', quantity: 2, unitPrice: 0 }] }));
-
-    expect(prisma.document.create).toHaveBeenCalledWith(expect.objectContaining({
-      data: expect.objectContaining({
-        lines: { create: expect.arrayContaining([expect.objectContaining({ quantity: 2, unitPrice: 50 })]) },
+    await service.execute(
+      makeInput({
+        items: [{ productId: 'product-1', warehouseId: 'warehouse-1', quantity: 2, unitPrice: 0 }],
       }),
-    }));
+    );
+
+    expect(prisma.document.create).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({
+          lines: {
+            create: expect.arrayContaining([
+              expect.objectContaining({ quantity: 2, unitPrice: 50 }),
+            ]),
+          },
+        }),
+      }),
+    );
   });
 
   it('rejects sale-only consumption inputs', async () => {
@@ -1166,7 +1379,9 @@ describe('QuickSaleService', () => {
       catalogProduct({ inventoryBehavior: 'INPUT', isSellable: false }),
     ]);
 
-    await expect(service.execute(makeInput())).rejects.toThrow('Input products configured only for consumption cannot be sold');
+    await expect(service.execute(makeInput())).rejects.toThrow(
+      'Input products configured only for consumption cannot be sold',
+    );
     expect(prisma.stock.update).not.toHaveBeenCalled();
   });
 
@@ -1182,15 +1397,19 @@ describe('QuickSaleService', () => {
     prisma.product.findMany.mockResolvedValueOnce([catalogProduct()]);
     prisma.stock.findUnique.mockResolvedValue({ quantity: 10, committedQuantity: 9 });
 
-    await expect(service.execute(
-      makeInput({
-        subtotal: 200,
-        taxAmount: 32,
-        total: 232,
-        paymentAllocations: [{ method: 'cash', amount: 232, currency: 'VED', exchangeRate: 1 }],
-        items: [{ productId: 'product-1', warehouseId: 'warehouse-1', quantity: 2, unitPrice: 100 }],
-      }),
-    )).rejects.toThrow('Stock insuficiente');
+    await expect(
+      service.execute(
+        makeInput({
+          subtotal: 200,
+          taxAmount: 32,
+          total: 232,
+          paymentAllocations: [{ method: 'cash', amount: 232, currency: 'VED', exchangeRate: 1 }],
+          items: [
+            { productId: 'product-1', warehouseId: 'warehouse-1', quantity: 2, unitPrice: 100 },
+          ],
+        }),
+      ),
+    ).rejects.toThrow('Stock insuficiente');
     expect(prisma.stock.update).not.toHaveBeenCalled();
   });
 
@@ -1222,7 +1441,7 @@ describe('QuickSaleService', () => {
                 warehouseId: 'warehouse-1',
                 description: 'Producto 1',
                 quantity: 1,
-                 unitPrice: 100,
+                unitPrice: 100,
                 taxRate: 16,
                 taxLiability: 'GRAVADO',
                 taxAmount: 16,
@@ -1233,9 +1452,15 @@ describe('QuickSaleService', () => {
         }),
       }),
     );
-    expect(prisma.document.create.mock.calls[0][0].data.lines.create[0]).not.toHaveProperty('liability');
-    expect(prisma.document.create.mock.calls[0][0].data.lines.create[0]).not.toHaveProperty('exemptBase');
-    expect(prisma.document.create.mock.calls[0][0].data.lines.create[0]).not.toHaveProperty('nonTaxableBase');
+    expect(prisma.document.create.mock.calls[0][0].data.lines.create[0]).not.toHaveProperty(
+      'liability',
+    );
+    expect(prisma.document.create.mock.calls[0][0].data.lines.create[0]).not.toHaveProperty(
+      'exemptBase',
+    );
+    expect(prisma.document.create.mock.calls[0][0].data.lines.create[0]).not.toHaveProperty(
+      'nonTaxableBase',
+    );
     expect(prisma.salesInvoice.create).toHaveBeenCalledWith(
       expect.objectContaining({
         data: expect.objectContaining({
@@ -1320,7 +1545,12 @@ describe('QuickSaleService', () => {
 
     expect(prisma.document.create.mock.calls[0][0].data.lines.create).toHaveLength(2);
     expect(prisma.document.create.mock.calls[0][0].data.lines.create[1]).toEqual(
-      expect.objectContaining({ productId: 'product-2', warehouseId: null, unitPrice: 50, taxRate: 0 }),
+      expect.objectContaining({
+        productId: 'product-2',
+        warehouseId: null,
+        unitPrice: 50,
+        taxRate: 0,
+      }),
     );
     expect(prisma.salesInvoice.create.mock.calls[0][0].data).toEqual(
       expect.objectContaining({ subtotal: 150, taxAmount: 16, total: 166 }),
@@ -1361,15 +1591,17 @@ describe('QuickSaleService', () => {
 
     await service.execute(makeInput());
 
-    expect(prisma.client.upsert).toHaveBeenCalledWith(expect.objectContaining({
-      where: { id: CLIENT_ID },
-      create: expect.objectContaining({
-        id: CLIENT_ID,
-        tenantId: 'tenant-1',
-        legalName: 'Luis',
-        documentId: 'PARTNER-11111111-1111-4111-8111-111111111111',
+    expect(prisma.client.upsert).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: { id: CLIENT_ID },
+        create: expect.objectContaining({
+          id: CLIENT_ID,
+          tenantId: 'tenant-1',
+          legalName: 'Luis',
+          documentId: 'PARTNER-11111111-1111-4111-8111-111111111111',
+        }),
       }),
-    }));
+    );
     expect(prisma.salesInvoice.create.mock.calls[0][0].data).toEqual(
       expect.objectContaining({ clientId: CLIENT_ID }),
     );
@@ -1393,16 +1625,28 @@ describe('QuickSaleService', () => {
       { currency: 'USD', denomValue: 1, isActive: true },
     ]);
 
-    await expect(service.execute(makeInput({
-      currency: 'USD',
-      subtotal: 75.4,
-      taxAmount: 0,
-      total: 75.4,
-      paymentAllocations: [
-        { method: 'cash', amount: 75.4, receivedAmount: 75.4, currency: 'USD', exchangeRate: 1 },
-      ],
-      items: [{ productId: 'product-1', warehouseId: 'warehouse-1', quantity: 1, unitPrice: 75.4 }],
-    }))).rejects.toThrow('El efectivo en USD solo acepta múltiplos de 1.00');
+    await expect(
+      service.execute(
+        makeInput({
+          currency: 'USD',
+          subtotal: 75.4,
+          taxAmount: 0,
+          total: 75.4,
+          paymentAllocations: [
+            {
+              method: 'cash',
+              amount: 75.4,
+              receivedAmount: 75.4,
+              currency: 'USD',
+              exchangeRate: 1,
+            },
+          ],
+          items: [
+            { productId: 'product-1', warehouseId: 'warehouse-1', quantity: 1, unitPrice: 75.4 },
+          ],
+        }),
+      ),
+    ).rejects.toThrow('El efectivo en USD solo acepta múltiplos de 1.00');
   });
 
   it('accepts cash received that matches the configured smallest denomination', async () => {
@@ -1412,16 +1656,26 @@ describe('QuickSaleService', () => {
       { currency: 'USD', denomValue: 0.25, isActive: true },
     ]);
 
-    const result = await service.execute(makeInput({
-      currency: 'USD',
-      subtotal: 75.25,
-      taxAmount: 0,
-      total: 75.25,
-      paymentAllocations: [
-        { method: 'cash', amount: 75.25, receivedAmount: 75.25, currency: 'USD', exchangeRate: 1 },
-      ],
-      items: [{ productId: 'product-1', warehouseId: 'warehouse-1', quantity: 1, unitPrice: 75.25 }],
-    }));
+    const result = await service.execute(
+      makeInput({
+        currency: 'USD',
+        subtotal: 75.25,
+        taxAmount: 0,
+        total: 75.25,
+        paymentAllocations: [
+          {
+            method: 'cash',
+            amount: 75.25,
+            receivedAmount: 75.25,
+            currency: 'USD',
+            exchangeRate: 1,
+          },
+        ],
+        items: [
+          { productId: 'product-1', warehouseId: 'warehouse-1', quantity: 1, unitPrice: 75.25 },
+        ],
+      }),
+    );
 
     expect(result.documentId).toBeDefined();
     expect(prisma.cashMovement.createMany).toHaveBeenCalled();
@@ -1440,29 +1694,35 @@ describe('QuickSaleService', () => {
       { currency: 'VED', denomValue: 5, quantity: 2 },
     ]);
 
-    const result = await service.execute(makeInput({
-      paymentAllocations: [
-        { method: 'cash', amount: 116, receivedAmount: 137.09, currency: 'VED', exchangeRate: 1 },
-      ],
-      changeRoundingMode: 'FLOOR_TO_MIN_AVAILABLE_DENOMINATION',
-      changeLines: [{ currency: 'VED', amount: 21.09, denominationBreakdown: { 10: 2 } }],
-    }));
+    const result = await service.execute(
+      makeInput({
+        paymentAllocations: [
+          { method: 'cash', amount: 116, receivedAmount: 137.09, currency: 'VED', exchangeRate: 1 },
+        ],
+        changeRoundingMode: 'FLOOR_TO_MIN_AVAILABLE_DENOMINATION',
+        changeLines: [{ currency: 'VED', amount: 21.09, denominationBreakdown: { 10: 2 } }],
+      }),
+    );
 
     expect(result.change).toBe(21.09);
     expect(result.changeAmount).toBe(20);
     expect(result.changeRoundingAdjustment).toBe(1.09);
-    expect(result.changeLines[0]).toEqual(expect.objectContaining({
-      currency: 'VES',
-      amount: 20,
-      exactAmount: 21.09,
-      roundingStep: 5,
-      roundingAdjustment: 1.09,
-    }));
-    expect(paymentLines.record).toHaveBeenCalledWith(expect.objectContaining({
-      lines: expect.arrayContaining([
-        expect.objectContaining({ currency: 'VES', amount: 20, lineType: 'CHANGE' }),
-      ]),
-    }));
+    expect(result.changeLines[0]).toEqual(
+      expect.objectContaining({
+        currency: 'VES',
+        amount: 20,
+        exactAmount: 21.09,
+        roundingStep: 5,
+        roundingAdjustment: 1.09,
+      }),
+    );
+    expect(paymentLines.record).toHaveBeenCalledWith(
+      expect.objectContaining({
+        lines: expect.arrayContaining([
+          expect.objectContaining({ currency: 'VES', amount: 20, lineType: 'CHANGE' }),
+        ]),
+      }),
+    );
     expect(prisma.cashMovement.create).toHaveBeenCalledWith({
       data: expect.objectContaining({
         type: 'out',
@@ -1471,10 +1731,12 @@ describe('QuickSaleService', () => {
         description: expect.stringContaining('redondeo 1.09 VES'),
       }),
     });
-    expect(cashBalances.adjust).toHaveBeenCalledWith(expect.objectContaining({
-      currency: 'VES',
-      delta: 117.09,
-    }));
+    expect(cashBalances.adjust).toHaveBeenCalledWith(
+      expect.objectContaining({
+        currency: 'VES',
+        delta: 117.09,
+      }),
+    );
   });
 
   it('uses each currency own smallest available denomination for mixed change', async () => {
@@ -1488,29 +1750,42 @@ describe('QuickSaleService', () => {
       { currency: 'USD', denomValue: 2, quantity: 5 },
     ]);
 
-    const result = await service.execute(makeInput({
-      paymentAllocations: [
-        { method: 'cash', amount: 2.9, receivedAmount: 7, currency: 'USD', exchangeRate: 40 },
-      ],
-      changeRoundingMode: 'FLOOR_TO_MIN_AVAILABLE_DENOMINATION',
-      changeLines: [{ currency: 'USD', amount: 4.1, denominationBreakdown: { 2: 2 }, acceptedByCustomer: true }],
-    }));
+    const result = await service.execute(
+      makeInput({
+        paymentAllocations: [
+          { method: 'cash', amount: 2.9, receivedAmount: 7, currency: 'USD', exchangeRate: 40 },
+        ],
+        changeRoundingMode: 'FLOOR_TO_MIN_AVAILABLE_DENOMINATION',
+        changeLines: [
+          {
+            currency: 'USD',
+            amount: 4.1,
+            denominationBreakdown: { 2: 2 },
+            acceptedByCustomer: true,
+          },
+        ],
+      }),
+    );
 
     expect(result.change).toBe(164);
     expect(result.changeCurrency).toBe('USD');
     expect(result.changeAmount).toBe(4);
     expect(result.changeRoundingAdjustment).toBe(4);
-    expect(result.changeLines[0]).toEqual(expect.objectContaining({
-      currency: 'USD',
-      amount: 4,
-      exactAmount: 4.1,
-      roundingStep: 2,
-      roundingAdjustment: 0.1,
-    }));
-    expect(cashBalances.adjust).toHaveBeenCalledWith(expect.objectContaining({
-      currency: 'USD',
-      delta: 3,
-    }));
+    expect(result.changeLines[0]).toEqual(
+      expect.objectContaining({
+        currency: 'USD',
+        amount: 4,
+        exactAmount: 4.1,
+        roundingStep: 2,
+        roundingAdjustment: 0.1,
+      }),
+    );
+    expect(cashBalances.adjust).toHaveBeenCalledWith(
+      expect.objectContaining({
+        currency: 'USD',
+        delta: 3,
+      }),
+    );
   });
 
   it('ignores an active denomination with no available bills when deriving the step', async () => {
@@ -1524,20 +1799,24 @@ describe('QuickSaleService', () => {
       { currency: 'VED', denomValue: 5, quantity: 0 },
     ]);
 
-    const result = await service.execute(makeInput({
-      paymentAllocations: [
-        { method: 'cash', amount: 116, receivedAmount: 131.09, currency: 'VED', exchangeRate: 1 },
-      ],
-      changeRoundingMode: 'FLOOR_TO_MIN_AVAILABLE_DENOMINATION',
-      changeLines: [{ currency: 'VED', amount: 15.09, denominationBreakdown: { 10: 1 } }],
-    }));
+    const result = await service.execute(
+      makeInput({
+        paymentAllocations: [
+          { method: 'cash', amount: 116, receivedAmount: 131.09, currency: 'VED', exchangeRate: 1 },
+        ],
+        changeRoundingMode: 'FLOOR_TO_MIN_AVAILABLE_DENOMINATION',
+        changeLines: [{ currency: 'VED', amount: 15.09, denominationBreakdown: { 10: 1 } }],
+      }),
+    );
 
-    expect(result.changeLines[0]).toEqual(expect.objectContaining({
-      amount: 10,
-      exactAmount: 15.09,
-      roundingStep: 10,
-      roundingAdjustment: 5.09,
-    }));
+    expect(result.changeLines[0]).toEqual(
+      expect.objectContaining({
+        amount: 10,
+        exactAmount: 15.09,
+        roundingStep: 10,
+        roundingAdjustment: 5.09,
+      }),
+    );
   });
 
   it('requires manual confirmation before using catalog denominations without an opening count', async () => {
@@ -1554,17 +1833,21 @@ describe('QuickSaleService', () => {
       changeLines: [{ currency: 'VED', amount: 19, denominationBreakdown: { 10: 1, 5: 1 } }],
     });
 
-    await expect(service.execute(input)).rejects.toThrow('Confirma manualmente la disponibilidad de billetes');
+    await expect(service.execute(input)).rejects.toThrow(
+      'Confirma manualmente la disponibilidad de billetes',
+    );
 
     const result = await service.execute({
       ...input,
       changeAvailabilityConfirmed: true,
     });
-    expect(result.changeLines[0]).toEqual(expect.objectContaining({
-      amount: 15,
-      roundingStep: 5,
-      roundingAdjustment: 4,
-    }));
+    expect(result.changeLines[0]).toEqual(
+      expect.objectContaining({
+        amount: 15,
+        roundingStep: 5,
+        roundingAdjustment: 4,
+      }),
+    );
   });
 
   it('rejects a change currency without usable denominations', async () => {
@@ -1576,13 +1859,23 @@ describe('QuickSaleService', () => {
       { currency: 'VED', denomValue: 10, quantity: 0 },
     ]);
 
-    await expect(service.execute(makeInput({
-      paymentAllocations: [
-        { method: 'cash', amount: 116, receivedAmount: 131.09, currency: 'VED', exchangeRate: 1 },
-      ],
-      changeRoundingMode: 'FLOOR_TO_MIN_AVAILABLE_DENOMINATION',
-      changeLines: [{ currency: 'VED', amount: 15.09 }],
-    }))).rejects.toThrow('No hay billetes disponibles para dar vuelto en VES');
+    await expect(
+      service.execute(
+        makeInput({
+          paymentAllocations: [
+            {
+              method: 'cash',
+              amount: 116,
+              receivedAmount: 131.09,
+              currency: 'VED',
+              exchangeRate: 1,
+            },
+          ],
+          changeRoundingMode: 'FLOOR_TO_MIN_AVAILABLE_DENOMINATION',
+          changeLines: [{ currency: 'VED', amount: 15.09 }],
+        }),
+      ),
+    ).rejects.toThrow('No hay billetes disponibles para dar vuelto en VES');
   });
 
   it('rejects a physical breakdown that exceeds the rounded deliverable amount', async () => {
@@ -1596,13 +1889,23 @@ describe('QuickSaleService', () => {
       { currency: 'VED', denomValue: 5, quantity: 4 },
     ]);
 
-    await expect(service.execute(makeInput({
-      paymentAllocations: [
-        { method: 'cash', amount: 116, receivedAmount: 141.09, currency: 'VED', exchangeRate: 1 },
-      ],
-      changeRoundingMode: 'FLOOR_TO_MIN_AVAILABLE_DENOMINATION',
-      changeLines: [{ currency: 'VED', amount: 25.09, denominationBreakdown: { 50: 1 } }],
-    }))).rejects.toThrow('El desglose de billetes del vuelto no coincide con el monto');
+    await expect(
+      service.execute(
+        makeInput({
+          paymentAllocations: [
+            {
+              method: 'cash',
+              amount: 116,
+              receivedAmount: 141.09,
+              currency: 'VED',
+              exchangeRate: 1,
+            },
+          ],
+          changeRoundingMode: 'FLOOR_TO_MIN_AVAILABLE_DENOMINATION',
+          changeLines: [{ currency: 'VED', amount: 25.09, denominationBreakdown: { 50: 1 } }],
+        }),
+      ),
+    ).rejects.toThrow('El desglose de billetes del vuelto no coincide con el monto');
   });
 
   it('combines bills across currencies and adjusts against the exact document change', async () => {
@@ -1617,16 +1920,18 @@ describe('QuickSaleService', () => {
       { currency: 'VED', denomValue: 10, quantity: 1 },
     ]);
 
-    const result = await service.execute(makeInput({
-      paymentAllocations: [
-        { method: 'cash', amount: 116, receivedAmount: 160, currency: 'VED', exchangeRate: 1 },
-      ],
-      changeRoundingMode: 'COMBINE_AVAILABLE_DENOMINATIONS',
-      changeLines: [
-        { currency: 'USD', amount: 1, denominationBreakdown: { 1: 1 }, acceptedByCustomer: true },
-        { currency: 'VED', amount: 4, denominationBreakdown: {} },
-      ],
-    }));
+    const result = await service.execute(
+      makeInput({
+        paymentAllocations: [
+          { method: 'cash', amount: 116, receivedAmount: 160, currency: 'VED', exchangeRate: 1 },
+        ],
+        changeRoundingMode: 'COMBINE_AVAILABLE_DENOMINATIONS',
+        changeLines: [
+          { currency: 'USD', amount: 1, denominationBreakdown: { 1: 1 }, acceptedByCustomer: true },
+          { currency: 'VED', amount: 4, denominationBreakdown: {} },
+        ],
+      }),
+    );
 
     expect(result.change).toBe(44);
     expect(result.changeRoundingAdjustment).toBe(4);
@@ -1646,21 +1951,25 @@ describe('QuickSaleService', () => {
       { currency: 'VED', denomValue: 10, quantity: 4 },
     ]);
 
-    const result = await service.execute(makeInput({
-      paymentAllocations: [
-        { method: 'cash', amount: 116, receivedAmount: 121, currency: 'VED', exchangeRate: 1 },
-      ],
-      changeRoundingMode: 'FLOOR_TO_MIN_AVAILABLE_DENOMINATION',
-      changeLines: [{ currency: 'VED', amount: 5 }],
-    }));
+    const result = await service.execute(
+      makeInput({
+        paymentAllocations: [
+          { method: 'cash', amount: 116, receivedAmount: 121, currency: 'VED', exchangeRate: 1 },
+        ],
+        changeRoundingMode: 'FLOOR_TO_MIN_AVAILABLE_DENOMINATION',
+        changeLines: [{ currency: 'VED', amount: 5 }],
+      }),
+    );
 
     expect(result.changeAmount).toBe(0);
     expect(result.changeRoundingAdjustment).toBe(5);
     expect(result.changeLines).toEqual([]);
     expect(prisma.cashMovement.create).not.toHaveBeenCalled();
-    expect(cashBalances.adjust).toHaveBeenCalledWith(expect.objectContaining({
-      currency: 'VES',
-      delta: 121,
-    }));
+    expect(cashBalances.adjust).toHaveBeenCalledWith(
+      expect.objectContaining({
+        currency: 'VES',
+        delta: 121,
+      }),
+    );
   });
 });

@@ -6,6 +6,7 @@ import { getCurrencyOptions } from '@/shared/lib/currency';
 import { useCategories } from '@/shared/hooks/useCategories';
 import { useBrands } from '@/modules/inventory/hooks/useBrands';
 import { useUpdateVendor } from '@/modules/client-vendor/hooks/useUpdateVendor';
+import { useUpdateClient } from '@/modules/client-vendor/hooks/useUpdateClient';
 import { toastService } from '@/core/services/toast-service';
 import { MultiSelect } from '@/shared/ui/MultiSelect';
 import { applyServerErrors, clearServerErrors, FormAddressInput, FormDocumentInput, FormInput, FormSelect, resolveServerErrorMessage } from '@/shared/form';
@@ -152,7 +153,7 @@ function PartnerPaymentCurrenciesSection({ partnerId }: { partnerId: string }) {
               { onSuccess: () => setSettlementCurrency('') },
             );
           }}
-          className="self-end rounded-lg bg-accent px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-accent/90 disabled:opacity-50"
+          className="self-end rounded-lg bg-accent px-4 py-2 text-sm font-medium text-on-accent transition-colors hover:bg-accent/90 disabled:opacity-50"
         >
           {t('crm.ficha.paymentCurrencies.add')}
         </button>
@@ -201,6 +202,7 @@ export function FichaTerceroView({ id, kind }: FichaTerceroViewProps) {
   const { data: categories } = useCategories();
   const { data: brands } = useBrands();
   const updateVendor = useUpdateVendor();
+  const updateClient = useUpdateClient();
 
   const [editDraft, setEditDraft] = useState<FichaTerceroFormValues | null>(null);
   const [contactDrafts, setContactDrafts] = useState<ContactDraft[]>([]);
@@ -215,43 +217,65 @@ export function FichaTerceroView({ id, kind }: FichaTerceroViewProps) {
       const addressLine = value.address.addressLine.trim();
       const validContacts = contactDrafts.filter((contact) => contact.fullName.trim());
       try {
-        await updateVendor.mutateAsync({
-          id: ficha.id,
-          legalName: value.legalName.trim(),
-          documentId: value.documentId.trim() || undefined,
-          identificationType: value.identificationType || undefined,
-          taxId: value.taxId.trim() || value.documentId.trim() || undefined,
-          email: value.email.trim() || null,
-          phone: value.phone.trim() || null,
-          commercialName: value.commercialName.trim() || undefined,
-          website: value.website.trim() || undefined,
-          metadataNotes: value.notes.trim() || undefined,
-          paymentTerms: value.paymentTerms || undefined,
-          deliveryDays: value.deliveryDays,
-          categoryIds: value.categoryIds,
-          brandIds: value.brandIds,
-          defaultCurrency: value.defaultCurrency || undefined,
-          address: addressLine ? {
-            country: value.address.country.trim(),
-            state: value.address.state.trim(),
-            city: value.address.city.trim(),
-            stateCode: value.address.stateCode || undefined,
-            cityId: value.address.cityId || undefined,
-            addressLine,
-            reference: value.address.reference.trim() || undefined,
-            postalCode: value.address.postalCode.trim() || undefined,
-          } : null,
-          contacts: validContacts.map((contact) => ({
-            id: contact.id,
-            fullName: contact.fullName.trim(),
-            position: contact.position || undefined,
-            email: contact.email.trim() || null,
-            phone: contact.phone.trim() || null,
-            mobile: contact.mobile.trim() || null,
-            identificationNumber: contact.identificationNumber.trim() || null,
-            isPrimary: contact.isPrimary,
-          })),
-        });
+        if (ficha.kind === 'vendor') {
+          await updateVendor.mutateAsync({
+            id: ficha.id,
+            legalName: value.legalName.trim(),
+            documentId: value.documentId.trim() || undefined,
+            identificationType: value.identificationType || undefined,
+            taxId: value.taxId.trim() || value.documentId.trim() || undefined,
+            email: value.email.trim() || null,
+            phone: value.phone.trim() || null,
+            commercialName: value.commercialName.trim() || undefined,
+            website: value.website.trim() || undefined,
+            metadataNotes: value.notes.trim() || undefined,
+            paymentTerms: value.paymentTerms || undefined,
+            deliveryDays: value.deliveryDays,
+            categoryIds: value.categoryIds,
+            brandIds: value.brandIds,
+            defaultCurrency: value.defaultCurrency || undefined,
+            address: addressLine ? {
+              country: value.address.country.trim(),
+              state: value.address.state.trim(),
+              city: value.address.city.trim(),
+              stateCode: value.address.stateCode || undefined,
+              cityId: value.address.cityId || undefined,
+              addressLine,
+              reference: value.address.reference.trim() || undefined,
+              postalCode: value.address.postalCode.trim() || undefined,
+            } : null,
+            contacts: validContacts.map((contact) => ({
+              id: contact.id,
+              fullName: contact.fullName.trim(),
+              position: contact.position || undefined,
+              email: contact.email.trim() || null,
+              phone: contact.phone.trim() || null,
+              mobile: contact.mobile.trim() || null,
+              identificationNumber: contact.identificationNumber.trim() || null,
+              isPrimary: contact.isPrimary,
+            })),
+          });
+        } else {
+          await updateClient.mutateAsync({
+            id: ficha.id,
+            legalName: value.legalName.trim(),
+            documentId: value.documentId.trim() || undefined,
+            identificationType: value.identificationType || undefined,
+            taxId: value.taxId.trim() || value.documentId.trim() || undefined,
+            email: value.email.trim() || null,
+            phone: value.phone.trim() || null,
+            address: addressLine ? {
+              country: value.address.country.trim(),
+              state: value.address.state.trim(),
+              city: value.address.city.trim(),
+              stateCode: value.address.stateCode || undefined,
+              cityId: value.address.cityId || undefined,
+              addressLine,
+              reference: value.address.reference.trim() || undefined,
+              postalCode: value.address.postalCode.trim() || undefined,
+            } : null,
+          });
+        }
         toastService.success(t('crm.ficha.saveSuccess'));
         clearServerErrors(form);
         form.reset();
@@ -408,7 +432,7 @@ export function FichaTerceroView({ id, kind }: FichaTerceroViewProps) {
           <span className={`rounded-full px-2.5 py-1 text-xs font-medium ${active ? 'bg-success/10 text-success' : 'bg-surface-hover text-text-secondary'}`}>
             {t(active ? 'crm.ficha.active' : 'crm.ficha.inactive')}
           </span>
-          {isVendor && (editing ? (
+          {editing ? (
             <>
               <button type="button" onClick={cancelEdit} className="rounded-lg border border-border min-h-10 px-5 py-2.5 text-sm text-text-secondary hover:text-text-primary">
                 {t('common.cancel')}
@@ -416,17 +440,17 @@ export function FichaTerceroView({ id, kind }: FichaTerceroViewProps) {
               <button
                 type="button"
                 onClick={() => void form.handleSubmit()}
-                disabled={updateVendor.isPending}
-                className="rounded-lg bg-accent min-h-10 px-5 py-2.5 text-sm font-semibold text-white hover:bg-accent-hover disabled:opacity-50"
+                disabled={isVendor ? updateVendor.isPending : updateClient.isPending}
+                className="rounded-lg bg-accent min-h-10 px-5 py-2.5 text-sm font-semibold text-on-accent hover:bg-accent-hover disabled:opacity-50"
               >
                 {t('common.save')}
               </button>
             </>
           ) : (
-            <button type="button" onClick={startEdit} className="rounded-lg bg-accent min-h-10 px-5 py-2.5 text-sm font-semibold text-white hover:bg-accent-hover">
+            <button type="button" onClick={startEdit} className="rounded-lg bg-accent min-h-10 px-5 py-2.5 text-sm font-semibold text-on-accent hover:bg-accent-hover">
               {t('common.edit')}
             </button>
-          ))}
+          )}
         </div>
       </div>
 
@@ -442,40 +466,44 @@ export function FichaTerceroView({ id, kind }: FichaTerceroViewProps) {
           {editing ? (
             <div className="grid grid-cols-1 gap-4 text-sm sm:grid-cols-2">
               <FormInput form={form} name="legalName" label={t('crm.ficha.legalName')} required />
-              <FormInput form={form} name="commercialName" label={t('crm.ficha.commercialName')} />
+              {isVendor && <FormInput form={form} name="commercialName" label={t('crm.ficha.commercialName')} />}
               <FormDocumentInput
                 form={form}
                 name="documentId"
                 identificationTypeName="identificationType"
                 label={t('crm.ficha.documentId')}
-                allowedGroups={['RIF']}
+                allowedGroups={isVendor ? ['RIF'] : undefined}
                 onValueChange={(value) => form.setFieldValue('taxId', value)}
               />
               <FormInput form={form} name="taxId" label={t('crm.ficha.taxId')} />
               <FormInput form={form} name="email" label={t('crm.ficha.email')} type="email" />
               <FormInput form={form} name="phone" label={t('crm.ficha.phone')} type="tel" />
-              <FormInput form={form} name="website" label={t('crm.ficha.website')} type="url" />
-              <FormSelect
-                form={form}
-                name="defaultCurrency"
-                label="Moneda por defecto"
-                placeholder="—"
-                options={currencyOptions}
-              />
-              <FormSelect
-                form={form}
-                name="paymentTerms"
-                label={t('crm.ficha.paymentTerms')}
-                placeholder="—"
-                options={[
-                  { value: 'contado', label: 'Contado' },
-                  { value: 'credito-7', label: 'Crédito 7 días' },
-                  { value: 'credito-15', label: 'Crédito 15 días' },
-                  { value: 'credito-30', label: 'Crédito 30 días' },
-                ]}
-              />
-              <FormInput form={form} name="deliveryDays" label={t('crm.ficha.deliveryDays')} type="number" min={0} />
-              <FormInput form={form} name="notes" label={t('crm.ficha.notes')} multiline rows={2} className="sm:col-span-2" />
+              {isVendor && (
+                <>
+                  <FormInput form={form} name="website" label={t('crm.ficha.website')} type="url" />
+                  <FormSelect
+                    form={form}
+                    name="defaultCurrency"
+                    label="Moneda por defecto"
+                    placeholder="—"
+                    options={currencyOptions}
+                  />
+                  <FormSelect
+                    form={form}
+                    name="paymentTerms"
+                    label={t('crm.ficha.paymentTerms')}
+                    placeholder="—"
+                    options={[
+                      { value: 'contado', label: 'Contado' },
+                      { value: 'credito-7', label: 'Crédito 7 días' },
+                      { value: 'credito-15', label: 'Crédito 15 días' },
+                      { value: 'credito-30', label: 'Crédito 30 días' },
+                    ]}
+                  />
+                  <FormInput form={form} name="deliveryDays" label={t('crm.ficha.deliveryDays')} type="number" min={0} />
+                  <FormInput form={form} name="notes" label={t('crm.ficha.notes')} multiline rows={2} className="sm:col-span-2" />
+                </>
+              )}
             </div>
           ) : (
             <>
@@ -546,7 +574,7 @@ export function FichaTerceroView({ id, kind }: FichaTerceroViewProps) {
             ) : fichaCategories.length > 0 ? (
               <div className="flex flex-wrap gap-2">
                 {fichaCategories.map((category) => (
-                  <span key={category.id} className="rounded-full bg-accent-secondary-alpha px-2.5 py-1 text-xs font-medium text-accent-secondary">
+                  <span key={category.id} className="rounded-full border border-border/70 bg-surface-hover px-2.5 py-1 text-xs font-medium text-text-secondary">
                     {category.name}
                   </span>
                 ))}
@@ -577,7 +605,7 @@ export function FichaTerceroView({ id, kind }: FichaTerceroViewProps) {
             ) : fichaBrands.length > 0 ? (
               <div className="flex flex-wrap gap-2">
                 {fichaBrands.map((brand) => (
-                  <span key={brand.id} className="rounded-full bg-accent-secondary-alpha px-2.5 py-1 text-xs font-medium text-accent-secondary">
+                  <span key={brand.id} className="rounded-full border border-border/70 bg-surface-hover px-2.5 py-1 text-xs font-medium text-text-secondary">
                     {brand.name}
                   </span>
                 ))}

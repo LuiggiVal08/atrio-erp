@@ -2,13 +2,15 @@ import { IsString, IsNumber, IsEnum, IsOptional, IsBoolean, IsInt, Min, IsArray,
 
 export const TAX_LIABILITIES = ['GRAVADO', 'EXENTO', 'NO_SUJETO'] as const;
 export const TAX_CALCULATION_BASES = ['LINE_NET', 'SUBTOTAL', 'CURRENCY_PAYMENT'] as const;
+export const TAX_TYPES = ['VAT', 'TRANSACTION_TAX', 'CONSUMPTION_TAX', 'RETENTION', 'OTHER'] as const;
 
 export class CreateTaxDto {
   @IsString() name!: string;
   @IsNumber() @Min(0) rate!: number;
-  @IsEnum(['percentage', 'fixed']) type!: 'percentage' | 'fixed';
+  @IsEnum(TAX_TYPES) type!: (typeof TAX_TYPES)[number];
   @IsOptional() @IsString() country?: string;
   @IsOptional() @IsString() code?: string;
+  @IsOptional() @IsString() localCode?: string;
   @IsOptional() @IsEnum(TAX_LIABILITIES) liability?: (typeof TAX_LIABILITIES)[number];
   @IsOptional() @IsEnum(TAX_CALCULATION_BASES) calculationBase?: (typeof TAX_CALCULATION_BASES)[number];
   @IsOptional() @IsDateString() validFrom?: string;
@@ -20,10 +22,11 @@ export class CreateTaxDto {
 export class UpdateTaxDto {
   @IsOptional() @IsString() name?: string;
   @IsOptional() @IsNumber() @Min(0) rate?: number;
-  @IsOptional() @IsEnum(['percentage', 'fixed']) type?: 'percentage' | 'fixed';
+  @IsOptional() @IsEnum(TAX_TYPES) type?: (typeof TAX_TYPES)[number];
   @IsOptional() @IsBoolean() isActive?: boolean;
   @IsOptional() @IsString() country?: string;
   @IsOptional() @IsString() code?: string;
+  @IsOptional() @IsString() localCode?: string;
   @IsOptional() @IsEnum(TAX_LIABILITIES) liability?: (typeof TAX_LIABILITIES)[number];
   @IsOptional() @IsEnum(TAX_CALCULATION_BASES) calculationBase?: (typeof TAX_CALCULATION_BASES)[number];
   @IsOptional() @IsDateString() validFrom?: string;

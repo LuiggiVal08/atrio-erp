@@ -22,11 +22,21 @@ describe('GetTenantUseCase', () => {
 
   describe('findById', () => {
     it('should return tenant by id', async () => {
-      const mockTenant = { id: 'tenant-1', legalName: 'Acme Corp' };
+      const mockTenant = { id: 'tenant-1', legalName: 'Acme Corp', country: 'VE' };
       (mockTenantRepo.findById as jest.Mock).mockResolvedValue(mockTenant);
 
       const result = await getTenantUseCase.findById('tenant-1');
-      expect(result).toEqual(mockTenant);
+      expect(result).toEqual({
+        ...mockTenant,
+        localization: {
+          features: {
+            supportsAutomaticWithholdings: false,
+            supportsMultiCurrencyPos: true,
+            requiresIGTF: true,
+            requiresSpecialTaxpayerForWithholdings: true,
+          },
+        },
+      });
     });
 
     it('should return null if not found', async () => {

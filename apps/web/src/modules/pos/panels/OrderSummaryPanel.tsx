@@ -84,7 +84,7 @@ export function OrderSummaryPanel({ title = 'Resumen del pedido' }: Props) {
           )}
           {transactionTax > 0 && (
             <div className="flex items-center justify-between gap-4 text-text-secondary">
-              <span>IGTF (3 %)</span>
+              <span>IGTF</span>
               <span className="flex flex-col items-end">
                 <span className="tabular-nums text-text-primary">{formatMoney(transactionTaxReference, currency)}</span>
                 <BaseAmount amount={baseTransactionTax} />

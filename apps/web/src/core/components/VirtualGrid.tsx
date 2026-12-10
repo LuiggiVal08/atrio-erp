@@ -1,7 +1,8 @@
-import { useRef, useCallback, useMemo, useEffect } from 'react';
+import { useRef, useCallback, useMemo, useEffect, useState } from 'react';
 import { useVirtualizer } from '@tanstack/react-virtual';
 import { ChevronUp, ChevronDown, ChevronsUpDown, Inbox } from 'lucide-react';
 import { useTranslation } from '@/shared/hooks/useTranslation';
+import { compareSortValues } from '@/shared/hooks/useTableSort';
 import { EmptyState } from './EmptyState';
 import { Skeleton } from './Skeleton';
 
@@ -95,11 +96,23 @@ export function VirtualGrid<T extends Record<string, any>>({
 }: VirtualGridProps<T>) {
   const { t } = useTranslation();
   const parentRef = useRef<HTMLDivElement>(null);
+  const [internalSortColumn, setInternalSortColumn] = useState<keyof T | string | null>(null);
+  const [internalSortDirection, setInternalSortDirection] = useState<'asc' | 'desc'>('asc');
 
-  const shouldVirtualize = scrollable && virtualized && data.length > 50;
+  const activeSortColumn = sortColumn ?? internalSortColumn ?? undefined;
+  const activeSortDirection = sortDirection ?? internalSortDirection;
 
-  const selectedCount = selection ? data.filter(selection.isSelected).length : 0;
-  const allSelected = Boolean(selection && data.length > 0 && selectedCount === data.length);
+  const sortedData = useMemo(() => {
+    if (onSort || !activeSortColumn) return data;
+    const dir = activeSortDirection === 'asc' ? 1 : -1;
+    return [...data].sort((a, b) => dir * compareSortValues(a[activeSortColumn as keyof T], b[activeSortColumn as keyof T]));
+  }, [data, onSort, activeSortColumn, activeSortDirection]);
+
+  const displayData = sortedData;
+  const shouldVirtualize = scrollable && virtualized && displayData.length > 50;
+
+  const selectedCount = selection ? displayData.filter(selection.isSelected).length : 0;
+  const allSelected = Boolean(selection && displayData.length > 0 && selectedCount === displayData.length);
   const someSelected = selectedCount > 0 && !allSelected;
   const selectAllLabel = selection?.selectAllLabel ?? t('common.select');
 
@@ -114,8 +127,19 @@ export function VirtualGrid<T extends Record<string, any>>({
     />
   ) : null;
 
+  const renderCell = (col: GridColumn<T>, row: T) => {
+    const raw = row[col.key as keyof T];
+    if (col.render) return col.render(raw, row);
+    const text = String(raw ?? '');
+    return (
+      <span className="block min-w-0 truncate" title={text.length > 14 ? text : undefined}>
+        {text}
+      </span>
+    );
+  };
+
   const rowVirtualizer = useVirtualizer({
-    count: data.length,
+    count: displayData.length,
     getScrollElement: () => parentRef.current,
     estimateSize: () => rowHeight,
     overscan,
@@ -129,29 +153,46 @@ export function VirtualGrid<T extends Record<string, any>>({
 
   const scrollStyle = { ...style, overflow: scrollable ? ('auto' as const) : ('visible' as const) };
 
+  const isSortable = useCallback((col: GridColumn<T>) => {
+    if (col.sortable === false) return false;
+    if (col.key === 'actions' || col.key === 'select') return false;
+    return col.sortable === true || typeof col.key === 'string';
+  }, []);
+
+  const handleSort = useCallback((col: GridColumn<T>) => {
+    if (!isSortable(col)) return;
+    const nextDirection = activeSortColumn === col.key && activeSortDirection === 'asc' ? 'desc' : 'asc';
+    if (onSort) {
+      onSort(col.key, nextDirection);
+      return;
+    }
+    setInternalSortColumn(col.key);
+    setInternalSortDirection(nextDirection);
+  }, [activeSortColumn, activeSortDirection, onSort, isSortable]);
+
   const renderSortIcon = useCallback(
     (col: GridColumn<T>) => {
-      if (!col.sortable || !onSort) return null;
-      if (sortColumn !== col.key)
+      if (!isSortable(col)) return null;
+      if (activeSortColumn !== col.key)
         return <ChevronsUpDown size={12} className="text-text-secondary" />;
-      return sortDirection === 'asc' ? (
+      return activeSortDirection === 'asc' ? (
         <ChevronUp size={12} className="text-accent" />
       ) : (
         <ChevronDown size={12} className="text-accent" />
       );
     },
-    [onSort, sortColumn, sortDirection],
+    [activeSortColumn, activeSortDirection, isSortable],
   );
 
   if (loading) {
     return (
-      <div ref={parentRef} style={scrollStyle} className="relative" role="status" aria-busy="true">
+      <div ref={parentRef} style={scrollStyle} className="relative overflow-x-auto rounded-xl border border-border bg-surface" role="status" aria-busy="true">
         <span className="sr-only">{t('common.loading')}</span>
-        <table className="w-full border-collapse" aria-hidden="true">
+        <table className="w-full min-w-full border-collapse text-left text-sm" aria-hidden="true">
           <thead className="sticky top-0 z-10 bg-surface">
             <tr>
               {selection && (
-                <th scope="col" className="w-10 border-b border-border px-3 py-2 text-left">
+                <th scope="col" className="w-10 border-b border-border px-4 py-3 text-left">
                   <SelectAllCheckbox checked={false} indeterminate={false} label={selectAllLabel} disabled onChange={() => {}} />
                 </th>
               )}
@@ -178,7 +219,7 @@ export function VirtualGrid<T extends Record<string, any>>({
                 {columns.map((col, colIndex) => (
                   <td
                     key={String(col.key)}
-                    className="px-3"
+                    className="px-4 py-3"
                     style={{ width: col.width, minWidth: col.minWidth }}
                   >
                     <Skeleton
@@ -196,9 +237,9 @@ export function VirtualGrid<T extends Record<string, any>>({
     );
   }
 
-  if (!data || data.length === 0) {
+  if (!displayData || displayData.length === 0) {
     return (
-      <div ref={parentRef} style={scrollStyle} className="flex items-center justify-center">
+      <div ref={parentRef} style={scrollStyle} className="flex items-center justify-center rounded-xl border border-border bg-surface">
         <EmptyState
           message={emptyMessage || t('common.noResults')}
           icon={<Inbox size={32} className="text-text-secondary" />}
@@ -210,17 +251,17 @@ export function VirtualGrid<T extends Record<string, any>>({
   }
 
   return (
-    <div ref={parentRef} style={scrollStyle} className="relative">
-      <table className="w-full border-collapse">
+    <div ref={parentRef} style={scrollStyle} className="relative overflow-x-auto rounded-xl border border-border bg-surface">
+      <table className="w-full min-w-full border-collapse text-left text-sm">
         <thead className="sticky top-0 z-10 bg-surface">
           <tr>
             {selection && (
-              <th scope="col" className="w-10 border-b border-border px-3 py-2 text-left">
+              <th scope="col" className="w-10 border-b border-border px-4 py-3 text-left">
                 <SelectAllCheckbox
                   checked={allSelected}
                   indeterminate={someSelected}
                   label={selectAllLabel}
-                  onChange={() => selection.onToggleAll(data)}
+                  onChange={() => selection.onToggleAll(displayData)}
                 />
               </th>
             )}
@@ -228,15 +269,15 @@ export function VirtualGrid<T extends Record<string, any>>({
               <th
                 key={String(col.key)}
                 scope="col"
-                aria-sort={col.sortable && onSort ? (sortColumn === col.key ? (sortDirection === 'asc' ? 'ascending' : 'descending') : 'none') : undefined}
-                className={`border-b border-border px-3 py-2 text-[11px] font-semibold uppercase tracking-wider text-text-secondary ${col.align === 'right' ? 'text-right' : col.align === 'center' ? 'text-center' : 'text-left'}`}
+                aria-sort={isSortable(col) ? (activeSortColumn === col.key ? (activeSortDirection === 'asc' ? 'ascending' : 'descending') : 'none') : undefined}
+                className={`border-b border-border px-4 py-3 text-xs font-semibold text-text-secondary ${col.align === 'right' ? 'text-right' : col.align === 'center' ? 'text-center' : 'text-left'}`}
                 style={{ width: col.width, minWidth: col.minWidth }}
               >
-                {col.sortable && onSort ? (
+                {isSortable(col) ? (
                   <button
                     type="button"
-                    onClick={() => onSort(col.key, sortColumn === col.key && sortDirection === 'asc' ? 'desc' : 'asc')}
-                    className="inline-flex items-center gap-1 rounded-sm hover:text-text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+                    onClick={() => handleSort(col)}
+                    className={`inline-flex items-center gap-1 rounded-sm hover:text-text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent ${col.align === 'right' ? 'ml-auto' : ''}`}
                   >
                     <span>{col.label}</span>
                     {renderSortIcon(col)}
@@ -276,11 +317,11 @@ export function VirtualGrid<T extends Record<string, any>>({
                       {columns.map((col) => (
                         <div
                           key={String(col.key)}
-                          className={`flex items-center px-3 text-[13px] text-text-primary ${
+                          className={`flex min-w-0 items-center px-3 text-[13px] text-text-primary ${
                             col.align === 'right'
-                              ? 'justify-end'
+                              ? 'justify-end tabular-nums'
                               : col.align === 'center'
-                                ? 'justify-center'
+                                ? 'justify-center tabular-nums'
                                 : ''
                           }`}
                           style={{
@@ -288,9 +329,7 @@ export function VirtualGrid<T extends Record<string, any>>({
                             minWidth: col.minWidth,
                           }}
                         >
-                          {col.render
-                            ? col.render(row[col.key as keyof T], row)
-                            : String(row[col.key as keyof T] ?? '')}
+                          {renderCell(col, row)}
                         </div>
                       ))}
                     </div>
@@ -299,7 +338,7 @@ export function VirtualGrid<T extends Record<string, any>>({
               </td>
             </tr>
           ) : (
-            data.map((row, i) => (
+            displayData.map((row, i) => (
               <tr
                 key={selection ? selection.getRowKey(row) : i}
                 className={`group relative cursor-pointer border-b border-border transition-colors hover:bg-surface-hover hover:shadow-[inset_2px_0_0_0_var(--accent-main)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent ${getRowClassName?.(row) ?? ''}`}
@@ -316,16 +355,14 @@ export function VirtualGrid<T extends Record<string, any>>({
                     key={String(col.key)}
                     className={`px-3 py-2 text-[13px] text-text-primary ${
                       col.align === 'right'
-                        ? 'text-right'
+                        ? 'text-right tabular-nums'
                         : col.align === 'center'
-                          ? 'text-center'
+                          ? 'text-center tabular-nums'
                           : ''
                     }`}
                     style={{ width: col.width, minWidth: col.minWidth }}
                   >
-                    {col.render
-                      ? col.render(row[col.key as keyof T], row)
-                      : String(row[col.key as keyof T] ?? '')}
+                    {renderCell(col, row)}
                   </td>
                 ))}
               </tr>

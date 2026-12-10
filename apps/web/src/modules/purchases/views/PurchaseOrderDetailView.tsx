@@ -65,6 +65,8 @@ const parseDecimal = (raw: string) => {
 const validDecimal = (normalized: string, value: number, min: number) =>
   Number.isFinite(value) && value >= min && /^\d+(\.\d{1,4})?$/.test(normalized);
 
+const REFERENCE_PATTERN = /^[\p{L}\p{N} _\-/.#]+$/u;
+
 const orderSteps = ['approved', 'in_transit', 'partial', 'received'] as const;
 
 const currentStep = (status: string) => {
@@ -182,8 +184,14 @@ export function PurchaseOrderDetailView() {
         setReceiptError(t('purchasing.receiptUnitCostInvalid'));
         return null;
       }
+      const lotNumber = value.lotNumber?.trim() ?? '';
+      const serialNumber = value.serialNumber?.trim() ?? '';
+      if ((lotNumber && !REFERENCE_PATTERN.test(lotNumber)) || (serialNumber && !REFERENCE_PATTERN.test(serialNumber))) {
+        setReceiptError(t('purchasing.receiptReferenceInvalid'));
+        return null;
+      }
       values[line.lineId] = { quantity: quantity.normalized, damagedQuantity: damaged.normalized, unitCost: unitCost.normalized,
-        lotNumber: value.lotNumber?.trim() ?? '', serialNumber: value.serialNumber?.trim() ?? '', expirationDate: value.expirationDate ?? '' };
+        lotNumber, serialNumber, expirationDate: value.expirationDate ?? '' };
       lines.push({
         lineId: line.lineId,
         productId: line.productId,
@@ -191,8 +199,8 @@ export function PurchaseOrderDetailView() {
         quantity: quantity.value,
         ...(damaged.normalized ? { damagedQuantity: damaged.value } : {}),
         ...(unitCost.normalized ? { unitCost: unitCost.value } : {}),
-        ...(value.lotNumber?.trim() ? { lotNumber: value.lotNumber.trim() } : {}),
-        ...(value.serialNumber?.trim() ? { serialNumber: value.serialNumber.trim() } : {}),
+        ...(lotNumber ? { lotNumber } : {}),
+        ...(serialNumber ? { serialNumber } : {}),
         ...(value.expirationDate ? { expirationDate: value.expirationDate } : {}),
       });
     }
@@ -297,7 +305,7 @@ export function PurchaseOrderDetailView() {
         <div className="flex items-center gap-2">
           <button
             onClick={handleDelete}
-            className="rounded-lg border border-border px-3 py-1.5 text-xs text-text-secondary hover:text-red-400"
+            className="rounded-lg border border-border px-3 py-1.5 text-xs text-text-secondary hover:text-error"
           >
             {t('common.delete')}
           </button>
@@ -313,7 +321,7 @@ export function PurchaseOrderDetailView() {
                 key={step}
                 aria-current={active ? 'step' : undefined}
                 data-state={done ? 'done' : active ? 'current' : 'upcoming'}
-                className={`flex items-center gap-2 text-xs ${done ? 'text-emerald-400' : active ? 'font-medium text-accent' : 'text-text-secondary'}`}
+                className={`flex items-center gap-2 text-xs ${done ? 'text-success' : active ? 'font-medium text-accent' : 'text-text-secondary'}`}
               >
                 <span className="flex h-5 w-5 items-center justify-center rounded-full border border-current">
                   {index + 1}
@@ -359,7 +367,7 @@ export function PurchaseOrderDetailView() {
                 type="button"
                 onClick={() => void expectedDateForm.handleSubmit()}
                 disabled={!expectedDate || updateMutation.isPending}
-                className="rounded-lg bg-accent px-2 py-1 text-xs font-medium text-white hover:opacity-90 disabled:opacity-50"
+                className="rounded-lg bg-accent px-2 py-1 text-xs font-medium text-on-accent hover:opacity-90 disabled:opacity-50"
               >
                 {updateMutation.isPending ? t('common.loading') : t('common.save')}
               </button>
@@ -649,7 +657,7 @@ export function PurchaseOrderDetailView() {
             })}
           </div>
           {receiptError && (
-            <p role="alert" className="mt-3 rounded-lg bg-red-500/10 px-3 py-2 text-xs text-red-400">
+            <p role="alert" className="mt-3 rounded-lg bg-error/10 px-3 py-2 text-xs text-error">
               {receiptError}
             </p>
           )}
@@ -659,7 +667,7 @@ export function PurchaseOrderDetailView() {
                 type="button"
                 onClick={handleRetryReceipt}
                 disabled={receiveMutation.isPending}
-                className="rounded-lg bg-violet-500/10 px-4 py-2 text-sm font-medium text-violet-400 hover:bg-violet-500/20 disabled:opacity-50"
+                className="rounded-lg bg-info/10 px-4 py-2 text-sm font-medium text-info hover:bg-info/20 disabled:opacity-50"
               >
                 {t('purchasing.retryReceipt')}
               </button>
@@ -668,7 +676,7 @@ export function PurchaseOrderDetailView() {
                 type="button"
                 onClick={handleConfirmReceipt}
                 disabled={receiveMutation.isPending}
-                className="rounded-lg bg-violet-500/10 px-4 py-2 text-sm font-medium text-violet-400 hover:bg-violet-500/20 disabled:opacity-50"
+                className="rounded-lg bg-info/10 px-4 py-2 text-sm font-medium text-info hover:bg-info/20 disabled:opacity-50"
               >
                 {t('purchasing.confirmReceipt')}
               </button>
@@ -705,7 +713,7 @@ export function PurchaseOrderDetailView() {
           <button
             onClick={handleApprove}
             disabled={approveMutation.isPending}
-            className="rounded-lg bg-emerald-500/10 px-4 py-2 text-sm font-medium text-emerald-400 hover:bg-emerald-500/20 disabled:opacity-50"
+            className="rounded-lg bg-success/10 px-4 py-2 text-sm font-medium text-success hover:bg-success/20 disabled:opacity-50"
           >
             {t('document.actions.approve')}
           </button>
@@ -732,7 +740,7 @@ export function PurchaseOrderDetailView() {
           <button
             onClick={handleOpenReceipt}
             disabled={receiveMutation.isPending}
-            className="rounded-lg bg-violet-500/10 px-4 py-2 text-sm font-medium text-violet-400 hover:bg-violet-500/20 disabled:opacity-50"
+            className="rounded-lg bg-info/10 px-4 py-2 text-sm font-medium text-info hover:bg-info/20 disabled:opacity-50"
           >
             {t('document.actions.receive')}
           </button>
@@ -741,7 +749,7 @@ export function PurchaseOrderDetailView() {
           <button
             onClick={handleCompleteReceive}
             disabled={completeReceiveMutation.isPending}
-            className="rounded-lg bg-violet-500/10 px-4 py-2 text-sm font-medium text-violet-400 hover:bg-violet-500/20 disabled:opacity-50"
+            className="rounded-lg bg-info/10 px-4 py-2 text-sm font-medium text-info hover:bg-info/20 disabled:opacity-50"
           >
             {t('document.actions.complete')}
           </button>

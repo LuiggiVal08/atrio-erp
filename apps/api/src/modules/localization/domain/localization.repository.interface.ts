@@ -1,4 +1,4 @@
-import { LocalizationTax, TaxCalculationBaseValue, TaxLiabilityValue } from './localization-tax.entity';
+import { LocalizationTax, TaxCalculationBaseValue, TaxLiabilityValue, TaxTypeValue } from './localization-tax.entity';
 import { TaxRegime } from './tax-regime.entity';
 import { CurrencyRate } from './currency-rate.entity';
 
@@ -6,9 +6,10 @@ export interface CreateTaxData {
   tenantId: string;
   name: string;
   rate: number;
-  type: 'percentage' | 'fixed';
+  type: TaxTypeValue | string;
   country?: string;
   code?: string | null;
+  localCode?: string | null;
   liability?: TaxLiabilityValue;
   calculationBase?: TaxCalculationBaseValue;
   validFrom?: Date;
@@ -20,9 +21,10 @@ export interface CreateTaxData {
 export interface UpdateTaxData {
   name?: string;
   rate?: number;
-  type?: 'percentage' | 'fixed';
+  type?: TaxTypeValue | string;
   country?: string;
   code?: string | null;
+  localCode?: string | null;
   liability?: TaxLiabilityValue;
   calculationBase?: TaxCalculationBaseValue;
   validFrom?: Date;

@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useForm } from '@tanstack/react-form';
 import { useSearchParams } from 'react-router-dom';
 import { Plus, X } from 'lucide-react';
@@ -21,6 +21,7 @@ import { VirtualGrid, type GridColumn } from '@/core/components/VirtualGrid';
 import { ListPage } from '@/core/components/ListPage';
 import { ListPagination } from '@/core/components/ListPagination';
 import { usePagination } from '@/shared/hooks/usePagination';
+import { compareSortValues } from '@/shared/hooks/useTableSort';
 import { Modal } from '@/core/components/Modal';
 import { toastService } from '@/core/services/toast-service';
 import { applyServerErrors, clearServerErrors, FormCombobox, FormInput, FormSelect, resolveServerErrorMessage } from '@/shared/form';
@@ -245,7 +246,7 @@ function TransferCreateForm({ preselection, onClose }: TransferCreateFormProps) 
             type="submit"
             form="transfer-create"
             disabled={createMutation.isPending}
-            className="rounded-lg bg-accent px-4 py-2 text-sm font-semibold text-white hover:bg-accent-hover disabled:opacity-50"
+            className="rounded-lg bg-accent px-4 py-2 text-sm font-semibold text-on-accent hover:bg-accent-hover disabled:opacity-50"
           >
             {t('common.create')}
           </button>
@@ -404,7 +405,15 @@ export function TransferListView() {
     }
   };
 
-  const pagination = usePagination(transfers ?? []);
+  
+  const [sortColumn, setSortColumn] = useState<string | null>(null);
+  const [sortDirection, setSortDirection] = useState<'asc' | 'desc'>('asc');
+  const sortedRows = useMemo(() => {
+    if (!sortColumn) return transfers ?? [];
+    const dir = sortDirection === 'asc' ? 1 : -1;
+    return [...transfers ?? []].sort((a: any, b: any) => dir * compareSortValues(a?.[sortColumn], b?.[sortColumn]));
+  }, [transfers ?? [], sortColumn, sortDirection]);
+const pagination = usePagination(sortedRows, { resetKey: `${sortColumn}|${sortDirection}` });
 
   const columns: GridColumn<StockTransfer>[] = [
     {
@@ -489,7 +498,7 @@ export function TransferListView() {
                   openConfirm('dispatch', transfer);
                 }}
                 disabled={dispatchMutation.isPending}
-                className="rounded-lg bg-accent px-3 py-1 text-xs font-semibold text-white disabled:opacity-50"
+                className="rounded-lg bg-accent px-3 py-1 text-xs font-semibold text-on-accent disabled:opacity-50"
               >
                 {t('inventory.transfer.dispatch')}
               </button>
@@ -516,7 +525,7 @@ export function TransferListView() {
                 openConfirm('receive', transfer);
               }}
               disabled={receiveMutation.isPending}
-              className="rounded-lg bg-accent px-3 py-1 text-xs font-semibold text-white disabled:opacity-50"
+              className="rounded-lg bg-accent px-3 py-1 text-xs font-semibold text-on-accent disabled:opacity-50"
             >
               {t('inventory.transfer.receive')}
             </button>
@@ -547,7 +556,7 @@ export function TransferListView() {
         <button
           onClick={() => (showForm ? closeForm() : openForm())}
           aria-expanded={showForm}
-          className="inline-flex items-center gap-1.5 rounded-lg bg-accent px-3 py-1.5 text-xs font-semibold text-white hover:bg-accent-hover"
+          className="inline-flex items-center gap-1.5 rounded-lg bg-accent px-3 py-1.5 text-xs font-semibold text-on-accent hover:bg-accent-hover"
         >
           <Plus size={14} aria-hidden="true" />
           {t('inventory.transfer.create')}
@@ -557,7 +566,7 @@ export function TransferListView() {
       {isError && <ReadErrorAlert error={error} onRetry={() => void refetch()} retrying={isFetching} className="mb-3" />}
       {!(isError && (transfers?.length ?? 0) === 0) && (
         <VirtualGrid
-          data={pagination.pageItems}
+          data={pagination.pageItems} onSort={(col, dir) => { setSortColumn(String(col)); setSortDirection(dir); }} sortColumn={sortColumn ?? undefined} sortDirection={sortDirection}
           columns={columns}
           loading={isLoading}
           emptyMessage={t('inventory.transfer.empty')}

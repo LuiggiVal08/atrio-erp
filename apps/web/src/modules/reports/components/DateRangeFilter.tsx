@@ -52,7 +52,7 @@ export function DateRangeFilter() {
             aria-pressed={dateRange.preset === p.value}
             className={`min-h-11 rounded-md px-3 py-2 text-xs font-medium transition-colors sm:min-h-9 ${
               dateRange.preset === p.value
-                ? 'bg-accent text-white'
+                ? 'bg-accent text-on-accent'
                 : 'text-text-secondary hover:text-text-primary'
             }`}
           >

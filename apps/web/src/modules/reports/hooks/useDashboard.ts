@@ -1,6 +1,7 @@
-import { useQuery } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import api from '@/shared/lib/api/client';
 import { listQueryOptions, txQueryOptions } from '@/core/lib/query-defaults';
+import type { KpiId } from '../lib/dashboard-kpis';
 
 interface DashboardSummary {
   todaySales: number;
@@ -71,6 +72,10 @@ interface Widget {
   updatedAt: string;
 }
 
+export interface DashboardKpiPreference {
+  kpis: KpiId[] | null;
+}
+
 export function useDashboardSummary() {
   return useQuery<DashboardSummary>({
     queryKey: ['reports', 'dashboard', 'summary'],
@@ -125,7 +130,7 @@ export function useHotProducts(limit = 8) {
   });
 }
 
-export function useFinancialSummary(dateFrom: string, dateTo: string) {
+export function useFinancialSummary(dateFrom: string, dateTo: string, enabled = true) {
   return useQuery<FinancialSummary>({
     queryKey: ['reports', 'dashboard', 'financial-summary', dateFrom, dateTo],
     queryFn: async () => {
@@ -134,6 +139,7 @@ export function useFinancialSummary(dateFrom: string, dateTo: string) {
       });
       return res.data;
     },
+    enabled,
     ...txQueryOptions(),
     ...listQueryOptions(),
   });
@@ -157,6 +163,31 @@ export function useWidgets() {
     queryFn: async () => {
       const res = await api.get('/reports/widgets');
       return res.data;
+    },
+  });
+}
+
+export function useDashboardKpiPreference(enabled = true, scopeKey = 'default') {
+  return useQuery<DashboardKpiPreference>({
+    queryKey: ['reports', 'dashboard', 'kpis', scopeKey],
+    queryFn: async () => {
+      const res = await api.get('/reports/dashboard/kpis');
+      return res.data;
+    },
+    enabled,
+    ...txQueryOptions(),
+  });
+}
+
+export function useSaveDashboardKpis(scopeKey = 'default') {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (kpis: KpiId[]) => {
+      const res = await api.put<DashboardKpiPreference>('/reports/dashboard/kpis', { kpis });
+      return res.data;
+    },
+    onSuccess: (data) => {
+      queryClient.setQueryData(['reports', 'dashboard', 'kpis', scopeKey], data);
     },
   });
 }

@@ -74,7 +74,14 @@ export class PrismaPartnerRepository implements PartnerRepository {
     });
     if (!row) return null;
     const addresses = await this.prisma.address.findMany({
-      where: { partnerId: id, deletedAt: null },
+      where: {
+        deletedAt: null,
+        OR: [
+          { partnerId: id },
+          { clients: { some: { id } } },
+          { vendors: { some: { id } } },
+        ],
+      },
       orderBy: [{ isPrimary: 'desc' }, { createdAt: 'asc' }],
     });
     return this.toPartnerWithRelations(row, addresses);

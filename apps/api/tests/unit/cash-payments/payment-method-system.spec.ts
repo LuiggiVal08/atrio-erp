@@ -28,6 +28,7 @@ describe('CashPaymentsController system payment method', () => {
     };
     const bankAccountService = { findById: jest.fn() };
     const walletService = { findById: jest.fn() };
+    const prisma = { localizationTax: { findFirst: jest.fn() } };
     const controller = new CashPaymentsController(
       {} as any,
       {} as any,
@@ -38,6 +39,7 @@ describe('CashPaymentsController system payment method', () => {
       walletService as any,
       repo as any,
       {} as any,
+      prisma as any,
     );
 
     return { controller, repo };
@@ -55,13 +57,32 @@ describe('CashPaymentsController system payment method', () => {
     expect(repo.createPaymentMethod).not.toHaveBeenCalled();
   });
 
-  it('rejects updating the system cash method', async () => {
+  it('allows updating only IGTF/commission on the system cash method', async () => {
     const { controller, repo } = buildController();
+    const prisma = (controller as any).prisma;
+    prisma.localizationTax.findFirst.mockResolvedValue({ id: 'tax-igtf' });
 
     await expect(controller.updatePaymentMethod('cash-system', {
-      commissionRate: 0.03,
-    }, user)).rejects.toBeInstanceOf(ForbiddenException);
-    expect(repo.updatePaymentMethod).not.toHaveBeenCalled();
+      name: 'Renamed',
+      type: 'OTHER',
+      destinationType: 'BANK_ACCOUNT',
+      isActive: false,
+      commissionRate: 0.01,
+      applyTransactionTax: true,
+      transactionTaxId: 'tax-igtf',
+    } as any, user)).resolves.toBeDefined();
+
+    expect(repo.updatePaymentMethod).toHaveBeenCalledWith('cash-system', 'tenant-1', {
+      name: 'Efectivo',
+      type: 'CASH',
+      destinationType: 'CASH_DRAWER',
+      commissionRate: 0.01,
+      isActive: true,
+      defaultAccountId: null,
+      defaultWalletId: null,
+      applyTransactionTax: true,
+      transactionTaxId: 'tax-igtf',
+    });
   });
 
   it('rejects deleting the system cash method', async () => {

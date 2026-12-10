@@ -876,27 +876,33 @@ async function main() {
 
   // 4. Localization (Taxes & Currency Rates)
   const taxesData = [
-    { name: 'IVA General 16%', rate: 16.0, type: 'VAT', country: 'VE' },
-    { name: 'IVA Reducido 8%', rate: 8.0, type: 'VAT', country: 'VE' },
-    { name: 'Exento 0%', rate: 0.0, type: 'VAT', country: 'VE' },
-    { name: 'IGTF 3%', rate: 3.0, type: 'TRANSACTION_TAX', country: 'VE' },
-  ];
+    { name: 'IVA General 16%', code: 'VE_IVA_16', localCode: 'G', rate: 16.0, type: 'VAT', country: 'VE', liability: 'GRAVADO' },
+    { name: 'IVA Reducido 8%', code: 'VE_IVA_8', localCode: 'R', rate: 8.0, type: 'VAT', country: 'VE', liability: 'GRAVADO' },
+    { name: 'IVA Suntuario 31%', code: 'VE_IVA_31', localCode: 'A', rate: 31.0, type: 'VAT', country: 'VE', liability: 'GRAVADO' },
+    { name: 'Exento 0%', code: 'VE_IVA_0', localCode: 'E', rate: 0.0, type: 'VAT', country: 'VE', liability: 'EXENTO' },
+    { name: 'IGTF 3%', code: 'VE_IGTF_3', localCode: 'IGTF', rate: 3.0, type: 'TRANSACTION_TAX', country: 'VE', liability: null },
+  ] as const;
 
   const taxes: Record<string, any> = {};
   for (const t of taxesData) {
+    const data = {
+      name: t.name,
+      code: t.code,
+      localCode: t.localCode,
+      rate: t.rate,
+      type: t.type,
+      country: t.country,
+      liability: t.liability ?? undefined,
+      isActive: true,
+    };
     let tax = await prisma.localizationTax.findFirst({
       where: { tenantId: DEMO_TENANT_ID, name: t.name },
     });
-    if (!tax) {
+    if (tax) {
+      tax = await prisma.localizationTax.update({ where: { id: tax.id }, data });
+    } else {
       tax = await prisma.localizationTax.create({
-        data: {
-          tenantId: DEMO_TENANT_ID,
-          name: t.name,
-          rate: t.rate,
-          type: t.type,
-          country: t.country,
-          isActive: true,
-        },
+        data: { tenantId: DEMO_TENANT_ID, ...data },
       });
     }
     taxes[t.name] = tax;

@@ -12,6 +12,8 @@ export interface UpdatePaymentMethodInput {
     isActive: boolean;
     defaultAccountId?: string | null;
     defaultWalletId?: string | null;
+    applyTransactionTax?: boolean;
+    transactionTaxId?: string | null;
   };
 }
 

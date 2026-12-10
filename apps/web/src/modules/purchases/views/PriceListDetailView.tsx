@@ -270,7 +270,7 @@ export function PriceListDetailView() {
               <span
                 className={`rounded-full px-2 py-0.5 text-xs font-medium ${
                   priceList.isActive
-                    ? 'bg-emerald-500/10 text-emerald-400'
+                    ? 'bg-success/10 text-success'
                     : 'bg-text-secondary/10 text-text-secondary'
                 }`}
               >
@@ -347,7 +347,7 @@ export function PriceListDetailView() {
             <button
               type="button"
               onClick={() => setShowAddItem(true)}
-              className="rounded-lg bg-accent px-3 py-1.5 text-xs font-medium text-white hover:opacity-90"
+              className="rounded-lg bg-accent px-3 py-1.5 text-xs font-medium text-on-accent hover:opacity-90"
             >
               {t('purchasing.priceListAddItem')}
             </button>

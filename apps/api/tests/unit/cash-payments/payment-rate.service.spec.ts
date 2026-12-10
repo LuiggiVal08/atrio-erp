@@ -13,10 +13,22 @@ describe('PaymentRateService', () => {
     rates = { getRateAtDate: jest.fn() };
     currencies = { assertCurrencyEnabled: jest.fn().mockResolvedValue(undefined) };
     prisma = {
-      tenant: { findUnique: jest.fn().mockResolvedValue({ baseCurrency: 'VES', country: 'VE' }) },
+      tenant: {
+        findUnique: jest.fn().mockResolvedValue({
+          baseCurrency: 'VES',
+          country: 'VE',
+          isSpecialTaxpayer: true,
+        }),
+      },
       currencyRate: { findFirst: jest.fn() },
       localizationTax: {
-        findFirst: jest.fn().mockResolvedValue({ rate: 3 }),
+        findFirst: jest.fn().mockResolvedValue({
+          id: 'igtf',
+          code: 'VE_IGTF_3',
+          localCode: 'IGTF',
+          rate: 3,
+          type: 'TRANSACTION_TAX',
+        }),
       },
     };
     service = new PaymentRateService(
@@ -46,6 +58,7 @@ describe('PaymentRateService', () => {
 
     const result = await service.resolve({
       tenantId: 't1', amount: 10, currency: 'USD', documentCurrency: 'VES',
+      applyTransactionTax: true,
     });
 
     expect(rates.getRateAtDate).toHaveBeenCalledWith('t1', 'USD', 'VES', expect.any(Date));
@@ -67,6 +80,7 @@ describe('PaymentRateService', () => {
     const result = await service.resolve({
       tenantId: 't1', amount: 10, currency: 'USD', documentCurrency: 'VES',
       currencyRateId: 'rate-chosen',
+      applyTransactionTax: true,
     });
 
     expect(result).toEqual(expect.objectContaining({
@@ -108,13 +122,12 @@ describe('PaymentRateService', () => {
 
     const result = await service.resolve({
       tenantId: 't1', amount: 100, currency: 'USD', documentCurrency: 'USD',
+      applyTransactionTax: true,
     });
 
     expect(result.igtfRate).toBe(0);
     expect(result.igtfAmount).toBe(0);
-    expect(prisma.localizationTax.findFirst).toHaveBeenCalledWith(
-      expect.objectContaining({ where: expect.objectContaining({ country: 'CO' }) }),
-    );
+    expect(prisma.localizationTax.findFirst).not.toHaveBeenCalled();
   });
 
   it('rounds amounts using the currency decimal precision', async () => {
@@ -145,6 +158,7 @@ describe('PaymentRateService', () => {
 
     const result = await service.resolve({
       tenantId: 't1', amount: 10, currency: 'USD', documentCurrency: 'VES',
+      applyTransactionTax: true,
     });
 
     expect(result.igtfRate).toBe(0.05);

@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Palette, Monitor, Moon, Sun, Check } from 'lucide-react';
-import { useThemeStore, accentOptions, type AccentId, type ThemeMode } from '@/core/store/theme-store';
+import { useThemeStore, accentOptions, type AccentId, type BackdropMode, type ThemeMode } from '@/core/store/theme-store';
 import { Tooltip } from '@heroui/react';
 
 interface ThemeSwitcherProps {
@@ -37,7 +37,7 @@ function Swatch({
 
 export function ThemeSwitcher({ compact = false }: ThemeSwitcherProps) {
   const [open, setOpen] = useState(false);
-  const { mode, primary, secondary, setMode, setPrimary, setSecondary } = useThemeStore();
+  const { mode, primary, secondary, backdrop, setMode, setPrimary, setSecondary, setBackdrop } = useThemeStore();
 
   const modes: { id: ThemeMode; label: string; icon: typeof Sun }[] = [
     { id: 'light', label: 'Claro', icon: Sun },
@@ -45,15 +45,26 @@ export function ThemeSwitcher({ compact = false }: ThemeSwitcherProps) {
     { id: 'system', label: 'Sistema', icon: Monitor },
   ];
 
+  const primaryColor = accentOptions.find((o) => o.id === primary)?.color;
+  const secondaryColor = accentOptions.find((o) => o.id === secondary)?.color;
+  const backdropOptions: { id: BackdropMode; label: string; dotColor?: string }[] = [
+    { id: 'neutral', label: 'Neutro' },
+    { id: 'primary', label: 'Principal', dotColor: primaryColor },
+    { id: 'secondary', label: 'Secundario', dotColor: secondaryColor },
+  ];
+
   return (
     <div className="relative">
       <Tooltip delay={0}>
         <Tooltip.Trigger>
           <button
+            type="button"
+            aria-label="Personalizar apariencia"
+            aria-expanded={open}
             onClick={() => setOpen(!open)}
             className={
               compact
-                ? 'flex h-11 w-11 items-center justify-center rounded-full border border-border/80 bg-overlay/85 text-text-secondary shadow-[0_12px_40px_rgba(0,0,0,0.22)] backdrop-blur-xl hover:bg-surface-hover hover:text-text-primary'
+                ? 'flex h-11 w-11 items-center justify-center rounded-full border border-border/80 bg-overlay/85 text-text-secondary shadow-[0_12px_40px_rgba(0,0,0,0.14)] backdrop-blur-xl transition-colors hover:bg-surface-hover hover:text-text-primary'
                 : 'flex items-center gap-2 rounded-lg px-3 py-1.5 text-sm text-text-secondary hover:bg-surface-hover hover:text-text-primary transition-colors'
             }
           >
@@ -69,7 +80,7 @@ export function ThemeSwitcher({ compact = false }: ThemeSwitcherProps) {
       {open && (
         <>
           <div className="fixed inset-0 z-10" onClick={() => setOpen(false)} />
-          <div className="absolute right-0 top-full z-20 mt-1 w-64 rounded-xl border border-border bg-overlay p-3 shadow-2xl">
+          <div className="absolute right-0 top-full z-20 mt-1 w-72 rounded-xl border border-border bg-overlay p-3 shadow-2xl">
             <div className="mb-3">
               <div className="mb-1.5 text-[11px] font-semibold uppercase tracking-wider text-text-muted">Modo</div>
               <div className="grid grid-cols-3 gap-1 rounded-lg bg-surface p-1">
@@ -138,6 +149,38 @@ export function ThemeSwitcher({ compact = false }: ThemeSwitcherProps) {
               </div>
               <p className="mt-2 text-[10px] leading-snug text-text-muted">
                 Para destacar elementos fuera de lo cotidiano (ej. la card más importante).
+              </p>
+            </div>
+
+            <div className="mt-3 border-t border-border pt-3">
+              <div className="mb-1.5 text-[11px] font-semibold uppercase tracking-wider text-text-muted">Fondo</div>
+              <div className="grid grid-cols-3 gap-1 rounded-lg bg-surface p-1">
+                {backdropOptions.map((opt) => {
+                  const active = backdrop === opt.id;
+                  return (
+                    <button
+                      key={opt.id}
+                      type="button"
+                      aria-pressed={active}
+                      onClick={() => setBackdrop(opt.id)}
+                      className={`flex items-center justify-center gap-1.5 rounded-md px-2 py-1.5 text-xs font-medium transition-colors ${
+                        active
+                          ? 'bg-accent-alpha text-accent shadow-sm'
+                          : 'text-text-secondary hover:text-text-primary'
+                      }`}
+                    >
+                      <span
+                        className="h-2 w-2 shrink-0 rounded-full border border-border"
+                        style={{ backgroundColor: opt.dotColor ?? 'var(--bg-canvas)' }}
+                        aria-hidden="true"
+                      />
+                      {opt.label}
+                    </button>
+                  );
+                })}
+              </div>
+              <p className="mt-2 text-[10px] leading-snug text-text-muted">
+                Neutro sin distracciones, o un sutil radial con formas del acento elegido detrás de la interfaz.
               </p>
             </div>
           </div>

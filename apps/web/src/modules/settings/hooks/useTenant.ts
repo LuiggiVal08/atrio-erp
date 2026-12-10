@@ -5,12 +5,25 @@ export interface Tenant {
   id: string;
   legalName: string;
   taxId: string;
+  country?: string | null;
+  isSpecialTaxpayer?: boolean;
   baseCurrency: string;
   referenceCurrency?: string | null;
   timezone: string;
   subscriptionPlan: string;
   status: string;
   settings?: Record<string, unknown>;
+  localization?: {
+    features?: {
+      hasAutomaticWithholdings?: boolean;
+      supportsAutomaticWithholdings?: boolean;
+      supportsMultiCurrencyPos?: boolean;
+      requiresIgtf?: boolean;
+      requiresIGTF?: boolean;
+      supportsSpecialTaxpayer?: boolean;
+      requiresSpecialTaxpayerForWithholdings?: boolean;
+    };
+  };
   enabledModules?: string[];
   createdAt: string;
   updatedAt: string;
@@ -30,7 +43,7 @@ export function useTenant(id: string | null) {
 export function useUpdateTenant(id: string | null) {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: async (data: Partial<Pick<Tenant, 'legalName' | 'taxId' | 'baseCurrency' | 'timezone' | 'settings'>>) => {
+    mutationFn: async (data: Partial<Pick<Tenant, 'legalName' | 'taxId' | 'country' | 'isSpecialTaxpayer' | 'baseCurrency' | 'timezone' | 'settings'>>) => {
       const res = await api.patch(`/admin/tenants/${id}`, data);
       return res.data;
     },

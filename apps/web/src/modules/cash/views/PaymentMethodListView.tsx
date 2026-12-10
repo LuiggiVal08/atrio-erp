@@ -1,21 +1,26 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { isAxiosError } from 'axios';
 import { useForm, useStore } from '@tanstack/react-form';
 import { Drawer, Switch } from '@heroui/react';
-import { ArrowLeftRight, Banknote, CreditCard, Ellipsis, Smartphone, X, type LucideIcon } from 'lucide-react';
+import { AlertTriangle, ArrowLeftRight, Banknote, CreditCard, Ellipsis, Smartphone, X, type LucideIcon } from 'lucide-react';
+import { Link } from 'react-router-dom';
 import { useTranslation } from '@/shared/hooks/useTranslation';
 import { usePaymentMethods, type PaymentDestinationType, type PaymentMethod, type PaymentMethodType } from '@/modules/cash/hooks/usePaymentMethods';
 import { useCreatePaymentMethod } from '@/modules/cash/hooks/useCreatePaymentMethod';
 import { useUpdatePaymentMethod } from '@/modules/cash/hooks/useUpdatePaymentMethod';
 import { useBankAccounts } from '@/modules/cash/hooks/useBankAccounts';
 import { useWallets } from '@/modules/cash/hooks/useWallets';
+import { useTaxes } from '@/modules/localization/hooks/useTaxes';
 import { VirtualGrid, type GridColumn } from '@/core/components/VirtualGrid';
 import { ListPage } from '@/core/components/ListPage';
 import { ListPagination } from '@/core/components/ListPagination';
 import { usePagination } from '@/shared/hooks/usePagination';
+import { compareSortValues } from '@/shared/hooks/useTableSort';
 import { toastService } from '@/core/services/toast-service';
 import { applyServerErrors, clearServerErrors, FormInput, FormSelect, resolveServerErrorMessage } from '@/shared/form';
 import { paymentMethodFormSchema, type PaymentMethodFormValues } from '@/shared/validation/payment-method';
+import { useTenantStore } from '@/core/tenant/store';
+import { useTenant } from '@/modules/settings/hooks/useTenant';
 
 const typeLabels: Record<PaymentMethodType, string> = {
   CASH: 'Efectivo',
@@ -63,13 +68,43 @@ const defaultValues: PaymentMethodFormValues = {
   defaultAccountId: undefined,
   defaultWalletId: undefined,
   isActive: true,
+  applyTransactionTax: false,
+  transactionTaxId: undefined,
 };
 
 export function PaymentMethodListView() {
   const { t } = useTranslation();
+  const tenantId = useTenantStore((state) => state.activeTenantId);
+  const { data: tenant } = useTenant(tenantId);
   const { data: methods = [], isLoading, isError, refetch, isFetching } = usePaymentMethods();
   const { data: accounts = [] } = useBankAccounts();
   const { data: wallets = [] } = useWallets();
+  const { data: taxes = [] } = useTaxes();
+  const transactionTaxes = taxes.filter((tax) => tax.type === 'TRANSACTION_TAX' && tax.isActive);
+  const localizationFeatures = tenant?.localization?.features;
+  const requiresIgtf = localizationFeatures?.requiresIgtf ?? localizationFeatures?.requiresIGTF ?? false;
+  const isIgtfRelevant = requiresIgtf || tenant?.isSpecialTaxpayer === true;
+  const baseCurrency = tenant?.baseCurrency?.toUpperCase();
+
+  const methodCurrency = (method: PaymentMethod) => {
+    if (method.defaultDestinationCurrency) return method.defaultDestinationCurrency.toUpperCase();
+    if (method.defaultAccountId) {
+      return accounts.find((account) => account.id === method.defaultAccountId)?.currency.toUpperCase();
+    }
+    if (method.defaultWalletId) {
+      return wallets.find((wallet) => wallet.id === method.defaultWalletId)?.currency.toUpperCase();
+    }
+    return undefined;
+  };
+  const foreignMethodsWithoutIgtf = methods.filter((method) => {
+    const currency = methodCurrency(method);
+    return isIgtfRelevant
+      && !!baseCurrency
+      && !!currency
+      && currency !== baseCurrency
+      && method.isActive
+      && !method.applyTransactionTax;
+  });
   const createMethod = useCreatePaymentMethod();
   const updateMethod = useUpdatePaymentMethod();
   const [showForm, setShowForm] = useState(false);
@@ -90,6 +125,8 @@ export function PaymentMethodListView() {
         isActive: value.isActive,
         defaultAccountId: value.defaultAccountId || null,
         defaultWalletId: value.defaultWalletId || null,
+        applyTransactionTax: value.applyTransactionTax ?? false,
+        transactionTaxId: value.applyTransactionTax ? value.transactionTaxId || null : null,
       };
 
       try {
@@ -104,6 +141,8 @@ export function PaymentMethodListView() {
             commissionRate: data.commissionRate ?? undefined,
             defaultAccountId: data.defaultAccountId,
             defaultWalletId: data.defaultWalletId,
+            applyTransactionTax: data.applyTransactionTax,
+            transactionTaxId: data.transactionTaxId,
           });
           toastService.success('Método creado', 'El método de pago está disponible.');
         }
@@ -130,6 +169,7 @@ export function PaymentMethodListView() {
   const isActive = useStore(form.store, (state) => state.values.isActive);
   const defaultAccountId = useStore(form.store, (state) => state.values.defaultAccountId);
   const defaultWalletId = useStore(form.store, (state) => state.values.defaultWalletId);
+  const applyTransactionTax = useStore(form.store, (state) => state.values.applyTransactionTax);
 
   const changeType = (nextType: PaymentMethodType) => {
     const allowed = destinationsForType[nextType];
@@ -173,6 +213,8 @@ export function PaymentMethodListView() {
         defaultAccountId: editingMethod.defaultAccountId ?? undefined,
         defaultWalletId: editingMethod.defaultWalletId ?? undefined,
         isActive: editingMethod.isActive,
+        applyTransactionTax: editingMethod.applyTransactionTax ?? false,
+        transactionTaxId: editingMethod.transactionTaxId ?? undefined,
       },
       { keepDefaultValues: true },
     );
@@ -188,7 +230,14 @@ export function PaymentMethodListView() {
     }
   }, [showForm, editingMethod, destinationType, defaultAccountId, defaultWalletId, accounts, wallets, form]);
 
-  const pagination = usePagination(methods);
+  const [sortColumn, setSortColumn] = useState<string | null>(null);
+  const [sortDirection, setSortDirection] = useState<'asc' | 'desc'>('asc');
+  const sortedRows = useMemo(() => {
+    if (!sortColumn) return methods;
+    const dir = sortDirection === 'asc' ? 1 : -1;
+    return [...methods].sort((a: any, b: any) => dir * compareSortValues(a?.[sortColumn], b?.[sortColumn]));
+  }, [methods, sortColumn, sortDirection]);
+const pagination = usePagination(sortedRows, { resetKey: `${sortColumn}|${sortDirection}` });
 
   const columns: GridColumn<PaymentMethod>[] = [
     {
@@ -244,6 +293,27 @@ export function PaymentMethodListView() {
       },
     },
     {
+      key: 'applyTransactionTax',
+      label: 'IGTF',
+      width: 150,
+      render: (value, row) => {
+        if (!requiresIgtf) return <span className="text-text-muted">—</span>;
+        if (!value) {
+          return (
+            <span className="inline-flex items-center rounded-md bg-surface-hover px-2 py-0.5 text-[11px] font-medium text-text-secondary">
+              Exento de IGTF
+            </span>
+          );
+        }
+        const tax = taxes.find((item) => item.id === row.transactionTaxId);
+        return (
+          <span className="inline-flex items-center rounded-md bg-warning/10 px-2 py-0.5 text-[11px] font-semibold text-warning">
+            IGTF ({Number(tax?.rate ?? 3).toLocaleString('es-VE')}%)
+          </span>
+        );
+      },
+    },
+    {
       key: 'defaultAccountId',
       label: 'Cuenta / billetera por defecto',
       width: 200,
@@ -286,18 +356,31 @@ export function PaymentMethodListView() {
         render: (_, row) => (
           <button
             type="button"
-            disabled={row.isSystem}
             onClick={() => openEditForm(row)}
-            className="rounded-md border border-border px-2.5 py-1 text-xs font-medium text-text-primary transition-colors hover:border-accent hover:text-accent disabled:cursor-not-allowed disabled:opacity-50"
-            title={row.isSystem ? 'Método del sistema' : undefined}
+            className="rounded-md border border-border px-2.5 py-1 text-xs font-medium text-text-primary transition-colors hover:border-accent hover:text-accent"
           >
             Editar
           </button>
         ),
     },
   ];
+  const visibleColumns = requiresIgtf
+    ? columns
+    : columns.filter((column) => column.key !== 'applyTransactionTax');
 
   const isSaving = createMethod.isPending || updateMethod.isPending;
+  const isSystemMethod = editingMethod?.isSystem === true;
+  const selectedDestinationCurrency = destinationType === 'BANK_ACCOUNT'
+    ? accounts.find((account) => account.id === defaultAccountId)?.currency
+      ?? (editingMethod?.destinationType === destinationType ? editingMethod.defaultDestinationCurrency : undefined)
+    : destinationType === 'WALLET'
+      ? wallets.find((wallet) => wallet.id === defaultWalletId)?.currency
+        ?? (editingMethod?.destinationType === destinationType ? editingMethod.defaultDestinationCurrency : undefined)
+      : undefined;
+  const selectedDestinationIsForeign = isIgtfRelevant
+    && !!baseCurrency
+    && !!selectedDestinationCurrency
+    && selectedDestinationCurrency.toUpperCase() !== baseCurrency;
 
   const methodFields = (
     <form
@@ -308,19 +391,34 @@ export function PaymentMethodListView() {
       }}
       className="space-y-4"
     >
+      {isSystemMethod && (
+        <p className="rounded-lg border border-border bg-surface px-3 py-2 text-xs text-text-secondary">
+          Método del sistema: solo puedes ajustar comisión e IGTF. El tipo, destino y estado quedan fijos para no romper el flujo de caja.
+        </p>
+      )}
+      {selectedDestinationIsForeign && (
+        <div role="alert" className="flex items-start gap-2 rounded-lg border border-warning/30 bg-warning/10 px-3 py-2.5 text-xs leading-relaxed text-text-primary">
+          <AlertTriangle size={16} className="mt-0.5 shrink-0 text-warning" aria-hidden="true" />
+          <p>Este método recibe en {selectedDestinationCurrency}. Revisa si corresponde activar <strong>Aplica IGTF (3%)</strong>.</p>
+        </div>
+      )}
       <div className="grid grid-cols-2 gap-4">
-        <FormInput form={form} name="name" label="Nombre" placeholder="Ej. Pago móvil" required />
+        <FormInput form={form} name="name" label="Nombre" placeholder="Ej. Pago móvil" required disabled={isSystemMethod} />
         <div className="flex items-center gap-2">
           <FormSelect
             form={form}
             name="type"
             label="Tipo"
-            options={[
+            disabled={isSystemMethod}
+            options={(isSystemMethod
+              ? [{ value: 'CASH', label: 'Efectivo' }]
+              : []
+            ).concat([
               { value: 'TRANSFER', label: 'Transferencia' },
               { value: 'CARD_POS', label: 'Tarjeta / punto' },
               { value: 'DIGITAL', label: 'Digital' },
               { value: 'OTHER', label: 'Otro' },
-            ]}
+            ])}
             onValueChange={(value) => changeType(value as PaymentMethodType)}
           />
           <span className="mt-7 flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-border bg-surface text-text-secondary">
@@ -331,6 +429,7 @@ export function PaymentMethodListView() {
           form={form}
           name="destinationType"
           label="Destino al cobrar"
+          disabled={isSystemMethod}
           options={destinationsForType[type].map((destination) => ({
             value: destination,
             label: destinationLabels[destination],
@@ -351,6 +450,36 @@ export function PaymentMethodListView() {
           step="0.01"
           placeholder="0"
         />
+        {isIgtfRelevant && (
+          <div className="flex items-center gap-2 pt-7 text-sm text-text-primary">
+            <Switch
+              isSelected={applyTransactionTax ?? false}
+              onChange={(selected) => {
+                form.setFieldValue('applyTransactionTax', selected);
+                if (!selected) form.setFieldValue('transactionTaxId', undefined);
+              }}
+            >
+              <Switch.Content className="flex cursor-pointer items-center gap-2">
+                <Switch.Control>
+                  <Switch.Thumb />
+                </Switch.Control>
+                <span>Aplica IGTF (3%)</span>
+              </Switch.Content>
+            </Switch>
+          </div>
+        )}
+        {applyTransactionTax && (
+          <FormSelect
+            form={form}
+            name="transactionTaxId"
+            label="Impuesto de transacción"
+            placeholder="Selecciona el impuesto"
+            options={transactionTaxes.map((tax) => ({
+              value: tax.id,
+              label: `${tax.localCode ?? tax.code ?? tax.name} · ${tax.rate}%`,
+            }))}
+          />
+        )}
         {destinationType === 'BANK_ACCOUNT' && (
           <FormSelect
             form={form}
@@ -375,6 +504,7 @@ export function PaymentMethodListView() {
         <div className="flex items-center gap-2 pt-7 text-sm text-text-primary">
           <Switch
             isSelected={isActive}
+            isDisabled={isSystemMethod}
             onChange={(selected) => form.setFieldValue('isActive', selected)}
           >
             <Switch.Content className="flex cursor-pointer items-center gap-2">
@@ -415,12 +545,28 @@ export function PaymentMethodListView() {
         actions={
           <button
             onClick={openCreateForm}
-            className="rounded-lg bg-accent px-3 py-1.5 text-xs font-semibold text-white hover:bg-accent-hover"
+            className="rounded-lg bg-accent px-3 py-1.5 text-xs font-semibold text-on-accent hover:bg-accent-hover"
           >
             + {t('common.create')}
           </button>
         }
       >
+        {foreignMethodsWithoutIgtf.length > 0 && (
+          <div role="alert" className="flex items-start gap-3 rounded-lg border border-warning/30 bg-warning/10 px-4 py-3 text-sm text-text-primary">
+            <AlertTriangle size={18} className="mt-0.5 shrink-0 text-warning" aria-hidden="true" />
+            <div className="space-y-1">
+              <p className="font-medium">Hay métodos activos en divisas sin IGTF configurado.</p>
+              <p className="text-xs text-text-secondary">
+                Revisa {foreignMethodsWithoutIgtf.map((method) => method.name).join(', ')} y activa IGTF (3%) cuando corresponda.
+              </p>
+              {!requiresIgtf && (
+                <Link to="/settings" className="inline-flex text-xs font-semibold text-warning underline underline-offset-2 hover:text-text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-warning">
+                  Revisar configuración fiscal
+                </Link>
+              )}
+            </div>
+          </div>
+        )}
         {isError ? (
           <div className="flex min-h-0 flex-1 flex-col items-center justify-center gap-3 text-center">
             <p className="text-sm text-text-secondary">No se pudieron cargar los métodos de pago.</p>
@@ -430,8 +576,8 @@ export function PaymentMethodListView() {
           </div>
         ) : (
           <VirtualGrid
-            data={pagination.pageItems}
-            columns={columns}
+            data={pagination.pageItems} onSort={(col, dir) => { setSortColumn(String(col)); setSortDirection(dir); }} sortColumn={sortColumn ?? undefined} sortDirection={sortDirection}
+            columns={visibleColumns}
             loading={isLoading}
             emptyMessage="No hay métodos de pago"
           />
@@ -473,7 +619,7 @@ export function PaymentMethodListView() {
                     type="submit"
                     form="payment-method-form"
                     disabled={isSaving}
-                    className="rounded-lg bg-accent px-4 py-2 text-sm font-semibold text-white hover:bg-accent-hover disabled:opacity-50"
+                    className="rounded-lg bg-accent px-4 py-2 text-sm font-semibold text-on-accent hover:bg-accent-hover disabled:opacity-50"
                   >
                     {isSaving ? t('common.loading') : t('common.save')}
                   </button>

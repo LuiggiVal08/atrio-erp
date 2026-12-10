@@ -18,6 +18,19 @@ export class Client {
     public readonly createdAt: Date,
     public readonly updatedAt: Date,
     public readonly deletedAt: Date | null,
-    public readonly addresses: import('@/core/business-partners/domain/partner.entity').AddressRelation[] = [],
+    public readonly address: ClientAddress | null = null,
   ) {}
+}
+
+export interface ClientAddress {
+  id: string;
+  line1: string;
+  line2: string | null;
+  city: string;
+  state: string;
+  country: string;
+  stateCode?: string | null;
+  cityId?: string | null;
+  postalCode?: string | null;
+  isPrimary: boolean;
 }

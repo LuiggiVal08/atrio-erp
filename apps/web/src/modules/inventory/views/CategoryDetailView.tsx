@@ -98,7 +98,7 @@ export function CategoryDetailView() {
             </div>
           </div>
           {canUpdate && !editing && (
-            <button type="button" onClick={() => setEditing(true)} className="inline-flex items-center gap-1.5 rounded-lg bg-accent min-h-10 px-5 py-2.5 text-sm font-semibold text-white hover:bg-accent-hover"><Pencil size={13} aria-hidden="true" />{t('common.edit')}</button>
+            <button type="button" onClick={() => setEditing(true)} className="inline-flex items-center gap-1.5 rounded-lg bg-accent min-h-10 px-5 py-2.5 text-sm font-semibold text-on-accent hover:bg-accent-hover"><Pencil size={13} aria-hidden="true" />{t('common.edit')}</button>
           )}
         </div>
       </div>
@@ -122,7 +122,7 @@ export function CategoryDetailView() {
               </div>
               <div className="flex justify-end gap-2 border-t border-border px-4 py-3">
                 <button type="button" onClick={() => { setEditing(false); form.reset({ name: category.name, parentId: category.parentId ?? '' }); }} className="rounded-lg px-3 py-2 text-xs text-text-secondary hover:text-text-primary">{t('common.cancel')}</button>
-                <button type="submit" disabled={updateCategory.isPending} className="rounded-lg bg-accent min-h-10 px-5 py-2.5 text-sm font-semibold text-white disabled:opacity-50">{t('common.save')}</button>
+                <button type="submit" disabled={updateCategory.isPending} className="rounded-lg bg-accent min-h-10 px-5 py-2.5 text-sm font-semibold text-on-accent disabled:opacity-50">{t('common.save')}</button>
               </div>
             </form>
           ) : (

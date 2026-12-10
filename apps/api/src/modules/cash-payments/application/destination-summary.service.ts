@@ -1,6 +1,5 @@
-import { Injectable } from '@nestjs/common';
+import { BadRequestException, Injectable } from '@nestjs/common';
 import { PrismaService } from '@/infrastructure/database/prisma.service';
-import { parseMovementDateRange } from './movement-date-filter.helper';
 
 export const DESTINATION_TYPES = ['CASH_DRAWER', 'BANK_ACCOUNT', 'WALLET'] as const;
 export type DestinationType = (typeof DESTINATION_TYPES)[number];
@@ -48,27 +47,105 @@ const toNumber = (value: number | bigint | null | undefined) => Number(value ?? 
 
 const dayKey = (date: Date) => date.toISOString().slice(0, 10);
 
+/**
+ * Convierte una cadena de fecha 'YYYY-MM-DD' interpretada como hora local en la zona
+ * horaria dada, a un instante UTC que representa el inicio de ese día local.
+ */
+function dateStringToUtcStartOfDay(dateStr: string, timeZone: string): Date {
+  const y = Number(dateStr.slice(0, 4));
+  const m = Number(dateStr.slice(5, 7));
+  const d = Number(dateStr.slice(8, 10));
+
+  // Mediodía UTC del día sirve de referencia para calcular el offset de la zona
+  const ref = new Date(Date.UTC(y, m - 1, d, 12, 0, 0));
+  const parts = new Intl.DateTimeFormat('en-CA', {
+    timeZone,
+    hour: '2-digit',
+    minute: '2-digit',
+    second: '2-digit',
+    hour12: false,
+    timeZoneName: 'shortOffset',
+  }).formatToParts(ref);
+  const offsetPart = parts.find((part) => part.type === 'timeZoneName')?.value; // ej: 'GMT-4'
+  const offsetMatch = offsetPart?.match(/([+-])(\d{2}):(\d{2})/);
+  const sign = offsetMatch?.[1] === '+' ? 1 : -1;
+  const offsetHours = Number(offsetMatch?.[2] || 0);
+  const offsetMinutes = Number(offsetMatch?.[3] || 0);
+  const offsetMs = sign * (offsetHours * 3600000 + offsetMinutes * 60000);
+
+  // Date.UTC(y, m-1, d, 0,0,0) es medianoche UTC del día. La medianoche local
+  // ocurre en un instante distinto según el offset de la zona.
+  return new Date(Date.UTC(y, m - 1, d, 0, 0, 0) - offsetMs);
+}
+
+/**
+ * Parsea 'from' y 'to' (cadenas 'YYYY-MM-DD') como días locales en la zona
+ * horaria del tenant y devuelve los instantes UTC de inicio y fin de rango.
+ */
+function parseMovementDateRangeInTimezone(
+  from?: string,
+  to?: string,
+  timeZone: string = 'UTC',
+): { start: Date | undefined; end: Date | undefined } {
+  const start = from ? dateStringToUtcStartOfDay(from, timeZone) : undefined;
+  const end = to
+    ? new Date(dateStringToUtcStartOfDay(to, timeZone).getTime() + DAY_MS - 1)
+    : undefined;
+
+  if (start && end && start > end) {
+    throw new BadRequestException('Invalid date range');
+  }
+  return { start, end };
+}
+
+/**
+ * Fin del día local en la zona horaria dada, expresado como instante UTC.
+ * date es cualquier instante UTC; se interpreta su fecha local en la zona y
+ * se devuelve el último milisegundo de ese día local como fecha UTC.
+ */
+function endOfDayInTz(date: Date, timeZone: string): Date {
+  const parts = new Intl.DateTimeFormat('en-CA', {
+    timeZone,
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+    hour: '2-digit',
+    minute: '2-digit',
+    second: '2-digit',
+    hour12: false,
+    timeZoneName: 'shortOffset',
+  }).formatToParts(date);
+  const y = Number(parts.find((p) => p.type === 'year')!.value);
+  const m = Number(parts.find((p) => p.type === 'month')!.value);
+  const day = Number(parts.find((p) => p.type === 'day')!.value);
+  return new Date(Date.UTC(y, m - 1, day, 23, 59, 59, 999));
+}
+
 @Injectable()
 export class DestinationSummaryService {
   constructor(private readonly prisma: PrismaService) {}
 
-  async getSummary(
-    tenantId: string,
-    from?: string,
-    to?: string,
-  ): Promise<DestinationSummary> {
-    const range = parseMovementDateRange(from, to);
-    const end = range?.to ? new Date(range.to) : new Date();
-    if (!range?.to) end.setHours(23, 59, 59, 999);
-    const start = range?.from
-      ? new Date(range.from)
-      : new Date(end.getTime() - 29 * DAY_MS);
-    if (!range?.from) start.setHours(0, 0, 0, 0);
+  async getSummary(tenantId: string, from?: string, to?: string): Promise<DestinationSummary> {
+    const tenant = await this.prisma.tenant.findUnique({
+      where: { id: tenantId },
+      select: { baseCurrency: true, timezone: true },
+    });
+    const timeZone = tenant?.timezone ?? 'UTC';
 
-    const [tenant, rows] = await Promise.all([
-      this.prisma.tenant.findUnique({ where: { id: tenantId }, select: { baseCurrency: true } }),
+    if (from && to && from > to) {
+      throw new BadRequestException('Invalid date range');
+    }
+
+    const endDate = to
+      ? new Date(dateStringToUtcStartOfDay(to, timeZone).getTime() + DAY_MS - 1)
+      : endOfDayInTz(new Date(), timeZone);
+    const startDate = from
+      ? dateStringToUtcStartOfDay(from, timeZone)
+      : new Date(endDate.getTime() - 29 * DAY_MS);
+
+    const [rows] = await Promise.all([
       this.prisma.$queryRaw<RawRow[]>`
-        SELECT TO_CHAR(DATE_TRUNC('day', created_at), 'YYYY-MM-DD') AS day,
+        SELECT TO_CHAR(DATE_TRUNC('day', created_at AT TIME ZONE ${timeZone}), 'YYYY-MM-DD') AS day,
           destination_type,
           COALESCE(SUM(CASE
             WHEN COALESCE(line_type, 'PAYMENT') = 'PAYMENT'
@@ -80,7 +157,8 @@ export class DestinationSummaryService {
             ELSE 0 END), 0) AS deductions
         FROM payment_lines
         WHERE tenant_id = ${tenantId}::uuid
-          AND created_at BETWEEN ${start} AND ${end}
+          AND created_at >= ${startDate}
+          AND created_at <= ${endDate}
           AND COALESCE(line_type, 'PAYMENT') IN ('PAYMENT', 'CHANGE', 'REFUND')
           AND document_type IN ('sales_order', 'sales_invoice', 'service_bill')
           AND destination_type IN ('CASH_DRAWER', 'BANK_ACCOUNT', 'WALLET')
@@ -110,10 +188,12 @@ export class DestinationSummaryService {
       byDay.set(key, current);
     }
 
-    const firstDay = new Date(`${dayKey(start)}T00:00:00.000Z`).getTime();
-    const lastDay = new Date(`${dayKey(end)}T00:00:00.000Z`).getTime();
+    const firstDay = dayKey(startDate);
+    const lastDay = dayKey(endDate);
     const days: DestinationDay[] = [];
-    for (let current = firstDay; current <= lastDay; current += DAY_MS) {
+    const startTime = new Date(startDate).getTime();
+    const endTime = new Date(endDate).getTime();
+    for (let current = startTime; current <= endTime; current += DAY_MS) {
       const date = new Date(current).toISOString().slice(0, 10);
       const values = byDay.get(date);
       const cash = round2(values?.cash ?? 0);
@@ -147,8 +227,8 @@ export class DestinationSummaryService {
     return {
       currency: tenant?.baseCurrency ?? 'VES',
       period: {
-        from: dayKey(start),
-        to: dayKey(end),
+        from: firstDay,
+        to: lastDay,
       },
       totals,
       days,

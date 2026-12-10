@@ -23,6 +23,8 @@ export interface CanonicalFiscalLine {
   quantity: number;
   unitPrice: number;
   taxRate: number;
+  taxCode: string | null;
+  taxLocalCode: string | null;
   discountAmount: number;
   taxAmount: number;
   lineTotal: number;
@@ -108,6 +110,8 @@ export interface FiscalDocumentSource {
     quantity: FiscalNumberish;
     unitPrice: FiscalNumberish;
     taxRate: FiscalNumberish;
+    taxCode?: string | null;
+    taxLocalCode?: string | null;
     discountAmount: FiscalNumberish;
     taxAmount: FiscalNumberish;
     lineTotal: FiscalNumberish;
@@ -196,6 +200,8 @@ export function assembleCanonicalFiscalDocument(source: FiscalDocumentSource): {
       quantity: required(line.quantity),
       unitPrice: required(line.unitPrice),
       taxRate: required(line.taxRate),
+      taxCode: line.taxCode ?? null,
+      taxLocalCode: line.taxLocalCode ?? null,
       discountAmount: required(line.discountAmount),
       taxAmount: required(line.taxAmount),
       lineTotal: required(line.lineTotal),

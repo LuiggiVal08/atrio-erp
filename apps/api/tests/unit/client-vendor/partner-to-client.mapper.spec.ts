@@ -72,6 +72,34 @@ describe('PartnerToClientMapper', () => {
     expect(mapper.toClient(p).documentId).toBe('p1');
   });
 
+  it('should map fiscal address into Client.address', () => {
+    const p = {
+      ...basePartner,
+      addresses: [
+        { id: 'a2', type: 'SHIPPING' as const, line1: 'Other', city: 'Caracas', state: 'DC', country: 'VE', isPrimary: false, deletedAt: null },
+        { id: 'a1', type: 'FISCAL' as const, line1: 'Av. Principal 123', line2: 'Ref', city: 'Caracas', state: 'DC', country: 'VE', stateCode: 'DC', cityId: null, postalCode: '1010', isPrimary: true, deletedAt: null },
+      ],
+    };
+    const client = mapper.toClient(p);
+    expect(client.addressId).toBe('a1');
+    expect(client.address).toEqual({
+      id: 'a1', line1: 'Av. Principal 123', line2: 'Ref', city: 'Caracas', state: 'DC', country: 'VE',
+      stateCode: 'DC', cityId: null, postalCode: '1010', isPrimary: true,
+    });
+  });
+
+  it('should set Client.address to null when no active address exists', () => {
+    const p = {
+      ...basePartner,
+      addresses: [
+        { id: 'a1', type: 'FISCAL' as const, line1: 'Deleted', city: 'Caracas', state: 'DC', country: 'VE', isPrimary: true, deletedAt: now },
+      ],
+    };
+    const client = mapper.toClient(p);
+    expect(client.addressId).toBeNull();
+    expect(client.address).toBeNull();
+  });
+
   it('matchesActiveFilter should filter correctly', () => {
     const active = { ...basePartner, status: 'ACTIVE' as const };
     const inactive = { ...basePartner, status: 'INACTIVE' as const };

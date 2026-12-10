@@ -10,7 +10,7 @@ export const productFormSchema = z.object({
   description: z.string(),
   categoryId: z.string(),
   brandId: z.string(),
-  taxId: z.string(),
+  taxId: z.string().trim().min(1, 'Selecciona un impuesto IVA para el producto'),
   unitPrice: z.number().min(0, 'El precio debe ser cero o positivo'),
   costPrice: z.number().min(0, 'El costo debe ser cero o positivo').default(0),
   isService: z.boolean(),

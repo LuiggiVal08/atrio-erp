@@ -1,14 +1,17 @@
-import { Inject, Injectable } from '@nestjs/common';
+import { BadRequestException, Inject, Injectable } from '@nestjs/common';
 import { LocalizationRepository } from '../domain/localization.repository.interface';
 
 export interface ResolvedTax {
   id: string;
   name: string;
+  code: string | null;
+  localCode: string | null;
   rate: number;
   taxRate: number;
   liability: 'GRAVADO' | 'EXENTO' | 'NO_SUJETO';
   isExempt: boolean;
   calculationBase: 'LINE_NET' | 'SUBTOTAL' | 'CURRENCY_PAYMENT';
+  type: string;
   bucket: 'taxable' | 'exempt' | 'nonTaxable';
 }
 
@@ -50,20 +53,30 @@ export class TaxPolicyService {
     liability: 'GRAVADO' | 'EXENTO' | 'NO_SUJETO';
     isExempt: boolean;
     calculationBase: 'LINE_NET' | 'SUBTOTAL' | 'CURRENCY_PAYMENT';
+    code?: string | null;
+    localCode?: string | null;
+    type?: string;
   }): ResolvedTax {
+    if (tax.type === 'TRANSACTION_TAX') {
+      throw new BadRequestException('El impuesto de transacción no puede asignarse como IVA de producto');
+    }
     const bucket = tax.liability === 'EXENTO'
       ? 'exempt'
       : tax.liability === 'NO_SUJETO'
         ? 'nonTaxable'
         : 'taxable';
+    const percent = Number(tax.rate ?? 0);
     return {
       id: tax.id,
       name: tax.name,
-      rate: tax.rate,
-      taxRate: bucket === 'taxable' ? tax.rate : 0,
+      code: tax.code ?? null,
+      localCode: tax.localCode ?? null,
+      rate: percent,
+      taxRate: bucket === 'taxable' ? percent : 0,
       liability: tax.liability,
       isExempt: tax.isExempt,
       calculationBase: tax.calculationBase,
+      type: tax.type ?? 'VAT',
       bucket,
     };
   }

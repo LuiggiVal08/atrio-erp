@@ -18,6 +18,8 @@ export interface CashPaymentsRepository {
     commissionRate?: number;
     defaultAccountId?: string | null;
     defaultWalletId?: string | null;
+    applyTransactionTax?: boolean;
+    transactionTaxId?: string | null;
   }): Promise<PaymentMethod>;
   findAllPaymentMethods(tenantId: string): Promise<PaymentMethod[]>;
   updatePaymentMethod(id: string, tenantId: string, data: Partial<{
@@ -28,6 +30,8 @@ export interface CashPaymentsRepository {
     isActive: boolean;
     defaultAccountId: string | null;
     defaultWalletId: string | null;
+    applyTransactionTax: boolean;
+    transactionTaxId: string | null;
   }>): Promise<PaymentMethod | null>;
   deletePaymentMethod(id: string): Promise<void>;
   findActivePaymentMethodsByDefaultAccount(accountId: string, tenantId: string): Promise<PaymentMethod[]>;

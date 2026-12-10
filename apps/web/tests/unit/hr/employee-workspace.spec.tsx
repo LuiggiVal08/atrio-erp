@@ -109,6 +109,12 @@ describe('employee workspace regressions', () => {
     ]) {
       expect(invalidate).toHaveBeenCalledWith({ queryKey: key });
     }
-    await waitFor(() => expect(api.get).toHaveBeenCalledTimes(2));
+    await waitFor(() =>
+      expect(
+        vi.mocked(api.get).mock.calls.filter(
+          ([url]) => typeof url === 'string' && url.endsWith('/tenants/tenant-a/employees'),
+        ),
+      ).toHaveLength(2),
+    );
   });
 });

@@ -379,6 +379,8 @@ export class PosSaleService {
         quantity: line.quantity,
         unitPrice: finalUnitPrice,
         taxRate,
+        taxCode: resolvedTax?.code ?? null,
+        taxLocalCode: resolvedTax?.localCode ?? null,
         liability: resolvedTax?.liability ?? 'GRAVADO' as const,
         productId: line.productId,
         warehouseId,

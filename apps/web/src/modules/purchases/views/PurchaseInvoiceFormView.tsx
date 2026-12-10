@@ -363,7 +363,7 @@ function PurchaseInvoiceForm({ order }: { order: PurchaseOrder }) {
               type="button"
               disabled={createInvoice.isPending}
               onClick={() => void form.handleSubmit()}
-              className="rounded-lg bg-accent px-4 py-2 text-sm font-medium text-white hover:opacity-90 disabled:opacity-50"
+              className="rounded-lg bg-accent px-4 py-2 text-sm font-medium text-on-accent hover:opacity-90 disabled:opacity-50"
             >
               {createInvoice.isPending ? 'Registrando...' : 'Registrar factura'}
             </button>

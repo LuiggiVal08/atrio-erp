@@ -70,8 +70,8 @@ describe('NotificationsService', () => {
     repo.deleteNotIn.mockResolvedValue(2);
 
     await expect(service.markAllRead('t-1', 'u-1')).resolves.toEqual({ updated: 4 });
-    await expect(service.removeStale('t-1', ['approval:d-1'])).resolves.toEqual({ removed: 2 });
-    expect(repo.deleteNotIn).toHaveBeenCalledWith('t-1', ['approval:d-1']);
+    await expect(service.removeStale('t-1', ['approval:d-1'], ['approval:'])).resolves.toEqual({ removed: 2 });
+    expect(repo.deleteNotIn).toHaveBeenCalledWith('t-1', ['approval:d-1'], ['approval:']);
   });
 
   it('records an alert through the repository', async () => {

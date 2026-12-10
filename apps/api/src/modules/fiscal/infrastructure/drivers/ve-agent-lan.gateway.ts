@@ -115,7 +115,8 @@ export class VeAgentLanGateway implements VePrintGateway {
         description: line.description,
         quantity: line.quantity.toFixed(3),
         unitPrice: line.unitPrice.toFixed(2),
-        taxCode: line.taxLiability === 'EXENTO' ? 'E' : 'G',
+        taxCode: line.taxLocalCode
+          ?? (line.taxRate === 31 ? 'A' : line.taxRate === 8 ? 'R' : line.taxLiability === 'EXENTO' ? 'E' : 'G'),
         taxRate: line.taxRate.toFixed(2),
         taxAmount: line.taxAmount.toFixed(2),
         lineTotal: line.lineTotal.toFixed(2),

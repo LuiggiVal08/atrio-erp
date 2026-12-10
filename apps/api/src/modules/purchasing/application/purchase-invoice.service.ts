@@ -287,10 +287,13 @@ export class PurchaseInvoiceService {
         createdById: actor.userId,
         updatedById: actor.userId,
         lines: data.lines.map((line, index) => {
-          const orderLine = orderLines.find((candidate) => candidate.lineId === line.documentLineId);
+          const orderLineId = line.purchaseOrderLineId ?? line.lineId ?? line.documentLineId;
+          const orderLine = orderLines.find((candidate) => candidate.lineId === orderLineId);
+          const invoiceDocumentLine = document.lines?.find((candidate) => candidate.lineNumber === index + 1)
+            ?? document.lines?.[index];
           return {
-            documentLineId: line.documentLineId,
-            purchaseOrderLineId: line.documentLineId,
+            documentLineId: invoiceDocumentLine?.id ?? line.documentLineId,
+            purchaseOrderLineId: orderLine?.lineId ?? orderLineId,
             lineNumber: index + 1,
             description: line.description ?? orderLine?.description ?? `Purchase invoice line ${index + 1}`,
             quantity: line.quantity,
@@ -380,7 +383,8 @@ export class PurchaseInvoiceService {
         supplierAcceptedCurrency: current.supplierAcceptedCurrency,
         excludeInvoiceId: current.id,
         lines: lines.map((line) => ({
-          documentLineId: line.documentLineId,
+          documentLineId: line.purchaseOrderLineId ?? line.documentLineId,
+          purchaseOrderLineId: line.purchaseOrderLineId,
           quantity: line.quantity,
           unitPrice: line.unitPrice,
           discountRate: line.discountRate,
@@ -669,6 +673,7 @@ export class PurchaseInvoiceService {
           currency,
           documentCurrency: invoiceCurrency,
           branchId,
+          applyTransactionTax: policy.appliesIgtf,
         });
         igtfRate = probe.igtfRate;
       } catch (error) {
@@ -700,6 +705,7 @@ export class PurchaseInvoiceService {
       exchangeRate: data.exchangeRate,
       currencyRateId: data.currencyRateId,
       rateReason: data.rateReason,
+      applyTransactionTax: policy.appliesIgtf,
     });
     const invoiceBaseAmount = await this.convertAmount(
       invoice.tenantId,

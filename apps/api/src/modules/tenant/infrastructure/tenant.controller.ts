@@ -11,6 +11,7 @@ import { CreateTenantDto } from './dto/create-tenant.dto';
 import { UpdateTenantDto } from './dto/update-tenant.dto';
 import { UpdateModulesDto } from './dto/update-modules.dto';
 import { JwtAuthGuard } from '@/common/auth/jwt-auth.guard';
+import { PlatformAdminGuard } from '@/common/auth/platform-admin.guard';
 import { PrismaService } from '@/infrastructure/database/prisma.service';
 
 @ApiTags('Tenants')
@@ -42,6 +43,8 @@ export class TenantController {
   }
 
   @Post('admin/tenants')
+  @UseGuards(JwtAuthGuard, PlatformAdminGuard)
+  @ApiBearerAuth()
   @ApiOperation({ summary: 'Create a new tenant with admin user' })
   async create(@Body() dto: CreateTenantDto) {
     try {

@@ -250,7 +250,7 @@ export function PurchaseInvoiceDetailView() {
               <li key={step.key} className="flex items-center gap-2">
                 <span
                   className={`rounded-full px-3 py-1 text-xs ${
-                    index <= currentStep ? 'bg-accent text-white' : 'bg-surface text-text-secondary'
+                    index <= currentStep ? 'bg-accent text-on-accent' : 'bg-surface text-text-secondary'
                   }`}
                 >
                   {step.label}
@@ -315,7 +315,7 @@ export function PurchaseInvoiceDetailView() {
               >
                 <h2 className="text-sm font-semibold">Aprobar factura</h2>
                 <FormInput form={approveForm} name="varianceReason" label="Motivo de discrepancia" />
-                <button type="submit" disabled={approve.isPending} className="rounded-lg bg-accent px-4 py-2 text-sm font-medium text-white disabled:opacity-50">
+                <button type="submit" disabled={approve.isPending} className="rounded-lg bg-accent px-4 py-2 text-sm font-medium text-on-accent disabled:opacity-50">
                   Aprobar
                 </button>
               </form>
@@ -411,7 +411,7 @@ export function PurchaseInvoiceDetailView() {
                     El IGTF se calcula sobre el monto pagado en {paymentCurrency} y no modifica el saldo de la factura.
                   </p>
                 ) : null}
-                <button type="submit" disabled={pay.isPending} className="rounded-lg bg-accent px-4 py-2 text-sm font-medium text-white disabled:opacity-50">
+                <button type="submit" disabled={pay.isPending} className="rounded-lg bg-accent px-4 py-2 text-sm font-medium text-on-accent disabled:opacity-50">
                   Registrar pago
                 </button>
               </form>
@@ -425,7 +425,7 @@ export function PurchaseInvoiceDetailView() {
                 <h2 className="text-sm font-semibold">Aplicar crédito de proveedor</h2>
                 <FormInput form={creditForm} name="amount" label="Monto" type="number" min={0} step="0.01" required />
                 <FormInput form={creditForm} name="reason" label="Motivo" required />
-                <button type="submit" disabled={credit.isPending} className="rounded-lg bg-accent px-4 py-2 text-sm font-medium text-white disabled:opacity-50">
+                <button type="submit" disabled={credit.isPending} className="rounded-lg bg-accent px-4 py-2 text-sm font-medium text-on-accent disabled:opacity-50">
                   Aplicar crédito
                 </button>
               </form>
@@ -443,7 +443,7 @@ export function PurchaseInvoiceDetailView() {
                       onError: (error) => setActionError(extractServerMessage(error, 'No se pudo cerrar la factura.')),
                     });
                   }}
-                  className="rounded-lg bg-accent px-4 py-2 text-sm font-medium text-white disabled:opacity-50"
+                  className="rounded-lg bg-accent px-4 py-2 text-sm font-medium text-on-accent disabled:opacity-50"
                 >
                   Cerrar
                 </button>

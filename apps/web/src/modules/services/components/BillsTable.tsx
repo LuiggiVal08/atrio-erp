@@ -28,8 +28,10 @@ export function BillsTable({
         minWidth: 180,
         render: (_value, bill) => (
           <div className="min-w-0">
-            <p className="truncate text-[13px] font-semibold text-text-primary">{bill.serviceName}</p>
-            <p className="text-[11px] text-text-secondary">{bill.period}</p>
+            <p className="truncate text-[13px] font-semibold text-text-primary" title={bill.serviceName}>
+              {bill.serviceName}
+            </p>
+            <p className="font-mono text-[11px] tabular-nums text-text-secondary">{bill.period}</p>
           </div>
         ),
       },
@@ -37,11 +39,14 @@ export function BillsTable({
         key: 'branchName',
         label: t('services.branch'),
         minWidth: 150,
-        render: (_value, bill) => (
-          <span className="text-[13px] text-text-secondary">
-            {bill.branchName ?? t('services.companyWide')}
-          </span>
-        ),
+        render: (_value, bill) => {
+          const label = bill.branchName ?? t('services.companyWide');
+          return (
+            <span className="block min-w-0 truncate text-[13px] text-text-secondary" title={label}>
+              {label}
+            </span>
+          );
+        },
       },
       {
         key: 'dueDate',

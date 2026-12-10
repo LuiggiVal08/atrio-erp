@@ -34,3 +34,7 @@ apps/web/playwright-report/
 apps/web/test-results/
 apps/web/pnpm-lock.yaml
 apps/web/pnpm-workspace.yaml
+
+# Local MCP/tooling state
+.mcp.json
+.vite/

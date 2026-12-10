@@ -1,4 +1,4 @@
-import { Injectable, Inject, NotFoundException } from '@nestjs/common';
+import { BadRequestException, Injectable, Inject, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '@/infrastructure/database/prisma.service';
 import { CashPaymentsRepository } from '../domain/cash-payments.repository.interface';
 import { resolveMovementReferences } from './movement-reference.helper';
@@ -12,8 +12,13 @@ export class BankAccountService {
   ) {}
 
   async create(data: {
-    tenantId: string; name: string; accountNumber: string; bankName: string;
-    accountType: string; currency?: string; isActive?: boolean;
+    tenantId: string;
+    name: string;
+    accountNumber: string;
+    bankName: string;
+    accountType: string;
+    currency?: string;
+    isActive?: boolean;
   }) {
     return this.repo.createBankAccount(data);
   }
@@ -26,6 +31,50 @@ export class BankAccountService {
     const account = await this.repo.findBankAccountById(id);
     if (!account) throw new NotFoundException('Bank account not found');
     return account;
+  }
+
+  async registerOutflow(
+    tenantId: string,
+    id: string,
+    data: { amount: number; description?: string },
+    userId: string,
+  ) {
+    if (!Number.isFinite(data.amount) || data.amount <= 0) {
+      throw new BadRequestException('Amount must be positive');
+    }
+    const amount = Math.round((data.amount + Number.EPSILON) * 100) / 100;
+    if (amount <= 0) throw new BadRequestException('Amount must be positive');
+
+    return this.prisma.$transaction(async (tx) => {
+      const account = await tx.bankAccount.findFirst({
+        where: { id, tenantId, isActive: true },
+      });
+      if (!account) throw new NotFoundException('Active bank account not found for this tenant');
+
+      const debited = await tx.bankAccount.updateMany({
+        where: { id, tenantId, isActive: true, balance: { gte: amount } },
+        data: { balance: { decrement: amount } },
+      });
+      if (debited.count !== 1) throw new BadRequestException('Insufficient bank account balance');
+
+      return tx.bankMovement.create({
+        data: {
+          tenantId,
+          bankAccountId: id,
+          type: 'out',
+          amount,
+          currency: account.currency,
+          exchangeRate: 1,
+          accountAmount: amount,
+          referenceType: 'manual',
+          referenceId: null,
+          paymentMethod: 'manual',
+          idempotencyKey: null,
+          description: data.description?.trim() || null,
+          userId,
+        },
+      });
+    });
   }
 
   async findMovements(
@@ -114,7 +163,10 @@ export class BankAccountService {
     if (data.isActive === false && account.isActive) {
       const linked = await this.repo.findActivePaymentMethodsByDefaultAccount(id, account.tenantId);
       if (linked.length > 0 && options?.deactivateLinkedPaymentMethods) {
-        await this.repo.deactivatePaymentMethods(linked.map((m) => m.id), account.tenantId);
+        await this.repo.deactivatePaymentMethods(
+          linked.map((m) => m.id),
+          account.tenantId,
+        );
       }
     }
     return this.repo.updateBankAccount(id, data);

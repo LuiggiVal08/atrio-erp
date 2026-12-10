@@ -75,10 +75,10 @@ export class DashboardService {
       if (!enabled.has('inventory')) return { lowStockProducts: 0, outOfStockProducts: 0 };
       const [lowStock, outOfStock] = await Promise.all([
         prisma.$queryRaw<{ count: number }[]>`
-          SELECT COUNT(*) as count FROM stock s
-          JOIN products p ON p.id = s.product_id
-          WHERE p.tenant_id = ${tid}::uuid AND p.is_active = true
-          AND s.quantity > 0 AND s.quantity < 10
+          SELECT COUNT(*) as count FROM reorder_points rp
+          LEFT JOIN stock s ON s.product_id = rp.product_id AND s.warehouse_id = rp.warehouse_id
+          WHERE rp.tenant_id = ${tid}::uuid AND rp.is_active = true
+          AND COALESCE(s.quantity, 0) <= rp.min_quantity
         `,
         prisma.$queryRaw<{ count: number }[]>`
           SELECT COUNT(*) as count FROM stock s
@@ -308,13 +308,14 @@ export class DashboardService {
 
   async getLowStock(tenantId: string): Promise<{ product: string; sku: string; warehouse: string; quantity: number }[]> {
     const result = await this.prisma.$queryRaw<{ product: string; sku: string; warehouse: string; quantity: number }[]>`
-      SELECT p.name as product, p.sku, w.name as warehouse, s.quantity
-      FROM stock s
-      JOIN products p ON p.id = s.product_id
-      JOIN warehouses w ON w.id = s.warehouse_id
-      WHERE p.tenant_id = ${tenantId}::uuid AND p.is_active = true
-      AND s.quantity < 10
-      ORDER BY s.quantity ASC
+      SELECT p.name as product, p.sku, w.name as warehouse, COALESCE(s.quantity, 0) as quantity
+      FROM reorder_points rp
+      JOIN products p ON p.id = rp.product_id
+      JOIN warehouses w ON w.id = rp.warehouse_id
+      LEFT JOIN stock s ON s.product_id = rp.product_id AND s.warehouse_id = rp.warehouse_id
+      WHERE rp.tenant_id = ${tenantId}::uuid AND rp.is_active = true
+      AND COALESCE(s.quantity, 0) <= rp.min_quantity
+      ORDER BY COALESCE(s.quantity, 0) ASC
     `;
     return result.map((r) => ({ product: r.product, sku: r.sku, warehouse: r.warehouse, quantity: Number(r.quantity) }));
   }

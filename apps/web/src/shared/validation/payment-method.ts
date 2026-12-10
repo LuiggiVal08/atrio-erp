@@ -20,10 +20,16 @@ export const paymentMethodFormSchema = z
     defaultAccountId: z.string().optional(),
     defaultWalletId: z.string().optional(),
     isActive: z.boolean(),
+    applyTransactionTax: z.boolean().optional(),
+    transactionTaxId: z.string().optional(),
   })
   .refine(
     (value) => destinationsForType[value.type].includes(value.destinationType),
     { message: 'El destino no es coherente con el tipo de método', path: ['destinationType'] },
+  )
+  .refine(
+    (value) => !value.applyTransactionTax || !!value.transactionTaxId,
+    { message: 'Selecciona el impuesto de transacción', path: ['transactionTaxId'] },
   )
   .refine(
     (value) => !value.defaultAccountId || value.destinationType === 'BANK_ACCOUNT',

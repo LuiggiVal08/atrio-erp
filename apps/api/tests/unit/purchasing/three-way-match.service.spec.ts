@@ -120,4 +120,35 @@ describe('ThreeWayMatchService', () => {
     expect(result.matchStatus).toBe('blocked');
     expect(result.variances.some((variance) => variance.taxType === 'RETE_IVA')).toBe(true);
   });
+
+  it('matches against purchaseOrderLineId or lineId when documentLineId points to the invoice document line', async () => {
+    const { service, repo } = buildHarness();
+    repo.findInvoiceQuantitiesByOrderLines.mockResolvedValue(new Map([['line-1', 2]]));
+
+    const result = await service.evaluate({
+      tenantId: 'tenant-1',
+      orderId: 'po-1',
+      permissions: [],
+      lines: [
+        {
+          documentLineId: 'invoice-doc-line-1',
+          purchaseOrderLineId: 'line-1',
+          quantity: 4,
+          unitPrice: 100,
+          taxes: [
+            { taxType: 'IVA_DEBIT', baseImponible: 400, percentage: 16, amount: 64, isWithholding: false },
+            { taxType: 'RETE_IVA', baseImponible: 64, percentage: 75, amount: 48, isWithholding: true },
+          ],
+        },
+      ],
+    });
+
+    expect(result.matchStatus).toBe('matched');
+    expect(repo.findInvoiceQuantitiesByOrderLines).toHaveBeenCalledWith(
+      'tenant-1',
+      ['line-1'],
+      undefined,
+      undefined,
+    );
+  });
 });

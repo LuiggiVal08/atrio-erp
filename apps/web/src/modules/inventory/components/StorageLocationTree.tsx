@@ -252,7 +252,7 @@ export function StorageLocationTree({ warehouseId, warehouseActive = true }: { w
             type="button"
             onClick={() => openCreate(null)}
             disabled={!warehouseActive || isLoading || isError || mutating}
-            className="inline-flex items-center gap-1.5 rounded-lg bg-accent min-h-10 px-5 py-2.5 text-sm font-semibold text-white hover:bg-accent-hover"
+            className="inline-flex items-center gap-1.5 rounded-lg bg-accent min-h-10 px-5 py-2.5 text-sm font-semibold text-on-accent hover:bg-accent-hover"
           >
             <Plus size={14} aria-hidden="true" />
             {t('inventory.warehouseView.addAisle')}
@@ -446,7 +446,7 @@ function LocationFormModal({
           <button
             type="submit"
             disabled={isPending}
-            className="rounded-lg bg-accent min-h-10 px-5 py-2.5 text-sm font-semibold text-white disabled:opacity-50"
+            className="rounded-lg bg-accent min-h-10 px-5 py-2.5 text-sm font-semibold text-on-accent disabled:opacity-50"
           >
             {t('common.save')}
           </button>
@@ -568,7 +568,7 @@ function GenerateLocationsModal({ warehouseId, onClose }: { warehouseId: string;
           <button
             type="submit"
             disabled={generate.isPending}
-            className="rounded-lg bg-accent min-h-10 px-5 py-2.5 text-sm font-semibold text-white disabled:opacity-50"
+            className="rounded-lg bg-accent min-h-10 px-5 py-2.5 text-sm font-semibold text-on-accent disabled:opacity-50"
           >
             {t('inventory.warehouseView.generate')}
           </button>

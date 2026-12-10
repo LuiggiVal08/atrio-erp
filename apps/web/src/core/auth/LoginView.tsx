@@ -204,7 +204,7 @@ export function LoginView() {
             aria-hidden="true"
           />
           <div
-            className="pointer-events-none absolute -bottom-28 -right-24 size-[28rem] rounded-full bg-[#0D0F14]/25 blur-3xl"
+            className="pointer-events-none absolute -bottom-28 -right-24 size-[28rem] rounded-full bg-canvas/25 blur-3xl"
             aria-hidden="true"
           />
           <div
@@ -223,7 +223,7 @@ export function LoginView() {
             >
               <div className="lg:grid lg:grid-cols-[56px_minmax(0,1fr)]">
                 <aside className="hidden flex-col items-center bg-surface py-4 lg:flex" aria-label={locale === 'es' ? 'Módulos de Atrio' : 'Atrio modules'}>
-                  <span className="mb-5 flex size-7 items-center justify-center rounded-md bg-accent text-white">
+                  <span className="mb-5 flex size-7 items-center justify-center rounded-md bg-accent text-on-accent">
                     <Building2 size={15} aria-hidden="true" />
                   </span>
                   <span className="flex size-9 items-center justify-center rounded-md bg-accent-alpha text-accent">
@@ -462,7 +462,7 @@ export function LoginView() {
                 <button
                   type="submit"
                   disabled={!tenant || tenant.length < 3 || slugChecking || !slugCheck || slugCheck.available}
-                  className="mt-6 flex h-[48px] w-full items-center justify-between rounded-lg bg-accent px-5 text-sm font-semibold text-white transition-colors hover:bg-accent-hover disabled:cursor-not-allowed disabled:opacity-45 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-canvas"
+                  className="mt-6 flex h-[48px] w-full items-center justify-between rounded-lg bg-accent px-5 text-sm font-semibold text-on-accent transition-colors hover:bg-accent-hover disabled:cursor-not-allowed disabled:opacity-45 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-canvas"
                 >
                   <span>{copy.continue}</span>
                   <ArrowRight size={18} aria-hidden="true" />
@@ -539,7 +539,7 @@ export function LoginView() {
                 <button
                   type="submit"
                   disabled={loading}
-                  className="flex h-[48px] w-full items-center justify-between rounded-lg bg-accent px-5 text-sm font-semibold text-white transition-colors hover:bg-accent-hover disabled:cursor-not-allowed disabled:opacity-45 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-canvas"
+                  className="flex h-[48px] w-full items-center justify-between rounded-lg bg-accent px-5 text-sm font-semibold text-on-accent transition-colors hover:bg-accent-hover disabled:cursor-not-allowed disabled:opacity-45 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-canvas"
                 >
                   <span className="flex items-center gap-2">
                     <LockKeyhole size={17} aria-hidden="true" />

@@ -14,6 +14,7 @@ import { Drawer } from '@/core/components/Drawer';
 import { VirtualGrid, type GridColumn } from '@/core/components/VirtualGrid';
 import { ListPagination } from '@/core/components/ListPagination';
 import { usePagination } from '@/shared/hooks/usePagination';
+import { compareSortValues } from '@/shared/hooks/useTableSort';
 import { applyServerErrors, resolveServerErrorMessage, clearServerErrors, FormCheckbox, FormInput, FormSelect } from '@/shared/form';
 import {
   priceListFormSchema,
@@ -77,7 +78,15 @@ export function PriceListListView() {
     setShowForm((visible) => !visible);
   };
 
-  const pagination = usePagination(priceLists ?? []);
+  
+  const [sortColumn, setSortColumn] = useState<string | null>(null);
+  const [sortDirection, setSortDirection] = useState<'asc' | 'desc'>('asc');
+  const sortedRows = useMemo(() => {
+    if (!sortColumn) return priceLists ?? [];
+    const dir = sortDirection === 'asc' ? 1 : -1;
+    return [...priceLists ?? []].sort((a: any, b: any) => dir * compareSortValues(a?.[sortColumn], b?.[sortColumn]));
+  }, [priceLists ?? [], sortColumn, sortDirection]);
+const pagination = usePagination(sortedRows, { resetKey: `${sortColumn}|${sortDirection}` });
 
   const columns: GridColumn<PriceList>[] = [
     { key: 'name', label: t('purchasing.priceListName'), sortable: true },
@@ -154,7 +163,7 @@ export function PriceListListView() {
           </button>
           <button
             onClick={toggleForm}
-            className="rounded-lg bg-accent px-4 py-2 text-sm font-medium text-white hover:opacity-90"
+            className="rounded-lg bg-accent px-4 py-2 text-sm font-medium text-on-accent hover:opacity-90"
           >
             {t('purchasing.createPriceList')}
           </button>
@@ -216,7 +225,7 @@ export function PriceListListView() {
               <FormCheckbox form={form} name="isActive" label={t('purchasing.priceListActive')} />
             </div>
             {serverError && (
-              <p role="alert" className="text-xs text-red-500">
+              <p role="alert" className="text-xs text-error">
                 {serverError}
               </p>
             )}
@@ -231,7 +240,7 @@ export function PriceListListView() {
               <button
                 type="submit"
                 disabled={createMutation.isPending}
-                className="rounded-lg bg-accent px-4 py-2 text-sm font-medium text-white hover:opacity-90 disabled:opacity-50"
+                className="rounded-lg bg-accent px-4 py-2 text-sm font-medium text-on-accent hover:opacity-90 disabled:opacity-50"
               >
                 {t('common.create')}
               </button>
@@ -240,7 +249,7 @@ export function PriceListListView() {
         </Drawer>
 
         <VirtualGrid
-          data={pagination.pageItems}
+          data={pagination.pageItems} onSort={(col, dir) => { setSortColumn(String(col)); setSortDirection(dir); }} sortColumn={sortColumn ?? undefined} sortDirection={sortDirection}
           columns={columns}
           loading={isLoading}
           emptyMessage={t('purchasing.priceListEmpty')}

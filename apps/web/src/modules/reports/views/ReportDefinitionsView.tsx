@@ -135,7 +135,7 @@ export function ReportDefinitionsView() {
         </div>
         <button
           onClick={openCreateForm}
-          className="flex items-center gap-1.5 rounded-lg bg-accent px-3 py-2 text-sm font-medium text-white hover:bg-accent-hover"
+          className="flex items-center gap-1.5 rounded-lg bg-accent px-3 py-2 text-sm font-medium text-on-accent hover:bg-accent-hover"
         >
           <Plus size={16} />
           Nueva Definición
@@ -192,7 +192,7 @@ export function ReportDefinitionsView() {
               />
             </div>
             {serverError && (
-              <p role="alert" className="mt-3 text-xs text-red-500">{serverError}</p>
+              <p role="alert" className="mt-3 text-xs text-error">{serverError}</p>
             )}
             <div className="mt-4 flex justify-end gap-2">
               <button
@@ -205,7 +205,7 @@ export function ReportDefinitionsView() {
               <button
                 type="submit"
                 disabled={createMutation.isPending || updateMutation.isPending}
-                className="rounded-lg bg-accent min-h-10 px-5 py-2.5 text-sm font-medium text-white hover:bg-accent-hover disabled:opacity-50"
+                className="rounded-lg bg-accent min-h-10 px-5 py-2.5 text-sm font-medium text-on-accent hover:bg-accent-hover disabled:opacity-50"
               >
                 {editing ? 'Actualizar' : 'Crear'}
               </button>

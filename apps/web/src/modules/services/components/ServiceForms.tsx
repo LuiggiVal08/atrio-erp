@@ -99,14 +99,14 @@ export function ServiceForms({
             />
           </div>
           {serviceError && (
-            <p role="alert" className="text-xs text-danger">
+            <p role="alert" className="text-xs text-error">
               {serviceError}
             </p>
           )}
           <button
             type="submit"
             disabled={servicePending}
-            className="inline-flex items-center rounded-lg bg-accent min-h-10 px-5 py-2.5 text-sm font-semibold text-white hover:bg-accent-hover disabled:cursor-not-allowed disabled:opacity-50"
+            className="inline-flex items-center rounded-lg bg-accent min-h-10 px-5 py-2.5 text-sm font-semibold text-on-accent hover:bg-accent-hover disabled:cursor-not-allowed disabled:opacity-50"
           >
             {t('services.createService')}
           </button>
@@ -178,14 +178,14 @@ export function ServiceForms({
           />
           <FormInput form={billForm} name="notes" label={t('services.notes')} multiline rows={2} />
           {billError && (
-            <p role="alert" className="text-xs text-danger">
+            <p role="alert" className="text-xs text-error">
               {billError}
             </p>
           )}
           <button
             type="submit"
             disabled={billPending || !selectedServiceId}
-            className="inline-flex items-center rounded-lg bg-accent min-h-10 px-5 py-2.5 text-sm font-semibold text-white hover:bg-accent-hover disabled:cursor-not-allowed disabled:opacity-50"
+            className="inline-flex items-center rounded-lg bg-accent min-h-10 px-5 py-2.5 text-sm font-semibold text-on-accent hover:bg-accent-hover disabled:cursor-not-allowed disabled:opacity-50"
           >
             {t('services.createBill')}
           </button>
