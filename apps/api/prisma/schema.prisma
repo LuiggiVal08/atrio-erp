@@ -1626,7 +1626,7 @@ model CashDenomination {
   id         String   @id @default(uuid()) @db.Uuid
   tenantId   String   @map("tenant_id") @db.Uuid
   currency   String   @db.VarChar(8)
-  denomValue Float    @map("denomination")
+  denomValue Decimal  @map("denomination") @db.Decimal(18, 6)
   isActive   Boolean  @default(true) @map("is_active")
   createdAt  DateTime @default(now()) @map("created_at")
 
@@ -1644,9 +1644,9 @@ model CashDenominationCount {
   sessionId      String   @map("session_id") @db.Uuid
   denominationId String?  @map("denomination_id") @db.Uuid
   currency       String   @db.VarChar(8)
-  denomValue     Float    @map("denomination")
+  denomValue     Decimal  @map("denomination") @db.Decimal(18, 6)
   quantity       Int
-  subtotal       Float    @default(0)
+  subtotal       Decimal  @default(0) @db.Decimal(18, 2)
   countType      String   @map("count_type")
   countedById    String?  @map("counted_by_id") @db.Uuid
   createdAt      DateTime @default(now()) @map("created_at")
@@ -1670,9 +1670,9 @@ model CashSessionReport {
   number         String?  @db.VarChar(64)
   sequence       Int?
   baseCurrency   String   @map("base_currency") @db.VarChar(8)
-  expectedBase   Float    @default(0) @map("expected_base")
-  countedBase    Float    @default(0) @map("counted_base")
-  differenceBase Float    @default(0) @map("difference_base")
+  expectedBase   Decimal  @default(0) @map("expected_base") @db.Decimal(18, 2)
+  countedBase    Decimal  @default(0) @map("counted_base") @db.Decimal(18, 2)
+  differenceBase Decimal  @default(0) @map("difference_base") @db.Decimal(18, 2)
   hasDiscrepancy Boolean  @default(false) @map("has_discrepancy")
   requiresApproval Boolean @default(false) @map("requires_approval")
   snapshot       Json

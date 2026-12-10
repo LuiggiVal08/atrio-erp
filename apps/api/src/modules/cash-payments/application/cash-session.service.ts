@@ -419,9 +419,9 @@ export class CashSessionService {
       closingDenominations,
       counts: counts.map((row) => ({
         currency: row.currency,
-        denomValue: row.denomValue,
+        denomValue: Number(row.denomValue),
         quantity: row.quantity,
-        subtotal: row.subtotal,
+        subtotal: Number(row.subtotal),
         countType: row.countType,
       })),
     };
@@ -562,11 +562,16 @@ export class CashSessionService {
     openingByCurrency: unknown;
   }): Promise<CurrencyMap> {
     const opening = (session.openingByCurrency as CurrencyMap | null) ?? {};
-    const openingCounts = Object.keys(opening).length === 0
+    const openingCountRows = Object.keys(opening).length === 0
       ? await this.prisma.cashDenominationCount.findMany({
         where: { sessionId: session.id, countType: 'OPENING' },
       })
       : [];
+    const openingCounts = openingCountRows.map((row) => ({
+      ...row,
+      denomValue: Number(row.denomValue),
+      subtotal: Number(row.subtotal),
+    }));
     const movements = await this.prisma.cashMovement.findMany({
       where: {
         registerId: session.cashRegisterId,
@@ -590,7 +595,7 @@ export class CashSessionService {
     if (counts.length === 0) return fallback ?? {};
     return counts.reduce<CurrencyMap>((acc, count) => {
       const code = normalizeCurrency(count.currency);
-      acc[code] = round2((acc[code] ?? 0) + count.subtotal);
+      acc[code] = round2((acc[code] ?? 0) + Number(count.subtotal));
       return acc;
     }, {});
   }
@@ -662,7 +667,7 @@ export class CashSessionService {
           catalog.some(
             (entry) =>
               entry.currency === normalizeCurrency(rawCurrency) &&
-              Math.abs(entry.denomValue - denomination) < 1e-6,
+              Math.abs(Number(entry.denomValue) - denomination) < 1e-6,
           )
         ) {
           total += denomination * quantity;

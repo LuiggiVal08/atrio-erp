@@ -189,11 +189,16 @@ export class CashRegisterService {
       }
     }
 
-    const openingCounts = session && Object.keys(openingByCurrency).length === 0
+    const openingCountRows = session && Object.keys(openingByCurrency).length === 0
       ? await this.prisma.cashDenominationCount.findMany({
         where: { sessionId: session.id, countType: 'OPENING' },
       })
       : [];
+    const openingCounts = openingCountRows.map((row) => ({
+      ...row,
+      denomValue: Number(row.denomValue),
+      subtotal: Number(row.subtotal),
+    }));
     const expectedCashByCurrency = computeExpectedByCurrency(openingByCurrency, openingCounts, movements);
     const [tenant, rateRows] = await Promise.all([
       this.prisma.tenant.findUnique({ where: { id: tenantId }, select: { baseCurrency: true } }),
