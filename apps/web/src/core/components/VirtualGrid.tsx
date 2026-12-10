@@ -338,7 +338,7 @@ export function VirtualGrid<T extends Record<string, any>>({
               </td>
             </tr>
           ) : (
-            data.map((row, i) => (
+            displayData.map((row, i) => (
               <tr
                 key={selection ? selection.getRowKey(row) : i}
                 className={`group relative cursor-pointer border-b border-border transition-colors hover:bg-surface-hover hover:shadow-[inset_2px_0_0_0_var(--accent-main)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent ${getRowClassName?.(row) ?? ''}`}

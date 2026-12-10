@@ -17,6 +17,18 @@ const mockTx = (overrides?: Partial<OfflineTransaction>): OfflineTransaction => 
   createdAt: new Date().toISOString(),
   syncedAt: null,
   retryCount: 0,
+  checkout: {
+    baseCurrency: 'VES',
+    input: {
+      cashRegisterId: 'register-1',
+      customerId: null,
+      currency: 'VES',
+      changeCurrency: 'VES',
+      allocations: [{ method: 'cash', amount: 100, currency: 'VES', exchangeRate: 1 }],
+      items: [{ productId: 'prod-1', quantity: 1, unitPrice: 100 }],
+      operationId: 'operation-1',
+    },
+  },
   ...overrides,
 });
 
@@ -35,6 +47,17 @@ describe('offline queue', () => {
     const all = await offlineQueue.getAll();
     expect(all).toHaveLength(1);
     expect(all[0].id).toBe('tx-1');
+  });
+
+  it('rejects incomplete transactions instead of creating unrecoverable pending work', async () => {
+    await expect(offlineQueue.save(mockTx({ checkout: undefined }))).rejects.toThrow('checkout POS completo');
+
+    const complete = mockTx();
+    await expect(offlineQueue.save(mockTx({
+      checkout: { ...complete.checkout!, input: { ...complete.checkout!.input, operationId: '' } },
+    }))).rejects.toThrow('checkout POS completo');
+
+    expect(await offlineQueue.getAll()).toHaveLength(0);
   });
 
   it('loads all unsynced transactions', async () => {

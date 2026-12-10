@@ -19,7 +19,9 @@ vi.mock('@/shared/lib/api/client', () => ({
             valuation: { currency: 'VED', totalValue: 0, categories: [] },
             coverage: { periodDays: 30, medianDays: null, under7: 0, from7to30: 0, over30: 0, noSales: 0 },
           }
-        : [],
+        : url === '/localization/taxes'
+          ? [{ id: 'tax-1', name: 'IVA 16%', rate: 16, type: 'VAT', country: 'VE', isActive: true }]
+          : [],
     })),
     post: vi.fn(),
   },
@@ -46,7 +48,7 @@ const forms = [
   { name: 'branch', Component: BranchListView, endpoint: '/inventory/branches' },
 ] as const;
 
-function openForm(form: typeof forms[number]) {
+async function openForm(form: typeof forms[number]) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } });
   render(
     <MemoryRouter>
@@ -67,6 +69,11 @@ function openForm(form: typeof forms[number]) {
     fireEvent.change(screen.getByLabelText('Nombre'), { target: { value: 'Producto de prueba' } });
     fireEvent.change(screen.getByLabelText('Costo de compra'), { target: { value: '10' } });
     fireEvent.change(screen.getByLabelText('Precio de venta'), { target: { value: '5' } });
+    const taxSelect = document.getElementById('product-tax');
+    if (taxSelect) {
+      await waitFor(() => expect(document.querySelector('#product-tax option[value="tax-1"]')).not.toBeNull());
+      fireEvent.change(taxSelect, { target: { value: 'tax-1' } });
+    }
     return sku;
   }
   const name = screen.getByPlaceholderText('Nombre de la sucursal');
@@ -85,7 +92,7 @@ describe.each(forms)('$name creation error recovery', (form) => {
     { error: new AxiosError('timeout of 15000ms exceeded', 'ECONNABORTED'), message: 'No se pudo confirmar el guardado' },
   ])('shows $message and retains input after failure', async ({ error, message }) => {
     vi.mocked(api.post).mockRejectedValueOnce(error);
-    const field = openForm(form) as HTMLInputElement;
+    const field = await openForm(form);
     const original = field.value;
     fireEvent.click(screen.getByRole('button', { name: 'Guardar' }));
     await waitFor(() => expect(screen.getByRole('alert').textContent).toContain(message));
@@ -97,7 +104,7 @@ describe.each(forms)('$name creation error recovery', (form) => {
 
   it('closes the form only after a successful save', async () => {
     vi.mocked(api.post).mockResolvedValueOnce({ data: { id: 'created' } });
-    openForm(form);
+    await openForm(form);
     fireEvent.click(screen.getByRole('button', { name: 'Guardar' }));
     await waitFor(() => expect(screen.queryByRole('button', { name: 'Guardar' })).toBeNull());
     expect(api.post).toHaveBeenCalledTimes(1);

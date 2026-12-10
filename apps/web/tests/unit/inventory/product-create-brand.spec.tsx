@@ -20,6 +20,9 @@ vi.mock('@/shared/lib/api/client', () => {
         if (url === '/inventory/brands') {
           return Promise.resolve({ data: [...brands] });
         }
+        if (url === '/localization/taxes') {
+          return Promise.resolve({ data: [{ id: 'tax-1', name: 'IVA 16%', rate: 16, type: 'VAT', country: 'VE', isActive: true }] });
+        }
         if (url === '/inventory/products/summary') {
           return Promise.resolve({
             data: {
@@ -52,7 +55,7 @@ vi.mock('@/modules/inventory/store/inventory-store', () => ({
   useInventoryStore: () => ({ filter: '', categoryFilter: '', brandFilter: '', statusFilter: 'all', setFilter: vi.fn(), setCategoryFilter: vi.fn(), setBrandFilter: vi.fn(), setStatusFilter: vi.fn(), setSort: vi.fn(), sortColumn: null, sortDirection: 'asc', page: 1, pageSize: 25, setPage: vi.fn(), setPageSize: vi.fn() }),
 }));
 
-function openProductForm() {
+async function openProductForm() {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } });
   render(
     <MemoryRouter>
@@ -64,6 +67,11 @@ function openProductForm() {
   fireEvent.change(screen.getByLabelText('Nombre'), { target: { value: 'Producto de prueba' } });
   fireEvent.change(screen.getByLabelText('Costo de compra'), { target: { value: '10' } });
   fireEvent.change(screen.getByLabelText('Precio de venta'), { target: { value: '25' } });
+  const taxSelect = document.getElementById('product-tax');
+  if (taxSelect) {
+    await waitFor(() => expect(document.querySelector('#product-tax option[value="tax-1"]')).not.toBeNull());
+    fireEvent.change(taxSelect, { target: { value: 'tax-1' } });
+  }
 }
 
 afterEach(() => {
@@ -73,7 +81,7 @@ afterEach(() => {
 
 describe('product creation with searchable category and brand', () => {
   it('sends the selected categoryId and brandId', async () => {
-    openProductForm();
+    await openProductForm();
 
     const category = await screen.findByLabelText('Categorías');
     fireEvent.focus(category);
@@ -94,7 +102,7 @@ describe('product creation with searchable category and brand', () => {
   });
 
   it('quick-creates a brand and selects it automatically', async () => {
-    openProductForm();
+    await openProductForm();
 
     fireEvent.click(screen.getByRole('button', { name: 'Nueva marca' }));
     const brandInput = screen.getByPlaceholderText('Nueva marca');
@@ -112,7 +120,7 @@ describe('product creation with searchable category and brand', () => {
   });
 
   it('offers consumption-only input behavior for INPUT products and submits it', async () => {
-    openProductForm();
+    await openProductForm();
     fireEvent.change(screen.getByLabelText('Comportamiento de inventario'), { target: { value: 'INPUT' } });
 
     const inputBehavior = screen.getByLabelText('Comportamiento de entrada') as HTMLSelectElement;
@@ -130,8 +138,8 @@ describe('product creation with searchable category and brand', () => {
     })));
   });
 
-  it('hides purchase and stock fields for SERVICE products', () => {
-    openProductForm();
+  it('hides purchase and stock fields for SERVICE products', async () => {
+    await openProductForm();
     fireEvent.change(screen.getByLabelText('Comportamiento de inventario'), { target: { value: 'SERVICE' } });
 
     for (const label of [

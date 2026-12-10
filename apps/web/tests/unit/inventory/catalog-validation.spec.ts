@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { productFormSchema, productDefaults, productPayload } from '@/shared/validation/product';
 import { brandFormSchema } from '@/shared/validation/brand';
 
-const valid = { ...productDefaults, sku: ' SKU-1 ', name: ' Producto ', unitPrice: 12, costPrice: 5 };
+const valid = { ...productDefaults, sku: ' SKU-1 ', name: ' Producto ', taxId: 'tax-1', unitPrice: 12, costPrice: 5 };
 
 describe('catalog form contract', () => {
   it('clears nonnullable stock limits to zero and nullable maximum to null', () => {

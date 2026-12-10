@@ -97,10 +97,21 @@ describe('VirtualGrid', () => {
     expect(onSort).toHaveBeenCalledWith('name', 'desc');
   });
 
-  it('does not advertise sorting without a sort handler', () => {
-    const { container } = render(<VirtualGrid data={generateRows(2)} columns={columns} />);
-    expect(container.querySelector('thead button')).toBeNull();
-    expect(container.querySelector('thead svg')).toBeNull();
+  it('supports sorting without an external sort handler', () => {
+    const data = [
+      { id: 1, name: 'Beta', value: 2 },
+      { id: 2, name: 'Alpha', value: 1 },
+    ];
+    const { container } = render(<VirtualGrid data={data} columns={columns} />);
+    const nameHeader = container.querySelector('th:nth-child(2)');
+    const sortButton = nameHeader?.querySelector('button');
+    expect(sortButton).not.toBeNull();
+    expect(container.querySelector('thead svg')).not.toBeNull();
+
+    if (sortButton) fireEvent.click(sortButton);
+
+    expect(nameHeader?.getAttribute('aria-sort')).toBe('ascending');
+    expect(container.querySelector('tbody tr')?.textContent).toContain('Alpha');
   });
 
   it('does not activate a row when Enter originates in a nested control', () => {

@@ -55,7 +55,10 @@ describe('Header profile dropdown', () => {
     );
 
     const trigger = screen.getByRole('button', { name: 'Profile menu' });
-    expect(trigger).toHaveTextContent('DM');
+    const avatar = trigger.querySelector('span[role="img"]');
+    expect(avatar).toBeInTheDocument();
+    expect(avatar).toHaveAttribute('aria-label', 'Dr. Marko');
+    expect(avatar?.querySelector('svg')).not.toBeNull();
     expect(trigger).toHaveTextContent('Dr. Marko');
     expect(trigger).toHaveTextContent('General Practitioner');
     expect(trigger).toHaveAttribute('aria-expanded', 'false');
