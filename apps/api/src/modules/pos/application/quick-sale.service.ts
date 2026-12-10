@@ -1,4 +1,10 @@
-import { Injectable, Inject, BadRequestException, ConflictException, Optional } from '@nestjs/common';
+import {
+  Injectable,
+  Inject,
+  BadRequestException,
+  ConflictException,
+  Optional,
+} from '@nestjs/common';
 import { EventEmitter2 } from '@nestjs/event-emitter';
 import { normalizeCurrency } from '@/common/utils/currency';
 import { OperationIdempotencyService } from '@/common/idempotency/operation-idempotency.service';
@@ -113,7 +119,10 @@ const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{
 const round2 = (value: number) => Math.round((value + Number.EPSILON) * 100) / 100;
 const round6 = (value: number) => Math.round((value + Number.EPSILON) * 1_000_000) / 1_000_000;
 
-export const calculateLineSurcharge = (amount: number, commissionRate: number | null | undefined) => {
+export const calculateLineSurcharge = (
+  amount: number,
+  commissionRate: number | null | undefined,
+) => {
   const rate = Math.max(0, Number(commissionRate ?? 0));
   const surchargeAmount = round2(amount * rate);
   const receivedAmount = round2(amount + surchargeAmount);
@@ -142,10 +151,19 @@ export class QuickSaleService {
   ) {}
 
   async execute(data: {
-    tenantId: string; clientId?: string | null; cashRegisterId: string;
-    subtotal: number; taxAmount: number; total: number; currency: string;
-    changeCurrency?: string; changeLines?: ChangeLineInput[]; notes?: string; paymentMethod: string;
-    changeRoundingMode?: ChangeRoundingMode; changeAvailabilityConfirmed?: boolean;
+    tenantId: string;
+    clientId?: string | null;
+    cashRegisterId: string;
+    subtotal: number;
+    taxAmount: number;
+    total: number;
+    currency: string;
+    changeCurrency?: string;
+    changeLines?: ChangeLineInput[];
+    notes?: string;
+    paymentMethod: string;
+    changeRoundingMode?: ChangeRoundingMode;
+    changeAvailabilityConfirmed?: boolean;
     paymentAllocations?: PaymentAllocation[];
     items: Array<{ productId: string; warehouseId?: string; quantity: number; unitPrice: number }>;
     userId: string;
@@ -154,14 +172,15 @@ export class QuickSaleService {
   }) {
     if (!data.tenantId) throw new BadRequestException('Tenant context is required');
     const { operationId, ...payload } = data;
-    const claim = operationId && this.idempotency
-      ? {
-          tenantId: data.tenantId,
-          operationType: 'pos.quick_sale',
-          operationId,
-          payloadHash: OperationIdempotencyService.hashPayload(payload),
-        }
-      : null;
+    const claim =
+      operationId && this.idempotency
+        ? {
+            tenantId: data.tenantId,
+            operationType: 'pos.quick_sale',
+            operationId,
+            payloadHash: OperationIdempotencyService.hashPayload(payload),
+          }
+        : null;
     if (claim) {
       const { replay, resultRef } = await this.idempotency!.claim(claim);
       if (replay) {
@@ -171,461 +190,519 @@ export class QuickSaleService {
         throw new ConflictException('operationId was already used for a different result');
       }
     }
-    if (!data.items.length || data.items.some(item => !Number.isFinite(item.quantity) || item.quantity <= 0)) throw new BadRequestException('Item quantity must be positive and finite');
-    const session = await this.posRepo.findOpenSession(data.tenantId, data.cashRegisterId);
-    if (!session) throw new BadRequestException('No open session for this register. Open a session first.');
 
-    const register = await this.prisma.cashRegister.findUnique({
-      where: { id: data.cashRegisterId },
-      select: { branchId: true, branch: { select: { taxRegimeId: true } } },
-    });
-    const pricing = await this.currencyConfig.resolveReferenceCurrency(
-      data.tenantId,
-      register?.branchId ?? undefined,
-    );
-    const documentCurrency = normalizeCurrency(pricing.baseCurrency);
-    const pricedItems = await this.priceItems(
-      data.tenantId,
-      data.items,
-      pricing,
-      register?.branch?.taxRegimeId ?? undefined,
-      register?.branchId ?? undefined,
-      data.priceListId,
-    );
-    const catalogTotals = calculateDocumentTotals(pricedItems);
-    const { allocations, paid, change, surchargeTotal, transactionTaxTotal } = await this.resolveAllocations({
-      ...data,
-      currency: documentCurrency,
-      total: catalogTotals.grandTotal,
-      branchId: register?.branchId ?? undefined,
-    });
-    const grandTotal = round2(catalogTotals.grandTotal + surchargeTotal + transactionTaxTotal);
-    const clientId = await this.resolveClientId(data.tenantId, data.clientId);
-    const documentId = crypto.randomUUID();
-    const documentToBaseRate = allocations[0]?.documentToBaseRate ?? 1;
-    const baseCurrency = allocations[0]?.baseCurrency ?? documentCurrency;
-    const changeLines = await this.resolveChangeLines({
-      tenantId: data.tenantId,
-      sessionId: session.id,
-      documentCurrency,
-      baseCurrency,
-      change,
-      changeCurrency: data.changeCurrency,
-      lines: data.changeLines,
-      cashCurrencies: allocations
-        .filter((allocation) => allocation.destination.type === 'CASH_DRAWER')
-        .map((allocation) => normalizeCurrency(allocation.currency)),
-      roundingMode: data.changeRoundingMode,
-      availabilityConfirmed: data.changeAvailabilityConfirmed,
-    });
-    const payableChangeLines = changeLines.filter((line) => line.deliveredAmount > 0);
-    const primaryChange = payableChangeLines[0];
-    const changeCurrency = normalizeCurrency(primaryChange?.currency ?? data.changeCurrency ?? documentCurrency);
-    const changeAmount = round2(primaryChange?.deliveredAmount ?? 0);
-    const changeExchangeRate = primaryChange?.exchangeRate ?? documentToBaseRate;
-    const changeBaseAmount = round2(payableChangeLines.reduce((sum, line) => sum + line.deliveredBaseAmount, 0));
-    const deliveredDocumentTotal = round2(changeLines.reduce(
-      (sum, line) => sum + line.deliveredDocumentAmount,
-      0,
-    ));
-    const changeRoundingAdjustment = data.changeRoundingMode === 'COMBINE_AVAILABLE_DENOMINATIONS'
-      ? round2(Math.max(0, change - deliveredDocumentTotal))
-      : round2(changeLines.reduce(
-          (sum, line) => sum + line.documentAmount - line.deliveredDocumentAmount,
-          0,
-        ));
-    await this.assertChangeDenominationsAvailable(data.tenantId, session.id, payableChangeLines);
+    let transactionCommitted = false;
+    try {
+      if (
+        !data.items.length ||
+        data.items.some((item) => !Number.isFinite(item.quantity) || item.quantity <= 0)
+      )
+        throw new BadRequestException('Item quantity must be positive and finite');
+      const session = await this.posRepo.findOpenSession(data.tenantId, data.cashRegisterId);
+      if (!session)
+        throw new BadRequestException('No open session for this register. Open a session first.');
 
-    const cashAmount = allocations
-      .filter((allocation) => allocation.destination.type === 'CASH_DRAWER')
-      .reduce((sum, allocation) => sum + allocation.receivedBaseAmount, 0);
-
-    const { order, invoice } = await this.prisma.$transaction(async (tx) => {
-      const documentNumber = await this.nextDocumentNumber(tx, data.tenantId);
-      await tx.document.create({
-        data: {
-          id: documentId,
-          tenantId: data.tenantId,
-          documentType: 'sales_invoice',
-          status: 'posted',
-          documentNumber,
-          currency: documentCurrency,
-          exchangeRate: documentToBaseRate,
-          subtotal: catalogTotals.subtotal,
-          exemptTotal: catalogTotals.exemptTotal,
-          nonTaxableTotal: catalogTotals.nonTaxableTotal,
-          taxTotal: catalogTotals.taxTotal,
-          discountTotal: catalogTotals.discountTotal,
-          surchargeTotal,
-          transactionTaxTotal,
-          roundingAdjustment: 0,
-          grandTotal,
-          notes: data.notes ?? null,
-          createdById: data.userId,
-          approvedById: data.userId,
-          approvedAt: new Date(),
-          lines: {
-            create: pricedItems.map((item, index) => ({
-              lineNumber: index + 1,
-              description: item.name,
-              quantity: item.quantity,
-              unitPrice: item.unitPrice,
-              taxRate: item.taxRate,
-              taxCode: item.taxCode,
-              taxLocalCode: item.taxLocalCode,
-              taxLiability: item.liability,
-              taxAmount: item.taxAmount,
-              discountAmount: item.discountAmount,
-              lineTotal: item.lineTotal,
-              productId: item.productId,
-              warehouseId: item.warehouseId ?? null,
-              unitOfMeasure: item.baseUnit,
-            })),
-          },
-        },
+      const register = await this.prisma.cashRegister.findUnique({
+        where: { id: data.cashRegisterId },
+        select: { branchId: true, branch: { select: { taxRegimeId: true } } },
       });
-
-      const created = await tx.salesOrder.create({
-        data: {
-          tenantId: data.tenantId,
-          documentId,
-          clientId,
-          status: 'approved',
-          subtotal: catalogTotals.subtotal,
-          taxAmount: catalogTotals.taxTotal,
-          total: grandTotal,
+      const pricing = await this.currencyConfig.resolveReferenceCurrency(
+        data.tenantId,
+        register?.branchId ?? undefined,
+      );
+      const documentCurrency = normalizeCurrency(pricing.baseCurrency);
+      const pricedItems = await this.priceItems(
+        data.tenantId,
+        data.items,
+        pricing,
+        register?.branch?.taxRegimeId ?? undefined,
+        register?.branchId ?? undefined,
+        data.priceListId,
+      );
+      const catalogTotals = calculateDocumentTotals(pricedItems);
+      const { allocations, paid, change, surchargeTotal, transactionTaxTotal } =
+        await this.resolveAllocations({
+          ...data,
           currency: documentCurrency,
-          exchangeRate: round2(documentToBaseRate),
-          notes: data.notes ?? null,
-          type: 'pos',
-        },
-      });
-
-      const invoice = await tx.salesInvoice.create({
-        data: {
-          tenantId: data.tenantId,
-          documentId,
-          salesOrderId: created.id,
-          clientId,
-          status: 'paid',
-          subtotal: catalogTotals.subtotal,
-          taxAmount: catalogTotals.taxTotal,
-          total: grandTotal,
-          currency: documentCurrency,
-          currencyRate: documentToBaseRate,
-          notes: data.notes ?? null,
-          paidAt: new Date(),
-          paymentMethodId: allocations.find((allocation) => allocation.paymentMethodId)?.paymentMethodId ?? null,
-          salespersonId: data.userId,
-          commissionRate: allocations[0]?.commissionRate ?? null,
-        },
-      });
-
-      const netCash = round2(cashAmount - changeBaseAmount);
-      if (netCash > 0) {
-        await tx.cashRegister.update({
-          where: { id: data.cashRegisterId },
-          data: { balance: { increment: netCash } },
+          total: catalogTotals.grandTotal,
+          branchId: register?.branchId ?? undefined,
         });
-      }
-
-      const cashByCurrency: Record<string, number> = {};
-      for (const allocation of allocations) {
-        if (allocation.destination.type !== 'CASH_DRAWER') continue;
-        const code = normalizeCurrency(allocation.currency);
-        cashByCurrency[code] = round2((cashByCurrency[code] ?? 0) + allocation.receivedAmount);
-      }
-      for (const line of payableChangeLines) {
-        const currency = normalizeCurrency(line.currency);
-        cashByCurrency[currency] = round2((cashByCurrency[currency] ?? 0) - line.deliveredAmount);
-      }
-      for (const [currency, delta] of Object.entries(cashByCurrency)) {
-        if (delta === 0) continue;
-        await this.cashBalances.adjust({
-          tenantId: data.tenantId,
-          registerId: data.cashRegisterId,
-          currency,
-          delta,
-          baseDelta: 0,
-          client: tx,
-        });
-      }
-
-      await this.paymentLines.record({
+      const grandTotal = round2(catalogTotals.grandTotal + surchargeTotal + transactionTaxTotal);
+      const clientId = await this.resolveClientId(data.tenantId, data.clientId);
+      const documentId = crypto.randomUUID();
+      const documentToBaseRate = allocations[0]?.documentToBaseRate ?? 1;
+      const baseCurrency = allocations[0]?.baseCurrency ?? documentCurrency;
+      const changeLines = await this.resolveChangeLines({
         tenantId: data.tenantId,
-        documentType: 'sales_order',
-        documentId: created.id,
-        cashSessionId: session.id,
-        cashRegisterId: data.cashRegisterId,
-        tx,
-        lines: [
-          ...allocations.map((allocation) => ({
-            method: allocation.method,
-            destinationType: allocation.destination.type,
-            destinationId:
-              allocation.destination.type === 'CASH_DRAWER'
-                ? null
-                : allocation.destination.id,
-            paymentMethodId: allocation.paymentMethodId,
-            currency: normalizeCurrency(allocation.currency),
+        sessionId: session.id,
+        documentCurrency,
+        baseCurrency,
+        change,
+        changeCurrency: data.changeCurrency,
+        lines: data.changeLines,
+        cashCurrencies: allocations
+          .filter((allocation) => allocation.destination.type === 'CASH_DRAWER')
+          .map((allocation) => normalizeCurrency(allocation.currency)),
+        roundingMode: data.changeRoundingMode,
+        availabilityConfirmed: data.changeAvailabilityConfirmed,
+      });
+      const payableChangeLines = changeLines.filter((line) => line.deliveredAmount > 0);
+      const primaryChange = payableChangeLines[0];
+      const changeCurrency = normalizeCurrency(
+        primaryChange?.currency ?? data.changeCurrency ?? documentCurrency,
+      );
+      const changeAmount = round2(primaryChange?.deliveredAmount ?? 0);
+      const changeExchangeRate = primaryChange?.exchangeRate ?? documentToBaseRate;
+      const changeBaseAmount = round2(
+        payableChangeLines.reduce((sum, line) => sum + line.deliveredBaseAmount, 0),
+      );
+      const deliveredDocumentTotal = round2(
+        changeLines.reduce((sum, line) => sum + line.deliveredDocumentAmount, 0),
+      );
+      const changeRoundingAdjustment =
+        data.changeRoundingMode === 'COMBINE_AVAILABLE_DENOMINATIONS'
+          ? round2(Math.max(0, change - deliveredDocumentTotal))
+          : round2(
+              changeLines.reduce(
+                (sum, line) => sum + line.documentAmount - line.deliveredDocumentAmount,
+                0,
+              ),
+            );
+      await this.assertChangeDenominationsAvailable(data.tenantId, session.id, payableChangeLines);
+
+      const cashAmount = allocations
+        .filter((allocation) => allocation.destination.type === 'CASH_DRAWER')
+        .reduce((sum, allocation) => sum + allocation.receivedBaseAmount, 0);
+
+      const { order, invoice } = await this.prisma.$transaction(async (tx) => {
+        const documentNumber = await this.nextDocumentNumber(tx, data.tenantId);
+        await tx.document.create({
+          data: {
+            id: documentId,
+            tenantId: data.tenantId,
+            documentType: 'sales_invoice',
+            status: 'posted',
+            documentNumber,
+            currency: documentCurrency,
+            exchangeRate: documentToBaseRate,
+            subtotal: catalogTotals.subtotal,
+            exemptTotal: catalogTotals.exemptTotal,
+            nonTaxableTotal: catalogTotals.nonTaxableTotal,
+            taxTotal: catalogTotals.taxTotal,
+            discountTotal: catalogTotals.discountTotal,
+            surchargeTotal,
+            transactionTaxTotal,
+            roundingAdjustment: 0,
+            grandTotal,
+            notes: data.notes ?? null,
+            createdById: data.userId,
+            approvedById: data.userId,
+            approvedAt: new Date(),
+            lines: {
+              create: pricedItems.map((item, index) => ({
+                lineNumber: index + 1,
+                description: item.name,
+                quantity: item.quantity,
+                unitPrice: item.unitPrice,
+                taxRate: item.taxRate,
+                taxCode: item.taxCode,
+                taxLocalCode: item.taxLocalCode,
+                taxLiability: item.liability,
+                taxAmount: item.taxAmount,
+                discountAmount: item.discountAmount,
+                lineTotal: item.lineTotal,
+                productId: item.productId,
+                warehouseId: item.warehouseId ?? null,
+                unitOfMeasure: item.baseUnit,
+              })),
+            },
+          },
+        });
+
+        const created = await tx.salesOrder.create({
+          data: {
+            tenantId: data.tenantId,
+            documentId,
+            clientId,
+            status: 'approved',
+            subtotal: catalogTotals.subtotal,
+            taxAmount: catalogTotals.taxTotal,
+            total: grandTotal,
+            currency: documentCurrency,
+            exchangeRate: round2(documentToBaseRate),
+            notes: data.notes ?? null,
+            type: 'pos',
+          },
+        });
+
+        const invoice = await tx.salesInvoice.create({
+          data: {
+            tenantId: data.tenantId,
+            documentId,
+            salesOrderId: created.id,
+            clientId,
+            status: 'paid',
+            subtotal: catalogTotals.subtotal,
+            taxAmount: catalogTotals.taxTotal,
+            total: grandTotal,
+            currency: documentCurrency,
+            currencyRate: documentToBaseRate,
+            notes: data.notes ?? null,
+            paidAt: new Date(),
+            paymentMethodId:
+              allocations.find((allocation) => allocation.paymentMethodId)?.paymentMethodId ?? null,
+            salespersonId: data.userId,
+            commissionRate: allocations[0]?.commissionRate ?? null,
+          },
+        });
+
+        const netCash = round2(cashAmount - changeBaseAmount);
+        if (netCash > 0) {
+          await tx.cashRegister.update({
+            where: { id: data.cashRegisterId },
+            data: { balance: { increment: netCash } },
+          });
+        }
+
+        const cashByCurrency: Record<string, number> = {};
+        for (const allocation of allocations) {
+          if (allocation.destination.type !== 'CASH_DRAWER') continue;
+          const code = normalizeCurrency(allocation.currency);
+          cashByCurrency[code] = round2((cashByCurrency[code] ?? 0) + allocation.receivedAmount);
+        }
+        for (const line of payableChangeLines) {
+          const currency = normalizeCurrency(line.currency);
+          cashByCurrency[currency] = round2((cashByCurrency[currency] ?? 0) - line.deliveredAmount);
+        }
+        for (const [currency, delta] of Object.entries(cashByCurrency)) {
+          if (delta === 0) continue;
+          await this.cashBalances.adjust({
+            tenantId: data.tenantId,
+            registerId: data.cashRegisterId,
+            currency,
+            delta,
+            baseDelta: 0,
+            client: tx,
+          });
+        }
+
+        await this.paymentLines.record({
+          tenantId: data.tenantId,
+          documentType: 'sales_order',
+          documentId: created.id,
+          cashSessionId: session.id,
+          cashRegisterId: data.cashRegisterId,
+          tx,
+          lines: [
+            ...allocations.map((allocation) => ({
+              method: allocation.method,
+              destinationType: allocation.destination.type,
+              destinationId:
+                allocation.destination.type === 'CASH_DRAWER' ? null : allocation.destination.id,
+              paymentMethodId: allocation.paymentMethodId,
+              currency: normalizeCurrency(allocation.currency),
+              amount: allocation.receivedAmount,
+              exchangeRate: allocation.exchangeRate,
+              baseAmount: allocation.receivedBaseAmount,
+              appliedDocumentAmount: allocation.appliedDocumentAmount,
+              igtfAmount: allocation.igtfAmount || null,
+              igtfBaseAmount: allocation.igtfBaseAmount || null,
+              surchargeAmount: allocation.surchargeAmount || null,
+              surchargeBaseAmount: allocation.surchargeBaseAmount || null,
+              paymentReference: allocation.reference ?? allocation.bankName,
+            })),
+            ...payableChangeLines.map((line) => ({
+              method: 'cash',
+              destinationType: 'CASH_DRAWER',
+              destinationId: null,
+              currency: normalizeCurrency(line.currency),
+              amount: line.deliveredAmount,
+              exchangeRate: line.exchangeRate,
+              baseAmount: line.deliveredBaseAmount,
+              appliedDocumentAmount: line.deliveredDocumentAmount,
+              paymentReference: `POS change ${documentId}`,
+              lineType: 'CHANGE',
+            })),
+          ],
+        });
+
+        await tx.cashMovement.createMany({
+          data: allocations.map((allocation) => ({
+            registerId: data.cashRegisterId,
+            type: 'in',
             amount: allocation.receivedAmount,
+            currency: normalizeCurrency(allocation.currency),
             exchangeRate: allocation.exchangeRate,
             baseAmount: allocation.receivedBaseAmount,
+            surchargeAmount: allocation.surchargeAmount || null,
+            surchargeBaseAmount: allocation.surchargeBaseAmount || null,
+            currencyRateId: allocation.currencyRateId,
+            rateReason: allocation.rateReason ?? null,
             appliedDocumentAmount: allocation.appliedDocumentAmount,
             igtfAmount: allocation.igtfAmount || null,
             igtfBaseAmount: allocation.igtfBaseAmount || null,
-            surchargeAmount: allocation.surchargeAmount || null,
-            surchargeBaseAmount: allocation.surchargeBaseAmount || null,
-            paymentReference: allocation.reference ?? allocation.bankName,
-          })),
-          ...payableChangeLines.map((line) => ({
-            method: 'cash',
-            destinationType: 'CASH_DRAWER',
-            destinationId: null,
-            currency: normalizeCurrency(line.currency),
-            amount: line.deliveredAmount,
-            exchangeRate: line.exchangeRate,
-            baseAmount: line.deliveredBaseAmount,
-            appliedDocumentAmount: line.deliveredDocumentAmount,
-            paymentReference: `POS change ${documentId}`,
-            lineType: 'CHANGE',
-          })),
-        ],
-      });
-
-      await tx.cashMovement.createMany({
-        data: allocations.map((allocation) => ({
-          registerId: data.cashRegisterId,
-          type: 'in',
-          amount: allocation.receivedAmount,
-          currency: normalizeCurrency(allocation.currency),
-          exchangeRate: allocation.exchangeRate,
-          baseAmount: allocation.receivedBaseAmount,
-          surchargeAmount: allocation.surchargeAmount || null,
-          surchargeBaseAmount: allocation.surchargeBaseAmount || null,
-          currencyRateId: allocation.currencyRateId,
-          rateReason: allocation.rateReason ?? null,
-          appliedDocumentAmount: allocation.appliedDocumentAmount,
-          igtfAmount: allocation.igtfAmount || null,
-          igtfBaseAmount: allocation.igtfBaseAmount || null,
-          paymentMethod: allocation.method,
-          destinationType: allocation.destination.type,
-          destinationId: allocation.destination.id,
-          ...(allocation.denominationBreakdown ? { denominationBreakdown: allocation.denominationBreakdown } : {}),
-          paymentReference: allocation.reference ?? allocation.bankName ?? null,
-          sessionId: session.id,
-          referenceType: 'sales_order',
-          referenceId: created.id,
-          description: `POS sale ${documentId}${allocation.surchargeAmount > 0 ? ` · recargo ${allocation.surchargeAmount.toFixed(2)}` : ''}${allocation.details ? ` · ${allocation.details}` : ''}`,
-          userId: data.userId,
-        })),
-      });
-
-      for (const line of payableChangeLines) {
-        const currency = normalizeCurrency(line.currency);
-        await tx.cashMovement.create({
-          data: {
-            registerId: data.cashRegisterId,
-            type: 'out',
-            amount: line.deliveredAmount,
-            currency,
-            exchangeRate: line.exchangeRate,
-            baseAmount: line.deliveredBaseAmount,
-            appliedDocumentAmount: line.deliveredDocumentAmount,
-            ...(line.denominationBreakdown ? { denominationBreakdown: line.denominationBreakdown } : {}),
-            paymentMethod: 'cash',
-            destinationType: 'CASH_DRAWER',
-            destinationId: data.cashRegisterId,
+            paymentMethod: allocation.method,
+            destinationType: allocation.destination.type,
+            destinationId: allocation.destination.id,
+            ...(allocation.denominationBreakdown
+              ? { denominationBreakdown: allocation.denominationBreakdown }
+              : {}),
+            paymentReference: allocation.reference ?? allocation.bankName ?? null,
             sessionId: session.id,
             referenceType: 'sales_order',
             referenceId: created.id,
-            description: `POS change ${documentId}${line.roundingAdjustment > 0 ? ` · redondeo ${line.roundingAdjustment.toFixed(2)} ${currency} (paso ${line.roundingStep} ${currency}, exacto ${line.amount.toFixed(2)} ${currency})` : ''}`,
+            description: `POS sale ${documentId}${allocation.surchargeAmount > 0 ? ` · recargo ${allocation.surchargeAmount.toFixed(2)}` : ''}${allocation.details ? ` · ${allocation.details}` : ''}`,
             userId: data.userId,
-          },
+          })),
         });
-      }
 
-      for (const allocation of allocations) {
-        if (allocation.destination.type === 'BANK_ACCOUNT') {
-          await tx.bankMovement.create({
+        for (const line of payableChangeLines) {
+          const currency = normalizeCurrency(line.currency);
+          await tx.cashMovement.create({
             data: {
-              tenantId: data.tenantId,
-              bankAccountId: allocation.destination.id,
-              type: 'in',
-              amount: allocation.receivedAmount,
-              currency: normalizeCurrency(allocation.currency),
-              exchangeRate: allocation.exchangeRate,
-              accountAmount: allocation.receivedBaseAmount,
-              paymentMethod: allocation.method,
+              registerId: data.cashRegisterId,
+              type: 'out',
+              amount: line.deliveredAmount,
+              currency,
+              exchangeRate: line.exchangeRate,
+              baseAmount: line.deliveredBaseAmount,
+              appliedDocumentAmount: line.deliveredDocumentAmount,
+              ...(line.denominationBreakdown
+                ? { denominationBreakdown: line.denominationBreakdown }
+                : {}),
+              paymentMethod: 'cash',
+              destinationType: 'CASH_DRAWER',
+              destinationId: data.cashRegisterId,
+              sessionId: session.id,
               referenceType: 'sales_order',
               referenceId: created.id,
-              description: `POS sale ${documentId}`,
+              description: `POS change ${documentId}${line.roundingAdjustment > 0 ? ` · redondeo ${line.roundingAdjustment.toFixed(2)} ${currency} (paso ${line.roundingStep} ${currency}, exacto ${line.amount.toFixed(2)} ${currency})` : ''}`,
               userId: data.userId,
             },
           });
-          await tx.bankAccount.update({
-            where: { id: allocation.destination.id },
-            data: { balance: { increment: allocation.baseAmount } },
-          });
         }
-        if (allocation.destination.type === 'WALLET') {
-          await tx.walletMovement.create({
-            data: {
-              tenantId: data.tenantId,
-              walletId: allocation.destination.id,
-              type: 'in',
-              amount: allocation.receivedAmount,
-              currency: normalizeCurrency(allocation.currency),
-              exchangeRate: allocation.exchangeRate,
-              accountAmount: allocation.receivedBaseAmount,
-              paymentMethod: allocation.method,
-              referenceType: 'sales_order',
-              referenceId: created.id,
-              description: `POS sale ${documentId}`,
-              userId: data.userId,
-            },
-          });
-          await tx.wallet.update({
-            where: { id: allocation.destination.id },
-            data: { balance: { increment: allocation.baseAmount } },
-          });
-        }
-      }
 
-      for (const item of pricedItems) {
-        const behavior = item.behavior;
-        if (behavior === 'INPUT' && item.isSellable === false) {
-          throw new BadRequestException(`Input products configured only for consumption cannot be sold: ${item.productId}`);
-        }
-        if (behavior === 'SERVICE') continue;
-        if (!item.warehouseId) {
-          throw new BadRequestException(`Warehouse is required for product ${item.productId}`);
-        }
-        const warehouseId = item.warehouseId;
-
-        const stockClient = (tx as any).stock;
-        const conditionalDecrement = typeof stockClient?.updateMany === 'function';
-        const current = await stockClient.findUnique({
-          where: { productId_warehouseId: { productId: item.productId, warehouseId } },
-          select: { quantity: true, committedQuantity: true },
-        });
-        const physical = Number(current?.quantity ?? 0);
-        const committed = Number(current?.committedQuantity ?? 0);
-        const available = Math.max(0, physical - committed);
-        const strict = behavior === 'RESALE' && item.blockOnNoStock;
-
-        if (strict && available < item.quantity) {
-          throw new BadRequestException(`Stock insuficiente para el producto ${item.productId}`);
-        }
-        const decrementQty = strict ? item.quantity : Math.min(item.quantity, available);
-        if (decrementQty > 0) {
-          if (conditionalDecrement) {
-            const updated = await stockClient.updateMany({
-              where: {
-                productId: item.productId, warehouseId,
-                quantity: physical, committedQuantity: committed,
-                product: { tenantId: data.tenantId, isActive: true, deletedAt: null, isService: false },
-                warehouse: { tenantId: data.tenantId, isActive: true, OR: [{ branchId: null }, { branch: { tenantId: data.tenantId, isActive: true } }] },
+        for (const allocation of allocations) {
+          if (allocation.destination.type === 'BANK_ACCOUNT') {
+            await tx.bankMovement.create({
+              data: {
+                tenantId: data.tenantId,
+                bankAccountId: allocation.destination.id,
+                type: 'in',
+                amount: allocation.receivedAmount,
+                currency: normalizeCurrency(allocation.currency),
+                exchangeRate: allocation.exchangeRate,
+                accountAmount: allocation.receivedAmount,
+                paymentMethod: allocation.method,
+                referenceType: 'sales_order',
+                referenceId: created.id,
+                description: `POS sale ${documentId}`,
+                userId: data.userId,
               },
-              data: { quantity: { decrement: decrementQty } },
             });
-            if (updated.count !== 1) throw new BadRequestException(`Stock insuficiente para el producto ${item.productId}`);
-          } else {
-            await stockClient.update({
-              where: { productId_warehouseId: { productId: item.productId, warehouseId } },
-              data: { quantity: { decrement: decrementQty } },
+            await tx.bankAccount.update({
+              where: { id: allocation.destination.id },
+              data: { balance: { increment: allocation.receivedAmount } },
             });
           }
+          if (allocation.destination.type === 'WALLET') {
+            await tx.walletMovement.create({
+              data: {
+                tenantId: data.tenantId,
+                walletId: allocation.destination.id,
+                type: 'in',
+                amount: allocation.receivedAmount,
+                currency: normalizeCurrency(allocation.currency),
+                exchangeRate: allocation.exchangeRate,
+                accountAmount: allocation.receivedAmount,
+                paymentMethod: allocation.method,
+                referenceType: 'sales_order',
+                referenceId: created.id,
+                description: `POS sale ${documentId}`,
+                userId: data.userId,
+              },
+            });
+            await tx.wallet.update({
+              where: { id: allocation.destination.id },
+              data: { balance: { increment: allocation.receivedAmount } },
+            });
+          }
+        }
 
-          const stockAfter = typeof stockClient?.findUniqueOrThrow === 'function'
-            ? await stockClient.findUniqueOrThrow({ where: { productId_warehouseId: { productId: item.productId, warehouseId } } })
-            : await stockClient.findUnique({ where: { productId_warehouseId: { productId: item.productId, warehouseId: item.warehouseId } } });
+        for (const item of pricedItems) {
+          const behavior = item.behavior;
+          if (behavior === 'INPUT' && item.isSellable === false) {
+            throw new BadRequestException(
+              `Input products configured only for consumption cannot be sold: ${item.productId}`,
+            );
+          }
+          if (behavior === 'SERVICE') continue;
+          if (!item.warehouseId) {
+            throw new BadRequestException(`Warehouse is required for product ${item.productId}`);
+          }
+          const warehouseId = item.warehouseId;
 
-          const consumedLotId = await this.consumeLotsForSale(tx, {
-            tenantId: data.tenantId,
-            productId: item.productId,
-            warehouseId,
-            soldQuantity: decrementQty,
-            balanceAfter: Number(stockAfter.quantity ?? 0),
+          const stockClient = (tx as any).stock;
+          const conditionalDecrement = typeof stockClient?.updateMany === 'function';
+          const current = await stockClient.findUnique({
+            where: { productId_warehouseId: { productId: item.productId, warehouseId } },
+            select: { quantity: true, committedQuantity: true },
           });
+          const physical = Number(current?.quantity ?? 0);
+          const committed = Number(current?.committedQuantity ?? 0);
+          const available = Math.max(0, physical - committed);
+          const strict = behavior === 'RESALE' && item.blockOnNoStock;
 
-          await tx.stockMovement.create({
-            data: {
+          if (strict && available < item.quantity) {
+            throw new BadRequestException(`Stock insuficiente para el producto ${item.productId}`);
+          }
+          const decrementQty = strict ? item.quantity : Math.min(item.quantity, available);
+          if (decrementQty > 0) {
+            if (conditionalDecrement) {
+              const updated = await stockClient.updateMany({
+                where: {
+                  productId: item.productId,
+                  warehouseId,
+                  quantity: physical,
+                  committedQuantity: committed,
+                  product: {
+                    tenantId: data.tenantId,
+                    isActive: true,
+                    deletedAt: null,
+                    isService: false,
+                  },
+                  warehouse: {
+                    tenantId: data.tenantId,
+                    isActive: true,
+                    OR: [
+                      { branchId: null },
+                      { branch: { tenantId: data.tenantId, isActive: true } },
+                    ],
+                  },
+                },
+                data: { quantity: { decrement: decrementQty } },
+              });
+              if (updated.count !== 1)
+                throw new BadRequestException(
+                  `Stock insuficiente para el producto ${item.productId}`,
+                );
+            } else {
+              await stockClient.update({
+                where: { productId_warehouseId: { productId: item.productId, warehouseId } },
+                data: { quantity: { decrement: decrementQty } },
+              });
+            }
+
+            const stockAfter =
+              typeof stockClient?.findUniqueOrThrow === 'function'
+                ? await stockClient.findUniqueOrThrow({
+                    where: { productId_warehouseId: { productId: item.productId, warehouseId } },
+                  })
+                : await stockClient.findUnique({
+                    where: {
+                      productId_warehouseId: {
+                        productId: item.productId,
+                        warehouseId: item.warehouseId,
+                      },
+                    },
+                  });
+
+            const consumedLotId = await this.consumeLotsForSale(tx, {
+              tenantId: data.tenantId,
               productId: item.productId,
               warehouseId,
-              type: 'out',
-              quantity: decrementQty,
-              reason: resolveSaleMovementReason(behavior as any) ?? 'ADJUSTMENT_OUT',
-              referenceType: 'sales_order',
-              referenceId: created.id,
-              userId: data.userId,
-              lotId: consumedLotId,
-              balanceBefore: stockAfter.quantity + decrementQty,
-              balanceAfter: stockAfter.quantity,
-            },
-          });
+              soldQuantity: decrementQty,
+              balanceAfter: Number(stockAfter.quantity ?? 0),
+            });
+
+            await tx.stockMovement.create({
+              data: {
+                productId: item.productId,
+                warehouseId,
+                type: 'out',
+                quantity: decrementQty,
+                reason: resolveSaleMovementReason(behavior as any) ?? 'ADJUSTMENT_OUT',
+                referenceType: 'sales_order',
+                referenceId: created.id,
+                userId: data.userId,
+                lotId: consumedLotId,
+                balanceBefore: stockAfter.quantity + decrementQty,
+                balanceAfter: stockAfter.quantity,
+              },
+            });
+          }
         }
-      }
 
-      return { order: created, invoice };
-    });
+        return { order: created, invoice };
+      });
+      transactionCommitted = true;
 
-    this.eventEmitter.emit('document.created', {
-      eventType: 'document.created',
-      tenantId: data.tenantId,
-      documentId,
-      documentType: 'sales_invoice',
-      timestamp: new Date().toISOString(),
-      triggeredBy: data.userId,
-      metadata: {
-        clientId,
+      this.eventEmitter.emit('document.created', {
+        eventType: 'document.created',
+        tenantId: data.tenantId,
+        documentId,
+        documentType: 'sales_invoice',
+        timestamp: new Date().toISOString(),
+        triggeredBy: data.userId,
+        metadata: {
+          clientId,
+          invoiceId: invoice.id,
+          subtotal: catalogTotals.subtotal,
+          taxAmount: catalogTotals.taxTotal,
+          surchargeTotal,
+          transactionTaxTotal,
+          total: grandTotal,
+          currency: documentCurrency,
+          changeCurrency,
+          change,
+          changeAmount,
+          changeRoundingAdjustment,
+          changeLines: payableChangeLines,
+          paymentMethod: data.paymentMethod,
+          paymentAllocations: allocations,
+          lines: pricedItems,
+          source: 'pos',
+          sessionId: session.id,
+        },
+      });
+
+      const result = {
+        documentId,
         invoiceId: invoice.id,
-        subtotal: catalogTotals.subtotal,
-        taxAmount: catalogTotals.taxTotal,
+        sessionId: session.id,
+        status: 'approved',
+        orderId: order.id,
+        total: grandTotal,
         surchargeTotal,
         transactionTaxTotal,
-        total: grandTotal,
-        currency: documentCurrency,
-        changeCurrency,
+        grandTotal,
+        paid,
         change,
-        changeAmount,
+        changeCurrency,
+        changeAmount: round2(changeAmount),
         changeRoundingAdjustment,
-        changeLines: payableChangeLines,
-        paymentMethod: data.paymentMethod,
-        paymentAllocations: allocations,
-        lines: pricedItems,
-        source: 'pos',
-        sessionId: session.id,
-      },
-    });
-
-    const result = {
-      documentId,
-      invoiceId: invoice.id,
-      sessionId: session.id,
-      status: 'approved',
-      orderId: order.id,
-      total: grandTotal,
-      surchargeTotal,
-      transactionTaxTotal,
-      grandTotal,
-      paid,
-      change,
-      changeCurrency,
-      changeAmount: round2(changeAmount),
-      changeRoundingAdjustment,
-      changeLines: payableChangeLines.map((line) => ({
-        currency: normalizeCurrency(line.currency),
-        amount: line.deliveredAmount,
-        exactAmount: line.amount,
-        roundingStep: line.roundingStep,
-        roundingAdjustment: line.roundingAdjustment,
-        denominationBreakdown: line.denominationBreakdown ?? null,
-        acceptedByCustomer: line.acceptedByCustomer ?? false,
-      })),
-    };
-    if (claim) await this.idempotency!.complete(claim, JSON.stringify(result));
-    return result;
+        changeLines: payableChangeLines.map((line) => ({
+          currency: normalizeCurrency(line.currency),
+          amount: line.deliveredAmount,
+          exactAmount: line.amount,
+          roundingStep: line.roundingStep,
+          roundingAdjustment: line.roundingAdjustment,
+          denominationBreakdown: line.denominationBreakdown ?? null,
+          acceptedByCustomer: line.acceptedByCustomer ?? false,
+        })),
+      };
+      if (claim) await this.idempotency!.complete(claim, JSON.stringify(result));
+      return result;
+    } catch (error) {
+      if (claim && !transactionCommitted) {
+        try {
+          await this.idempotency!.release(claim);
+        } catch {
+          // Preserve the original checkout error; the pending claim remains retryable diagnostic data.
+        }
+      }
+      throw error;
+    }
   }
 
   private async consumeLotsForSale(
@@ -639,7 +716,11 @@ export class QuickSaleService {
     },
   ): Promise<string | null> {
     const lotClient = tx?.stockLot;
-    if (!lotClient || typeof lotClient.findMany !== 'function' || typeof lotClient.updateMany !== 'function') {
+    if (
+      !lotClient ||
+      typeof lotClient.findMany !== 'function' ||
+      typeof lotClient.updateMany !== 'function'
+    ) {
       return null;
     }
 
@@ -676,7 +757,9 @@ export class QuickSaleService {
         data: { quantity: { decrement: quantity } },
       });
       if (updated.count !== 1) {
-        throw new BadRequestException('Select a lot through inventory: unallocated stock is insufficient');
+        throw new BadRequestException(
+          'Select a lot through inventory: unallocated stock is insufficient',
+        );
       }
 
       if (!firstLotId) firstLotId = lot.id;
@@ -685,7 +768,9 @@ export class QuickSaleService {
     }
 
     if (requiredReduction > 1e-9) {
-      throw new BadRequestException('Select a lot through inventory: unallocated stock is insufficient');
+      throw new BadRequestException(
+        'Select a lot through inventory: unallocated stock is insufficient',
+      );
     }
     return firstLotId;
   }
@@ -705,14 +790,17 @@ export class QuickSaleService {
     branchId?: string | null,
     priceListId?: string,
   ): Promise<PricedItem[]> {
-    const catalogRate = pricing.currency === pricing.baseCurrency
-      ? 1
-      : (await this.rates.convert({
-        tenantId,
-        amount: 1,
-        fromCurrency: pricing.currency,
-        toCurrency: pricing.baseCurrency,
-      })).rate;
+    const catalogRate =
+      pricing.currency === pricing.baseCurrency
+        ? 1
+        : (
+            await this.rates.convert({
+              tenantId,
+              amount: 1,
+              fromCurrency: pricing.currency,
+              toCurrency: pricing.baseCurrency,
+            })
+          ).rate;
     const productIds = [...new Set(items.map((item) => item.productId))];
     const productRows = await this.prisma.product.findMany({
       where: { tenantId, id: { in: productIds }, deletedAt: null },
@@ -738,75 +826,86 @@ export class QuickSaleService {
     });
     const productById = new Map(productRows.map((row) => [row.id, row]));
 
-    return Promise.all(items.map(async (item) => {
-      const product = productById.get(item.productId);
-      if (!product) throw new BadRequestException(`Producto no encontrado: ${item.productId}`);
+    return Promise.all(
+      items.map(async (item) => {
+        const product = productById.get(item.productId);
+        if (!product) throw new BadRequestException(`Producto no encontrado: ${item.productId}`);
 
-      const hasPriceOverride = Boolean(item.priceOverrideReason || item.approvedByUserId);
-      const resolvedPrice = !hasPriceOverride && this.priceLists
-        ? await this.priceLists.resolvePrice({
-          tenantId,
-          productId: item.productId,
+        const hasPriceOverride = Boolean(item.priceOverrideReason || item.approvedByUserId);
+        const resolvedPrice =
+          !hasPriceOverride && this.priceLists
+            ? await this.priceLists.resolvePrice({
+                tenantId,
+                productId: item.productId,
+                quantity: item.quantity,
+                priceListId,
+                branchId: branchId ?? undefined,
+                currency: pricing.currency,
+              })
+            : null;
+        const catalogUnitPrice = hasPriceOverride
+          ? Number(item.unitPrice)
+          : product.pricingMode === 'POR_HORA'
+            ? Number(product.rate ?? 0)
+            : (resolvedPrice?.unitPrice ?? Number(product.unitPrice));
+        assertPriceMargin({
+          unitPrice: catalogUnitPrice,
+          costPrice: Number(product.costPrice ?? 0),
+          minMarginPercent: product.minMarginPercent ?? product.category?.minMarginPercent,
+          overrideReason: item.priceOverrideReason,
+          approvedByUserId: item.approvedByUserId,
+        });
+        const unitPrice = round2(catalogUnitPrice * catalogRate);
+        const resolvedTax = this.taxPolicy
+          ? await this.taxPolicy.resolve({
+              tenantId,
+              productTaxId: product.taxId,
+              categoryTaxId: product.category?.defaultTaxId,
+              taxRegimeId,
+            })
+          : null;
+        if (this.taxPolicy && !resolvedTax && (product.isSellable ?? true)) {
+          throw new BadRequestException(`Producto sin impuesto IVA configurado: ${product.name}`);
+        }
+        const taxRate = resolvedTax
+          ? resolvedTax.taxRate
+          : product.tax?.isActive === false
+            ? 0
+            : round2(Number(product.tax?.rate ?? 0));
+        const liability = resolvedTax?.liability ?? 'GRAVADO';
+        const taxCode = resolvedTax?.code ?? null;
+        const taxLocalCode = resolvedTax?.localCode ?? null;
+        const totals = calculateLineTotals({
           quantity: item.quantity,
-          priceListId,
-          branchId: branchId ?? undefined,
+          unitPrice,
+          taxRate,
+          liability,
           currency: pricing.currency,
-        })
-        : null;
-      const catalogUnitPrice = hasPriceOverride
-        ? Number(item.unitPrice)
-        : product.pricingMode === 'POR_HORA'
-          ? Number(product.rate ?? 0)
-          : resolvedPrice?.unitPrice ?? Number(product.unitPrice);
-      assertPriceMargin({
-        unitPrice: catalogUnitPrice,
-        costPrice: Number(product.costPrice ?? 0),
-        minMarginPercent: product.minMarginPercent ?? product.category?.minMarginPercent,
-        overrideReason: item.priceOverrideReason,
-        approvedByUserId: item.approvedByUserId,
-      });
-      const unitPrice = round2(catalogUnitPrice * catalogRate);
-      const resolvedTax = this.taxPolicy
-        ? await this.taxPolicy.resolve({
-          tenantId,
-          productTaxId: product.taxId,
-          categoryTaxId: product.category?.defaultTaxId,
-          taxRegimeId,
-        })
-        : null;
-      if (this.taxPolicy && !resolvedTax && (product.isSellable ?? true)) {
-        throw new BadRequestException(`Producto sin impuesto IVA configurado: ${product.name}`);
-      }
-      const taxRate = resolvedTax
-        ? resolvedTax.taxRate
-        : product.tax?.isActive === false ? 0 : round2(Number(product.tax?.rate ?? 0));
-      const liability = resolvedTax?.liability ?? 'GRAVADO';
-      const taxCode = resolvedTax?.code ?? null;
-      const taxLocalCode = resolvedTax?.localCode ?? null;
-      const totals = calculateLineTotals({ quantity: item.quantity, unitPrice, taxRate, liability, currency: pricing.currency });
-      return {
-        productId: item.productId,
-        warehouseId: item.warehouseId,
-        quantity: item.quantity,
-        unitPrice,
-        behavior: product.inventoryBehavior ?? (product.isService ? 'SERVICE' : 'RESALE'),
-        isSellable: product.isSellable ?? true,
-        blockOnNoStock: product.blockOnNoStock ?? true,
-        name: product.name,
-        sku: product.sku ?? null,
-        baseUnit: product.baseUnit,
-        taxRate,
-        taxCode,
-        taxLocalCode,
-        liability,
-        exemptBase: totals.exemptBase,
-        nonTaxableBase: totals.nonTaxableBase,
-        taxAmount: totals.taxAmount,
-        discountAmount: totals.discountAmount,
-        lineTotal: totals.lineTotal,
-        subtotal: totals.subtotal,
-      };
-    }));
+        });
+        return {
+          productId: item.productId,
+          warehouseId: item.warehouseId,
+          quantity: item.quantity,
+          unitPrice,
+          behavior: product.inventoryBehavior ?? (product.isService ? 'SERVICE' : 'RESALE'),
+          isSellable: product.isSellable ?? true,
+          blockOnNoStock: product.blockOnNoStock ?? true,
+          name: product.name,
+          sku: product.sku ?? null,
+          baseUnit: product.baseUnit,
+          taxRate,
+          taxCode,
+          taxLocalCode,
+          liability,
+          exemptBase: totals.exemptBase,
+          nonTaxableBase: totals.nonTaxableBase,
+          taxAmount: totals.taxAmount,
+          discountAmount: totals.discountAmount,
+          lineTotal: totals.lineTotal,
+          subtotal: totals.subtotal,
+        };
+      }),
+    );
   }
 
   private async nextDocumentNumber(tx: any, tenantId: string): Promise<string> {
@@ -830,7 +929,13 @@ export class QuickSaleService {
     currency: string;
     paymentMethod: string;
     paymentAllocations?: PaymentAllocation[];
-  }): Promise<{ allocations: ResolvedAllocation[]; paid: number; change: number; surchargeTotal: number; transactionTaxTotal: number }> {
+  }): Promise<{
+    allocations: ResolvedAllocation[];
+    paid: number;
+    change: number;
+    surchargeTotal: number;
+    transactionTaxTotal: number;
+  }> {
     const documentCurrency = normalizeCurrency(data.currency);
     const requested: PaymentAllocation[] = data.paymentAllocations?.length
       ? data.paymentAllocations
@@ -847,7 +952,10 @@ export class QuickSaleService {
       if (!Number.isFinite(allocation.amount) || allocation.amount <= 0) {
         throw new BadRequestException('Cada pago debe tener un monto mayor a 0');
       }
-      if (allocation.exchangeRate !== undefined && (!Number.isFinite(allocation.exchangeRate) || allocation.exchangeRate <= 0)) {
+      if (
+        allocation.exchangeRate !== undefined &&
+        (!Number.isFinite(allocation.exchangeRate) || allocation.exchangeRate <= 0)
+      ) {
         throw new BadRequestException('Cada pago debe tener una tasa de cambio mayor a 0');
       }
 
@@ -872,19 +980,25 @@ export class QuickSaleService {
         paymentMethodId: allocation.paymentMethodId ?? null,
       });
 
-      const { rate: commissionRate, surchargeAmount } =
-        calculateLineSurcharge(allocation.amount, destination.commissionRate);
+      const { rate: commissionRate, surchargeAmount } = calculateLineSurcharge(
+        allocation.amount,
+        destination.commissionRate,
+      );
       const transactionTaxAmount = round2(rate.igtfAmount ?? 0);
       const debtAmount = round2(allocation.amount + surchargeAmount + transactionTaxAmount);
-      const declaredReceived = allocation.receivedAmount === undefined
-        ? null
-        : round2(allocation.receivedAmount);
+      const declaredReceived =
+        allocation.receivedAmount === undefined ? null : round2(allocation.receivedAmount);
       if (declaredReceived !== null) {
         if (!Number.isFinite(declaredReceived) || declaredReceived <= 0) {
           throw new BadRequestException('El monto recibido debe ser mayor a 0');
         }
-        if (destination.type !== 'CASH_DRAWER' && Math.abs(declaredReceived - debtAmount) > PAYMENT_EPSILON) {
-          throw new BadRequestException('El monto recibido solo puede exceder la deuda en pagos en efectivo');
+        if (
+          destination.type !== 'CASH_DRAWER' &&
+          Math.abs(declaredReceived - debtAmount) > PAYMENT_EPSILON
+        ) {
+          throw new BadRequestException(
+            'El monto recibido solo puede exceder la deuda en pagos en efectivo',
+          );
         }
         if (declaredReceived + PAYMENT_EPSILON < debtAmount) {
           throw new BadRequestException('El monto recibido no puede ser menor a la deuda del pago');
@@ -900,21 +1014,28 @@ export class QuickSaleService {
         });
       }
       const surchargeBaseAmount = round2(surchargeAmount * rate.exchangeRate);
-      const expectedBaseAmount = round2(rate.baseAmount + surchargeBaseAmount + (rate.igtfBaseAmount ?? 0));
+      const expectedBaseAmount = round2(
+        rate.baseAmount + surchargeBaseAmount + (rate.igtfBaseAmount ?? 0),
+      );
       const allocationExchangeRate = Number(rate.exchangeRate) > 0 ? Number(rate.exchangeRate) : 1;
-      const receivedBaseAmount = declaredReceived === null
-        ? expectedBaseAmount
-        : round2(receivedAmount * allocationExchangeRate);
-      const documentToBaseRate = Number(rate.documentToBaseRate) > 0 ? Number(rate.documentToBaseRate) : 1;
+      const receivedBaseAmount =
+        declaredReceived === null
+          ? expectedBaseAmount
+          : round2(receivedAmount * allocationExchangeRate);
+      const documentToBaseRate =
+        Number(rate.documentToBaseRate) > 0 ? Number(rate.documentToBaseRate) : 1;
       const surchargeAppliedAmount = round2(
-        rate.documentToBaseRate > 0 ? surchargeBaseAmount / rate.documentToBaseRate : surchargeAmount,
+        rate.documentToBaseRate > 0
+          ? surchargeBaseAmount / rate.documentToBaseRate
+          : surchargeAmount,
       );
       const debtDocumentAmount = round2(
         rate.appliedDocumentAmount + surchargeAppliedAmount + (rate.igtfDocumentAmount ?? 0),
       );
-      const extraDocumentAmount = declaredReceived === null
-        ? 0
-        : round2((receivedAmount - debtAmount) * allocationExchangeRate / documentToBaseRate);
+      const extraDocumentAmount =
+        declaredReceived === null
+          ? 0
+          : round2(((receivedAmount - debtAmount) * allocationExchangeRate) / documentToBaseRate);
       const receivedDocumentAmount = round2(debtDocumentAmount + extraDocumentAmount);
 
       const resolved: ResolvedAllocation = {
@@ -934,25 +1055,32 @@ export class QuickSaleService {
       allocations.push(resolved);
       paid += resolved.receivedDocumentAmount;
       if (allocation.method !== 'cash') {
-        nonCash += resolved.appliedDocumentAmount + surchargeAppliedAmount + resolved.igtfDocumentAmount;
+        nonCash +=
+          resolved.appliedDocumentAmount + surchargeAppliedAmount + resolved.igtfDocumentAmount;
       }
     }
 
-    const surchargeTotal = round2(allocations.reduce((sum, allocation) => sum + allocation.surchargeAppliedAmount, 0));
-    const transactionTaxTotal = round2(allocations.reduce((sum, allocation) => sum + allocation.igtfDocumentAmount, 0));
+    const surchargeTotal = round2(
+      allocations.reduce((sum, allocation) => sum + allocation.surchargeAppliedAmount, 0),
+    );
+    const transactionTaxTotal = round2(
+      allocations.reduce((sum, allocation) => sum + allocation.igtfDocumentAmount, 0),
+    );
     const grandTotal = round2(data.total + surchargeTotal + transactionTaxTotal);
     const nonCashRoundingTolerance = allocations.reduce((sum, allocation) => {
       if (String(allocation.method).toLowerCase() === 'cash') return sum;
-      const exchangeRate = Number(allocation.exchangeRate) > 0 ? Number(allocation.exchangeRate) : 1;
-      const rateToDocument = Number(allocation.documentToBaseRate) > 0
-        ? 1 / Number(allocation.documentToBaseRate)
-        : 1;
+      const exchangeRate =
+        Number(allocation.exchangeRate) > 0 ? Number(allocation.exchangeRate) : 1;
+      const rateToDocument =
+        Number(allocation.documentToBaseRate) > 0 ? 1 / Number(allocation.documentToBaseRate) : 1;
       return sum + exchangeRate * PAYMENT_EPSILON * rateToDocument;
     }, 0);
     const overpayTolerance = Math.max(PAYMENT_EPSILON, nonCashRoundingTolerance);
 
     if (paid + PAYMENT_EPSILON < grandTotal) {
-      throw new BadRequestException('El pago no cubre el total de la venta, incluidos recargo e impuesto a las transacciones');
+      throw new BadRequestException(
+        'El pago no cubre el total de la venta, incluidos recargo e impuesto a las transacciones',
+      );
     }
     if (nonCash > grandTotal + overpayTolerance) {
       throw new BadRequestException(
@@ -1004,7 +1132,9 @@ export class QuickSaleService {
     const requestedLines: Array<ChangeLineInput & { documentAmount?: number }> = explicitLines
       ? input.lines!
       : await this.resolveFallbackChangeLine(input, change);
-    const cashCurrencies = new Set(input.cashCurrencies.map((currency) => normalizeCurrency(currency)));
+    const cashCurrencies = new Set(
+      input.cashCurrencies.map((currency) => normalizeCurrency(currency)),
+    );
     const resolvedLines: ResolvedChangeLine[] = [];
     const stepByCurrency = new Map<string, number>();
     const combineMode = input.roundingMode === 'COMBINE_AVAILABLE_DENOMINATIONS';
@@ -1017,53 +1147,64 @@ export class QuickSaleService {
       }
       const currency = normalizeCurrency(line.currency);
       if (explicitLines && !cashCurrencies.has(currency) && line.acceptedByCustomer !== true) {
-        throw new BadRequestException('El cliente debe aceptar el vuelto en una moneda diferente a la del efectivo recibido');
+        throw new BadRequestException(
+          'El cliente debe aceptar el vuelto en una moneda diferente a la del efectivo recibido',
+        );
       }
 
       let roundingStep: number | null = null;
       let deliveredAmount = round6(line.amount);
       if (combineMode) {
-        const physicalAmount = round6(Object.entries(line.denominationBreakdown ?? {}).reduce(
-          (sum, [denomination, rawQuantity]) => sum + Number(denomination) * Number(rawQuantity),
-          0,
-        ));
+        const physicalAmount = round6(
+          Object.entries(line.denominationBreakdown ?? {}).reduce(
+            (sum, [denomination, rawQuantity]) => sum + Number(denomination) * Number(rawQuantity),
+            0,
+          ),
+        );
         this.assertDenominationBreakdownAmount(line.denominationBreakdown, physicalAmount);
         if (physicalAmount > line.amount + PAYMENT_EPSILON) {
-          throw new BadRequestException('El desglose de billetes del vuelto supera el monto de la línea');
+          throw new BadRequestException(
+            'El desglose de billetes del vuelto supera el monto de la línea',
+          );
         }
         deliveredAmount = physicalAmount;
       } else if (input.roundingMode === 'FLOOR_TO_MIN_AVAILABLE_DENOMINATION') {
         if (!stepByCurrency.has(currency)) {
-          stepByCurrency.set(currency, await this.resolveUsableDenominationStep(
-            input.tenantId,
-            input.sessionId,
+          stepByCurrency.set(
             currency,
-            input.availabilityConfirmed === true,
-          ));
+            await this.resolveUsableDenominationStep(
+              input.tenantId,
+              input.sessionId,
+              currency,
+              input.availabilityConfirmed === true,
+            ),
+          );
         }
         roundingStep = stepByCurrency.get(currency)!;
         deliveredAmount = round6(Math.floor((line.amount + 1e-9) / roundingStep) * roundingStep);
         this.assertDenominationBreakdownAmount(line.denominationBreakdown, deliveredAmount);
       }
 
-      const documentConversion = line.documentAmount !== undefined
-        ? { amount: round6(line.documentAmount), rate: 1 }
-        : currency === input.documentCurrency
+      const documentConversion =
+        line.documentAmount !== undefined
+          ? { amount: round6(line.documentAmount), rate: 1 }
+          : currency === input.documentCurrency
+            ? { amount: round6(line.amount), rate: 1 }
+            : await this.rates.convert({
+                tenantId: input.tenantId,
+                amount: round6(line.amount),
+                fromCurrency: currency,
+                toCurrency: input.documentCurrency,
+              });
+      const baseConversion =
+        currency === input.baseCurrency
           ? { amount: round6(line.amount), rate: 1 }
           : await this.rates.convert({
               tenantId: input.tenantId,
               amount: round6(line.amount),
               fromCurrency: currency,
-              toCurrency: input.documentCurrency,
+              toCurrency: input.baseCurrency,
             });
-      const baseConversion = currency === input.baseCurrency
-        ? { amount: round6(line.amount), rate: 1 }
-        : await this.rates.convert({
-            tenantId: input.tenantId,
-            amount: round6(line.amount),
-            fromCurrency: currency,
-            toCurrency: input.baseCurrency,
-          });
       const deliveredDocumentConversion = !combineMode
         ? null
         : currency === input.documentCurrency
@@ -1088,8 +1229,12 @@ export class QuickSaleService {
       const deliveredFactor = line.amount > 0 ? deliveredAmount / line.amount : 0;
       const documentAmount = round2(documentConversion.amount);
       const baseAmount = round2(baseConversion.amount);
-      const deliveredDocumentAmount = round2(deliveredDocumentConversion?.amount ?? documentAmount * deliveredFactor);
-      const deliveredBaseAmount = round2(deliveredBaseConversion?.amount ?? baseAmount * deliveredFactor);
+      const deliveredDocumentAmount = round2(
+        deliveredDocumentConversion?.amount ?? documentAmount * deliveredFactor,
+      );
+      const deliveredBaseAmount = round2(
+        deliveredBaseConversion?.amount ?? baseAmount * deliveredFactor,
+      );
       resolvedLines.push({
         ...line,
         currency,
@@ -1138,7 +1283,9 @@ export class QuickSaleService {
       .map((entry: { denomValue: unknown }) => Number(entry.denomValue))
       .filter((value: number) => Number.isFinite(value) && value > 0);
     if (activeValues.length === 0) {
-      throw new BadRequestException(`No hay denominaciones activas para dar vuelto en ${normalizedCurrency}`);
+      throw new BadRequestException(
+        `No hay denominaciones activas para dar vuelto en ${normalizedCurrency}`,
+      );
     }
 
     const openingCounts = await this.prisma.cashDenominationCount.findMany({
@@ -1147,7 +1294,9 @@ export class QuickSaleService {
     });
     if (openingCounts.length === 0) {
       if (!availabilityConfirmed) {
-        throw new BadRequestException('Confirma manualmente la disponibilidad de billetes sin conteo inicial para el vuelto');
+        throw new BadRequestException(
+          'Confirma manualmente la disponibilidad de billetes sin conteo inicial para el vuelto',
+        );
       }
       return Math.min(...activeValues);
     }
@@ -1168,17 +1317,26 @@ export class QuickSaleService {
       const breakdown = movement.denominationBreakdown;
       if (!breakdown || typeof breakdown !== 'object' || Array.isArray(breakdown)) continue;
       const sign = String(movement.type).toLowerCase() === 'in' ? 1 : -1;
-      for (const [denomination, rawQuantity] of Object.entries(breakdown as Record<string, unknown>)) {
+      for (const [denomination, rawQuantity] of Object.entries(
+        breakdown as Record<string, unknown>,
+      )) {
         const value = Number(denomination);
         const quantity = Number(rawQuantity);
         if (!Number.isFinite(value) || !Number.isFinite(quantity) || quantity === 0) continue;
-        availableByDenomination.set(value, (availableByDenomination.get(value) ?? 0) + sign * quantity);
+        availableByDenomination.set(
+          value,
+          (availableByDenomination.get(value) ?? 0) + sign * quantity,
+        );
       }
     }
 
-    const usableValues = activeValues.filter((value: number) => (availableByDenomination.get(value) ?? 0) > 0);
+    const usableValues = activeValues.filter(
+      (value: number) => (availableByDenomination.get(value) ?? 0) > 0,
+    );
     if (usableValues.length === 0) {
-      throw new BadRequestException(`No hay billetes disponibles para dar vuelto en ${normalizedCurrency}`);
+      throw new BadRequestException(
+        `No hay billetes disponibles para dar vuelto en ${normalizedCurrency}`,
+      );
     }
     return Math.min(...usableValues);
   }
@@ -1251,7 +1409,9 @@ export class QuickSaleService {
       total = round2(total + value * quantity);
     }
     if (Math.abs(total - round2(amount)) > PAYMENT_EPSILON + 0.01) {
-      throw new BadRequestException(`El desglose de billetes del ${context} no coincide con el monto`);
+      throw new BadRequestException(
+        `El desglose de billetes del ${context} no coincide con el monto`,
+      );
     }
   }
 
@@ -1292,7 +1452,9 @@ export class QuickSaleService {
       if (!breakdown || typeof breakdown !== 'object' || Array.isArray(breakdown)) continue;
       const sign = String(movement.type).toLowerCase() === 'in' ? 1 : -1;
       const currency = normalizeCurrency(movement.currency);
-      for (const [denomination, rawQuantity] of Object.entries(breakdown as Record<string, unknown>)) {
+      for (const [denomination, rawQuantity] of Object.entries(
+        breakdown as Record<string, unknown>,
+      )) {
         const quantity = Number(rawQuantity);
         if (!Number.isFinite(quantity) || quantity === 0) continue;
         const key = `${currency}:${Number(denomination)}`;
@@ -1303,7 +1465,9 @@ export class QuickSaleService {
     for (const [key, requested] of requestedByKey.entries()) {
       if ((availableByKey.get(key) ?? 0) + 1e-9 < requested) {
         const [currency, denomination] = key.split(':');
-        throw new BadRequestException(`No hay suficientes billetes de ${denomination} ${currency} para el vuelto`);
+        throw new BadRequestException(
+          `No hay suficientes billetes de ${denomination} ${currency} para el vuelto`,
+        );
       }
     }
   }
@@ -1320,7 +1484,8 @@ export class QuickSaleService {
       where: { id: clientId, tenantId, deletedAt: null, roles: { some: { role: 'CUSTOMER' } } },
       select: { id: true, legalName: true, taxIdValue: true },
     });
-    if (!partner) throw new BadRequestException('Selected client no longer exists. Please search again.');
+    if (!partner)
+      throw new BadRequestException('Selected client no longer exists. Please search again.');
 
     const mirrored = await this.prisma.client.upsert({
       where: { id: partner.id },
