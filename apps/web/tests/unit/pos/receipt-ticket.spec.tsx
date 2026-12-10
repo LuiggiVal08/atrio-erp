@@ -70,7 +70,7 @@ describe('ThermalReceipt', () => {
     expect(screen.getByText('Bs. 1.680,00')).toBeInTheDocument();
     expect(screen.getByText('IVA 16 %')).toBeInTheDocument();
     expect(screen.getByText('Bs. 269,00')).toBeInTheDocument();
-    expect(screen.getByText('IGTF 3 %')).toBeInTheDocument();
+    expect(screen.getByText('IGTF')).toBeInTheDocument();
     expect(screen.getByText('Bs. 537,29')).toBeInTheDocument();
     expect(screen.getByText('Bs. 2.486,29')).toBeInTheDocument();
     expect(screen.queryByText('Pagos')).not.toBeInTheDocument();

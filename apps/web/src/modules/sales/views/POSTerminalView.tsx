@@ -1,10 +1,10 @@
 import { useState, useEffect, useCallback } from 'react';
 import { useTranslation } from '@/shared/hooks/useTranslation';
+import { toastService } from '@/core/services/toast-service';
 import { usePOSStore, type ProductSearchResult } from '@/modules/sales/store/pos-store';
 import { ProductSearch } from '@/modules/sales/components/ProductSearch';
 import { CartView } from '@/modules/sales/components/CartView';
 import { PaymentSelector } from '@/modules/sales/components/PaymentSelector';
-import { offlineQueue } from '@/modules/sales/services/offline-queue';
 import { useCurrentSession } from '@/modules/sales/hooks/usePosSessions';
 import { useQuickSale } from '@/modules/sales/hooks/useQuickSale';
 import { useCashRegisters } from '@/modules/cash/hooks/useCashRegisters';
@@ -32,7 +32,14 @@ export function POSTerminalView() {
 
   const handleConfirmPayment = useCallback(async () => {
     if (!selectedRegister) return;
-    const paymentAllocations = usePOSStore.getState().paymentAllocations;
+
+    if (isOffline) {
+      toastService.error(
+        'Sin conexión',
+        'Usa el POS actual para guardar ventas reproducibles. No se creó un pendiente incompleto.',
+      );
+      return;
+    }
 
     const saleItems = usePOSStore.getState().items.map((i) => ({
       productId: i.productId,
@@ -41,35 +48,22 @@ export function POSTerminalView() {
       unitPrice: i.unitPrice,
     }));
 
-    const tx = {
-      id: crypto.randomUUID(),
-      tenantId: 'tenant-id',
-      branchId: 'branch-id',
-      items: usePOSStore.getState().items.map((i) => ({ ...i })),
-      total: usePOSStore.getState().total,
-      paymentMethod: paymentMethod || 'cash',
-      paymentAllocations,
-      createdAt: new Date().toISOString(),
-      syncedAt: null as string | null,
-      retryCount: 0,
-    };
-
-    if (isOffline) {
-      await offlineQueue.save(tx);
-    } else {
-      try {
-        await quickSaleMutation.mutateAsync({
-          clientId,
-          cashRegisterId: selectedRegister,
-          subtotal: usePOSStore.getState().subtotal,
-          taxAmount: 0,
-          total: usePOSStore.getState().total,
-          paymentMethod: paymentMethod || 'cash',
-          items: saleItems,
-        });
-      } catch {
-        await offlineQueue.save(tx);
-      }
+    try {
+      await quickSaleMutation.mutateAsync({
+        clientId,
+        cashRegisterId: selectedRegister,
+        subtotal: usePOSStore.getState().subtotal,
+        taxAmount: 0,
+        total: usePOSStore.getState().total,
+        paymentMethod: paymentMethod || 'cash',
+        items: saleItems,
+      });
+    } catch {
+      toastService.error(
+        'No se pudo procesar la venta',
+        'No se creó un pendiente incompleto. Revisa la conexión y los datos.',
+      );
+      return;
     }
 
     clearCart();
