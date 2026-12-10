@@ -13,6 +13,17 @@ const rates = [
   { id: '2', fromCurrency: 'USD', toCurrency: 'COP', rate: 4100, date: '2026-12-09', source: 'manual', provider: null },
 ];
 
+// Mock Date so 'Vigente hoy' matches the rate date (2026-12-09)
+const fixedDate = new Date('2026-12-09T12:00:00Z');
+const realDate = Date;
+(global as any).Date = class extends realDate {
+  constructor(...args: any[]) {
+    if (args.length === 0) return new realDate('2026-12-09T12:00:00Z');
+    return new realDate(...args);
+  }
+} as any;
+vi.spyOn(Date, 'now').mockReturnValue(fixedDate.getTime());
+
 function renderCalculator(overrides: Partial<React.ComponentProps<typeof RateCalculator>> = {}) {
   const onClose = vi.fn();
   render(
