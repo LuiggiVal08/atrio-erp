@@ -24,9 +24,8 @@ at specs/004-b-frontend/plan.md
 
 ### Branching Strategy
 - **main** — production-ready, stable
-- **develop** — integration branch for features (create from main when starting a feature cycle)
-- **feat/<module>** — feature branches (e.g., `feat/document-engine`, `feat/docker`)
-- Merge: feature → develop (squash), develop → main (merge commit with semver tag)
+- **develop** — integration branch
+- Branch, merge, isolation, and PR requirements are defined in **Flujo de Trabajo de Git y Pull Requests (Estrictamente Obligatorio)**.
 
 ### Commit Convention — Conventional Commits
 Format: `type(scope): imperative description in English`
@@ -83,8 +82,49 @@ For changes to `apps/api/**`, `apps/api/prisma/**`, API-facing configuration, or
 Include the runtime probe results and any unresolved blocker in the final response, separately from build and test results.
 
 ### PR Workflow
-- Feature branches squash-merged to develop
-- develop merged to main with merge commit and version tag (v1.0.0, v1.1.0, etc.)
+- See **Flujo de Trabajo de Git y Pull Requests (Estrictamente Obligatorio)**.
+- `develop` receives feature/fix/style/refactor/chore PRs via Squash and Merge; `main` receives `develop` or `hotfix/*` PRs via Merge Commit.
+
+## Flujo de Trabajo de Git y Pull Requests (Estrictamente Obligatorio)
+
+Debes respetar estrictamente la arquitectura de ramas y la separación de responsabilidades en cada tarea:
+
+### 1. Estructura de Ramas y Estrategia de Merge
+- **`main`**: Rama de producción. Solo recibe cambios desde `develop` mediante **Merge Commit** (`--no-ff`) o desde ramas `hotfix/*` urgentes.
+- **`develop`**: Rama de integración. Solo recibe cambios desde ramas `feat/*`, `fix/*`, `style/*`, `refactor/*` o `chore/*` mediante **Squash and Merge**.
+- **Prohibido** hacer commits directos sobre `main` o `develop`.
+
+### 2. Regla de Separación de Cambios (Aislamiento de Ramas)
+Cada rama y cada Pull Request deben tener **un único propósito lógico**. Si estás trabajando en una rama (ej. `feat/fiscal-iva-codes-igtf`) y detectas un error no relacionado, realizas una mejora visual en otro módulo o creas una funcionalidad ajena al alcance actual:
+- **NUNCA** mezcles esos cambios en el PR de la rama actual ni crees sub-ramas desde la feature para luego hacer merge de vuelta a ella.
+- Puedes manejar estos cambios fuera de alcance de dos formas según el contexto:
+
+#### Opción A: Extracción inmediata (Recomendada para fixes críticos o dependencias)
+1. Guarda los cambios no relacionados con `git stash push -m "<descripción>"`.
+2. Cambia a `develop` (`git checkout develop && git pull origin develop`).
+3. Crea una rama independiente desde `develop` con el prefijo adecuado (`fix/<nombre>`, `style/<nombre>`, `feat/<nombre>`).
+4. Aplica los cambios (`git stash pop`), haz commit siguiendo *Conventional Commits* y sube la rama.
+5. Abre su propio Pull Request hacia `develop` para hacer **Squash and Merge**.
+6. Si la rama original (`feat/...`) necesita esos cambios para continuar, regresa a ella y actualiza con `git rebase develop` (o `git merge develop`) una vez integrado el PR.
+
+#### Opción B: Commits atómicos y separación antes del PR (Para no interrumpir el flujo actual)
+Si estás en medio de una implementación y no quieres cambiar de rama en ese instante:
+1. Mantén los cambios fuera de alcance **strictamente separados en commits atómicos independientes** dentro de la rama actual (nunca mezcles en un mismo commit código de dos módulos o propósitos distintos).
+2. **Antes de abrir el Pull Request de la rama actual hacia `develop`**, extrae esos commits no relacionados:
+   - Crea las ramas independientes correspondientes desde `develop` (`fix/<nombre>`, `style/<nombre>`, etc.).
+   - Transfiere cada commit a su rama con `git cherry-pick <commit-hash>`.
+   - Elimina esos commits ya movidos de la rama original usando `git rebase -i develop` (eliminando o haciendo `drop` de los commits extraídos) para que la rama original quede 100% limpia con su único propósito.
+3. Abre Pull Requests separados hacia `develop` para cada rama.
+
+### 3. Regla Antes de Hacer Merge: Apertura Obligatoria de Pull Request
+Antes de integrar cualquier rama hacia `develop` o `main`, **NO ejecutes el merge directamente**. En su lugar:
+1. Verifica que la rama contenga únicamente commits correspondientes a su propósito y esté pusheada al repositorio remoto (`git push -u origin <rama>`).
+2. Crea un Pull Request usando `gh pr create` (o la herramienta CLI/MCP disponible) apuntando a `develop` (o `main` si es release/hotfix).
+3. El cuerpo del Pull Request debe incluir obligatoriamente:
+   - **Qué se hizo:** Resumen claro del problema resuelto, funcionalidad agregada o mejora realizada.
+   - **Cómo se hizo:** Detalles técnicos de la implementación (archivos/módulos clave modificados, decisiones de arquitectura, cambios en estado/API/BD).
+   - **Impacto / Verificación:** Cómo probar los cambios o qué flujos fueron verificados.
+4. Detente después de crear el PR, muestra el enlace y resumen al usuario, y espera confirmación antes de ejecutar el merge (`gh pr merge --squash` hacia `develop` o `gh pr merge --merge` hacia `main`).
 
 ## Accepted Practices
 
