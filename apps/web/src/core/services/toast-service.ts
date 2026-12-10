@@ -12,7 +12,49 @@ interface ToastResult {
   description?: string;
 }
 
+export interface ConfirmToastConfig {
+  title: string;
+  description?: string;
+  confirmLabel?: string;
+  onConfirm: () => void | Promise<void>;
+}
+
 export const toastService = {
+  confirm: ({ title, description, confirmLabel = 'Confirmar', onConfirm }: ConfirmToastConfig): string => {
+    let id = '';
+    const cleanup = () => document.removeEventListener('keydown', handleKeyDown);
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape') return;
+      event.preventDefault();
+      sileo.dismiss(id);
+      cleanup();
+    };
+
+    id = sileo.show({
+      type: 'warning',
+      title,
+      description,
+      duration: null,
+      button: {
+        title: confirmLabel,
+        onClick: async () => {
+          sileo.dismiss(id);
+          cleanup();
+          try {
+            await onConfirm();
+          } catch (error) {
+            sileo.error({
+              title: 'No se pudo completar la acción',
+              description: error instanceof Error ? error.message : 'Inténtalo nuevamente.',
+            });
+          }
+        },
+      },
+    });
+    document.addEventListener('keydown', handleKeyDown);
+    return id;
+  },
+
   success: (title: string, description?: string) => {
     sileo.success({ title, description });
   },
