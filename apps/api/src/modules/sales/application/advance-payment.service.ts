@@ -34,7 +34,7 @@ export class AdvancePaymentService {
       select: { amount: true },
     });
     const alreadyAdvanced = pending.reduce((sum, advance) => sum + Number(advance.amount), 0);
-    if (round2(alreadyAdvanced + input.amount) > round2(order.total)) {
+    if (round2(alreadyAdvanced + input.amount) > round2(Number(order.total))) {
       throw new BadRequestException('Advance cannot exceed the pending sales order balance');
     }
     const created = await this.prisma.advancePayment.create({
