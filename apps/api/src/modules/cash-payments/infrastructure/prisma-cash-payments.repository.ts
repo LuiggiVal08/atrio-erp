@@ -207,20 +207,20 @@ export class PrismaCashPaymentsRepository implements CashPaymentsRepository {
     const r = await this.prisma.bankAccount.create({
       data: { ...data, currency: normalizeCurrency(data.currency) },
     });
-    return new BankAccount(r.id, r.tenantId, r.name, r.accountNumber, r.bankName, r.accountType, r.currency, r.balance, r.isActive, r.createdAt, r.updatedAt);
+    return new BankAccount(r.id, r.tenantId, r.name, r.accountNumber, r.bankName, r.accountType, r.currency, Number(r.balance), r.isActive, r.createdAt, r.updatedAt);
   }
 
   async findAllBankAccounts(tenantId: string, options?: { includeInactive?: boolean }): Promise<BankAccount[]> {
     const records = await this.prisma.bankAccount.findMany({
       where: options?.includeInactive ? { tenantId } : { tenantId, isActive: true },
     });
-    return records.map(r => new BankAccount(r.id, r.tenantId, r.name, r.accountNumber, r.bankName, r.accountType, r.currency, r.balance, r.isActive, r.createdAt, r.updatedAt));
+    return records.map(r => new BankAccount(r.id, r.tenantId, r.name, r.accountNumber, r.bankName, r.accountType, r.currency, Number(r.balance), r.isActive, r.createdAt, r.updatedAt));
   }
 
   async findBankAccountById(id: string): Promise<BankAccount | null> {
     const r = await this.prisma.bankAccount.findUnique({ where: { id } });
     if (!r) return null;
-    return new BankAccount(r.id, r.tenantId, r.name, r.accountNumber, r.bankName, r.accountType, r.currency, r.balance, r.isActive, r.createdAt, r.updatedAt);
+    return new BankAccount(r.id, r.tenantId, r.name, r.accountNumber, r.bankName, r.accountType, r.currency, Number(r.balance), r.isActive, r.createdAt, r.updatedAt);
   }
 
   async updateBankAccount(id: string, data: Partial<{
@@ -231,7 +231,7 @@ export class PrismaCashPaymentsRepository implements CashPaymentsRepository {
       where: { id },
       data: { ...data, ...(data.currency ? { currency: normalizeCurrency(data.currency) } : {}) },
     });
-    return new BankAccount(r.id, r.tenantId, r.name, r.accountNumber, r.bankName, r.accountType, r.currency, r.balance, r.isActive, r.createdAt, r.updatedAt);
+    return new BankAccount(r.id, r.tenantId, r.name, r.accountNumber, r.bankName, r.accountType, r.currency, Number(r.balance), r.isActive, r.createdAt, r.updatedAt);
   }
 
   async deleteBankAccount(id: string): Promise<void> {

@@ -97,7 +97,7 @@ export class WalletService {
     });
 
     const round2 = (value: number) => Math.round((value + Number.EPSILON) * 100) / 100;
-    let running = wallet.balance;
+    let running = Number(wallet.balance);
     const rows = movements.map((movement) => {
       const accountAmount = Number(movement.accountAmount);
       const signed = movement.type === 'in' ? accountAmount : -accountAmount;
