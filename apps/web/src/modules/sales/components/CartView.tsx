@@ -13,8 +13,18 @@ export function CartView() {
     return (
       <div className="flex flex-1 items-center justify-center">
         <div className="text-center">
-          <svg className="mx-auto h-12 w-12 text-text-secondary" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1}>
-            <path strokeLinecap="round" strokeLinejoin="round" d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m-10 0a2 2 0 100 4 2 2 0 000-4zm10 0a2 2 0 100 4 2 2 0 000-4z" />
+          <svg
+            className="mx-auto h-12 w-12 text-text-secondary"
+            fill="none"
+            viewBox="0 0 24 24"
+            stroke="currentColor"
+            strokeWidth={1}
+          >
+            <path
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m-10 0a2 2 0 100 4 2 2 0 000-4zm10 0a2 2 0 100 4 2 2 0 000-4z"
+            />
           </svg>
           <p className="mt-2 text-sm text-text-secondary">{t('sales.pos.emptyCart')}</p>
         </div>
@@ -43,7 +53,9 @@ export function CartView() {
                     type="number"
                     min={1}
                     value={item.quantity}
-                    onChange={(e) => updateQuantity(item.id, Math.max(1, parseInt(e.target.value) || 1))}
+                    onChange={(e) =>
+                      updateQuantity(item.id, Math.max(1, parseInt(e.target.value) || 1))
+                    }
                     className="w-16 rounded border border-border bg-surface px-2 py-1 text-center text-sm text-text-primary focus:border-accent focus:outline-none"
                   />
                 </td>
@@ -62,8 +74,18 @@ export function CartView() {
                     onClick={() => removeItem(item.id)}
                     className="text-text-secondary hover:text-error"
                   >
-                    <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-                      <path strokeLinecap="round" strokeLinejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                    <svg
+                      className="h-4 w-4"
+                      fill="none"
+                      viewBox="0 0 24 24"
+                      stroke="currentColor"
+                      strokeWidth={2}
+                    >
+                      <path
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"
+                      />
                     </svg>
                   </button>
                 </td>
@@ -88,7 +110,12 @@ export function CartView() {
             status="draft"
             size="sm"
             allowedActions={[
-              { type: 'approve', label: t('document.actions.approve'), shortcut: 'F10', requiresConfirmation: false },
+              {
+                type: 'approve',
+                label: t('document.actions.approve'),
+                shortcut: 'F10',
+                requiresConfirmation: false,
+              },
             ]}
           />
         </div>

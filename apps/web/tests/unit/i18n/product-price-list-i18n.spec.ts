@@ -20,13 +20,15 @@ const inventoryKeys = [
 ];
 
 function valueAt(source: Record<string, unknown>, path: string): unknown {
-  return path.split('.').reduce<unknown>(
-    (current, key) =>
-      current && typeof current === 'object'
-        ? (current as Record<string, unknown>)[key]
-        : undefined,
-    source,
-  );
+  return path
+    .split('.')
+    .reduce<unknown>(
+      (current, key) =>
+        current && typeof current === 'object'
+          ? (current as Record<string, unknown>)[key]
+          : undefined,
+      source,
+    );
 }
 
 describe('price list and product i18n keys', () => {
@@ -35,7 +37,9 @@ describe('price list and product i18n keys', () => {
     ['en', en],
   ])('defines the new purchasing keys in %s', (_locale, dictionary) => {
     for (const key of purchasingKeys) {
-      expect(typeof valueAt(dictionary as Record<string, unknown>, `purchasing.${key}`)).toBe('string');
+      expect(typeof valueAt(dictionary as Record<string, unknown>, `purchasing.${key}`)).toBe(
+        'string',
+      );
     }
   });
 
@@ -44,7 +48,9 @@ describe('price list and product i18n keys', () => {
     ['en', en],
   ])('defines the new inventory keys in %s', (_locale, dictionary) => {
     for (const key of inventoryKeys) {
-      expect(typeof valueAt(dictionary as Record<string, unknown>, `inventory.product.${key}`)).toBe('string');
+      expect(
+        typeof valueAt(dictionary as Record<string, unknown>, `inventory.product.${key}`),
+      ).toBe('string');
     }
   });
 });

@@ -33,7 +33,8 @@ export class ScannerEngine {
     this.keydownHandler = (e: KeyboardEvent) => {
       if (!this.config.enabled) return;
       const target = e.target as HTMLElement;
-      const isInput = target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.isContentEditable;
+      const isInput =
+        target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.isContentEditable;
       if (!isInput) return;
 
       const now = Date.now();
@@ -62,7 +63,7 @@ export class ScannerEngine {
         }
         this.lastTime = now;
       } else if (e.key === 'Backspace') {
-        if (this.lastTime > 0 && (now - this.lastTime) <= this.config.maxIntervalMs) {
+        if (this.lastTime > 0 && now - this.lastTime <= this.config.maxIntervalMs) {
           this.buffer.pop();
           this.lastTime = now;
         } else {
@@ -92,7 +93,11 @@ export class ScannerEngine {
 
   private emit(code: string) {
     for (const cb of this.listeners) {
-      try { cb(code); } catch { /* noop */ }
+      try {
+        cb(code);
+      } catch {
+        /* noop */
+      }
     }
   }
 }

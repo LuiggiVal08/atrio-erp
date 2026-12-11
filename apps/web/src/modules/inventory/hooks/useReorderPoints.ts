@@ -39,7 +39,8 @@ export function useLowStock() {
   const tenantId = useTenantStore((state) => state.activeTenantId);
   return useQuery<LowStockRow[]>({
     queryKey: ['reorder-points', 'low-stock', tenantId],
-    queryFn: async ({ signal }) => (await api.get('/inventory/reorder-points/low-stock', { signal })).data,
+    queryFn: async ({ signal }) =>
+      (await api.get('/inventory/reorder-points/low-stock', { signal })).data,
     enabled: !!tenantId,
     ...txQueryOptions(),
   });
@@ -77,20 +78,32 @@ export function useReplenishmentAdvice() {
 export function useSetReorderPoint() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: async (data: { productId: string; warehouseId: string; minQuantity: number; maxQuantity: number }) =>
-      (await api.post('/inventory/reorder-points', data)).data,
-    onSuccess: () => Promise.all(
-      ['reorder-points', 'stock-balances', 'warehouses', 'inventory'].map((key) => qc.invalidateQueries({ queryKey: [key] })),
-    ),
+    mutationFn: async (data: {
+      productId: string;
+      warehouseId: string;
+      minQuantity: number;
+      maxQuantity: number;
+    }) => (await api.post('/inventory/reorder-points', data)).data,
+    onSuccess: () =>
+      Promise.all(
+        ['reorder-points', 'stock-balances', 'warehouses', 'inventory'].map((key) =>
+          qc.invalidateQueries({ queryKey: [key] }),
+        ),
+      ),
   });
 }
 
 export function useDeleteReorderPoint() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: async (id: string) => { await api.delete(`/inventory/reorder-points/${id}`); },
-    onSuccess: () => Promise.all(
-      ['reorder-points', 'stock-balances', 'warehouses', 'inventory'].map((key) => qc.invalidateQueries({ queryKey: [key] })),
-    ),
+    mutationFn: async (id: string) => {
+      await api.delete(`/inventory/reorder-points/${id}`);
+    },
+    onSuccess: () =>
+      Promise.all(
+        ['reorder-points', 'stock-balances', 'warehouses', 'inventory'].map((key) =>
+          qc.invalidateQueries({ queryKey: [key] }),
+        ),
+      ),
   });
 }

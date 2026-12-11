@@ -27,10 +27,7 @@ describe('GlobalExceptionFilter', () => {
     const { host, status, json } = createHost();
     const errors = [{ field: 'name', message: 'name should not be empty' }];
 
-    filter.catch(
-      new BadRequestException({ message: ['name should not be empty'], errors }),
-      host,
-    );
+    filter.catch(new BadRequestException({ message: ['name should not be empty'], errors }), host);
 
     expect(status).toHaveBeenCalledWith(400);
     expect(json).toHaveBeenCalledWith(

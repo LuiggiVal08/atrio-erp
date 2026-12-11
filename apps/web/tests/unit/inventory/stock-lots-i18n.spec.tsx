@@ -55,7 +55,13 @@ vi.mock('@/modules/inventory/hooks/useWarehouses', () => ({
 }));
 
 vi.mock('@/modules/inventory/hooks/useStockMovements', () => ({
-  useStockBalances: () => ({ data: [], isLoading: false, isFetching: false, isError: false, refetch: vi.fn() }),
+  useStockBalances: () => ({
+    data: [],
+    isLoading: false,
+    isFetching: false,
+    isError: false,
+    refetch: vi.fn(),
+  }),
   useAllStockMovements: () => ({
     data: { items: [], total: 0, page: 1, pageSize: 25 },
     isLoading: false,
@@ -74,13 +80,24 @@ vi.mock('@/modules/inventory/hooks/useStockMovements', () => ({
 }));
 
 vi.mock('@/core/components/VirtualGrid', () => ({
-  VirtualGrid: ({ data, columns }: { data: typeof mockLots; columns: Array<{ key: string; render?: (v: unknown, row: (typeof mockLots)[number]) => ReactNode }> }) => (
+  VirtualGrid: ({
+    data,
+    columns,
+  }: {
+    data: typeof mockLots;
+    columns: Array<{
+      key: string;
+      render?: (v: unknown, row: (typeof mockLots)[number]) => ReactNode;
+    }>;
+  }) => (
     <div data-testid="mock-grid">
       {data.map((row) => (
         <div key={row.id}>
           {columns.map((col) => (
             <span key={col.key}>
-              {col.render ? col.render((row as Record<string, unknown>)[col.key], row) : String((row as Record<string, unknown>)[col.key] ?? '')}
+              {col.render
+                ? col.render((row as Record<string, unknown>)[col.key], row)
+                : String((row as Record<string, unknown>)[col.key] ?? '')}
             </span>
           ))}
         </div>

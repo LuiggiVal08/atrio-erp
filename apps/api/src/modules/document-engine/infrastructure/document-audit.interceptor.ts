@@ -56,11 +56,15 @@ export class DocumentAuditInterceptor implements NestInterceptor {
 
   private mapMethodToAuditAction(method: string): string {
     switch (method) {
-      case 'POST': return 'CREATE';
+      case 'POST':
+        return 'CREATE';
       case 'PUT':
-      case 'PATCH': return 'UPDATE';
-      case 'DELETE': return 'DELETE';
-      default: return 'UPDATE';
+      case 'PATCH':
+        return 'UPDATE';
+      case 'DELETE':
+        return 'DELETE';
+      default:
+        return 'UPDATE';
     }
   }
 }

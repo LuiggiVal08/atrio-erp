@@ -24,8 +24,18 @@ const PERMISSIONS = [
   { code: 'employee.read', name: 'View employee', module: 'employee', action: 'read' },
   { code: 'employee.update', name: 'Edit employee', module: 'employee', action: 'update' },
   { code: 'employee.delete', name: 'Delete employee', module: 'employee', action: 'delete' },
-  { code: 'employee:bank-details:read', name: 'View employee payment details', module: 'employee', action: 'read' },
-  { code: 'employee:bank-details:update', name: 'Manage employee payment details', module: 'employee', action: 'update' },
+  {
+    code: 'employee:bank-details:read',
+    name: 'View employee payment details',
+    module: 'employee',
+    action: 'read',
+  },
+  {
+    code: 'employee:bank-details:update',
+    name: 'Manage employee payment details',
+    module: 'employee',
+    action: 'update',
+  },
   { code: 'role.create', name: 'Create role', module: 'role', action: 'create' },
   { code: 'role.read', name: 'View role', module: 'role', action: 'read' },
   { code: 'role.update', name: 'Edit role', module: 'role', action: 'update' },
@@ -34,14 +44,44 @@ const PERMISSIONS = [
   { code: 'audit.read', name: 'View audit logs', module: 'audit', action: 'read' },
   { code: 'audit:read', name: 'View audit logs (alias)', module: 'audit', action: 'read' },
   { code: 'reports:dashboard:view', name: 'View dashboard', module: 'reports', action: 'read' },
-  { code: 'reports:dashboard:manage', name: 'Manage dashboard widgets', module: 'reports', action: 'update' },
-  { code: 'reports:export:request', name: 'Request report export', module: 'reports', action: 'create' },
+  {
+    code: 'reports:dashboard:manage',
+    name: 'Manage dashboard widgets',
+    module: 'reports',
+    action: 'update',
+  },
+  {
+    code: 'reports:export:request',
+    name: 'Request report export',
+    module: 'reports',
+    action: 'create',
+  },
   { code: 'reports:export:view', name: 'View export status', module: 'reports', action: 'read' },
   { code: 'reports:history:view', name: 'View report history', module: 'reports', action: 'read' },
-  { code: 'reports:history:delete', name: 'Delete report history', module: 'reports', action: 'delete' },
-  { code: 'reports:definitions:view', name: 'View report definitions', module: 'reports', action: 'read' },
-  { code: 'reports:definitions:manage', name: 'Manage report definitions', module: 'reports', action: 'update' },
-  { code: 'reports:definitions:execute', name: 'Execute report definition', module: 'reports', action: 'create' },
+  {
+    code: 'reports:history:delete',
+    name: 'Delete report history',
+    module: 'reports',
+    action: 'delete',
+  },
+  {
+    code: 'reports:definitions:view',
+    name: 'View report definitions',
+    module: 'reports',
+    action: 'read',
+  },
+  {
+    code: 'reports:definitions:manage',
+    name: 'Manage report definitions',
+    module: 'reports',
+    action: 'update',
+  },
+  {
+    code: 'reports:definitions:execute',
+    name: 'Execute report definition',
+    module: 'reports',
+    action: 'create',
+  },
   { code: 'sales:order:create', name: 'Create sales order', module: 'sales', action: 'create' },
   { code: 'sales:order:read', name: 'View sales orders', module: 'sales', action: 'read' },
   { code: 'sales:order:update', name: 'Edit sales order', module: 'sales', action: 'update' },
@@ -50,121 +90,546 @@ const PERMISSIONS = [
   { code: 'sales:invoice:read', name: 'View sales invoices', module: 'sales', action: 'read' },
   { code: 'sales:invoice:update', name: 'Edit sales invoice', module: 'sales', action: 'update' },
   { code: 'sales:invoice:delete', name: 'Delete sales invoice', module: 'sales', action: 'delete' },
-  { code: 'sales:invoice:approve', name: 'Approve sales invoice', module: 'sales', action: 'update' },
+  {
+    code: 'sales:invoice:approve',
+    name: 'Approve sales invoice',
+    module: 'sales',
+    action: 'update',
+  },
   { code: 'sales:invoice:pay', name: 'Pay sales invoice', module: 'sales', action: 'update' },
   { code: 'sales:commission:read', name: 'View commissions', module: 'sales', action: 'read' },
   { code: 'sales:commission:pay', name: 'Pay commissions', module: 'sales', action: 'update' },
   { code: 'sales:return:create', name: 'Create sales return', module: 'sales', action: 'create' },
   { code: 'sales:return:read', name: 'View sales returns', module: 'sales', action: 'read' },
-  { code: 'sales:return:update', name: 'Edit sales return status', module: 'sales', action: 'update' },
+  {
+    code: 'sales:return:update',
+    name: 'Edit sales return status',
+    module: 'sales',
+    action: 'update',
+  },
   { code: 'sales:return:delete', name: 'Delete sales return', module: 'sales', action: 'delete' },
-  { code: 'purchasing:order:create', name: 'Create purchase order', module: 'purchasing', action: 'create' },
-  { code: 'purchasing:order:read', name: 'View purchase orders', module: 'purchasing', action: 'read' },
-  { code: 'purchasing:order:update', name: 'Edit purchase order', module: 'purchasing', action: 'update' },
-  { code: 'purchasing:order:delete', name: 'Delete purchase order', module: 'purchasing', action: 'delete' },
-  { code: 'purchasing:order:approve', name: 'Approve purchase order', module: 'purchasing', action: 'update' },
-  { code: 'purchasing:order:receive', name: 'Receive purchase order', module: 'purchasing', action: 'update' },
-  { code: 'purchasing:order:return', name: 'Return purchase order items', module: 'purchasing', action: 'create' },
-  { code: 'purchasing:invoice:create', name: 'Create purchase invoice', module: 'purchasing', action: 'create' },
-  { code: 'purchasing:invoice:read', name: 'View purchase invoices', module: 'purchasing', action: 'read' },
-  { code: 'purchasing:invoice:update', name: 'Edit purchase invoice', module: 'purchasing', action: 'update' },
-  { code: 'purchasing:invoice:delete', name: 'Delete purchase invoice', module: 'purchasing', action: 'delete' },
-  { code: 'purchasing:invoice:approve', name: 'Approve purchase invoice', module: 'purchasing', action: 'update' },
-  { code: 'purchasing:invoice:approve-variance', name: 'Approve purchase invoice variance', module: 'purchasing', action: 'update' },
-  { code: 'purchasing:invoice:pay', name: 'Pay purchase invoice', module: 'purchasing', action: 'update' },
-  { code: 'purchasing:invoice:close', name: 'Close purchase invoice', module: 'purchasing', action: 'update' },
-  { code: 'purchasing:return:read', name: 'View purchase returns', module: 'purchasing', action: 'read' },
-  { code: 'purchasing:return:update', name: 'Edit purchase return', module: 'purchasing', action: 'update' },
-  { code: 'purchasing:return:delete', name: 'Delete purchase return', module: 'purchasing', action: 'delete' },
-  { code: 'purchasing:price-list:create', name: 'Create price list', module: 'purchasing', action: 'create' },
-  { code: 'purchasing:price-list:read', name: 'View price lists', module: 'purchasing', action: 'read' },
-  { code: 'purchasing:price-list:update', name: 'Edit price list', module: 'purchasing', action: 'update' },
-  { code: 'purchasing:price-list:delete', name: 'Delete price list', module: 'purchasing', action: 'delete' },
-  { code: 'inventory:transfer:create', name: 'Create stock transfer', module: 'inventory', action: 'create' },
-  { code: 'inventory:transfer:read', name: 'View stock transfers', module: 'inventory', action: 'read' },
-  { code: 'inventory:transfer:update', name: 'Complete/cancel transfer', module: 'inventory', action: 'update' },
-  { code: 'inventory:reorder-point:create', name: 'Set reorder point', module: 'inventory', action: 'create' },
-  { code: 'inventory:reorder-point:read', name: 'View reorder points', module: 'inventory', action: 'read' },
-  { code: 'inventory:reorder-point:update', name: 'Edit reorder point', module: 'inventory', action: 'update' },
-  { code: 'inventory:reorder-point:delete', name: 'Delete reorder point', module: 'inventory', action: 'delete' },
-  { code: 'cash-payments:register:create', name: 'Create cash register', module: 'cash-payments', action: 'create' },
-  { code: 'cash-payments:register:read', name: 'View cash registers', module: 'cash-payments', action: 'read' },
-  { code: 'cash-payments:register:delete', name: 'Delete cash register', module: 'cash-payments', action: 'delete' },
-  { code: 'cash-payments:payment-method:create', name: 'Create payment method', module: 'cash-payments', action: 'create' },
-  { code: 'cash-payments:payment-method:read', name: 'View payment methods', module: 'cash-payments', action: 'read' },
-  { code: 'cash-payments:payment-method:delete', name: 'Delete payment method', module: 'cash-payments', action: 'delete' },
-  { code: 'cash-payments:movement:create', name: 'Create cash movement', module: 'cash-payments', action: 'create' },
-  { code: 'cash-payments:movement:read', name: 'View cash movements', module: 'cash-payments', action: 'read' },
-  { code: 'cash-payments:bank-account:create', name: 'Create bank account', module: 'cash-payments', action: 'create' },
-  { code: 'cash-payments:bank-account:read', name: 'View bank accounts', module: 'cash-payments', action: 'read' },
-  { code: 'cash-payments:bank-account:update', name: 'Edit bank account', module: 'cash-payments', action: 'update' },
-  { code: 'cash-payments:bank-account:delete', name: 'Delete bank account', module: 'cash-payments', action: 'delete' },
+  {
+    code: 'purchasing:order:create',
+    name: 'Create purchase order',
+    module: 'purchasing',
+    action: 'create',
+  },
+  {
+    code: 'purchasing:order:read',
+    name: 'View purchase orders',
+    module: 'purchasing',
+    action: 'read',
+  },
+  {
+    code: 'purchasing:order:update',
+    name: 'Edit purchase order',
+    module: 'purchasing',
+    action: 'update',
+  },
+  {
+    code: 'purchasing:order:delete',
+    name: 'Delete purchase order',
+    module: 'purchasing',
+    action: 'delete',
+  },
+  {
+    code: 'purchasing:order:approve',
+    name: 'Approve purchase order',
+    module: 'purchasing',
+    action: 'update',
+  },
+  {
+    code: 'purchasing:order:receive',
+    name: 'Receive purchase order',
+    module: 'purchasing',
+    action: 'update',
+  },
+  {
+    code: 'purchasing:order:return',
+    name: 'Return purchase order items',
+    module: 'purchasing',
+    action: 'create',
+  },
+  {
+    code: 'purchasing:invoice:create',
+    name: 'Create purchase invoice',
+    module: 'purchasing',
+    action: 'create',
+  },
+  {
+    code: 'purchasing:invoice:read',
+    name: 'View purchase invoices',
+    module: 'purchasing',
+    action: 'read',
+  },
+  {
+    code: 'purchasing:invoice:update',
+    name: 'Edit purchase invoice',
+    module: 'purchasing',
+    action: 'update',
+  },
+  {
+    code: 'purchasing:invoice:delete',
+    name: 'Delete purchase invoice',
+    module: 'purchasing',
+    action: 'delete',
+  },
+  {
+    code: 'purchasing:invoice:approve',
+    name: 'Approve purchase invoice',
+    module: 'purchasing',
+    action: 'update',
+  },
+  {
+    code: 'purchasing:invoice:approve-variance',
+    name: 'Approve purchase invoice variance',
+    module: 'purchasing',
+    action: 'update',
+  },
+  {
+    code: 'purchasing:invoice:pay',
+    name: 'Pay purchase invoice',
+    module: 'purchasing',
+    action: 'update',
+  },
+  {
+    code: 'purchasing:invoice:close',
+    name: 'Close purchase invoice',
+    module: 'purchasing',
+    action: 'update',
+  },
+  {
+    code: 'purchasing:return:read',
+    name: 'View purchase returns',
+    module: 'purchasing',
+    action: 'read',
+  },
+  {
+    code: 'purchasing:return:update',
+    name: 'Edit purchase return',
+    module: 'purchasing',
+    action: 'update',
+  },
+  {
+    code: 'purchasing:return:delete',
+    name: 'Delete purchase return',
+    module: 'purchasing',
+    action: 'delete',
+  },
+  {
+    code: 'purchasing:price-list:create',
+    name: 'Create price list',
+    module: 'purchasing',
+    action: 'create',
+  },
+  {
+    code: 'purchasing:price-list:read',
+    name: 'View price lists',
+    module: 'purchasing',
+    action: 'read',
+  },
+  {
+    code: 'purchasing:price-list:update',
+    name: 'Edit price list',
+    module: 'purchasing',
+    action: 'update',
+  },
+  {
+    code: 'purchasing:price-list:delete',
+    name: 'Delete price list',
+    module: 'purchasing',
+    action: 'delete',
+  },
+  {
+    code: 'inventory:transfer:create',
+    name: 'Create stock transfer',
+    module: 'inventory',
+    action: 'create',
+  },
+  {
+    code: 'inventory:transfer:read',
+    name: 'View stock transfers',
+    module: 'inventory',
+    action: 'read',
+  },
+  {
+    code: 'inventory:transfer:update',
+    name: 'Complete/cancel transfer',
+    module: 'inventory',
+    action: 'update',
+  },
+  {
+    code: 'inventory:reorder-point:create',
+    name: 'Set reorder point',
+    module: 'inventory',
+    action: 'create',
+  },
+  {
+    code: 'inventory:reorder-point:read',
+    name: 'View reorder points',
+    module: 'inventory',
+    action: 'read',
+  },
+  {
+    code: 'inventory:reorder-point:update',
+    name: 'Edit reorder point',
+    module: 'inventory',
+    action: 'update',
+  },
+  {
+    code: 'inventory:reorder-point:delete',
+    name: 'Delete reorder point',
+    module: 'inventory',
+    action: 'delete',
+  },
+  {
+    code: 'cash-payments:register:create',
+    name: 'Create cash register',
+    module: 'cash-payments',
+    action: 'create',
+  },
+  {
+    code: 'cash-payments:register:read',
+    name: 'View cash registers',
+    module: 'cash-payments',
+    action: 'read',
+  },
+  {
+    code: 'cash-payments:register:delete',
+    name: 'Delete cash register',
+    module: 'cash-payments',
+    action: 'delete',
+  },
+  {
+    code: 'cash-payments:payment-method:create',
+    name: 'Create payment method',
+    module: 'cash-payments',
+    action: 'create',
+  },
+  {
+    code: 'cash-payments:payment-method:read',
+    name: 'View payment methods',
+    module: 'cash-payments',
+    action: 'read',
+  },
+  {
+    code: 'cash-payments:payment-method:delete',
+    name: 'Delete payment method',
+    module: 'cash-payments',
+    action: 'delete',
+  },
+  {
+    code: 'cash-payments:movement:create',
+    name: 'Create cash movement',
+    module: 'cash-payments',
+    action: 'create',
+  },
+  {
+    code: 'cash-payments:movement:read',
+    name: 'View cash movements',
+    module: 'cash-payments',
+    action: 'read',
+  },
+  {
+    code: 'cash-payments:bank-account:create',
+    name: 'Create bank account',
+    module: 'cash-payments',
+    action: 'create',
+  },
+  {
+    code: 'cash-payments:bank-account:read',
+    name: 'View bank accounts',
+    module: 'cash-payments',
+    action: 'read',
+  },
+  {
+    code: 'cash-payments:bank-account:update',
+    name: 'Edit bank account',
+    module: 'cash-payments',
+    action: 'update',
+  },
+  {
+    code: 'cash-payments:bank-account:delete',
+    name: 'Delete bank account',
+    module: 'cash-payments',
+    action: 'delete',
+  },
   { code: 'services:service:create', name: 'Create service', module: 'services', action: 'create' },
   { code: 'services:service:read', name: 'View services', module: 'services', action: 'read' },
   { code: 'services:service:update', name: 'Edit service', module: 'services', action: 'update' },
   { code: 'services:service:delete', name: 'Delete service', module: 'services', action: 'delete' },
-  { code: 'services:bill:create', name: 'Create service bill', module: 'services', action: 'create' },
+  {
+    code: 'services:bill:create',
+    name: 'Create service bill',
+    module: 'services',
+    action: 'create',
+  },
   { code: 'services:bill:read', name: 'View service bills', module: 'services', action: 'read' },
   { code: 'services:bill:pay', name: 'Pay service bills', module: 'services', action: 'update' },
-  { code: 'employee:department:create', name: 'Create department', module: 'employee', action: 'create' },
-  { code: 'employee:department:read', name: 'View departments', module: 'employee', action: 'read' },
-  { code: 'employee:department:update', name: 'Edit department', module: 'employee', action: 'update' },
-  { code: 'employee:department:delete', name: 'Delete department', module: 'employee', action: 'delete' },
-  { code: 'employee:salary:create', name: 'Create salary entry', module: 'employee', action: 'create' },
+  {
+    code: 'employee:department:create',
+    name: 'Create department',
+    module: 'employee',
+    action: 'create',
+  },
+  {
+    code: 'employee:department:read',
+    name: 'View departments',
+    module: 'employee',
+    action: 'read',
+  },
+  {
+    code: 'employee:department:update',
+    name: 'Edit department',
+    module: 'employee',
+    action: 'update',
+  },
+  {
+    code: 'employee:department:delete',
+    name: 'Delete department',
+    module: 'employee',
+    action: 'delete',
+  },
+  {
+    code: 'employee:salary:create',
+    name: 'Create salary entry',
+    module: 'employee',
+    action: 'create',
+  },
   { code: 'employee:salary:read', name: 'View salary history', module: 'employee', action: 'read' },
-  { code: 'inventory:category:create', name: 'Create category', module: 'inventory', action: 'create' },
+  {
+    code: 'inventory:category:create',
+    name: 'Create category',
+    module: 'inventory',
+    action: 'create',
+  },
   { code: 'inventory:category:read', name: 'View categories', module: 'inventory', action: 'read' },
-  { code: 'inventory:category:update', name: 'Edit category', module: 'inventory', action: 'update' },
-  { code: 'inventory:category:delete', name: 'Delete category', module: 'inventory', action: 'delete' },
-  { code: 'inventory:brand:create', name: 'Create product brand', module: 'inventory', action: 'create' },
-  { code: 'inventory:brand:read', name: 'View product brands', module: 'inventory', action: 'read' },
-  { code: 'inventory:brand:update', name: 'Edit product brand', module: 'inventory', action: 'update' },
-  { code: 'inventory:brand:delete', name: 'Deactivate product brand', module: 'inventory', action: 'delete' },
-  { code: 'inventory:product:create', name: 'Create product', module: 'inventory', action: 'create' },
+  {
+    code: 'inventory:category:update',
+    name: 'Edit category',
+    module: 'inventory',
+    action: 'update',
+  },
+  {
+    code: 'inventory:category:delete',
+    name: 'Delete category',
+    module: 'inventory',
+    action: 'delete',
+  },
+  {
+    code: 'inventory:brand:create',
+    name: 'Create product brand',
+    module: 'inventory',
+    action: 'create',
+  },
+  {
+    code: 'inventory:brand:read',
+    name: 'View product brands',
+    module: 'inventory',
+    action: 'read',
+  },
+  {
+    code: 'inventory:brand:update',
+    name: 'Edit product brand',
+    module: 'inventory',
+    action: 'update',
+  },
+  {
+    code: 'inventory:brand:delete',
+    name: 'Deactivate product brand',
+    module: 'inventory',
+    action: 'delete',
+  },
+  {
+    code: 'inventory:product:create',
+    name: 'Create product',
+    module: 'inventory',
+    action: 'create',
+  },
   { code: 'inventory:product:read', name: 'View products', module: 'inventory', action: 'read' },
   { code: 'inventory:product:update', name: 'Edit product', module: 'inventory', action: 'update' },
-  { code: 'inventory:product:delete', name: 'Delete product', module: 'inventory', action: 'delete' },
-  { code: 'inventory:warehouse:create', name: 'Create warehouse', module: 'inventory', action: 'create' },
-  { code: 'inventory:warehouse:read', name: 'View warehouses', module: 'inventory', action: 'read' },
-  { code: 'inventory:warehouse:update', name: 'Edit warehouse', module: 'inventory', action: 'update' },
-  { code: 'inventory:warehouse:delete', name: 'Delete warehouse', module: 'inventory', action: 'delete' },
+  {
+    code: 'inventory:product:delete',
+    name: 'Delete product',
+    module: 'inventory',
+    action: 'delete',
+  },
+  {
+    code: 'inventory:warehouse:create',
+    name: 'Create warehouse',
+    module: 'inventory',
+    action: 'create',
+  },
+  {
+    code: 'inventory:warehouse:read',
+    name: 'View warehouses',
+    module: 'inventory',
+    action: 'read',
+  },
+  {
+    code: 'inventory:warehouse:update',
+    name: 'Edit warehouse',
+    module: 'inventory',
+    action: 'update',
+  },
+  {
+    code: 'inventory:warehouse:delete',
+    name: 'Delete warehouse',
+    module: 'inventory',
+    action: 'delete',
+  },
   { code: 'inventory:branch:create', name: 'Create branch', module: 'inventory', action: 'create' },
   { code: 'inventory:branch:read', name: 'View branches', module: 'inventory', action: 'read' },
   { code: 'inventory:branch:update', name: 'Edit branch', module: 'inventory', action: 'update' },
-  { code: 'inventory:branch:delete', name: 'Deactivate branch', module: 'inventory', action: 'delete' },
-  { code: 'inventory:location:create', name: 'Create storage location', module: 'inventory', action: 'create' },
-  { code: 'inventory:location:read', name: 'View storage locations', module: 'inventory', action: 'read' },
-  { code: 'inventory:location:update', name: 'Edit storage location', module: 'inventory', action: 'update' },
-  { code: 'inventory:location:delete', name: 'Delete storage location', module: 'inventory', action: 'delete' },
+  {
+    code: 'inventory:branch:delete',
+    name: 'Deactivate branch',
+    module: 'inventory',
+    action: 'delete',
+  },
+  {
+    code: 'inventory:location:create',
+    name: 'Create storage location',
+    module: 'inventory',
+    action: 'create',
+  },
+  {
+    code: 'inventory:location:read',
+    name: 'View storage locations',
+    module: 'inventory',
+    action: 'read',
+  },
+  {
+    code: 'inventory:location:update',
+    name: 'Edit storage location',
+    module: 'inventory',
+    action: 'update',
+  },
+  {
+    code: 'inventory:location:delete',
+    name: 'Delete storage location',
+    module: 'inventory',
+    action: 'delete',
+  },
   { code: 'inventory:stock:read', name: 'View stock', module: 'inventory', action: 'read' },
   { code: 'inventory:stock:adjust', name: 'Adjust stock', module: 'inventory', action: 'update' },
-  { code: 'inventory:transfer:cancel', name: 'Cancel transfer', module: 'inventory', action: 'update' },
-  { code: 'inventory:transfer:complete', name: 'Complete transfer', module: 'inventory', action: 'update' },
-  { code: 'inventory:reorder-point:manage', name: 'Manage reorder points', module: 'inventory', action: 'update' },
-  { code: 'client-vendor:client:create', name: 'Create client', module: 'client-vendor', action: 'create' },
-  { code: 'client-vendor:client:read', name: 'View clients', module: 'client-vendor', action: 'read' },
-  { code: 'client-vendor:client:update', name: 'Edit client', module: 'client-vendor', action: 'update' },
-  { code: 'client-vendor:client:delete', name: 'Delete client', module: 'client-vendor', action: 'delete' },
-  { code: 'client-vendor:vendor:create', name: 'Create vendor', module: 'client-vendor', action: 'create' },
-  { code: 'client-vendor:vendor:read', name: 'View vendors', module: 'client-vendor', action: 'read' },
-  { code: 'client-vendor:vendor:update', name: 'Edit vendor', module: 'client-vendor', action: 'update' },
-  { code: 'client-vendor:vendor:delete', name: 'Delete vendor', module: 'client-vendor', action: 'delete' },
+  {
+    code: 'inventory:transfer:cancel',
+    name: 'Cancel transfer',
+    module: 'inventory',
+    action: 'update',
+  },
+  {
+    code: 'inventory:transfer:complete',
+    name: 'Complete transfer',
+    module: 'inventory',
+    action: 'update',
+  },
+  {
+    code: 'inventory:reorder-point:manage',
+    name: 'Manage reorder points',
+    module: 'inventory',
+    action: 'update',
+  },
+  {
+    code: 'client-vendor:client:create',
+    name: 'Create client',
+    module: 'client-vendor',
+    action: 'create',
+  },
+  {
+    code: 'client-vendor:client:read',
+    name: 'View clients',
+    module: 'client-vendor',
+    action: 'read',
+  },
+  {
+    code: 'client-vendor:client:update',
+    name: 'Edit client',
+    module: 'client-vendor',
+    action: 'update',
+  },
+  {
+    code: 'client-vendor:client:delete',
+    name: 'Delete client',
+    module: 'client-vendor',
+    action: 'delete',
+  },
+  {
+    code: 'client-vendor:vendor:create',
+    name: 'Create vendor',
+    module: 'client-vendor',
+    action: 'create',
+  },
+  {
+    code: 'client-vendor:vendor:read',
+    name: 'View vendors',
+    module: 'client-vendor',
+    action: 'read',
+  },
+  {
+    code: 'client-vendor:vendor:update',
+    name: 'Edit vendor',
+    module: 'client-vendor',
+    action: 'update',
+  },
+  {
+    code: 'client-vendor:vendor:delete',
+    name: 'Delete vendor',
+    module: 'client-vendor',
+    action: 'delete',
+  },
   { code: 'localization:tax:create', name: 'Create tax', module: 'localization', action: 'create' },
   { code: 'localization:tax:read', name: 'View taxes', module: 'localization', action: 'read' },
   { code: 'localization:tax:update', name: 'Edit tax', module: 'localization', action: 'update' },
   { code: 'localization:tax:delete', name: 'Delete tax', module: 'localization', action: 'delete' },
-  { code: 'localization:currency-rate:create', name: 'Create currency rate', module: 'localization', action: 'create' },
-  { code: 'localization:currency-rate:read', name: 'View currency rates', module: 'localization', action: 'read' },
-  { code: 'localization:currency-rate:update', name: 'Edit currency rates and configuration', module: 'localization', action: 'update' },
-  { code: 'purchasing:order:list', name: 'List purchase orders (v2)', module: 'purchasing', action: 'read' },
-  { code: 'sales:invoice:fiscal', name: 'Manage fiscal data on invoices', module: 'sales', action: 'update' },
+  {
+    code: 'localization:currency-rate:create',
+    name: 'Create currency rate',
+    module: 'localization',
+    action: 'create',
+  },
+  {
+    code: 'localization:currency-rate:read',
+    name: 'View currency rates',
+    module: 'localization',
+    action: 'read',
+  },
+  {
+    code: 'localization:currency-rate:update',
+    name: 'Edit currency rates and configuration',
+    module: 'localization',
+    action: 'update',
+  },
+  {
+    code: 'purchasing:order:list',
+    name: 'List purchase orders (v2)',
+    module: 'purchasing',
+    action: 'read',
+  },
+  {
+    code: 'sales:invoice:fiscal',
+    name: 'Manage fiscal data on invoices',
+    module: 'sales',
+    action: 'update',
+  },
   { code: 'documents:create', name: 'Create document', module: 'documents', action: 'create' },
   { code: 'documents:read', name: 'View documents', module: 'documents', action: 'read' },
   { code: 'documents:submit', name: 'Submit document', module: 'documents', action: 'update' },
   { code: 'documents:approve', name: 'Approve document', module: 'documents', action: 'update' },
   { code: 'documents:reject', name: 'Reject document', module: 'documents', action: 'update' },
-  { code: 'documents:counter', name: 'Counter-sign document', module: 'documents', action: 'update' },
-  { code: 'documents:transition', name: 'Transition document state', module: 'documents', action: 'update' },
+  {
+    code: 'documents:counter',
+    name: 'Counter-sign document',
+    module: 'documents',
+    action: 'update',
+  },
+  {
+    code: 'documents:transition',
+    name: 'Transition document state',
+    module: 'documents',
+    action: 'update',
+  },
   { code: 'documents:delete', name: 'Delete document', module: 'documents', action: 'delete' },
 ];
 
@@ -178,7 +643,11 @@ async function ensureStorageLocations(
     { type: 'AISLE' as const, code: codes.aisle, parentPath: null },
     { type: 'SHELF' as const, code: codes.shelf, parentPath: codes.aisle },
     { type: 'LEVEL' as const, code: codes.level, parentPath: `${codes.aisle}/${codes.shelf}` },
-    { type: 'BIN' as const, code: codes.bin, parentPath: `${codes.aisle}/${codes.shelf}/${codes.level}` },
+    {
+      type: 'BIN' as const,
+      code: codes.bin,
+      parentPath: `${codes.aisle}/${codes.shelf}/${codes.level}`,
+    },
   ];
 
   let parentId: string | null = null;
@@ -220,7 +689,8 @@ async function seedDemoTransactionScenarios(input: {
   const purchaseQuantity = 2;
   const purchaseUnitPrice = product.costPrice;
   const purchaseTaxRate = 16;
-  const conversionFactor = Number(product.conversionFactor) > 0 ? Number(product.conversionFactor) : 1;
+  const conversionFactor =
+    Number(product.conversionFactor) > 0 ? Number(product.conversionFactor) : 1;
   const purchaseUnit = product.purchaseUnit?.trim() || product.baseUnit || 'unidad';
 
   const ensurePurchaseOrder = async (
@@ -518,15 +988,17 @@ async function seedDemoTransactionScenarios(input: {
         taxAmount: purchaseReturnTax,
         total: purchaseUnitPrice + purchaseReturnTax,
         status: 'draft',
-        lines: [{
-          purchaseOrderLineId: receivedOrder.line.id,
-          productId: product.id,
-          warehouseId: input.purchaseWarehouseId,
-          quantity: 1,
-          unitPrice: purchaseUnitPrice,
-          unitOfMeasure: purchaseUnit,
-          conversionFactor,
-        }],
+        lines: [
+          {
+            purchaseOrderLineId: receivedOrder.line.id,
+            productId: product.id,
+            warehouseId: input.purchaseWarehouseId,
+            quantity: 1,
+            unitPrice: purchaseUnitPrice,
+            unitOfMeasure: purchaseUnit,
+            conversionFactor,
+          },
+        ],
       },
     });
   }
@@ -716,12 +1188,14 @@ async function seedDemoTransactionScenarios(input: {
           taxAmount,
           total,
           status: 'draft',
-          lines: [{
-            productId: product.id,
-            warehouseId: input.salesWarehouseId,
-            quantity,
-            unitPrice: product.unitPrice,
-          }],
+          lines: [
+            {
+              productId: product.id,
+              warehouseId: input.salesWarehouseId,
+              quantity,
+              unitPrice: product.unitPrice,
+            },
+          ],
         },
       });
     });
@@ -876,11 +1350,51 @@ async function main() {
 
   // 4. Localization (Taxes & Currency Rates)
   const taxesData = [
-    { name: 'IVA General 16%', code: 'VE_IVA_16', localCode: 'G', rate: 16.0, type: 'VAT', country: 'VE', liability: 'GRAVADO' },
-    { name: 'IVA Reducido 8%', code: 'VE_IVA_8', localCode: 'R', rate: 8.0, type: 'VAT', country: 'VE', liability: 'GRAVADO' },
-    { name: 'IVA Suntuario 31%', code: 'VE_IVA_31', localCode: 'A', rate: 31.0, type: 'VAT', country: 'VE', liability: 'GRAVADO' },
-    { name: 'Exento 0%', code: 'VE_IVA_0', localCode: 'E', rate: 0.0, type: 'VAT', country: 'VE', liability: 'EXENTO' },
-    { name: 'IGTF 3%', code: 'VE_IGTF_3', localCode: 'IGTF', rate: 3.0, type: 'TRANSACTION_TAX', country: 'VE', liability: null },
+    {
+      name: 'IVA General 16%',
+      code: 'VE_IVA_16',
+      localCode: 'G',
+      rate: 16.0,
+      type: 'VAT',
+      country: 'VE',
+      liability: 'GRAVADO',
+    },
+    {
+      name: 'IVA Reducido 8%',
+      code: 'VE_IVA_8',
+      localCode: 'R',
+      rate: 8.0,
+      type: 'VAT',
+      country: 'VE',
+      liability: 'GRAVADO',
+    },
+    {
+      name: 'IVA Suntuario 31%',
+      code: 'VE_IVA_31',
+      localCode: 'A',
+      rate: 31.0,
+      type: 'VAT',
+      country: 'VE',
+      liability: 'GRAVADO',
+    },
+    {
+      name: 'Exento 0%',
+      code: 'VE_IVA_0',
+      localCode: 'E',
+      rate: 0.0,
+      type: 'VAT',
+      country: 'VE',
+      liability: 'EXENTO',
+    },
+    {
+      name: 'IGTF 3%',
+      code: 'VE_IGTF_3',
+      localCode: 'IGTF',
+      rate: 3.0,
+      type: 'TRANSACTION_TAX',
+      country: 'VE',
+      liability: null,
+    },
   ] as const;
 
   const taxes: Record<string, any> = {};
@@ -1079,7 +1593,17 @@ async function main() {
   }
   console.log(`✓ Seeded ${Object.keys(categories).length} product categories`);
 
-  const brandsList = ['Truper', 'Stanley', 'Bosch', 'DeWalt', 'Montana', 'Tubrica', 'Bticino', '3M', 'Sika'];
+  const brandsList = [
+    'Truper',
+    'Stanley',
+    'Bosch',
+    'DeWalt',
+    'Montana',
+    'Tubrica',
+    'Bticino',
+    '3M',
+    'Sika',
+  ];
   const brands: Record<string, any> = {};
   for (const bName of brandsList) {
     const brand = await prisma.productBrand.upsert({
@@ -1715,7 +2239,8 @@ async function main() {
       sku: 'TRU-MART-16',
       barcode: '7501206600123',
       name: 'Martillo de Uña 16 oz Mango de Fibra Truper',
-      description: 'Martillo forjado en acero alto carbono con mango antivibración de fibra de vidrio.',
+      description:
+        'Martillo forjado en acero alto carbono con mango antivibración de fibra de vidrio.',
       category: 'Herramientas Manuales',
       brand: 'Truper',
       unitPrice: 12.5,
@@ -1957,7 +2482,7 @@ async function main() {
 
   for (const p of productsData) {
     const catId = categories[p.category]?.id ?? null;
-    const brandId = p.brand ? brands[p.brand]?.id ?? null : null;
+    const brandId = p.brand ? (brands[p.brand]?.id ?? null) : null;
     const supplierPartner = p.supplierName ? suppliers[p.supplierName] : null;
 
     const product = await prisma.product.upsert({
@@ -2210,8 +2735,20 @@ async function main() {
 
   // 9. Cash & Payments: Cash Registers, Payment Methods, Bank Accounts
   const registersData = [
-    { name: 'Caja Principal 01', code: 'CAJA-01', location: 'Mostrador Principal', currency: 'USD', balance: 250.0 },
-    { name: 'Caja Rápida 02', code: 'CAJA-02', location: 'Pasillo 2', currency: 'USD', balance: 100.0 },
+    {
+      name: 'Caja Principal 01',
+      code: 'CAJA-01',
+      location: 'Mostrador Principal',
+      currency: 'USD',
+      balance: 250.0,
+    },
+    {
+      name: 'Caja Rápida 02',
+      code: 'CAJA-02',
+      location: 'Pasillo 2',
+      currency: 'USD',
+      balance: 100.0,
+    },
   ];
 
   const registers: Record<string, any> = {};
@@ -2238,8 +2775,16 @@ async function main() {
   console.log(`✓ Seeded ${Object.keys(registers).length} cash registers`);
 
   for (const { currency, denomValue, isActive } of [
-    ...[100, 50, 20, 10, 5, 2, 1].map((value) => ({ currency: 'USD', denomValue: value, isActive: true })),
-    ...[500, 200, 100, 50, 20, 10, 5].map((value) => ({ currency: 'VES', denomValue: value, isActive: true })),
+    ...[100, 50, 20, 10, 5, 2, 1].map((value) => ({
+      currency: 'USD',
+      denomValue: value,
+      isActive: true,
+    })),
+    ...[500, 200, 100, 50, 20, 10, 5].map((value) => ({
+      currency: 'VES',
+      denomValue: value,
+      isActive: true,
+    })),
     { currency: 'VES', denomValue: 1, isActive: false },
     { currency: 'VES', denomValue: 0.5, isActive: false },
   ]) {
@@ -2275,8 +2820,18 @@ async function main() {
   const paymentMethodsData = [
     { name: 'Efectivo', type: 'cash', commissionRate: 0, isSystem: true },
     { name: 'Punto de Venta / Débito', type: 'card', commissionRate: 1.5, isSystem: false },
-    { name: 'Pago Móvil Interbancario', type: 'mobile_payment', commissionRate: 0.3, isSystem: false },
-    { name: 'Transferencia Bancaria USD', type: 'bank_transfer', commissionRate: 0, isSystem: false },
+    {
+      name: 'Pago Móvil Interbancario',
+      type: 'mobile_payment',
+      commissionRate: 0.3,
+      isSystem: false,
+    },
+    {
+      name: 'Transferencia Bancaria USD',
+      type: 'bank_transfer',
+      commissionRate: 0,
+      isSystem: false,
+    },
   ];
 
   for (const pm of paymentMethodsData) {
@@ -2347,9 +2902,7 @@ async function main() {
   }
   console.log(`✓ Seeded ${bankAccountsData.length} bank accounts`);
 
-  const walletsData = [
-    { name: 'Paypal - Luis A Valencia', provider: 'PAYPAL', currency: 'USD' },
-  ];
+  const walletsData = [{ name: 'Paypal - Luis A Valencia', provider: 'PAYPAL', currency: 'USD' }];
 
   for (const wallet of walletsData) {
     await prisma.wallet.upsert({
@@ -2406,9 +2959,18 @@ async function main() {
 
   // 10. Organization & HR: Departments, Positions, Employees
   const departmentsData = [
-    { name: 'Administración y Finanzas', description: 'Gestión contable, tesorería y recursos humanos' },
-    { name: 'Ventas y Mostrador', description: 'Atención al público, punto de venta y facturación' },
-    { name: 'Almacén y Logística', description: 'Control de inventario, recepción y despacho de mercancía' },
+    {
+      name: 'Administración y Finanzas',
+      description: 'Gestión contable, tesorería y recursos humanos',
+    },
+    {
+      name: 'Ventas y Mostrador',
+      description: 'Atención al público, punto de venta y facturación',
+    },
+    {
+      name: 'Almacén y Logística',
+      description: 'Control de inventario, recepción y despacho de mercancía',
+    },
     { name: 'Compras', description: 'Gestión con proveedores y adquisiciones' },
   ];
 
@@ -2611,17 +3173,19 @@ async function main() {
       });
     }
 
-    const revision = priceList.revisions[0] ?? await prisma.priceRevision.create({
-      data: {
-        tenantId: DEMO_TENANT_ID,
-        priceListId: priceList.id,
-        revisionNumber: 1,
-        currency: 'USD',
-        validFrom: new Date('2026-01-01'),
-        validTo: new Date('2026-12-31'),
-        isActive: true,
-      },
-    });
+    const revision =
+      priceList.revisions[0] ??
+      (await prisma.priceRevision.create({
+        data: {
+          tenantId: DEMO_TENANT_ID,
+          priceListId: priceList.id,
+          revisionNumber: 1,
+          currency: 'USD',
+          validFrom: new Date('2026-01-01'),
+          validTo: new Date('2026-12-31'),
+          isActive: true,
+        },
+      }));
 
     const itemsToLink = [
       { sku: 'BOS-GSB-550', price: 42.0 },
@@ -2633,7 +3197,8 @@ async function main() {
     for (const it of itemsToLink) {
       const prod = seededProducts[it.sku];
       if (!prod) continue;
-      const conversionFactor = Number(prod.conversionFactor ?? 1) > 0 ? Number(prod.conversionFactor) : 1;
+      const conversionFactor =
+        Number(prod.conversionFactor ?? 1) > 0 ? Number(prod.conversionFactor) : 1;
       const purchaseUnit = prod.purchaseUnit?.trim() || prod.baseUnit || 'unidad';
       await prisma.priceRevisionItem.upsert({
         where: { revisionId_productId: { revisionId: revision.id, productId: prod.id } },
@@ -2740,7 +3305,9 @@ async function main() {
       ],
     });
 
-    await prisma.auditLog.deleteMany({ where: { tenantId: DEMO_TENANT_ID, resource: 'seed-audit-demo' } });
+    await prisma.auditLog.deleteMany({
+      where: { tenantId: DEMO_TENANT_ID, resource: 'seed-audit-demo' },
+    });
     await prisma.auditLog.createMany({
       data: [
         {
@@ -2768,7 +3335,6 @@ async function main() {
       ],
     });
     console.log('✓ Seeded audit monitoring data');
-
   }
 
   console.log('\n=================================================');

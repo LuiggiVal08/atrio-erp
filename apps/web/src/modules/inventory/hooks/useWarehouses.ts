@@ -20,12 +20,17 @@ export interface WarehouseSummary {
   totalValue: number;
   currency: string;
   health: { healthy: number; low: number; out: number; overstock: number };
-  categories: Array<{ categoryId: string | null; name: string | null; units: number; value: number }>;
+  categories: Array<{
+    categoryId: string | null;
+    name: string | null;
+    units: number;
+    value: number;
+  }>;
 }
 
 function unwrap<T>(data: unknown): T {
   const payload = data as { data?: T; items?: T };
-  return (payload?.data ?? payload?.items ?? (data as T));
+  return payload?.data ?? payload?.items ?? (data as T);
 }
 
 export function useWarehouses(includeInactive = false) {

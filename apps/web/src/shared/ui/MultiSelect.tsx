@@ -1,31 +1,31 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
-import { Check, ChevronDown, X } from 'lucide-react'
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { Check, ChevronDown, X } from 'lucide-react';
 
 export interface MultiSelectOption {
-  id: string
-  label: string
+  id: string;
+  label: string;
 }
 
 interface MultiSelectProps {
-  options: MultiSelectOption[]
-  value: string[]
-  onChange: (value: string[]) => void
-  ariaLabel: string
-  placeholder?: string
-  searchPlaceholder?: string
-  emptyMessage?: string
-  disabled?: boolean
-  className?: string
+  options: MultiSelectOption[];
+  value: string[];
+  onChange: (value: string[]) => void;
+  ariaLabel: string;
+  placeholder?: string;
+  searchPlaceholder?: string;
+  emptyMessage?: string;
+  disabled?: boolean;
+  className?: string;
 }
 
 const triggerClass =
-  'flex min-h-[38px] w-full flex-wrap items-center gap-1 rounded-lg border border-border bg-canvas px-2 py-1.5 text-sm text-text-primary focus:outline-none focus-visible:border-accent'
+  'flex min-h-[38px] w-full flex-wrap items-center gap-1 rounded-lg border border-border bg-canvas px-2 py-1.5 text-sm text-text-primary focus:outline-none focus-visible:border-accent';
 
 const chipClass =
-  'inline-flex items-center gap-1 rounded bg-accent/10 px-2 py-0.5 text-xs font-medium text-accent'
+  'inline-flex items-center gap-1 rounded bg-accent/10 px-2 py-0.5 text-xs font-medium text-accent';
 
 const searchClass =
-  'w-full rounded-md border border-border bg-canvas px-2 py-1.5 text-sm text-text-primary focus:border-accent focus:outline-none placeholder:text-text-secondary'
+  'w-full rounded-md border border-border bg-canvas px-2 py-1.5 text-sm text-text-primary focus:border-accent focus:outline-none placeholder:text-text-secondary';
 
 export function MultiSelect({
   options,
@@ -38,50 +38,53 @@ export function MultiSelect({
   disabled = false,
   className = '',
 }: MultiSelectProps) {
-  const [open, setOpen] = useState(false)
-  const [query, setQuery] = useState('')
-  const containerRef = useRef<HTMLDivElement>(null)
+  const [open, setOpen] = useState(false);
+  const [query, setQuery] = useState('');
+  const containerRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    if (!open) return
+    if (!open) return;
     const handlePointer = (event: MouseEvent) => {
       if (!containerRef.current?.contains(event.target as Node)) {
-        setOpen(false)
-        setQuery('')
+        setOpen(false);
+        setQuery('');
       }
-    }
+    };
     const handleKey = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
-        setOpen(false)
-        setQuery('')
+        setOpen(false);
+        setQuery('');
       }
-    }
-    document.addEventListener('mousedown', handlePointer)
-    document.addEventListener('keydown', handleKey)
+    };
+    document.addEventListener('mousedown', handlePointer);
+    document.addEventListener('keydown', handleKey);
     return () => {
-      document.removeEventListener('mousedown', handlePointer)
-      document.removeEventListener('keydown', handleKey)
-    }
-  }, [open])
+      document.removeEventListener('mousedown', handlePointer);
+      document.removeEventListener('keydown', handleKey);
+    };
+  }, [open]);
 
   const selectedOptions = useMemo(
-    () => value.map((id) => options.find((opt) => opt.id === id)).filter((opt): opt is MultiSelectOption => Boolean(opt)),
+    () =>
+      value
+        .map((id) => options.find((opt) => opt.id === id))
+        .filter((opt): opt is MultiSelectOption => Boolean(opt)),
     [value, options],
-  )
+  );
 
   const filteredOptions = useMemo(() => {
-    const term = query.trim().toLowerCase()
-    if (!term) return options
-    return options.filter((opt) => opt.label.toLowerCase().includes(term))
-  }, [options, query])
+    const term = query.trim().toLowerCase();
+    if (!term) return options;
+    return options.filter((opt) => opt.label.toLowerCase().includes(term));
+  }, [options, query]);
 
   const toggle = (id: string) => {
-    onChange(value.includes(id) ? value.filter((v) => v !== id) : [...value, id])
-  }
+    onChange(value.includes(id) ? value.filter((v) => v !== id) : [...value, id]);
+  };
 
   const remove = (id: string) => {
-    onChange(value.filter((v) => v !== id))
-  }
+    onChange(value.filter((v) => v !== id));
+  };
 
   return (
     <div ref={containerRef} className={`relative ${className}`}>
@@ -94,10 +97,10 @@ export function MultiSelect({
         aria-disabled={disabled || undefined}
         onClick={() => !disabled && setOpen((o) => !o)}
         onKeyDown={(e) => {
-          if (disabled) return
+          if (disabled) return;
           if (e.key === 'Enter' || e.key === ' ') {
-            e.preventDefault()
-            setOpen((o) => !o)
+            e.preventDefault();
+            setOpen((o) => !o);
           }
         }}
         className={`${triggerClass} ${disabled ? 'cursor-not-allowed opacity-50' : 'cursor-pointer'}`}
@@ -112,8 +115,8 @@ export function MultiSelect({
                 type="button"
                 aria-label={`Quitar ${opt.label}`}
                 onClick={(e) => {
-                  e.stopPropagation()
-                  remove(opt.id)
+                  e.stopPropagation();
+                  remove(opt.id);
                 }}
                 className="rounded-full text-accent/70 hover:text-accent focus:outline-none"
               >
@@ -142,12 +145,17 @@ export function MultiSelect({
               className={searchClass}
             />
           </div>
-          <ul role="listbox" aria-multiselectable="true" aria-label={ariaLabel} className="max-h-60 overflow-auto p-1">
+          <ul
+            role="listbox"
+            aria-multiselectable="true"
+            aria-label={ariaLabel}
+            className="max-h-60 overflow-auto p-1"
+          >
             {filteredOptions.length === 0 && (
               <li className="px-3 py-2 text-sm text-text-secondary">{emptyMessage}</li>
             )}
             {filteredOptions.map((opt) => {
-              const selected = value.includes(opt.id)
+              const selected = value.includes(opt.id);
               return (
                 <li key={opt.id} role="option" aria-selected={selected}>
                   <button
@@ -167,7 +175,7 @@ export function MultiSelect({
                     <span className="truncate">{opt.label}</span>
                   </button>
                 </li>
-              )
+              );
             })}
           </ul>
           <div className="flex items-center justify-between border-t border-border px-2 py-1.5">
@@ -177,8 +185,8 @@ export function MultiSelect({
             <button
               type="button"
               onClick={() => {
-                setOpen(false)
-                setQuery('')
+                setOpen(false);
+                setQuery('');
               }}
               className="rounded-md px-2 py-1 text-xs font-semibold text-accent hover:bg-surface-hover focus:outline-none"
             >
@@ -188,5 +196,5 @@ export function MultiSelect({
         </div>
       )}
     </div>
-  )
+  );
 }

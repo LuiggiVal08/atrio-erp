@@ -11,7 +11,9 @@ vi.mock('@/shared/hooks/useBaseCurrency', () => ({
 vi.mock('recharts', () => ({
   ResponsiveContainer: ({ children }: any) => <div>{children}</div>,
   LineChart: ({ children }: any) => <div>{children}</div>,
-  Line: ({ type }: { type: string }) => <div data-testid="destination-line" data-interpolation={type} />,
+  Line: ({ type }: { type: string }) => (
+    <div data-testid="destination-line" data-interpolation={type} />
+  ),
   XAxis: () => <div />,
   YAxis: () => <div />,
   CartesianGrid: () => <div />,
@@ -51,7 +53,9 @@ describe('DestinationMixChart', () => {
 
     const lines = screen.getAllByTestId('destination-line');
     expect(lines).toHaveLength(3);
-    expect(lines.every((line) => line.getAttribute('data-interpolation') === 'monotone')).toBe(true);
+    expect(lines.every((line) => line.getAttribute('data-interpolation') === 'monotone')).toBe(
+      true,
+    );
   });
 
   it('shows an empty state when nothing was collected', () => {

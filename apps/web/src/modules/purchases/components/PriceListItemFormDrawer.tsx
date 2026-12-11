@@ -38,7 +38,10 @@ interface PriceListItemFormDrawerProps {
   searching: boolean;
 }
 
-function valuesForProduct(product: InventoryProduct | undefined, unitPrice: number): PriceListItemFormValues {
+function valuesForProduct(
+  product: InventoryProduct | undefined,
+  unitPrice: number,
+): PriceListItemFormValues {
   if (!product) return defaultValues;
   return {
     productId: product.id,
@@ -108,23 +111,25 @@ export function PriceListItemFormDrawer({
   const historyCost = useMemo(() => {
     const now = new Date();
     const lastCost = (history ?? [])
-      .filter((record) =>
-        record.productId === selectedProductId
-        && record.supplierId === vendorId
-        && record.isActive
-        && normalizeCurrency(record.currency) === currency
-        && new Date(record.validFrom).getTime() <= now.getTime()
-        && (!record.validTo || new Date(record.validTo).getTime() >= now.getTime()))
-      .sort((a, b) => new Date(b.validFrom).getTime() - new Date(a.validFrom).getTime())[0]?.unitCost;
+      .filter(
+        (record) =>
+          record.productId === selectedProductId &&
+          record.supplierId === vendorId &&
+          record.isActive &&
+          normalizeCurrency(record.currency) === currency &&
+          new Date(record.validFrom).getTime() <= now.getTime() &&
+          (!record.validTo || new Date(record.validTo).getTime() >= now.getTime()),
+      )
+      .sort(
+        (a, b) => new Date(b.validFrom).getTime() - new Date(a.validFrom).getTime(),
+      )[0]?.unitCost;
     if (lastCost == null) return null;
     const cost = Number(lastCost);
     return Number.isFinite(cost) ? cost : null;
   }, [history, selectedProductId, vendorId, currency]);
 
-  const suggestedCost = historyCost
-    ?? selectedProduct?.averageCost
-    ?? selectedProduct?.supplierUnitCost
-    ?? 0;
+  const suggestedCost =
+    historyCost ?? selectedProduct?.averageCost ?? selectedProduct?.supplierUnitCost ?? 0;
 
   useEffect(() => {
     if (!selectedProductId || priceTouched || historyCost == null || historyCost <= 0) return;
@@ -153,16 +158,11 @@ export function PriceListItemFormDrawer({
     setServerError('');
   };
 
-  const computedBaseCost = values.conversionFactor > 0
-    ? Number(values.unitPrice) / Number(values.conversionFactor)
-    : 0;
+  const computedBaseCost =
+    values.conversionFactor > 0 ? Number(values.unitPrice) / Number(values.conversionFactor) : 0;
 
   return (
-    <Drawer
-      open={open}
-      onClose={close}
-      title={t('purchasing.priceListAddItem')}
-    >
+    <Drawer open={open} onClose={close} title={t('purchasing.priceListAddItem')}>
       <form
         onSubmit={(event) => {
           event.preventDefault();
@@ -231,7 +231,9 @@ export function PriceListItemFormDrawer({
               {selectedProduct?.supplierSku && (
                 <div className="sm:col-span-2">
                   <p className="text-text-secondary">{t('purchasing.priceListSupplierSku')}</p>
-                  <p className="mt-1 font-mono text-sm text-text-primary">{selectedProduct.supplierSku}</p>
+                  <p className="mt-1 font-mono text-sm text-text-primary">
+                    {selectedProduct.supplierSku}
+                  </p>
                 </div>
               )}
             </div>
@@ -248,7 +250,9 @@ export function PriceListItemFormDrawer({
           </div>
         </div>
         {serverError && (
-          <p role="alert" className="text-xs text-error">{serverError}</p>
+          <p role="alert" className="text-xs text-error">
+            {serverError}
+          </p>
         )}
         <div className="flex justify-end gap-2 border-t border-border pt-4">
           <button

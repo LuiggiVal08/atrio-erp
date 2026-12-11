@@ -74,15 +74,15 @@ export class CashDenominationService {
       });
       const previousSession = session?.cashRegisterId
         ? await this.prisma.posSession.findFirst({
-          where: {
-            tenantId,
-            cashRegisterId: session.cashRegisterId,
-            status: 'closed',
-            id: { not: sessionId },
-          },
-          orderBy: { closedAt: 'desc' },
-          select: { id: true },
-        })
+            where: {
+              tenantId,
+              cashRegisterId: session.cashRegisterId,
+              status: 'closed',
+              id: { not: sessionId },
+            },
+            orderBy: { closedAt: 'desc' },
+            select: { id: true },
+          })
         : null;
       if (previousSession) {
         baseCounts = await this.getCounts(tenantId, previousSession.id, 'CLOSING');
@@ -106,7 +106,9 @@ export class CashDenominationService {
       if (!breakdown || typeof breakdown !== 'object' || Array.isArray(breakdown)) continue;
       const sign = String(movement.type).toLowerCase() === 'in' ? 1 : -1;
       const currency = normalizeCurrency(movement.currency);
-      for (const [denomination, rawQuantity] of Object.entries(breakdown as Record<string, unknown>)) {
+      for (const [denomination, rawQuantity] of Object.entries(
+        breakdown as Record<string, unknown>,
+      )) {
         const quantity = Number(rawQuantity);
         if (!Number.isFinite(quantity) || quantity === 0) continue;
         const key = `${currency}:${Number(denomination)}`;
@@ -150,8 +152,7 @@ export class CashDenominationService {
       }
       const allowed = catalog.some(
         (entry) =>
-          entry.currency === currency &&
-          Math.abs(entry.denomValue - count.denomination) < 1e-6,
+          entry.currency === currency && Math.abs(entry.denomValue - count.denomination) < 1e-6,
       );
       if (!allowed) {
         throw new BadRequestException(
@@ -173,8 +174,7 @@ export class CashDenominationService {
           sessionId: input.sessionId,
           denominationId: catalog.find(
             (entry) =>
-              entry.currency === currency &&
-              Math.abs(entry.denomValue - count.denomination) < 1e-6,
+              entry.currency === currency && Math.abs(entry.denomValue - count.denomination) < 1e-6,
           )?.id,
           currency,
           denomValue: count.denomination,

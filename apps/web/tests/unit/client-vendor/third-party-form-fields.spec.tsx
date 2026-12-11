@@ -28,7 +28,11 @@ vi.mock('@/shared/hooks/useClients', () => ({
 }));
 vi.mock('@/shared/ui/DocumentInput', () => ({
   DocumentInput: ({ value, onChange }: { value: string; onChange: (value: string) => void }) => (
-    <input aria-label="Documento" value={value} onChange={(event) => onChange(event.target.value)} />
+    <input
+      aria-label="Documento"
+      value={value}
+      onChange={(event) => onChange(event.target.value)}
+    />
   ),
 }));
 vi.mock('@/shared/ui/PhoneInput', () => ({ PhoneInput: () => null }));
@@ -76,7 +80,9 @@ describe('client-vendor module boundaries', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Guardar' }));
 
     await waitFor(() => expect(screen.getAllByRole('alert').length).toBeGreaterThan(0));
-    expect(screen.getAllByRole('alert').every((node) => node.className.includes('text-error'))).toBe(true);
+    expect(
+      screen.getAllByRole('alert').every((node) => node.className.includes('text-error')),
+    ).toBe(true);
   });
 
   it('renders contact labels and errors through the shared field component', async () => {

@@ -31,11 +31,16 @@ interface ProductSuppliersSectionProps {
 }
 
 const cellClass = 'px-3 py-2 text-sm text-text-primary';
-const headerClass = 'px-3 py-2 text-left text-xs font-semibold uppercase tracking-wide text-text-secondary';
+const headerClass =
+  'px-3 py-2 text-left text-xs font-semibold uppercase tracking-wide text-text-secondary';
 
 type Editing = ProductSupplierLink | 'new' | null;
 
-export function ProductSuppliersSection({ productId, supplierOptions, canEdit }: ProductSuppliersSectionProps) {
+export function ProductSuppliersSection({
+  productId,
+  supplierOptions,
+  canEdit,
+}: ProductSuppliersSectionProps) {
   const links = useProductSupplierLinks(productId);
   const { data: activePriceLists } = usePriceLists({ activeOnly: true, withItems: true });
   const { data: priceHistory } = useSupplierProductPrices(productId);
@@ -79,7 +84,12 @@ export function ProductSuppliersSection({ productId, supplierOptions, canEdit }:
     },
   });
   const submitting = useStore(form.store, (state) => state.isSubmitting);
-  const busy = createLink.isPending || updateLink.isPending || setPrimary.isPending || deleteLink.isPending || submitting;
+  const busy =
+    createLink.isPending ||
+    updateLink.isPending ||
+    setPrimary.isPending ||
+    deleteLink.isPending ||
+    submitting;
 
   const rows = links.data ?? [];
   const priceBySupplier = useMemo(() => {
@@ -88,7 +98,11 @@ export function ProductSuppliersSection({ productId, supplierOptions, canEdit }:
       if (!list.vendorId || prices.has(list.vendorId)) continue;
       const item = (list.items ?? []).find((entry) => entry.productId === productId);
       if (item) {
-        prices.set(list.vendorId, { unitPrice: item.unitPrice, listId: list.id, listName: list.name });
+        prices.set(list.vendorId, {
+          unitPrice: item.unitPrice,
+          listId: list.id,
+          listName: list.name,
+        });
       }
     }
     return prices;
@@ -216,10 +230,14 @@ export function ProductSuppliersSection({ productId, supplierOptions, canEdit }:
                       ? formatMoney(lastCostBySupplier.get(link.supplierId)!, currency)
                       : '—'}
                   </td>
-                  <td className={cellClass}>{link.leadTimeDays != null ? `${link.leadTimeDays} d` : '—'}</td>
+                  <td className={cellClass}>
+                    {link.leadTimeDays != null ? `${link.leadTimeDays} d` : '—'}
+                  </td>
                   <td className={cellClass}>
                     {link.isPrimary ? (
-                      <span className="rounded-full bg-accent-alpha px-2 py-0.5 text-xs font-medium text-accent">Sí</span>
+                      <span className="rounded-full bg-accent-alpha px-2 py-0.5 text-xs font-medium text-accent">
+                        Sí
+                      </span>
                     ) : (
                       'No'
                     )}
@@ -228,17 +246,28 @@ export function ProductSuppliersSection({ productId, supplierOptions, canEdit }:
                   {canEdit && (
                     <td className={cellClass}>
                       <div className="flex flex-wrap gap-3 text-xs">
-                        <button type="button" onClick={() => openEdit(link)} disabled={busy} className="text-accent hover:underline disabled:opacity-50">
+                        <button
+                          type="button"
+                          onClick={() => openEdit(link)}
+                          disabled={busy}
+                          className="text-accent hover:underline disabled:opacity-50"
+                        >
                           Editar
                         </button>
                         {!link.isPrimary && (
                           <button
                             type="button"
                             disabled={busy}
-                            onClick={() => void runAction(
-                              () => setPrimary.mutateAsync({ productId, supplierId: link.supplierId }),
-                              'Proveedor principal actualizado',
-                            )}
+                            onClick={() =>
+                              void runAction(
+                                () =>
+                                  setPrimary.mutateAsync({
+                                    productId,
+                                    supplierId: link.supplierId,
+                                  }),
+                                'Proveedor principal actualizado',
+                              )
+                            }
                             className="text-accent hover:underline disabled:opacity-50"
                           >
                             Hacer principal
@@ -247,10 +276,13 @@ export function ProductSuppliersSection({ productId, supplierOptions, canEdit }:
                         <button
                           type="button"
                           disabled={busy}
-                          onClick={() => void runAction(
-                            () => deleteLink.mutateAsync({ productId, supplierId: link.supplierId }),
-                            'Proveedor eliminado del producto',
-                          )}
+                          onClick={() =>
+                            void runAction(
+                              () =>
+                                deleteLink.mutateAsync({ productId, supplierId: link.supplierId }),
+                              'Proveedor eliminado del producto',
+                            )
+                          }
                           className="text-error hover:underline disabled:opacity-50"
                         >
                           Eliminar
@@ -265,7 +297,11 @@ export function ProductSuppliersSection({ productId, supplierOptions, canEdit }:
         </div>
       )}
 
-      {formError && <p role="alert" className="mt-3 text-sm text-error">{formError}</p>}
+      {formError && (
+        <p role="alert" className="mt-3 text-sm text-error">
+          {formError}
+        </p>
+      )}
 
       <Modal
         open={editing !== null}
@@ -293,13 +329,24 @@ export function ProductSuppliersSection({ productId, supplierOptions, canEdit }:
             <p className="col-span-full -mt-2 text-xs text-text-secondary">
               El precio se gestiona en la lista de precios del proveedor.
             </p>
-            <FormInput form={form} name="leadTimeDays" label="Días de entrega" type="number" min={0} step="1" />
+            <FormInput
+              form={form}
+              name="leadTimeDays"
+              label="Días de entrega"
+              type="number"
+              min={0}
+              step="1"
+            />
           </div>
           <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
             <FormCheckbox form={form} name="isActive" label="Relación activa" />
             <FormCheckbox form={form} name="isPrimary" label="Proveedor principal" />
           </div>
-          {formError && <p role="alert" className="text-sm text-error">{formError}</p>}
+          {formError && (
+            <p role="alert" className="text-sm text-error">
+              {formError}
+            </p>
+          )}
           <div className="flex justify-end gap-3 border-t border-border pt-4">
             <button
               type="button"

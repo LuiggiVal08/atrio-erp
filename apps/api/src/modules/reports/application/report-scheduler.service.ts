@@ -40,7 +40,10 @@ export class ReportSchedulerService {
   }
 
   async loadAndRegisterAllEnabled(tenantId?: string): Promise<void> {
-    const definitions = await this.repo.findDefinitions({ ...(tenantId ? { tenantId } : {}), enabled: true });
+    const definitions = await this.repo.findDefinitions({
+      ...(tenantId ? { tenantId } : {}),
+      enabled: true,
+    });
     for (const def of definitions) {
       if (def.schedule) {
         await this.registerRepeatable(def.id, def.schedule);

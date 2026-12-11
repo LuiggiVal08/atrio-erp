@@ -41,7 +41,10 @@ export function useUpsertPartnerPaymentCurrency(partnerId: string) {
       appliesIgtf?: boolean;
       requiresRateReason?: boolean;
     }) => {
-      const res = await api.put(`/purchasing/partners/${partnerId}/payment-currencies/${data.currency}`, data);
+      const res = await api.put(
+        `/purchasing/partners/${partnerId}/payment-currencies/${data.currency}`,
+        data,
+      );
       return res.data;
     },
     onSuccess: () => {

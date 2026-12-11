@@ -2,7 +2,14 @@ import { CustomerSnapshot } from '../../../src/modules/sales/domain/customer-sna
 
 describe('CustomerSnapshot', () => {
   it('should create with required fields', () => {
-    const cs = new CustomerSnapshot('p1', 'Juan Pérez', 'J-12345678-9', 'Av Principal 123', 'juan@example.com', '04121234567');
+    const cs = new CustomerSnapshot(
+      'p1',
+      'Juan Pérez',
+      'J-12345678-9',
+      'Av Principal 123',
+      'juan@example.com',
+      '04121234567',
+    );
     expect(cs.partnerId).toBe('p1');
     expect(cs.name).toBe('Juan Pérez');
     expect(cs.taxId).toBe('J-12345678-9');
@@ -12,11 +19,15 @@ describe('CustomerSnapshot', () => {
   });
 
   it('should reject empty partnerId', () => {
-    expect(() => new CustomerSnapshot('', 'Test', null, null, null, null)).toThrow('partnerId is required');
+    expect(() => new CustomerSnapshot('', 'Test', null, null, null, null)).toThrow(
+      'partnerId is required',
+    );
   });
 
   it('should reject empty name', () => {
-    expect(() => new CustomerSnapshot('p1', '', null, null, null, null)).toThrow('Customer name is required');
+    expect(() => new CustomerSnapshot('p1', '', null, null, null, null)).toThrow(
+      'Customer name is required',
+    );
   });
 
   it('should allow null optional fields', () => {
@@ -28,7 +39,14 @@ describe('CustomerSnapshot', () => {
   });
 
   it('should create updated snapshot with partial data', () => {
-    const cs = new CustomerSnapshot('p1', 'Old Name', 'J-123', 'Old Address', 'old@email.com', '0412');
+    const cs = new CustomerSnapshot(
+      'p1',
+      'Old Name',
+      'J-123',
+      'Old Address',
+      'old@email.com',
+      '0412',
+    );
     const updated = cs.update({ name: 'New Name', email: 'new@email.com' });
     expect(updated.name).toBe('New Name');
     expect(updated.taxId).toBe('J-123');

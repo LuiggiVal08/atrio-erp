@@ -8,7 +8,12 @@ import {
   useMarkNotificationRead,
   useNotifications,
 } from '@/core/hooks/useNotifications';
-import { formatNotificationTime, formatNotificationTitle, groupNotificationsByPeriod, summarizeApprovals } from '@/core/notifications/format';
+import {
+  formatNotificationTime,
+  formatNotificationTitle,
+  groupNotificationsByPeriod,
+  summarizeApprovals,
+} from '@/core/notifications/format';
 import type { NotificationCategory, NotificationItem } from '@/core/notifications/types';
 import { useTranslation } from '@/shared/hooks/useTranslation';
 import { useBaseCurrency } from '@/shared/hooks/useBaseCurrency';
@@ -118,7 +123,9 @@ export function NotificationsPopover({ onClose }: NotificationsPopoverProps) {
           <div className="m-3 rounded-xl border border-urgency-fg/10 bg-urgency p-3">
             <div className="flex items-start justify-between gap-3">
               <div className="min-w-0">
-                <p className="text-sm font-semibold text-urgency-fg">{t('notifications.urgency.title')}</p>
+                <p className="text-sm font-semibold text-urgency-fg">
+                  {t('notifications.urgency.title')}
+                </p>
                 <p className="mt-0.5 text-xs text-urgency-muted">
                   {t('notifications.urgency.subtitle')}
                   {summary.amount > 0 && (
@@ -141,12 +148,25 @@ export function NotificationsPopover({ onClose }: NotificationsPopoverProps) {
               </button>
             </div>
             <div className="mt-3 flex h-1.5 gap-0.5 overflow-hidden rounded-full bg-urgency-fg/10">
-              <span className="bg-info" style={{ width: `${(summary.today / summary.count) * 100}%` }} />
-              <span className="bg-accent" style={{ width: `${(summary.laterThisWeek / summary.count) * 100}%` }} />
-              <span className="bg-success" style={{ width: `${((summary.count - summary.today - summary.laterThisWeek) / summary.count) * 100}%` }} />
+              <span
+                className="bg-info"
+                style={{ width: `${(summary.today / summary.count) * 100}%` }}
+              />
+              <span
+                className="bg-accent"
+                style={{ width: `${(summary.laterThisWeek / summary.count) * 100}%` }}
+              />
+              <span
+                className="bg-success"
+                style={{
+                  width: `${((summary.count - summary.today - summary.laterThisWeek) / summary.count) * 100}%`,
+                }}
+              />
             </div>
             <p className="mt-2 text-[11px] text-urgency-muted">
-              {t('notifications.urgency.breakdown')} · {summary.today} {t('notifications.urgency.today')} · {summary.laterThisWeek} {t('notifications.urgency.week')}
+              {t('notifications.urgency.breakdown')} · {summary.today}{' '}
+              {t('notifications.urgency.today')} · {summary.laterThisWeek}{' '}
+              {t('notifications.urgency.week')}
             </p>
           </div>
         )}
@@ -169,37 +189,47 @@ export function NotificationsPopover({ onClose }: NotificationsPopoverProps) {
           {!isPending && isError && (
             <div className="px-4 py-6 text-center text-xs text-text-muted">
               {t('notifications.error')}
-              <button type="button" onClick={() => refetch()} className="ml-2 text-accent hover:underline">
+              <button
+                type="button"
+                onClick={() => refetch()}
+                className="ml-2 text-accent hover:underline"
+              >
                 {t('notifications.retry')}
               </button>
             </div>
           )}
 
           {!isPending && !isError && items.length === 0 && (
-            <p className="px-4 py-8 text-center text-xs text-text-muted">{t('notifications.empty')}</p>
+            <p className="px-4 py-8 text-center text-xs text-text-muted">
+              {t('notifications.empty')}
+            </p>
           )}
 
           {!isPending && !isError && visibleItems.length === 0 && items.length > 0 && (
-            <p className="px-4 py-8 text-center text-xs text-text-muted">{t('notifications.emptyTab')}</p>
+            <p className="px-4 py-8 text-center text-xs text-text-muted">
+              {t('notifications.emptyTab')}
+            </p>
           )}
 
-          {!isPending && !isError && groups.map((group) => (
-            <div key={group.key}>
-              <p className="sticky top-0 bg-overlay/95 px-4 py-2 text-[10px] font-semibold uppercase tracking-wider text-text-muted">
-                {t(`notifications.groups.${group.key}`)}
-              </p>
-              {group.items.map((item) => (
-                <NotificationRow
-                  key={item.id}
-                  item={item}
-                  t={t}
-                  locale={locale}
-                  onOpen={() => goTo(item.actionRoute)}
-                  onRead={() => markOne.mutate(item.id)}
-                />
-              ))}
-            </div>
-          ))}
+          {!isPending &&
+            !isError &&
+            groups.map((group) => (
+              <div key={group.key}>
+                <p className="sticky top-0 bg-overlay/95 px-4 py-2 text-[10px] font-semibold uppercase tracking-wider text-text-muted">
+                  {t(`notifications.groups.${group.key}`)}
+                </p>
+                {group.items.map((item) => (
+                  <NotificationRow
+                    key={item.id}
+                    item={item}
+                    t={t}
+                    locale={locale}
+                    onOpen={() => goTo(item.actionRoute)}
+                    onRead={() => markOne.mutate(item.id)}
+                  />
+                ))}
+              </div>
+            ))}
         </div>
 
         <div className="border-t border-border/70">
@@ -208,7 +238,10 @@ export function NotificationsPopover({ onClose }: NotificationsPopoverProps) {
             onClick={() => goTo('/settings')}
             className="flex w-full items-center justify-between px-4 py-3 text-xs font-medium text-text-secondary hover:bg-surface-hover hover:text-text-primary"
           >
-            <span className="flex items-center gap-2"><Settings2 size={14} />{t('notifications.settings')}</span>
+            <span className="flex items-center gap-2">
+              <Settings2 size={14} />
+              {t('notifications.settings')}
+            </span>
             <span aria-hidden="true">&gt;</span>
           </button>
         </div>
@@ -233,16 +266,25 @@ function NotificationRow({ item, t, locale, onOpen, onRead }: NotificationRowPro
         <Icon size={15} aria-hidden="true" />
       </span>
       <div className="min-w-0 flex-1">
-        <button type="button" onClick={onOpen} className="block max-w-full truncate text-left text-sm font-medium hover:text-accent">
+        <button
+          type="button"
+          onClick={onOpen}
+          className="block max-w-full truncate text-left text-sm font-medium hover:text-accent"
+        >
           {formatNotificationTitle(t, item)}
         </button>
         <p className="mt-0.5 truncate text-xs text-text-muted">
-          {t(`notifications.categories.${item.category.toLowerCase()}`)} · {formatNotificationTime(item, locale)}
+          {t(`notifications.categories.${item.category.toLowerCase()}`)} ·{' '}
+          {formatNotificationTime(item, locale)}
         </p>
       </div>
       {!item.read && (
         <>
-          <span data-testid="notification-unread-dot" className="mt-2 h-2 w-2 shrink-0 rounded-full bg-info" aria-hidden="true" />
+          <span
+            data-testid="notification-unread-dot"
+            className="mt-2 h-2 w-2 shrink-0 rounded-full bg-info"
+            aria-hidden="true"
+          />
           <button
             type="button"
             aria-label={t('notifications.markAsRead')}

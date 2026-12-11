@@ -119,7 +119,9 @@ export function RoleFormView() {
             rows={3}
           />
           <div className="space-y-1.5">
-            <label className="text-xs font-medium text-text-secondary">{t('rbac.permissions')}</label>
+            <label className="text-xs font-medium text-text-secondary">
+              {t('rbac.permissions')}
+            </label>
             <div className="max-h-[400px] overflow-y-auto rounded-lg border border-border bg-canvas p-3">
               <form.Subscribe selector={(state) => state.values.permissionIds}>
                 {(permissionIds) =>

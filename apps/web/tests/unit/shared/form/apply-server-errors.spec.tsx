@@ -23,10 +23,13 @@ function Harness({
     <>
       <FormInput form={form} name="name" label="Nombre" />
       <FormInput form={form} name="legalName" label="Razón social" />
-      <button type="button" onClick={() => {
-        const result = applyServerErrors(form, error);
-        onApply?.(result);
-      }}>
+      <button
+        type="button"
+        onClick={() => {
+          const result = applyServerErrors(form, error);
+          onApply?.(result);
+        }}
+      >
         Aplicar
       </button>
     </>

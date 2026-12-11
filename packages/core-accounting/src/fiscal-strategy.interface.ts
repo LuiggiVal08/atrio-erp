@@ -19,8 +19,5 @@ export interface FiscalStrategy {
   registerFiscalDocument(invoice: FiscalInvoiceData): Promise<FiscalRegistryResult>;
 
   /** Anula el documento fiscal (nota de crédito) */
-  voidFiscalDocument(
-    originalFiscalNumber: string,
-    reason: string,
-  ): Promise<FiscalRegistryResult>;
+  voidFiscalDocument(originalFiscalNumber: string, reason: string): Promise<FiscalRegistryResult>;
 }

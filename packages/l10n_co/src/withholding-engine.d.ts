@@ -1,8 +1,8 @@
-import type { TaxDetailLine } from "@atrio/core-accounting";
+import type { TaxDetailLine } from '@atrio/core-accounting';
 export interface WithholdingConfig {
-    reteIvaRate: number;
-    reteFuenteRate: number;
-    reteIcaRate: number;
+  reteIvaRate: number;
+  reteFuenteRate: number;
+  reteIcaRate: number;
 }
 export declare const DEFAULT_WITHHOLDING_CONFIG: WithholdingConfig;
 export declare function calculateReteIva(ivaAmount: number, rate?: number): TaxDetailLine;

@@ -38,29 +38,34 @@ describe('ProductBrandService', () => {
   it('requires an image owned by the tenant for the logo', async () => {
     prisma.file.findFirst.mockResolvedValue(null);
 
-    await expect(service.create({
-      tenantId: 'tenant-1',
-      name: 'Acme',
-      logoFileId: 'file-1',
-    })).rejects.toBeInstanceOf(NotFoundException);
+    await expect(
+      service.create({
+        tenantId: 'tenant-1',
+        name: 'Acme',
+        logoFileId: 'file-1',
+      }),
+    ).rejects.toBeInstanceOf(NotFoundException);
     expect(prisma.productBrand.create).not.toHaveBeenCalled();
   });
 
   it('rejects non-image logos', async () => {
     prisma.file.findFirst.mockResolvedValue({ mimeType: 'application/pdf' });
 
-    await expect(service.create({
-      tenantId: 'tenant-1',
-      name: 'Acme',
-      logoFileId: 'file-1',
-    })).rejects.toBeInstanceOf(ConflictException);
+    await expect(
+      service.create({
+        tenantId: 'tenant-1',
+        name: 'Acme',
+        logoFileId: 'file-1',
+      }),
+    ).rejects.toBeInstanceOf(ConflictException);
   });
 
   it('maps duplicate names to a conflict', async () => {
     prisma.productBrand.create.mockRejectedValue({ code: 'P2002' });
 
-    await expect(service.create({ tenantId: 'tenant-1', name: 'Acme' }))
-      .rejects.toBeInstanceOf(ConflictException);
+    await expect(service.create({ tenantId: 'tenant-1', name: 'Acme' })).rejects.toBeInstanceOf(
+      ConflictException,
+    );
   });
 
   it('deactivates instead of deleting a brand', async () => {

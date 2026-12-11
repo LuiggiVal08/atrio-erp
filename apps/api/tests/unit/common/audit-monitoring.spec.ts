@@ -94,23 +94,37 @@ describe('audit monitoring services', () => {
   it('merges all activity sources sorted by date and paginates globally', async () => {
     (mockPrisma.auditLog.findMany as jest.Mock).mockResolvedValue([
       {
-        id: 'audit-1', action: 'UPDATE', entityType: 'Product', entityId: 'p1',
-        resource: 'products', userId: 'user-1', createdAt: new Date('2026-01-01T10:00:00Z'),
-        before: null, after: null,
+        id: 'audit-1',
+        action: 'UPDATE',
+        entityType: 'Product',
+        entityId: 'p1',
+        resource: 'products',
+        userId: 'user-1',
+        createdAt: new Date('2026-01-01T10:00:00Z'),
+        before: null,
+        after: null,
       },
     ]);
     (mockPrisma.auditLog.count as jest.Mock).mockResolvedValue(1);
     (mockPrisma.loginHistory.findMany as jest.Mock).mockResolvedValue([
       {
-        id: 'login-1', status: 'SUCCESS', email: 'admin@test.com', userId: 'user-1',
+        id: 'login-1',
+        status: 'SUCCESS',
+        email: 'admin@test.com',
+        userId: 'user-1',
         createdAt: new Date('2026-01-03T10:00:00Z'),
       },
     ]);
     (mockPrisma.loginHistory.count as jest.Mock).mockResolvedValue(1);
     (mockPrisma.systemEvent.findMany as jest.Mock).mockResolvedValue([
       {
-        id: 'event-1', severity: 'ERROR', type: 'SYNC_FAILED', message: 'Sync failed',
-        source: 'integration', createdAt: new Date('2026-01-02T10:00:00Z'), metadata: null,
+        id: 'event-1',
+        severity: 'ERROR',
+        type: 'SYNC_FAILED',
+        message: 'Sync failed',
+        source: 'integration',
+        createdAt: new Date('2026-01-02T10:00:00Z'),
+        metadata: null,
       },
     ]);
     (mockPrisma.systemEvent.count as jest.Mock).mockResolvedValue(1);

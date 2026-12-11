@@ -66,19 +66,31 @@ describe('POS keyboard context', () => {
   });
 
   it('renders POS Terminal view', () => {
-    render(<MemoryRouter><POSTerminalView /></MemoryRouter>);
+    render(
+      <MemoryRouter>
+        <POSTerminalView />
+      </MemoryRouter>,
+    );
     expect(screen.getByText('sales.pos.terminal')).toBeDefined();
   });
 
   it('registers keydown listener on mount', () => {
     const addSpy = vi.spyOn(window, 'addEventListener');
-    render(<MemoryRouter><POSTerminalView /></MemoryRouter>);
+    render(
+      <MemoryRouter>
+        <POSTerminalView />
+      </MemoryRouter>,
+    );
     expect(addSpy).toHaveBeenCalledWith('keydown', expect.any(Function));
   });
 
   it('removes keydown listener on unmount', () => {
     const removeSpy = vi.spyOn(window, 'removeEventListener');
-    const { unmount } = render(<MemoryRouter><POSTerminalView /></MemoryRouter>);
+    const { unmount } = render(
+      <MemoryRouter>
+        <POSTerminalView />
+      </MemoryRouter>,
+    );
     unmount();
     expect(removeSpy).toHaveBeenCalledWith('keydown', expect.any(Function));
   });

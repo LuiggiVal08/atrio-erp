@@ -86,6 +86,8 @@ export class PurchaseInvoice {
   ) {}
 
   get balance(): number {
-    return Math.round((this.total - this.paidAmount - this.creditedAmount + Number.EPSILON) * 100) / 100;
+    return (
+      Math.round((this.total - this.paidAmount - this.creditedAmount + Number.EPSILON) * 100) / 100
+    );
   }
 }

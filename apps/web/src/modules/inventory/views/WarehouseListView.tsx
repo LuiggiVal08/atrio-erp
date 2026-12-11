@@ -18,7 +18,13 @@ import { ListPage } from '@/core/components/ListPage';
 import { ListPagination } from '@/core/components/ListPagination';
 import { Modal } from '@/core/components/Modal';
 import { usePagination } from '@/shared/hooks/usePagination';
-import { applyServerErrors, resolveServerErrorMessage, clearServerErrors, FormInput, FormSelect } from '@/shared/form';
+import {
+  applyServerErrors,
+  resolveServerErrorMessage,
+  clearServerErrors,
+  FormInput,
+  FormSelect,
+} from '@/shared/form';
 import { warehouseFormSchema, type WarehouseFormValues } from '@/shared/validation/warehouse';
 
 export function WarehouseListView() {
@@ -45,11 +51,16 @@ export function WarehouseListView() {
   const [actionError, setActionError] = useState('');
   const runAction = async (action: () => Promise<unknown>) => {
     setActionError('');
-    try { await action(); } catch (error) {
-      setActionError(resolveServerErrorMessage(applyServerErrors(form, error), t('common.saveUnconfirmed')));
+    try {
+      await action();
+    } catch (error) {
+      setActionError(
+        resolveServerErrorMessage(applyServerErrors(form, error), t('common.saveUnconfirmed')),
+      );
     }
   };
-  const branchAllowed = (branchId: string | null) => !branchId || branches.some((branch) => branch.id === branchId && branch.isActive);
+  const branchAllowed = (branchId: string | null) =>
+    !branchId || branches.some((branch) => branch.id === branchId && branch.isActive);
 
   const form = useForm({
     defaultValues: {
@@ -84,7 +95,11 @@ export function WarehouseListView() {
   const toggleForm = () => {
     clearServerErrors(form);
     setServerError('');
-    if (!showForm) form.reset({ name: '', code: '', branchId: branchAllowed(branchFilter) ? branchFilter : '' }, { keepDefaultValues: true });
+    if (!showForm)
+      form.reset(
+        { name: '', code: '', branchId: branchAllowed(branchFilter) ? branchFilter : '' },
+        { keepDefaultValues: true },
+      );
     setShowForm(!showForm);
   };
 
@@ -109,7 +124,9 @@ export function WarehouseListView() {
       if (typeof raw === 'number') return raw;
       if (typeof raw === 'boolean') return raw ? 1 : 0;
       if (sortColumn === 'branchId') {
-        return (branches.find((branch) => branch.id === warehouse.branchId)?.name ?? '').toLowerCase();
+        return (
+          branches.find((branch) => branch.id === warehouse.branchId)?.name ?? ''
+        ).toLowerCase();
       }
       return String(raw ?? '').toLowerCase();
     };
@@ -139,7 +156,9 @@ export function WarehouseListView() {
       await deleteWarehouse.mutateAsync(deleteTarget.id);
       setDeleteTarget(null);
     } catch (error) {
-      setServerError(resolveServerErrorMessage(applyServerErrors(form, error), t('common.saveUnconfirmed')));
+      setServerError(
+        resolveServerErrorMessage(applyServerErrors(form, error), t('common.saveUnconfirmed')),
+      );
     }
   };
 
@@ -198,9 +217,19 @@ export function WarehouseListView() {
           type="button"
           onClick={(event) => {
             event.stopPropagation();
-            void runAction(() => updateWarehouse.mutateAsync({ id: row.id, data: { isActive: !row.isActive } }));
+            void runAction(() =>
+              updateWarehouse.mutateAsync({ id: row.id, data: { isActive: !row.isActive } }),
+            );
           }}
-          disabled={updateWarehouse.isPending || setDefaultWarehouse.isPending || defaultQuery.isPending || defaultQuery.isError || (row.isActive ? defaultWarehouse?.id === row.id : !branchAllowed(row.branchId) || branchesQuery.isPending || branchesQuery.isError)}
+          disabled={
+            updateWarehouse.isPending ||
+            setDefaultWarehouse.isPending ||
+            defaultQuery.isPending ||
+            defaultQuery.isError ||
+            (row.isActive
+              ? defaultWarehouse?.id === row.id
+              : !branchAllowed(row.branchId) || branchesQuery.isPending || branchesQuery.isError)
+          }
           aria-busy={updateWarehouse.isPending && updateWarehouse.variables?.id === row.id}
           aria-label={
             row.isActive
@@ -214,7 +243,9 @@ export function WarehouseListView() {
           }
           className={`rounded-full px-2.5 py-1 text-[11px] font-semibold ${row.isActive ? 'bg-success/10 text-success' : 'bg-error/10 text-error'}`}
         >
-          {row.isActive ? t('inventory.warehouseView.active') : t('inventory.warehouseView.inactive')}
+          {row.isActive
+            ? t('inventory.warehouseView.active')
+            : t('inventory.warehouseView.inactive')}
         </button>
       ),
     },
@@ -240,7 +271,17 @@ export function WarehouseListView() {
               event.stopPropagation();
               void runAction(() => setDefaultWarehouse.mutateAsync(row.id));
             }}
-            disabled={!row.isActive || !branchAllowed(row.branchId) || defaultWarehouse?.id === row.id || defaultQuery.isPending || defaultQuery.isError || branchesQuery.isPending || branchesQuery.isError || setDefaultWarehouse.isPending || updateWarehouse.isPending}
+            disabled={
+              !row.isActive ||
+              !branchAllowed(row.branchId) ||
+              defaultWarehouse?.id === row.id ||
+              defaultQuery.isPending ||
+              defaultQuery.isError ||
+              branchesQuery.isPending ||
+              branchesQuery.isError ||
+              setDefaultWarehouse.isPending ||
+              updateWarehouse.isPending
+            }
             aria-busy={setDefaultWarehouse.isPending && setDefaultWarehouse.variables === row.id}
             aria-label={t('inventory.warehouseView.setDefault')}
             title={t('inventory.warehouseView.setDefault')}
@@ -255,7 +296,13 @@ export function WarehouseListView() {
               setServerError('');
               setDeleteTarget(row);
             }}
-            disabled={!row.isActive || defaultWarehouse?.id === row.id || defaultQuery.isPending || defaultQuery.isError || deleteWarehouse.isPending}
+            disabled={
+              !row.isActive ||
+              defaultWarehouse?.id === row.id ||
+              defaultQuery.isPending ||
+              defaultQuery.isError ||
+              deleteWarehouse.isPending
+            }
             aria-label={t('inventory.warehouseView.delete')}
             title={t('inventory.warehouseView.delete')}
             className="rounded-md p-1.5 text-text-secondary hover:bg-error/10 hover:text-error"
@@ -271,7 +318,11 @@ export function WarehouseListView() {
     <ListPage
       title={t('inventory.warehouses')}
       subtitle={t('inventory.warehouseView.subtitle')}
-      onRefresh={() => { void refetch(); void branchesQuery.refetch(); void defaultQuery.refetch(); }}
+      onRefresh={() => {
+        void refetch();
+        void branchesQuery.refetch();
+        void defaultQuery.refetch();
+      }}
       refreshing={isFetching}
       pagination={
         <ListPagination
@@ -319,11 +370,30 @@ export function WarehouseListView() {
         </div>
       }
     >
-      {(isError || branchesQuery.isError || defaultQuery.isError) && <div role="alert" className="mb-4 text-sm text-error">
-        {locale === 'en' ? 'Could not load warehouse data. Existing data may be outdated.' : 'No se pudieron cargar los datos de almacenes. Los datos visibles pueden estar desactualizados.'}
-        <button type="button" onClick={() => { void refetch(); void branchesQuery.refetch(); void defaultQuery.refetch(); }} disabled={isFetching || branchesQuery.isFetching || defaultQuery.isFetching} className="ml-3 font-semibold text-accent disabled:opacity-50">{t('common.retry')}</button>
-      </div>}
-      {actionError && <p role="alert" className="mb-4 text-sm text-error">{actionError}</p>}
+      {(isError || branchesQuery.isError || defaultQuery.isError) && (
+        <div role="alert" className="mb-4 text-sm text-error">
+          {locale === 'en'
+            ? 'Could not load warehouse data. Existing data may be outdated.'
+            : 'No se pudieron cargar los datos de almacenes. Los datos visibles pueden estar desactualizados.'}
+          <button
+            type="button"
+            onClick={() => {
+              void refetch();
+              void branchesQuery.refetch();
+              void defaultQuery.refetch();
+            }}
+            disabled={isFetching || branchesQuery.isFetching || defaultQuery.isFetching}
+            className="ml-3 font-semibold text-accent disabled:opacity-50"
+          >
+            {t('common.retry')}
+          </button>
+        </div>
+      )}
+      {actionError && (
+        <p role="alert" className="mb-4 text-sm text-error">
+          {actionError}
+        </p>
+      )}
       <div className="mb-4 grid shrink-0 grid-cols-2 gap-px overflow-hidden rounded-xl border border-border bg-border sm:grid-cols-4">
         <SummaryCell
           label={t('inventory.warehouseView.metricsTotal')}
@@ -342,7 +412,11 @@ export function WarehouseListView() {
         />
         <SummaryCell
           label={t('inventory.warehouseView.metricsDefault')}
-          value={defaultQuery.isPending || defaultQuery.isError ? '—' : metrics.defaultName ?? t('inventory.warehouseView.noDefault')}
+          value={
+            defaultQuery.isPending || defaultQuery.isError
+              ? '—'
+              : (metrics.defaultName ?? t('inventory.warehouseView.noDefault'))
+          }
           muted={!metrics.defaultName}
           icon={!!metrics.defaultName}
         />
@@ -382,8 +456,14 @@ export function WarehouseListView() {
               label={t('inventory.warehouseView.branch')}
               ariaLabel={t('inventory.warehouseView.branch')}
               placeholder={t('inventory.warehouseView.noBranch')}
-              disabled={branchesQuery.isPending || branchesQuery.isError || createWarehouse.isPending}
-              options={branches.map((branch) => ({ value: branch.id, label: `${branch.name}${branch.isActive ? '' : ` (${t('inventory.branchView.inactive')})`}`, disabled: !branch.isActive }))}
+              disabled={
+                branchesQuery.isPending || branchesQuery.isError || createWarehouse.isPending
+              }
+              options={branches.map((branch) => ({
+                value: branch.id,
+                label: `${branch.name}${branch.isActive ? '' : ` (${t('inventory.branchView.inactive')})`}`,
+                disabled: !branch.isActive,
+              }))}
             />
           </div>
           <div className="flex items-center justify-between gap-3 border-t border-border px-4 py-3">
@@ -404,7 +484,12 @@ export function WarehouseListView() {
               </button>
               <button
                 type="submit"
-                disabled={createWarehouse.isPending || branchesQuery.isPending || branchesQuery.isError || !branchAllowed(selectedBranchId)}
+                disabled={
+                  createWarehouse.isPending ||
+                  branchesQuery.isPending ||
+                  branchesQuery.isError ||
+                  !branchAllowed(selectedBranchId)
+                }
                 aria-busy={createWarehouse.isPending}
                 className="rounded-lg bg-accent min-h-10 px-5 py-2.5 text-sm font-semibold text-on-accent disabled:opacity-50"
               >
@@ -415,18 +500,20 @@ export function WarehouseListView() {
         </form>
       )}
 
-      {!(isError && warehouses.length === 0) && <VirtualGrid
-        data={pagination.pageItems}
-        columns={columns}
-        loading={isLoading}
-        onSort={handleSort}
-        sortColumn={sortColumn ?? undefined}
-        sortDirection={sortDirection}
-        onRowClick={(row) => navigate(`/inventory/warehouses/${row.id}`)}
-        emptyMessage={t('inventory.warehouseView.empty')}
-        emptyActionLabel={warehouses.length === 0 ? t('common.create') : undefined}
-        emptyAction={warehouses.length === 0 ? toggleForm : undefined}
-      />}
+      {!(isError && warehouses.length === 0) && (
+        <VirtualGrid
+          data={pagination.pageItems}
+          columns={columns}
+          loading={isLoading}
+          onSort={handleSort}
+          sortColumn={sortColumn ?? undefined}
+          sortDirection={sortDirection}
+          onRowClick={(row) => navigate(`/inventory/warehouses/${row.id}`)}
+          emptyMessage={t('inventory.warehouseView.empty')}
+          emptyActionLabel={warehouses.length === 0 ? t('common.create') : undefined}
+          emptyAction={warehouses.length === 0 ? toggleForm : undefined}
+        />
+      )}
 
       <Modal
         open={!!deleteTarget}

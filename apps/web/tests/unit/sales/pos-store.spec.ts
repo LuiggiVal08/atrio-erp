@@ -63,7 +63,9 @@ describe('POS store', () => {
 
   it('recalculates total after quantity change', () => {
     usePOSStore.getState().addItem(mockProduct({ price: 100 }));
-    usePOSStore.getState().addItem(mockProduct({ id: 'prod-2', name: 'Other', sku: 'SKU-002', price: 50 }));
+    usePOSStore
+      .getState()
+      .addItem(mockProduct({ id: 'prod-2', name: 'Other', sku: 'SKU-002', price: 50 }));
     const id = usePOSStore.getState().items[0].id;
     usePOSStore.getState().updateQuantity(id, 3);
     const state = usePOSStore.getState();

@@ -11,9 +11,20 @@ const { mutate, previewMutate, rateRows } = vi.hoisted(() => ({
 }));
 
 vi.mock('@/modules/localization/hooks/useCurrencyRates', () => ({
-  useCurrencyRates: () => ({ data: rateRows, isLoading: false, refetch: vi.fn(), isFetching: false }),
+  useCurrencyRates: () => ({
+    data: rateRows,
+    isLoading: false,
+    refetch: vi.fn(),
+    isFetching: false,
+  }),
   useCreateCurrencyRate: () => ({ mutateAsync: vi.fn(), isPending: false }),
-  useSyncCurrencyRate: () => ({ mutate, isPending: false, isSuccess: false, isError: false, data: undefined }),
+  useSyncCurrencyRate: () => ({
+    mutate,
+    isPending: false,
+    isSuccess: false,
+    isError: false,
+    data: undefined,
+  }),
   usePreviewCurrencyRate: () => ({ mutateAsync: previewMutate, isPending: false }),
 }));
 
@@ -33,9 +44,7 @@ vi.mock('@/core/components/VirtualGrid', () => ({
         <div key={rowIndex} data-testid="rate-row" data-rate-id={String(row.id)}>
           {columns.map((column) => (
             <span key={column.key}>
-              {column.render
-                ? column.render(row[column.key], row)
-                : String(row[column.key] ?? '')}
+              {column.render ? column.render(row[column.key], row) : String(row[column.key] ?? '')}
             </span>
           ))}
         </div>
@@ -180,8 +189,9 @@ describe('CurrencyRateListView sync', () => {
     renderView();
     fireEvent.change(screen.getByLabelText('Filtrar por moneda'), { target: { value: 'USD' } });
 
-    expect(screen.getAllByTestId('rate-row').map((row) => row.getAttribute('data-rate-id')))
-      .toEqual(['usd-ves', 'ves-usd']);
+    expect(
+      screen.getAllByTestId('rate-row').map((row) => row.getAttribute('data-rate-id')),
+    ).toEqual(['usd-ves', 'ves-usd']);
     expect(screen.getByRole('option', { name: /EUR/ })).toBeTruthy();
   });
 });

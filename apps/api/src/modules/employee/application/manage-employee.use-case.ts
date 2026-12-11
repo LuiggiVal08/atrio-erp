@@ -51,15 +51,29 @@ export class ManageEmployeeUseCase {
     return updated;
   }
 
-  async update(id: string, data: Partial<{
-    firstName: string; middleName: string; lastName: string; secondLastName: string;
-    identityDoc: string; identificationType: string;
-    taxIdentifier: string; phone: string; email: string; address: string;
-    addressInput: import('@/modules/geo/domain/address-data').AddressData;
-    addressId: string;
-    emergencyContactName: string; emergencyContactPhone: string;
-    department: string; position: string; baseSalary: number; status: string;
-  }>) {
+  async update(
+    id: string,
+    data: Partial<{
+      firstName: string;
+      middleName: string;
+      lastName: string;
+      secondLastName: string;
+      identityDoc: string;
+      identificationType: string;
+      taxIdentifier: string;
+      phone: string;
+      email: string;
+      address: string;
+      addressInput: import('@/modules/geo/domain/address-data').AddressData;
+      addressId: string;
+      emergencyContactName: string;
+      emergencyContactPhone: string;
+      department: string;
+      position: string;
+      baseSalary: number;
+      status: string;
+    }>,
+  ) {
     const employee = await this.employeeRepository.findById(id);
     if (!employee || employee.deletedAt) throw new Error('Employee not found');
     const updated = await this.employeeRepository.update(id, data as any);
@@ -92,7 +106,10 @@ export class ManageEmployeeUseCase {
     return dept;
   }
 
-  async updateDepartment(id: string, data: { name?: string; description?: string; isActive?: boolean }) {
+  async updateDepartment(
+    id: string,
+    data: { name?: string; description?: string; isActive?: boolean },
+  ) {
     const dept = await this.employeeRepository.findDepartmentById(id);
     if (!dept) throw new Error('Department not found');
     return this.employeeRepository.updateDepartment(id, data);
@@ -104,7 +121,12 @@ export class ManageEmployeeUseCase {
     await this.employeeRepository.deleteDepartment(id);
   }
 
-  async createSalaryEntry(data: { employeeId: string; salary: number; effectiveDate: string; reason?: string }) {
+  async createSalaryEntry(data: {
+    employeeId: string;
+    salary: number;
+    effectiveDate: string;
+    reason?: string;
+  }) {
     return this.employeeRepository.createSalaryEntry(data);
   }
 

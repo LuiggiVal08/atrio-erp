@@ -22,7 +22,12 @@ export async function startVeAgentStub(options: VeAgentStubOptions = {}) {
 
   const server = createServer(async (req, res) => {
     const body = await readBody(req);
-    requests.push({ method: req.method ?? 'GET', path: req.url ?? '/', headers: req.headers, body });
+    requests.push({
+      method: req.method ?? 'GET',
+      path: req.url ?? '/',
+      headers: req.headers,
+      body,
+    });
 
     if (req.method === 'GET' && req.url === '/v1/health') {
       return json(res, 200, {
@@ -41,7 +46,7 @@ export async function startVeAgentStub(options: VeAgentStubOptions = {}) {
         const conflictBody =
           typeof options.conflictBody === 'function'
             ? options.conflictBody(body)
-            : options.conflictBody ?? responses.get(idempotencyKey);
+            : (options.conflictBody ?? responses.get(idempotencyKey));
         return json(res, conflictStatus, conflictBody);
       }
       if (options.failStatus) {

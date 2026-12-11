@@ -21,7 +21,9 @@ export function CartPanel() {
   if (cart.length === 0) {
     return (
       <div className="flex flex-1 flex-col items-center justify-center gap-2 px-6 text-center">
-        <span aria-hidden className="text-4xl">🛒</span>
+        <span aria-hidden className="text-4xl">
+          🛒
+        </span>
         <p className="text-sm font-medium text-text-secondary">El carrito está vacío</p>
         <p className="max-w-xs text-xs text-text-muted">
           Busca un producto con F2 o escanea un código para iniciar la venta.
@@ -106,12 +108,17 @@ export function CartPanel() {
           role="listitem"
           onClick={() => setSelectedLineIndex(idx)}
           className={`${ROW_GRID} cursor-pointer border-b border-border px-4 py-2.5 transition-colors ${
-            idx === selectedLineIndex ? 'bg-accent-alpha shadow-[inset_3px_0_0_0_var(--accent-main)]' : 'hover:bg-surface-hover'
+            idx === selectedLineIndex
+              ? 'bg-accent-alpha shadow-[inset_3px_0_0_0_var(--accent-main)]'
+              : 'hover:bg-surface-hover'
           }`}
         >
           <div className="flex items-center gap-1">
             <button
-              onClick={(e) => { e.stopPropagation(); updateQuantity(line.id, line.quantity - 1); }}
+              onClick={(e) => {
+                e.stopPropagation();
+                updateQuantity(line.id, line.quantity - 1);
+              }}
               className="flex h-7 w-7 items-center justify-center rounded text-sm font-medium text-text-secondary hover:bg-surface-hover"
               aria-label="Disminuir cantidad"
             >
@@ -121,7 +128,10 @@ export function CartPanel() {
               {line.quantity}
             </span>
             <button
-              onClick={(e) => { e.stopPropagation(); updateQuantity(line.id, line.quantity + 1); }}
+              onClick={(e) => {
+                e.stopPropagation();
+                updateQuantity(line.id, line.quantity + 1);
+              }}
               className="flex h-7 w-7 items-center justify-center rounded text-sm font-medium text-text-secondary hover:bg-surface-hover"
               aria-label="Aumentar cantidad"
             >
@@ -147,7 +157,10 @@ export function CartPanel() {
           </div>
 
           <button
-            onClick={(e) => { e.stopPropagation(); removeLine(line.id); }}
+            onClick={(e) => {
+              e.stopPropagation();
+              removeLine(line.id);
+            }}
             className="flex h-7 w-7 items-center justify-center rounded text-text-muted hover:bg-error/10 hover:text-error"
             aria-label="Eliminar"
           >

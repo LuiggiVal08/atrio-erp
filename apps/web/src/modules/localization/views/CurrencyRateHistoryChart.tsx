@@ -101,7 +101,9 @@ function formatDate(value: string | number, locale: string, dense = false): stri
   const date = typeof value === 'number' ? new Date(value) : new Date(`${value}T12:00:00Z`);
   return new Intl.DateTimeFormat(
     locale || 'es',
-    dense ? { day: '2-digit', month: 'short', timeZone: 'UTC' } : { dateStyle: 'medium', timeZone: 'UTC' },
+    dense
+      ? { day: '2-digit', month: 'short', timeZone: 'UTC' }
+      : { dateStyle: 'medium', timeZone: 'UTC' },
   ).format(date);
 }
 
@@ -127,9 +129,10 @@ export function CurrencyRateHistoryChart({
     [currencies, selectedCurrencies],
   );
   const chartData = useMemo(
-    () => rangeIsValid
-      ? buildRateHistoryChartData(rates, visibleCurrencies, baseCurrency, startDate, endDate)
-      : [],
+    () =>
+      rangeIsValid
+        ? buildRateHistoryChartData(rates, visibleCurrencies, baseCurrency, startDate, endDate)
+        : [],
     [baseCurrency, endDate, rates, rangeIsValid, startDate, visibleCurrencies],
   );
   const showDots = chartData.length <= 31;
@@ -144,9 +147,11 @@ export function CurrencyRateHistoryChart({
   };
 
   const toggleCurrency = (currency: string) => {
-    setSelectedCurrencies((current) => current.includes(currency)
-      ? current.filter((value) => value !== currency)
-      : [...current, currency]);
+    setSelectedCurrencies((current) =>
+      current.includes(currency)
+        ? current.filter((value) => value !== currency)
+        : [...current, currency],
+    );
   };
 
   return (
@@ -160,7 +165,11 @@ export function CurrencyRateHistoryChart({
             {t('localization.currencyRate.historyChartDescription')}
           </p>
         </div>
-        <div className="flex flex-wrap gap-1" role="group" aria-label={t('localization.currencyRate.historyRangeLabel')}>
+        <div
+          className="flex flex-wrap gap-1"
+          role="group"
+          aria-label={t('localization.currencyRate.historyRangeLabel')}
+        >
           {RANGE_OPTIONS.map((option) => (
             <button
               key={option.value}
@@ -204,7 +213,10 @@ export function CurrencyRateHistoryChart({
 
       <div className="mt-4 flex flex-wrap gap-x-4 gap-y-2">
         {currencies.map((currency, index) => (
-          <label key={currency} className="inline-flex cursor-pointer items-center gap-2 text-xs text-text-secondary">
+          <label
+            key={currency}
+            className="inline-flex cursor-pointer items-center gap-2 text-xs text-text-secondary"
+          >
             <input
               type="checkbox"
               checked={visibleCurrencies.includes(currency)}
@@ -238,7 +250,11 @@ export function CurrencyRateHistoryChart({
           {t('localization.currencyRate.historyNoData')}
         </p>
       ) : (
-        <div className="mt-4 h-64 min-w-0" role="img" aria-label={t('localization.currencyRate.historyChartTitle')}>
+        <div
+          className="mt-4 h-64 min-w-0"
+          role="img"
+          aria-label={t('localization.currencyRate.historyChartTitle')}
+        >
           <ResponsiveContainer width="100%" height="100%">
             <LineChart data={chartData} margin={{ top: 8, right: 12, left: 4, bottom: 4 }}>
               <CartesianGrid strokeDasharray="3 3" stroke="var(--border-thin)" vertical={false} />

@@ -1,10 +1,16 @@
 import { PrismaService } from '@/infrastructure/database/prisma.service';
-import { TransitionDocumentUseCase, TransitionDocumentContext } from '../../src/modules/document-engine/application/transition-document.use-case';
+import {
+  TransitionDocumentUseCase,
+  TransitionDocumentContext,
+} from '../../src/modules/document-engine/application/transition-document.use-case';
 import { DocumentRepository } from '../../src/modules/document-engine/domain/document.repository.interface';
 import { DocumentEventRepository } from '../../src/modules/document-engine/domain/document-event.repository.interface';
 import { DocumentStateMachine } from '../../src/modules/document-engine/domain/document-state-machine';
 import { DocumentEventEmitter } from '../../src/modules/document-engine/infrastructure/document-event-emitter';
-import { DocumentStatus, DocumentType } from '../../src/modules/document-engine/domain/document.entity';
+import {
+  DocumentStatus,
+  DocumentType,
+} from '../../src/modules/document-engine/domain/document.entity';
 
 describe('TransitionDocumentUseCase', () => {
   let useCase: TransitionDocumentUseCase;
@@ -75,7 +81,13 @@ describe('TransitionDocumentUseCase', () => {
       },
     } as any;
     stateMachine = new DocumentStateMachine();
-    useCase = new TransitionDocumentUseCase(mockRepo, stateMachine, mockEventRepo, mockEmitter, mockPrisma);
+    useCase = new TransitionDocumentUseCase(
+      mockRepo,
+      stateMachine,
+      mockEventRepo,
+      mockEmitter,
+      mockPrisma,
+    );
   });
 
   it('should be defined', () => {
@@ -127,8 +139,8 @@ describe('TransitionDocumentUseCase', () => {
 
   it('should throw if document not found', async () => {
     mockRepo.findById.mockResolvedValue(null);
-    await expect(
-      useCase.execute('missing', DocumentStatus.DELIVERED, mockContext),
-    ).rejects.toThrow('Document not found');
+    await expect(useCase.execute('missing', DocumentStatus.DELIVERED, mockContext)).rejects.toThrow(
+      'Document not found',
+    );
   });
 });

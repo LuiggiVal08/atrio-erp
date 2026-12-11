@@ -1,7 +1,16 @@
 import { Routes, Route, Navigate, Outlet } from 'react-router-dom';
 import { Tabs } from '@/core/components/Tabs';
 import { useTranslation } from '@/shared/hooks/useTranslation';
-import { Package, Warehouse, Store, PackageSearch, ArrowRightLeft, BellRing, Tag, Tags } from 'lucide-react';
+import {
+  Package,
+  Warehouse,
+  Store,
+  PackageSearch,
+  ArrowRightLeft,
+  BellRing,
+  Tag,
+  Tags,
+} from 'lucide-react';
 import { InventoryListView } from './views/InventoryListView';
 import { WarehouseListView } from './views/WarehouseListView';
 import { WarehouseDetailView } from './views/WarehouseDetailView';
@@ -46,14 +55,39 @@ function InventoryLayout() {
   const { t } = useTranslation();
   const sections = [
     { id: 'stock', to: '/inventory/stock', label: t('inventory.nav.stock'), icon: PackageSearch },
-    { id: 'transfers', to: '/inventory/transfers', label: t('inventory.nav.transfers'), icon: ArrowRightLeft },
+    {
+      id: 'transfers',
+      to: '/inventory/transfers',
+      label: t('inventory.nav.transfers'),
+      icon: ArrowRightLeft,
+    },
     { id: 'production', to: '/inventory/production', label: t('production.title'), icon: Package },
-    { id: 'reorder-points', to: '/inventory/reorder-points', label: t('inventory.nav.reorderPoints'), icon: BellRing },
-    { id: 'warehouses', to: '/inventory/warehouses', label: t('inventory.nav.warehouses'), icon: Warehouse },
+    {
+      id: 'reorder-points',
+      to: '/inventory/reorder-points',
+      label: t('inventory.nav.reorderPoints'),
+      icon: BellRing,
+    },
+    {
+      id: 'warehouses',
+      to: '/inventory/warehouses',
+      label: t('inventory.nav.warehouses'),
+      icon: Warehouse,
+    },
     { id: 'branches', to: '/inventory/branches', label: t('inventory.nav.branches'), icon: Store },
-    { id: 'products', to: '/inventory/products', label: t('inventory.nav.products'), icon: Package },
+    {
+      id: 'products',
+      to: '/inventory/products',
+      label: t('inventory.nav.products'),
+      icon: Package,
+    },
     { id: 'brands', to: '/inventory/brands', label: t('inventory.nav.brands'), icon: Tag },
-    { id: 'categories', to: '/inventory/categories', label: t('inventory.nav.categories'), icon: Tags },
+    {
+      id: 'categories',
+      to: '/inventory/categories',
+      label: t('inventory.nav.categories'),
+      icon: Tags,
+    },
   ];
 
   return (

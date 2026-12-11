@@ -1,6 +1,10 @@
 import {
-  saleCreated, saleUpdated, saleDeleted,
-  saleLineAdded, saleLineRemoved, saleLineUpdated,
+  saleCreated,
+  saleUpdated,
+  saleDeleted,
+  saleLineAdded,
+  saleLineRemoved,
+  saleLineUpdated,
 } from '../../../src/modules/sales/domain/domain-events';
 
 describe('Domain Events', () => {
@@ -49,10 +53,7 @@ describe('Domain Events', () => {
   });
 
   it('all events have required fields', () => {
-    const events = [
-      saleCreated(saleId, tenantId, userId),
-      saleDeleted(saleId, tenantId, userId),
-    ];
+    const events = [saleCreated(saleId, tenantId, userId), saleDeleted(saleId, tenantId, userId)];
     for (const event of events) {
       expect(event.saleId).toBe(saleId);
       expect(event.tenantId).toBe(tenantId);

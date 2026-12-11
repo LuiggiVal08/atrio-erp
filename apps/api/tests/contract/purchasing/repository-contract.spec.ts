@@ -9,11 +9,16 @@ describe('Purchasing repository contract', () => {
   it('registers exactly one purchasing repository provider and exports its token', () => {
     const providers = Reflect.getMetadata('providers', PurchasingModule) as Array<any>;
     const exported = Reflect.getMetadata('exports', PurchasingModule) as Array<any>;
-    const matching = providers.filter((provider) => provider && typeof provider === 'object' && provider.provide === PURCHASING_REPOSITORY);
+    const matching = providers.filter(
+      (provider) =>
+        provider && typeof provider === 'object' && provider.provide === PURCHASING_REPOSITORY,
+    );
 
     expect(matching).toHaveLength(1);
     expect(exported).toContain(PURCHASING_REPOSITORY);
-    expect(providers.some((provider) => typeof provider === 'string' && provider.includes('V2'))).toBe(false);
+    expect(
+      providers.some((provider) => typeof provider === 'string' && provider.includes('V2')),
+    ).toBe(false);
   });
 
   it('registers only the canonical purchasing controllers', () => {
@@ -42,13 +47,18 @@ describe('Purchasing repository contract', () => {
 
   it('does not register the removed V2 receiving listener', () => {
     const providers = Reflect.getMetadata('providers', InventoryModule) as Array<any>;
-    const providerNames = providers.filter((provider) => typeof provider === 'function').map((provider) => provider.name);
+    const providerNames = providers
+      .filter((provider) => typeof provider === 'function')
+      .map((provider) => provider.name);
 
     expect(providerNames).not.toContain('PurchasingEventHandler');
   });
 
   it('does not ship the removed V2 receiving listener file', () => {
-    const listenerPath = resolve(__dirname, '../../../src/modules/inventory/application/purchasing-event-handler.ts');
+    const listenerPath = resolve(
+      __dirname,
+      '../../../src/modules/inventory/application/purchasing-event-handler.ts',
+    );
 
     expect(existsSync(listenerPath)).toBe(false);
   });

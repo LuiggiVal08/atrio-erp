@@ -37,6 +37,8 @@ describe('EmployeeWorkspaceLayout', () => {
     expect(screen.getByRole('tab', { name: 'Historial' })).toBeTruthy();
     expect(screen.getByRole('tab', { name: 'Préstamos' })).toBeTruthy();
     expect(screen.getByRole('tab', { name: 'Empleados' }).getAttribute('href')).toBe('/employees');
-    expect(screen.getByRole('tab', { name: 'Departamentos' }).getAttribute('href')).toBe('/employees/departments');
+    expect(screen.getByRole('tab', { name: 'Departamentos' }).getAttribute('href')).toBe(
+      '/employees/departments',
+    );
   });
 });

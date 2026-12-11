@@ -21,7 +21,14 @@ export interface Vendor {
   defaultCurrency?: string | null;
   taxRegime?: string | null;
   isActive?: boolean;
-  contacts?: { id: string; fullName: string; position: string | null; email: string | null; phone: string | null; isPrimary: boolean }[];
+  contacts?: {
+    id: string;
+    fullName: string;
+    position: string | null;
+    email: string | null;
+    phone: string | null;
+    isPrimary: boolean;
+  }[];
 }
 
 export interface VendorPage {

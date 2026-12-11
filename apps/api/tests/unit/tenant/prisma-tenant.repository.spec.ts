@@ -8,7 +8,11 @@ describe('PrismaTenantRepository', () => {
     const tx = {
       tenant: { create: jest.fn().mockResolvedValue({ id: 'tenant-1' }) },
       localizationTax: { findFirst: taxFindFirst, create: taxCreate },
-      user: { create: jest.fn().mockResolvedValue({ id: 'user-1', email: 'admin@example.test', tenantId: 'tenant-1' }) },
+      user: {
+        create: jest
+          .fn()
+          .mockResolvedValue({ id: 'user-1', email: 'admin@example.test', tenantId: 'tenant-1' }),
+      },
       role: { create: jest.fn().mockResolvedValue({ id: 'role-1' }) },
       permission: { findMany: jest.fn().mockResolvedValue([]) },
       userRole: { create: jest.fn().mockResolvedValue({}) },
@@ -45,7 +49,11 @@ describe('PrismaTenantRepository', () => {
     const tx = {
       tenant: { create: jest.fn().mockResolvedValue({ id: 'tenant-1' }) },
       localizationTax: { findFirst: taxFindFirst, create: taxCreate },
-      user: { create: jest.fn().mockResolvedValue({ id: 'user-1', email: 'admin@example.test', tenantId: 'tenant-1' }) },
+      user: {
+        create: jest
+          .fn()
+          .mockResolvedValue({ id: 'user-1', email: 'admin@example.test', tenantId: 'tenant-1' }),
+      },
       role: { create: jest.fn().mockResolvedValue({ id: 'role-1' }) },
       permission: { findMany: jest.fn().mockResolvedValue([]) },
       userRole: { create: jest.fn().mockResolvedValue({}) },

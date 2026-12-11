@@ -59,26 +59,28 @@ export class PaymentDestinationService {
     });
 
     const commissionRate = methodRecord?.commissionRate ?? 0;
-    const methodType = normalizePaymentMethodType(methodRecord?.type)
-      ?? normalizePaymentMethodType(input.method)
-      ?? 'OTHER';
+    const methodType =
+      normalizePaymentMethodType(methodRecord?.type) ??
+      normalizePaymentMethodType(input.method) ??
+      'OTHER';
     const allowed = DESTINATIONS_FOR_METHOD_TYPE[methodType];
     const storedDestination = normalizePaymentDestinationType(methodRecord?.destinationType);
-    const effectiveAllowed = storedDestination && allowed.includes(storedDestination)
-      ? [storedDestination]
-      : allowed;
+    const effectiveAllowed =
+      storedDestination && allowed.includes(storedDestination) ? [storedDestination] : allowed;
 
     const requested = normalizePaymentDestinationType(input.destinationType);
     if (requested && !effectiveAllowed.includes(requested)) {
       throw new BadRequestException(`El método ${input.method} no admite el destino ${requested}`);
     }
 
-    const expected = requested ?? effectiveAllowed[0] ?? DEFAULT_DESTINATION_FOR_METHOD_TYPE[methodType];
-    const destinationId = input.destinationId
-      ?? (expected === 'BANK_ACCOUNT'
-        ? methodRecord?.defaultAccountId ?? undefined
+    const expected =
+      requested ?? effectiveAllowed[0] ?? DEFAULT_DESTINATION_FOR_METHOD_TYPE[methodType];
+    const destinationId =
+      input.destinationId ??
+      (expected === 'BANK_ACCOUNT'
+        ? (methodRecord?.defaultAccountId ?? undefined)
         : expected === 'WALLET'
-          ? methodRecord?.defaultWalletId ?? undefined
+          ? (methodRecord?.defaultWalletId ?? undefined)
           : undefined);
 
     if (expected === 'CASH_DRAWER') {
@@ -99,7 +101,9 @@ export class PaymentDestinationService {
         throw new BadRequestException('La cuenta bancaria destino no está activa');
       }
       if (normalizeCurrency(account.currency) !== currency) {
-        throw new BadRequestException(`La moneda de la cuenta no coincide con el pago en ${currency}`);
+        throw new BadRequestException(
+          `La moneda de la cuenta no coincide con el pago en ${currency}`,
+        );
       }
       return { type: 'BANK_ACCOUNT', id: account.id, currency, commissionRate };
     }
@@ -114,7 +118,9 @@ export class PaymentDestinationService {
       throw new BadRequestException('La billetera destino no está activa');
     }
     if (normalizeCurrency(wallet.currency) !== currency) {
-      throw new BadRequestException(`La moneda de la billetera no coincide con el pago en ${currency}`);
+      throw new BadRequestException(
+        `La moneda de la billetera no coincide con el pago en ${currency}`,
+      );
     }
     return { type: 'WALLET', id: wallet.id, currency, commissionRate };
   }

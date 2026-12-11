@@ -5,14 +5,36 @@ const positiveAmount = z.custom<number>(
   (value) => typeof value === 'number' && Number.isFinite(value) && value > 0,
   'El monto debe ser mayor a cero',
 );
-const optionalAmount = z.custom<number>(
-  (value) => typeof value === 'number' && Number.isFinite(value) && value >= 0,
-  'Ingresa un monto válido',
-).optional();
+const optionalAmount = z
+  .custom<number>(
+    (value) => typeof value === 'number' && Number.isFinite(value) && value >= 0,
+    'Ingresa un monto válido',
+  )
+  .optional();
 
-export const periodicityOptions = ['MONTHLY', 'QUARTERLY', 'SEMIANNUAL', 'ANNUAL', 'ONE_TIME'] as const;
-export const paymentMethodOptions = ['cash', 'card', 'transfer', 'mobile_payment', 'digital', 'point', 'other', 'external'] as const;
-export const paymentDestinationOptions = ['CASH_DRAWER', 'BANK_ACCOUNT', 'WALLET', 'EXTERNAL'] as const;
+export const periodicityOptions = [
+  'MONTHLY',
+  'QUARTERLY',
+  'SEMIANNUAL',
+  'ANNUAL',
+  'ONE_TIME',
+] as const;
+export const paymentMethodOptions = [
+  'cash',
+  'card',
+  'transfer',
+  'mobile_payment',
+  'digital',
+  'point',
+  'other',
+  'external',
+] as const;
+export const paymentDestinationOptions = [
+  'CASH_DRAWER',
+  'BANK_ACCOUNT',
+  'WALLET',
+  'EXTERNAL',
+] as const;
 
 export const serviceFormSchema = z.object({
   name: z.string().min(1, 'El nombre es obligatorio').max(120),

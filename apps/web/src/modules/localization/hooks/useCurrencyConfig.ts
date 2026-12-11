@@ -73,7 +73,8 @@ export function getPricingCurrencyOptions(currencies: TenantCurrency[], locale: 
 }
 
 export async function enablePricingCurrencyIfNeeded(input: EnablePricingCurrencyInput) {
-  const { currency, baseCurrency, currencies, effective, branchId, enableTenant, enableBranch } = input;
+  const { currency, baseCurrency, currencies, effective, branchId, enableTenant, enableBranch } =
+    input;
   if (currency === baseCurrency) return;
   const tenantEnabled = currencies.some(
     (row) => row.currency === currency && (row.isBase || row.isEnabled),
@@ -174,9 +175,12 @@ export function useSetBranchCurrency() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: async (data: { branchId: string; currency: string; isEnabled: boolean }) => {
-      const res = await api.put(`/localization/branches/${data.branchId}/currencies/${data.currency}`, {
-        isEnabled: data.isEnabled,
-      });
+      const res = await api.put(
+        `/localization/branches/${data.branchId}/currencies/${data.currency}`,
+        {
+          isEnabled: data.isEnabled,
+        },
+      );
       return res.data;
     },
     onSuccess: (_data, variables) => {
@@ -189,11 +193,7 @@ export function useBaseCurrencyChangePreview(
   input: { target: string; pivotCurrency?: string } | null,
 ) {
   return useQuery<BaseCurrencyChangePreview>({
-    queryKey: [
-      'base-currency-change-preview',
-      input?.target ?? null,
-      input?.pivotCurrency ?? null,
-    ],
+    queryKey: ['base-currency-change-preview', input?.target ?? null, input?.pivotCurrency ?? null],
     queryFn: async () => {
       const res = await api.post('/localization/currencies/base/preview', {
         target: input?.target,

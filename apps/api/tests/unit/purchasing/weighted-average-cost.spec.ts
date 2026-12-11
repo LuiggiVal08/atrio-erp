@@ -1,4 +1,7 @@
-import { calculateWeightedAverageCost, toBaseQuantity } from '../../../src/modules/purchasing/domain/unit-cost';
+import {
+  calculateWeightedAverageCost,
+  toBaseQuantity,
+} from '../../../src/modules/purchasing/domain/unit-cost';
 
 describe('toBaseQuantity', () => {
   it('converts purchase quantities to the product base unit', () => {
@@ -12,21 +15,25 @@ describe('toBaseQuantity', () => {
 
 describe('calculateWeightedAverageCost', () => {
   it('averages costs in the base unit and rounds to currency decimals', () => {
-    expect(calculateWeightedAverageCost({
-      currentQuantity: 10,
-      currentCost: 5,
-      receivedQuantityBase: 12,
-      unitCostBase: 10,
-      decimals: 2,
-    })).toBe(7.73);
+    expect(
+      calculateWeightedAverageCost({
+        currentQuantity: 10,
+        currentCost: 5,
+        receivedQuantityBase: 12,
+        unitCostBase: 10,
+        decimals: 2,
+      }),
+    ).toBe(7.73);
   });
 
   it('keeps the current cost when there is no stock after the receipt', () => {
-    expect(calculateWeightedAverageCost({
-      currentQuantity: 0,
-      currentCost: 0,
-      receivedQuantityBase: 0,
-      unitCostBase: 10,
-    })).toBe(0);
+    expect(
+      calculateWeightedAverageCost({
+        currentQuantity: 0,
+        currentCost: 0,
+        receivedQuantityBase: 0,
+        unitCostBase: 10,
+      }),
+    ).toBe(0);
   });
 });

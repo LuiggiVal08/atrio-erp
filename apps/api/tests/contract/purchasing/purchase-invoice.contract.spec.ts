@@ -12,9 +12,17 @@ describe('Purchase invoice API contract', () => {
   });
 
   it('exposes the purchase invoice lifecycle routes', () => {
-    expect(Reflect.getMetadata('path', PurchasingController.prototype.createInvoice)).toBe('invoices');
-    expect(Reflect.getMetadata('path', PurchasingController.prototype.approveInvoice)).toBe('invoices/:id/approve');
-    expect(Reflect.getMetadata('path', PurchasingController.prototype.payInvoice)).toBe('invoices/:id/payments');
-    expect(Reflect.getMetadata('path', PurchasingController.prototype.closeInvoice)).toBe('invoices/:id/close');
+    expect(Reflect.getMetadata('path', PurchasingController.prototype.createInvoice)).toBe(
+      'invoices',
+    );
+    expect(Reflect.getMetadata('path', PurchasingController.prototype.approveInvoice)).toBe(
+      'invoices/:id/approve',
+    );
+    expect(Reflect.getMetadata('path', PurchasingController.prototype.payInvoice)).toBe(
+      'invoices/:id/payments',
+    );
+    expect(Reflect.getMetadata('path', PurchasingController.prototype.closeInvoice)).toBe(
+      'invoices/:id/close',
+    );
   });
 });

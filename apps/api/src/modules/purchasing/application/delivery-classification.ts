@@ -14,7 +14,10 @@ export function addDays(date: Date, days: number): Date {
   return new Date(date.getTime() + days * MS_PER_DAY);
 }
 
-export function classifyDelivery(expected: Date | null, received: Date | null): {
+export function classifyDelivery(
+  expected: Date | null,
+  received: Date | null,
+): {
   timing: DeliveryTiming;
   delayDays: number | null;
 } {

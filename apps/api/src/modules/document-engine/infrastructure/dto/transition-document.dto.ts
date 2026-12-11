@@ -4,7 +4,9 @@ import { OmitType } from '@nestjs/swagger';
 import { DocumentStatus } from '../../domain/document.entity';
 import { CreateDocumentLineDto } from './create-document.dto';
 
-export class CreateCounterDocumentLineDto extends OmitType(CreateDocumentLineDto, ['unitPrice'] as const) {
+export class CreateCounterDocumentLineDto extends OmitType(CreateDocumentLineDto, [
+  'unitPrice',
+] as const) {
   @IsNumber()
   unitPrice: number;
 }

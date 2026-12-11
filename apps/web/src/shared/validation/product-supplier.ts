@@ -3,7 +3,11 @@ import { z } from 'zod';
 export const productSupplierFormSchema = z.object({
   supplierId: z.string().min(1, 'Selecciona un proveedor'),
   supplierSku: z.string(),
-  leadTimeDays: z.number().int('Usa días enteros').min(0, 'Los días no pueden ser negativos').optional(),
+  leadTimeDays: z
+    .number()
+    .int('Usa días enteros')
+    .min(0, 'Los días no pueden ser negativos')
+    .optional(),
   isPrimary: z.boolean(),
   isActive: z.boolean(),
 });

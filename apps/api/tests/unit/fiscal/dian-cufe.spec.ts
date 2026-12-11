@@ -10,7 +10,12 @@ const payload = {
   issuedAt: '2026-11-30T13:50:00.000Z',
   branchId: null,
   issuer: { countryCode: 'CO', taxId: '900123456', legalName: 'Emisor SAS' },
-  recipient: { taxId: '800987654', identificationType: 'NIT_CO', legalName: 'Cliente SAS', contributorType: null },
+  recipient: {
+    taxId: '800987654',
+    identificationType: 'NIT_CO',
+    legalName: 'Cliente SAS',
+    contributorType: null,
+  },
   currency: 'COP',
   exchangeRate: null,
   currencyDecimals: 0,

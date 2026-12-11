@@ -1,4 +1,21 @@
-import { IsString, IsNumber, IsOptional, IsDateString, Min, Max, IsArray, ValidateNested, ArrayMinSize, IsUUID, IsPositive, IsIn, Matches, Length, IsBoolean, ValidateIf } from 'class-validator';
+import {
+  IsString,
+  IsNumber,
+  IsOptional,
+  IsDateString,
+  Min,
+  Max,
+  IsArray,
+  ValidateNested,
+  ArrayMinSize,
+  IsUUID,
+  IsPositive,
+  IsIn,
+  Matches,
+  Length,
+  IsBoolean,
+  ValidateIf,
+} from 'class-validator';
 import { Type } from 'class-transformer';
 import { PARTNER_TAX_REGIMES } from '@/core/business-partners/domain/partner.entity';
 
@@ -17,7 +34,17 @@ const PURCHASE_INVOICE_PAYMENT_METHODS = [
 const DOCUMENT_REFERENCE_PATTERN = /^[\p{L}\p{N} _\-/.#]+$/u;
 
 export class CreatePurchaseOrderLineTaxDto {
-  @IsIn(['IVA_DEBIT', 'IGTF', 'RETE_IVA', 'RETE_FUENTE', 'RETE_ICA', 'IRPF', 'ISR', 'GANANCIAS', 'RETENCION'])
+  @IsIn([
+    'IVA_DEBIT',
+    'IGTF',
+    'RETE_IVA',
+    'RETE_FUENTE',
+    'RETE_ICA',
+    'IRPF',
+    'ISR',
+    'GANANCIAS',
+    'RETENCION',
+  ])
   taxType!: string;
   @IsNumber({ maxDecimalPlaces: 4 }) @Min(0) @Max(100) percentage!: number;
   @IsOptional() @IsBoolean() isWithholding?: boolean;
@@ -37,7 +64,10 @@ export class CreatePurchaseOrderLineDto {
   @IsOptional() @IsIn(['LIST', 'MANUAL']) priceSource?: 'LIST' | 'MANUAL';
   @IsOptional() @IsUUID() priceListRevisionId?: string;
   @IsOptional() @IsString() note?: string;
-  @IsOptional() @IsArray() @ValidateNested({ each: true }) @Type(() => CreatePurchaseOrderLineTaxDto)
+  @IsOptional()
+  @IsArray()
+  @ValidateNested({ each: true })
+  @Type(() => CreatePurchaseOrderLineTaxDto)
   taxes?: CreatePurchaseOrderLineTaxDto[];
 }
 
@@ -71,7 +101,11 @@ export class CreatePurchaseOrderDto {
   @IsOptional() @IsNumber() @Min(0) withholdingAmount?: number;
   @IsOptional() @IsString() supplierNotes?: string;
   @IsOptional() @IsString() internalNotes?: string;
-  @IsOptional() @IsArray() @ValidateNested({ each: true }) @ArrayMinSize(1) @Type(() => CreatePurchaseOrderLineDto)
+  @IsOptional()
+  @IsArray()
+  @ValidateNested({ each: true })
+  @ArrayMinSize(1)
+  @Type(() => CreatePurchaseOrderLineDto)
   lines?: CreatePurchaseOrderLineDto[];
 }
 
@@ -82,7 +116,11 @@ export class ReturnLineDto {
   @IsNumber({ maxDecimalPlaces: 4 }) @IsPositive() quantity!: number;
   @IsNumber() @Min(0) unitPrice!: number;
   @IsOptional() @IsString() @Length(1, 64) @Matches(DOCUMENT_REFERENCE_PATTERN) lotNumber?: string;
-  @IsOptional() @IsString() @Length(1, 64) @Matches(DOCUMENT_REFERENCE_PATTERN) serialNumber?: string;
+  @IsOptional()
+  @IsString()
+  @Length(1, 64)
+  @Matches(DOCUMENT_REFERENCE_PATTERN)
+  serialNumber?: string;
   @IsOptional() @IsDateString() expirationDate?: string;
 }
 
@@ -95,7 +133,10 @@ export class CreatePurchaseReturnDto {
   @IsNumber() @Min(0) subtotal!: number;
   @IsNumber() @Min(0) taxAmount!: number;
   @IsNumber() @Min(0) total!: number;
-  @IsArray() @ValidateNested({ each: true }) @ArrayMinSize(1) @Type(() => ReturnLineDto)
+  @IsArray()
+  @ValidateNested({ each: true })
+  @ArrayMinSize(1)
+  @Type(() => ReturnLineDto)
   lines!: ReturnLineDto[];
 }
 
@@ -104,7 +145,18 @@ export class UpdatePurchaseReturnStatusDto {
 }
 
 export class UpdatePurchaseOrderStatusDto {
-  @IsIn(['draft', 'issued', 'approved', 'in_transit', 'partial', 'received', 'invoiced', 'closed', 'cancelled']) status!: string;
+  @IsIn([
+    'draft',
+    'issued',
+    'approved',
+    'in_transit',
+    'partial',
+    'received',
+    'invoiced',
+    'closed',
+    'cancelled',
+  ])
+  status!: string;
 }
 
 export class ReceiveLineDto {
@@ -115,7 +167,11 @@ export class ReceiveLineDto {
   @IsOptional() @IsNumber({ maxDecimalPlaces: 4 }) @Min(0) damagedQuantity?: number;
   @IsOptional() @IsNumber({ maxDecimalPlaces: 4 }) @IsPositive() unitCost?: number;
   @IsOptional() @IsString() @Length(1, 64) @Matches(DOCUMENT_REFERENCE_PATTERN) lotNumber?: string;
-  @IsOptional() @IsString() @Length(1, 64) @Matches(DOCUMENT_REFERENCE_PATTERN) serialNumber?: string;
+  @IsOptional()
+  @IsString()
+  @Length(1, 64)
+  @Matches(DOCUMENT_REFERENCE_PATTERN)
+  serialNumber?: string;
   @IsOptional() @IsDateString() expirationDate?: string;
 }
 
@@ -133,7 +189,10 @@ export class CompleteReceiveOrderDto {
 }
 
 export class ReceiveOrderDto extends CompleteReceiveOrderDto {
-  @IsArray() @ValidateNested({ each: true }) @ArrayMinSize(1) @Type(() => ReceiveLineDto)
+  @IsArray()
+  @ValidateNested({ each: true })
+  @ArrayMinSize(1)
+  @Type(() => ReceiveLineDto)
   lines!: ReceiveLineDto[];
 }
 
@@ -163,7 +222,10 @@ export class CreatePurchaseInvoiceLineDto {
   @IsOptional() @IsNumber() @Min(0) @Max(100) discountRate?: number;
   @IsOptional() @IsNumber() @Min(0) discountAmount?: number;
   @IsNumber() @Min(0) lineTotal!: number;
-  @IsOptional() @IsArray() @ValidateNested({ each: true }) @Type(() => CreatePurchaseInvoiceLineTaxDto)
+  @IsOptional()
+  @IsArray()
+  @ValidateNested({ each: true })
+  @Type(() => CreatePurchaseInvoiceLineTaxDto)
   taxes?: CreatePurchaseInvoiceLineTaxDto[];
 }
 
@@ -190,7 +252,10 @@ export class CreatePurchaseInvoiceDto {
   @IsOptional() @IsString() varianceReason?: string;
   @IsOptional() @IsUUID() approvedByUserId?: string;
   @IsOptional() @IsString() operationId?: string;
-  @IsArray() @ValidateNested({ each: true }) @ArrayMinSize(1) @Type(() => CreatePurchaseInvoiceLineDto)
+  @IsArray()
+  @ValidateNested({ each: true })
+  @ArrayMinSize(1)
+  @Type(() => CreatePurchaseInvoiceLineDto)
   lines!: CreatePurchaseInvoiceLineDto[];
 }
 
@@ -200,7 +265,8 @@ export class ApprovePurchaseInvoiceDto {
 
 export class PayPurchaseInvoiceDto {
   @ValidateIf((payment) => !payment.bankAccountId)
-  @IsUUID() cashRegisterId?: string;
+  @IsUUID()
+  cashRegisterId?: string;
   @IsOptional() @IsUUID() cashSessionId?: string;
   @IsOptional() @IsUUID() bankAccountId?: string;
   @IsNumber() @IsPositive() amount!: number;
@@ -215,7 +281,10 @@ export class PayPurchaseInvoiceDto {
 export class UpsertPartnerPaymentCurrencyDto {
   @IsString() @Length(3, 3) @Matches(/^[A-Z]{3}$/) currency!: string;
   @IsOptional() @IsString() @Length(3, 3) @Matches(/^[A-Z]{3}$/) settlementCurrency?: string;
-  @IsIn(['SAME_AS_INVOICE', 'BASE_CURRENCY', 'ALTERNATE_CURRENCY']) settlementMode!: 'SAME_AS_INVOICE' | 'BASE_CURRENCY' | 'ALTERNATE_CURRENCY';
+  @IsIn(['SAME_AS_INVOICE', 'BASE_CURRENCY', 'ALTERNATE_CURRENCY']) settlementMode!:
+    | 'SAME_AS_INVOICE'
+    | 'BASE_CURRENCY'
+    | 'ALTERNATE_CURRENCY';
   @IsIn(['INVOICE_RATE', 'OFFICIAL_AT_PAYMENT']) rateBasis!: 'INVOICE_RATE' | 'OFFICIAL_AT_PAYMENT';
   @IsOptional() @IsBoolean() isEnabled?: boolean;
   @IsOptional() @IsBoolean() appliesIgtf?: boolean;

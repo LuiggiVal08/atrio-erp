@@ -6,14 +6,31 @@ import { PaymentForm } from '@/modules/pos/panels/PaymentForm';
 
 const setPaymentContext = vi.fn();
 const fixtures = vi.hoisted(() => ({
-  rates: [] as Array<{ id: string; fromCurrency: string; toCurrency: string; rate: number; date: string; source: string; provider: string | null }>,
-  pricingCurrency: { baseCurrency: 'USD', currency: 'USD' } as { baseCurrency: string; currency: string },
+  rates: [] as Array<{
+    id: string;
+    fromCurrency: string;
+    toCurrency: string;
+    rate: number;
+    date: string;
+    source: string;
+    provider: string | null;
+  }>,
+  pricingCurrency: { baseCurrency: 'USD', currency: 'USD' } as {
+    baseCurrency: string;
+    currency: string;
+  },
   pricingCurrencyCalls: [] as Array<string | null>,
   baseTotal: 100,
   bankAccounts: [{ id: 'acc-1', bankName: 'Banesco', accountNumber: '1234', currency: 'VES' }],
   wallets: [] as unknown[],
   cashRegisters: [] as Array<{ id: string; branchId?: string }>,
-  availableDenominations: [] as Array<{ id: string; currency: string; denomValue: number; isActive: boolean; available: number | null }>,
+  availableDenominations: [] as Array<{
+    id: string;
+    currency: string;
+    denomValue: number;
+    isActive: boolean;
+    available: number | null;
+  }>,
   tenantCurrencies: [
     { currency: 'VES', isBase: true, isEnabled: true, displayOrder: 0 },
     { currency: 'USD', isBase: false, isEnabled: true, displayOrder: 1 },
@@ -86,7 +103,16 @@ vi.mock('@/modules/settings/hooks/useTenant', () => ({
 vi.mock('@/modules/localization/hooks/useTaxes', () => ({
   useTaxes: () => ({
     data: [
-      { id: 'tax-igtf', name: 'IGTF', code: 'VE_IGTF_3', localCode: 'IGTF', rate: 3, type: 'TRANSACTION_TAX', country: 'VE', isActive: true },
+      {
+        id: 'tax-igtf',
+        name: 'IGTF',
+        code: 'VE_IGTF_3',
+        localCode: 'IGTF',
+        rate: 3,
+        type: 'TRANSACTION_TAX',
+        country: 'VE',
+        isActive: true,
+      },
     ],
   }),
 }));
@@ -139,8 +165,16 @@ vi.mock('@/modules/cash/hooks/useCashRegisters', () => ({
 
 vi.mock('@/modules/pos/store/pos-store', () => ({
   usePosTotals: () => ({ baseTotal: fixtures.baseTotal }),
-  usePosStore: (selector: (state: { setPaymentContext: typeof setPaymentContext; session: { id: string; cashRegisterId: string | null } }) => unknown) =>
-    selector({ setPaymentContext, session: { id: 'session-1', cashRegisterId: fixtures.cashRegisters[0]?.id ?? null } }),
+  usePosStore: (
+    selector: (state: {
+      setPaymentContext: typeof setPaymentContext;
+      session: { id: string; cashRegisterId: string | null };
+    }) => unknown,
+  ) =>
+    selector({
+      setPaymentContext,
+      session: { id: 'session-1', cashRegisterId: fixtures.cashRegisters[0]?.id ?? null },
+    }),
 }));
 
 afterEach(() => {
@@ -165,18 +199,12 @@ async function openNewPayment(user: ReturnType<typeof userEvent.setup>) {
   return paymentEditor(1);
 }
 
-async function openPaymentEditor(
-  user: ReturnType<typeof userEvent.setup>,
-  paymentNumber = 1,
-) {
+async function openPaymentEditor(user: ReturnType<typeof userEvent.setup>, paymentNumber = 1) {
   await user.click(screen.getByRole('button', { name: `Editar pago ${paymentNumber}` }));
   return paymentEditor(paymentNumber);
 }
 
-async function ensurePaymentEditor(
-  user: ReturnType<typeof userEvent.setup>,
-  paymentNumber = 1,
-) {
+async function ensurePaymentEditor(user: ReturnType<typeof userEvent.setup>, paymentNumber = 1) {
   const open = screen.queryByRole('dialog', { name: `Editar pago ${paymentNumber}` });
   if (open) return open;
   return screen.queryByRole('button', { name: `Editar pago ${paymentNumber}` })
@@ -193,11 +221,10 @@ async function choosePaymentMethod(
   await user.click(within(drawer).getByRole('button', { name: methodName }));
 }
 
-async function savePaymentEditor(
-  user: ReturnType<typeof userEvent.setup>,
-  paymentNumber = 1,
-) {
-  await user.click(within(paymentEditor(paymentNumber)).getByRole('button', { name: 'Guardar pago' }));
+async function savePaymentEditor(user: ReturnType<typeof userEvent.setup>, paymentNumber = 1) {
+  await user.click(
+    within(paymentEditor(paymentNumber)).getByRole('button', { name: 'Guardar pago' }),
+  );
 }
 
 async function setReceivedAmount(
@@ -224,7 +251,9 @@ describe('PaymentForm catalog autofill', () => {
     expect(screen.queryByRole('button', { name: 'Editar pago 1' })).not.toBeInTheDocument();
 
     await choosePaymentMethod(user, 'Punto');
-    expect(within(paymentEditor(1)).getByRole('spinbutton', { name: 'Monto recibido' })).toHaveValue(103);
+    expect(
+      within(paymentEditor(1)).getByRole('spinbutton', { name: 'Monto recibido' }),
+    ).toHaveValue(103);
 
     await savePaymentEditor(user);
     expect(screen.getByText(/Punto · Base del pago/)).toBeInTheDocument();
@@ -380,21 +409,25 @@ describe('PaymentForm catalog autofill', () => {
     await choosePaymentMethod(user, 'PayPal');
 
     expect(within(drawer).getByRole('combobox', { name: 'Moneda' })).toHaveValue('USD');
-    expect(within(drawer).getByRole('combobox', { name: 'Billetera destino' })).toHaveValue('wal-1');
+    expect(within(drawer).getByRole('combobox', { name: 'Billetera destino' })).toHaveValue(
+      'wal-1',
+    );
   });
 
   it('converts the amount to the method currency and applies its commission', async () => {
     const user = userEvent.setup();
     fixtures.pricingCurrency = { baseCurrency: 'VES', currency: 'VES' };
-    fixtures.rates = [{
-      id: 'rate-usd-ves',
-      fromCurrency: 'USD',
-      toCurrency: 'VES',
-      rate: 54.5,
-      date: '2026-11-27',
-      source: 'manual',
-      provider: null,
-    }];
+    fixtures.rates = [
+      {
+        id: 'rate-usd-ves',
+        fromCurrency: 'USD',
+        toCurrency: 'VES',
+        rate: 54.5,
+        date: '2026-11-27',
+        source: 'manual',
+        provider: null,
+      },
+    ];
 
     render(<PaymentForm onConfirm={vi.fn()} onCancel={vi.fn()} isProcessing={false} />);
 
@@ -414,22 +447,26 @@ describe('PaymentForm catalog autofill', () => {
   it('formats the surcharge in the payment currency and includes IGTF in the payable total', async () => {
     const user = userEvent.setup();
     fixtures.pricingCurrency = { baseCurrency: 'VES', currency: 'VES' };
-    fixtures.rates = [{
-      id: 'rate-usd-ves',
-      fromCurrency: 'USD',
-      toCurrency: 'VES',
-      rate: 54.5,
-      date: '2026-11-27',
-      source: 'manual',
-      provider: null,
-    }];
+    fixtures.rates = [
+      {
+        id: 'rate-usd-ves',
+        fromCurrency: 'USD',
+        toCurrency: 'VES',
+        rate: 54.5,
+        date: '2026-11-27',
+        source: 'manual',
+        provider: null,
+      },
+    ];
 
     render(<PaymentForm onConfirm={vi.fn()} onCancel={vi.fn()} isProcessing={false} />);
 
     await choosePaymentMethod(user, 'PayPal');
 
-    const methodLine = screen.getByText((_, element) =>
-      element?.tagName === 'P' && (element.textContent ?? '').includes('Recargo 3 %'));
+    const methodLine = screen.getByText(
+      (_, element) =>
+        element?.tagName === 'P' && (element.textContent ?? '').includes('Recargo 3 %'),
+    );
     expect(methodLine).toHaveTextContent('US$ 0.06 · IGTF 3 %: US$ 0.06 · Base del pago US$ 1.84');
     expect(screen.getByText('Total de la venta').parentElement).toHaveTextContent('106,54');
     expect(screen.getByText('IGTF incluido')).toBeInTheDocument();
@@ -441,15 +478,17 @@ describe('PaymentForm catalog autofill', () => {
     const user = userEvent.setup();
     fixtures.pricingCurrency = { baseCurrency: 'VES', currency: 'VES' };
     fixtures.baseTotal = 23_855.60;
-    fixtures.rates = [{
-      id: 'rate-usd-ves',
-      fromCurrency: 'USD',
-      toCurrency: 'VES',
-      rate: 926.3592,
-      date: '2026-11-27',
-      source: 'sync',
-      provider: null,
-    }];
+    fixtures.rates = [
+      {
+        id: 'rate-usd-ves',
+        fromCurrency: 'USD',
+        toCurrency: 'VES',
+        rate: 926.3592,
+        date: '2026-11-27',
+        source: 'sync',
+        provider: null,
+      },
+    ];
 
     render(<PaymentForm onConfirm={vi.fn()} onCancel={vi.fn()} isProcessing={false} />);
 
@@ -463,15 +502,17 @@ describe('PaymentForm catalog autofill', () => {
     const user = userEvent.setup();
     fixtures.pricingCurrency = { baseCurrency: 'VES', currency: 'USD' };
     fixtures.baseTotal = 14_721.7;
-    fixtures.rates = [{
-      id: 'rate-usd-ves',
-      fromCurrency: 'USD',
-      toCurrency: 'VES',
-      rate: 926.3592,
-      date: '2026-11-27',
-      source: 'sync',
-      provider: null,
-    }];
+    fixtures.rates = [
+      {
+        id: 'rate-usd-ves',
+        fromCurrency: 'USD',
+        toCurrency: 'VES',
+        rate: 926.3592,
+        date: '2026-11-27',
+        source: 'sync',
+        provider: null,
+      },
+    ];
 
     render(<PaymentForm onConfirm={vi.fn()} onCancel={vi.fn()} isProcessing={false} />);
 
@@ -484,9 +525,13 @@ describe('PaymentForm catalog autofill', () => {
     await user.click(screen.getByRole('button', { name: 'Agregar pago' }));
     await choosePaymentMethod(user, 'Pago Móvil Mercantil', 2);
 
-    expect(within(paymentEditor(2)).getByRole('spinbutton', { name: 'Monto recibido' })).toHaveValue(1233.91);
-    const paidLine = screen.getByText((_, element) =>
-      element?.tagName === 'SPAN' && (element.textContent ?? '').startsWith('Recibido:'));
+    expect(
+      within(paymentEditor(2)).getByRole('spinbutton', { name: 'Monto recibido' }),
+    ).toHaveValue(1233.91);
+    const paidLine = screen.getByText(
+      (_, element) =>
+        element?.tagName === 'SPAN' && (element.textContent ?? '').startsWith('Recibido:'),
+    );
     expect(paidLine).toHaveTextContent('15.129,30');
     expect(screen.queryByText('Cambio')).not.toBeInTheDocument();
   });
@@ -496,15 +541,17 @@ describe('PaymentForm catalog autofill', () => {
     fixtures.pricingCurrency = { baseCurrency: 'USD', currency: 'USD' };
     fixtures.baseTotal = 39759.34;
     fixtures.wallets = [{ id: 'wal-1', name: 'USD Wallet', currency: 'USD', isActive: true }];
-    fixtures.rates = [{
-      id: 'rate-usd-ves',
-      fromCurrency: 'USD',
-      toCurrency: 'VES',
-      rate: 926.3592,
-      date: '2026-11-27',
-      source: 'sync',
-      provider: null,
-    }];
+    fixtures.rates = [
+      {
+        id: 'rate-usd-ves',
+        fromCurrency: 'USD',
+        toCurrency: 'VES',
+        rate: 926.3592,
+        date: '2026-11-27',
+        source: 'sync',
+        provider: null,
+      },
+    ];
 
     render(<PaymentForm onConfirm={vi.fn()} onCancel={vi.fn()} isProcessing={false} />);
 
@@ -515,7 +562,8 @@ describe('PaymentForm catalog autofill', () => {
     await savePaymentEditor(user);
     await user.click(screen.getByRole('button', { name: 'Agregar pago' }));
     await choosePaymentMethod(user, 'Pago Móvil Mercantil', 2);
-    const editorAmount = () => within(paymentEditor(2)).getByRole('spinbutton', { name: 'Monto recibido' });
+    const editorAmount = () =>
+      within(paymentEditor(2)).getByRole('spinbutton', { name: 'Monto recibido' });
 
     expect(editorAmount()).toHaveValue(3788.81);
 
@@ -534,8 +582,10 @@ describe('PaymentForm catalog autofill', () => {
     await choosePaymentMethod(user, 'Pago Móvil Mercantil', 2);
     expect(editorAmount()).toHaveValue(3788.81);
 
-    const paidLine = screen.getByText((_, element) =>
-      element?.tagName === 'SPAN' && (element.textContent ?? '').startsWith('Recibido:'));
+    const paidLine = screen.getByText(
+      (_, element) =>
+        element?.tagName === 'SPAN' && (element.textContent ?? '').startsWith('Recibido:'),
+    );
     expect(paidLine).toHaveTextContent(/40[.,]833[.,]92/);
     expect(screen.queryByText('Cambio')).not.toBeInTheDocument();
   });
@@ -551,9 +601,7 @@ describe('PaymentForm catalog autofill', () => {
     await user.click(screen.getByRole('button', { name: /COBRAR/ }));
 
     expect(onConfirm).toHaveBeenCalledWith(
-      expect.arrayContaining([
-        expect.objectContaining({ amount: 100, receivedAmount: 100 }),
-      ]),
+      expect.arrayContaining([expect.objectContaining({ amount: 100, receivedAmount: 100 })]),
       expect.anything(),
       expect.anything(),
       expect.anything(),
@@ -579,10 +627,17 @@ describe('PaymentForm catalog autofill', () => {
     const user = userEvent.setup();
     const onConfirm = vi.fn();
     fixtures.pricingCurrency = { baseCurrency: 'VES', currency: 'VES' };
-    fixtures.rates = [{
-      id: 'rate-1', fromCurrency: 'USD', toCurrency: 'VES', rate: 40,
-      date: '2026-01-01', source: 'manual', provider: null,
-    }];
+    fixtures.rates = [
+      {
+        id: 'rate-1',
+        fromCurrency: 'USD',
+        toCurrency: 'VES',
+        rate: 40,
+        date: '2026-01-01',
+        source: 'manual',
+        provider: null,
+      },
+    ];
     fixtures.availableDenominations = [
       { id: 'den-ves-10', currency: 'VES', denomValue: 10, isActive: true, available: 1 },
       { id: 'den-usd-1', currency: 'USD', denomValue: 1, isActive: true, available: 1 },
@@ -595,7 +650,9 @@ describe('PaymentForm catalog autofill', () => {
 
     const drawer = screen.getByRole('dialog', { name: 'Dar vuelto' });
     await user.click(within(drawer).getByRole('button', { name: 'Sugerir billetes' }));
-    fireEvent.change(within(drawer).getByRole('checkbox', { name: 'Aceptada por el cliente' }), { target: { checked: true } });
+    fireEvent.change(within(drawer).getByRole('checkbox', { name: 'Aceptada por el cliente' }), {
+      target: { checked: true },
+    });
     await user.click(within(drawer).getByRole('button', { name: 'Listo' }));
     expect(screen.queryByRole('dialog', { name: 'Dar vuelto' })).not.toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: /COBRAR/ }));
@@ -616,10 +673,17 @@ describe('PaymentForm catalog autofill', () => {
     const user = userEvent.setup();
     const onConfirm = vi.fn();
     fixtures.pricingCurrency = { baseCurrency: 'VES', currency: 'VES' };
-    fixtures.rates = [{
-      id: 'rate-1', fromCurrency: 'USD', toCurrency: 'VES', rate: 40,
-      date: '2026-01-01', source: 'manual', provider: null,
-    }];
+    fixtures.rates = [
+      {
+        id: 'rate-1',
+        fromCurrency: 'USD',
+        toCurrency: 'VES',
+        rate: 40,
+        date: '2026-01-01',
+        source: 'manual',
+        provider: null,
+      },
+    ];
     fixtures.availableDenominations = [
       { id: 'den-usd-1', currency: 'USD', denomValue: 1, isActive: true, available: 5 },
     ];
@@ -634,7 +698,9 @@ describe('PaymentForm catalog autofill', () => {
 
     expect(within(drawer).getByText(/Entregado:/).parentElement).toHaveTextContent(/1[.,]00/);
     expect(within(drawer).getByText(/Equivale:/).parentElement).toHaveTextContent(/40[.,]00/);
-    fireEvent.change(within(drawer).getByRole('checkbox', { name: 'Aceptada por el cliente' }), { target: { checked: true } });
+    fireEvent.change(within(drawer).getByRole('checkbox', { name: 'Aceptada por el cliente' }), {
+      target: { checked: true },
+    });
 
     await user.click(within(drawer).getByRole('button', { name: 'Listo' }));
     await user.click(screen.getByRole('button', { name: /COBRAR/ }));
@@ -644,9 +710,7 @@ describe('PaymentForm catalog autofill', () => {
       expect.anything(),
       expect.anything(),
       expect.anything(),
-      expect.arrayContaining([
-        expect.objectContaining({ currency: 'USD', amount: 1 }),
-      ]),
+      expect.arrayContaining([expect.objectContaining({ currency: 'USD', amount: 1 })]),
     );
   });
 
@@ -668,7 +732,10 @@ describe('PaymentForm catalog autofill', () => {
     const drawer = screen.getByRole('dialog', { name: 'Dar vuelto' });
     expect(within(drawer).getByText(/Cambio a entregar/)).toBeInTheDocument();
     await user.click(within(drawer).getByRole('button', { name: 'Sugerir billetes' }));
-    await user.type(within(drawer).getByRole('spinbutton', { name: 'Billetes de 10 VES' }), '{Enter}');
+    await user.type(
+      within(drawer).getByRole('spinbutton', { name: 'Billetes de 10 VES' }),
+      '{Enter}',
+    );
     expect(onConfirm).not.toHaveBeenCalled();
 
     await user.click(within(drawer).getByRole('button', { name: 'Listo' }));
@@ -691,9 +758,11 @@ describe('PaymentForm catalog autofill', () => {
     await user.click(screen.getByRole('button', { name: 'Listo' }));
 
     const drawer = screen.getByRole('dialog', { name: 'Dar vuelto' });
-    await user.click(within(drawer).getByRole('checkbox', {
-      name: 'Confirmo manualmente la disponibilidad de billetes sin conteo inicial',
-    }));
+    await user.click(
+      within(drawer).getByRole('checkbox', {
+        name: 'Confirmo manualmente la disponibilidad de billetes sin conteo inicial',
+      }),
+    );
     await user.click(within(drawer).getByRole('button', { name: 'Listo' }));
 
     expect(screen.queryByRole('dialog', { name: 'Dar vuelto' })).not.toBeInTheDocument();
@@ -724,8 +793,12 @@ describe('PaymentForm catalog autofill', () => {
 
     await user.click(within(drawer).getByRole('button', { name: 'Sugerir billetes' }));
     expect(within(drawer).getByText('Vuelto exacto').parentElement).toHaveTextContent(/21[.,]09/);
-    expect(within(drawer).getByText('Cambio a entregar').parentElement).toHaveTextContent(/20[.,]00/);
-    expect(within(drawer).getByText('Ajuste por redondeo').parentElement).toHaveTextContent(/1[.,]09/);
+    expect(within(drawer).getByText('Cambio a entregar').parentElement).toHaveTextContent(
+      /20[.,]00/,
+    );
+    expect(within(drawer).getByText('Ajuste por redondeo').parentElement).toHaveTextContent(
+      /1[.,]09/,
+    );
     expect(within(drawer).queryByText(/Paso:/)).not.toBeInTheDocument();
     expect(within(drawer).getByRole('spinbutton', { name: 'Billetes de 50 VES' })).toHaveValue(0);
     expect(within(drawer).getByRole('spinbutton', { name: 'Billetes de 10 VES' })).toHaveValue(2);
@@ -794,7 +867,9 @@ describe('PaymentForm catalog autofill', () => {
 
     expect(tickets).toHaveValue(2);
     expect(within(drawer).queryByText(/por encima de lo disponible/)).not.toBeInTheDocument();
-    expect(within(drawer).getByText(/Cambio a entregar/).parentElement).toHaveTextContent(/40[.,]00/);
+    expect(within(drawer).getByText(/Cambio a entregar/).parentElement).toHaveTextContent(
+      /40[.,]00/,
+    );
   });
 
   it('muestra el vuelto una sola vez en el resumen', async () => {
@@ -805,8 +880,9 @@ describe('PaymentForm catalog autofill', () => {
 
     await setReceivedAmount(user, '120');
 
-    const changeLabel = screen.getByText((_, element) =>
-      element?.tagName === 'P' && (element.textContent ?? '').startsWith('Vuelto'));
+    const changeLabel = screen.getByText(
+      (_, element) => element?.tagName === 'P' && (element.textContent ?? '').startsWith('Vuelto'),
+    );
     expect(changeLabel).toHaveTextContent(/20[.,]00/);
     expect(changeLabel).not.toHaveTextContent('≈');
   });

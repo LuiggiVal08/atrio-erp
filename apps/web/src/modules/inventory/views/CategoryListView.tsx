@@ -14,7 +14,13 @@ import { ListPagination } from '@/core/components/ListPagination';
 import { usePagination } from '@/shared/hooks/usePagination';
 import { compareSortValues } from '@/shared/hooks/useTableSort';
 import { Modal } from '@/core/components/Modal';
-import { applyServerErrors, resolveServerErrorMessage, clearServerErrors, FormInput, FormSelect } from '@/shared/form';
+import {
+  applyServerErrors,
+  resolveServerErrorMessage,
+  clearServerErrors,
+  FormInput,
+  FormSelect,
+} from '@/shared/form';
 import { categoryFormSchema, type CategoryFormValues } from '@/shared/validation/category';
 
 type CategoryRow = Category;
@@ -112,7 +118,10 @@ export function CategoryListView() {
   useEffect(() => {
     if (!editing) return;
     clearServerErrors(editForm);
-    editForm.reset({ name: editing.name, parentId: editing.parentId ?? '' }, { keepDefaultValues: true });
+    editForm.reset(
+      { name: editing.name, parentId: editing.parentId ?? '' },
+      { keepDefaultValues: true },
+    );
   }, [editForm, editing]);
 
   const handleStartEdit = (row: CategoryRow) => {
@@ -144,15 +153,16 @@ export function CategoryListView() {
     });
   };
 
-  
   const [sortColumn, setSortColumn] = useState<string | null>(null);
   const [sortDirection, setSortDirection] = useState<'asc' | 'desc'>('asc');
   const sortedRows = useMemo(() => {
     if (!sortColumn) return categories;
     const dir = sortDirection === 'asc' ? 1 : -1;
-    return [...categories].sort((a: any, b: any) => dir * compareSortValues(a?.[sortColumn], b?.[sortColumn]));
+    return [...categories].sort(
+      (a: any, b: any) => dir * compareSortValues(a?.[sortColumn], b?.[sortColumn]),
+    );
   }, [categories, sortColumn, sortDirection]);
-const pagination = usePagination(sortedRows, { resetKey: `${sortColumn}|${sortDirection}` });
+  const pagination = usePagination(sortedRows, { resetKey: `${sortColumn}|${sortDirection}` });
 
   const parentOptions = categories.filter((c) => c.id !== editing?.id);
 
@@ -181,12 +191,21 @@ const pagination = usePagination(sortedRows, { resetKey: `${sortColumn}|${sortDi
           );
         }
         return (
-          <Link to={`/inventory/categories/${row.id}`} className="flex min-w-0 items-center gap-3 group">
+          <Link
+            to={`/inventory/categories/${row.id}`}
+            className="flex min-w-0 items-center gap-3 group"
+          >
             <div className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-border bg-canvas text-xs font-semibold text-text-secondary">
-              {row.imageUrl ? <img src={row.imageUrl} alt="" className="h-full w-full object-cover" /> : row.name.charAt(0).toUpperCase()}
+              {row.imageUrl ? (
+                <img src={row.imageUrl} alt="" className="h-full w-full object-cover" />
+              ) : (
+                row.name.charAt(0).toUpperCase()
+              )}
             </div>
             <div className="min-w-0">
-              <span className="block truncate text-sm font-medium text-text-primary group-hover:text-accent">{row.name}</span>
+              <span className="block truncate text-sm font-medium text-text-primary group-hover:text-accent">
+                {row.name}
+              </span>
               <span className="block truncate text-[11px] text-text-secondary">{getPath(row)}</span>
             </div>
           </Link>
@@ -260,30 +279,33 @@ const pagination = usePagination(sortedRows, { resetKey: `${sortColumn}|${sortDi
         }
         return (
           <div className="flex items-center justify-end gap-1">
-            {canUpdate && <button
-              onClick={() => handleStartEdit(row)}
-              aria-label={t('common.edit')}
-              className="rounded p-1 text-text-secondary hover:bg-canvas"
-            >
-              <Pencil size={16} aria-hidden="true" />
-            </button>}
-            {canDelete && <button
-              onClick={() => setDeleteTarget(row)}
-              disabled={deleteCategory.isPending}
-              aria-label={t('common.delete')}
-              className="rounded p-1 text-text-secondary hover:bg-error/10 hover:text-error disabled:opacity-50"
-            >
-              <Trash2 size={16} aria-hidden="true" />
-            </button>}
+            {canUpdate && (
+              <button
+                onClick={() => handleStartEdit(row)}
+                aria-label={t('common.edit')}
+                className="rounded p-1 text-text-secondary hover:bg-canvas"
+              >
+                <Pencil size={16} aria-hidden="true" />
+              </button>
+            )}
+            {canDelete && (
+              <button
+                onClick={() => setDeleteTarget(row)}
+                disabled={deleteCategory.isPending}
+                aria-label={t('common.delete')}
+                className="rounded p-1 text-text-secondary hover:bg-error/10 hover:text-error disabled:opacity-50"
+              >
+                <Trash2 size={16} aria-hidden="true" />
+              </button>
+            )}
           </div>
         );
       },
     },
   ];
 
-  const columns = canUpdate || canDelete
-    ? allColumns
-    : allColumns.filter((column) => column.key !== 'actions');
+  const columns =
+    canUpdate || canDelete ? allColumns : allColumns.filter((column) => column.key !== 'actions');
 
   return (
     <ListPage
@@ -302,14 +324,16 @@ const pagination = usePagination(sortedRows, { resetKey: `${sortColumn}|${sortDi
         />
       }
       actions={
-        canCreate ? <button
-          onClick={toggleForm}
-          aria-expanded={showForm}
-          className="inline-flex items-center gap-1.5 rounded-lg bg-accent min-h-10 px-5 py-2.5 text-sm font-semibold text-on-accent hover:bg-accent-hover"
-        >
-          <Plus size={14} aria-hidden="true" />
-          {t('inventory.categoryView.create')}
-        </button> : null
+        canCreate ? (
+          <button
+            onClick={toggleForm}
+            aria-expanded={showForm}
+            className="inline-flex items-center gap-1.5 rounded-lg bg-accent min-h-10 px-5 py-2.5 text-sm font-semibold text-on-accent hover:bg-accent-hover"
+          >
+            <Plus size={14} aria-hidden="true" />
+            {t('inventory.categoryView.create')}
+          </button>
+        ) : null
       }
     >
       {error && (
@@ -373,7 +397,13 @@ const pagination = usePagination(sortedRows, { resetKey: `${sortColumn}|${sortDi
       )}
 
       <VirtualGrid
-        data={pagination.pageItems} onSort={(col, dir) => { setSortColumn(String(col)); setSortDirection(dir); }} sortColumn={sortColumn ?? undefined} sortDirection={sortDirection}
+        data={pagination.pageItems}
+        onSort={(col, dir) => {
+          setSortColumn(String(col));
+          setSortDirection(dir);
+        }}
+        sortColumn={sortColumn ?? undefined}
+        sortDirection={sortDirection}
         columns={columns}
         loading={isLoading}
         emptyMessage={t('inventory.categoryView.empty')}

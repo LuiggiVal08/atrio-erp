@@ -27,21 +27,37 @@ function roundQuantity(value: number): number {
 export class ReorderPointService {
   constructor(@Inject('InventoryRepository') private readonly repo: InventoryRepository) {}
 
-  async set(data: { tenantId: string; productId: string; warehouseId: string; minQuantity: number; maxQuantity: number }) {
+  async set(data: {
+    tenantId: string;
+    productId: string;
+    warehouseId: string;
+    minQuantity: number;
+    maxQuantity: number;
+  }) {
     this.validateRange(data.minQuantity, data.maxQuantity);
     const [product, warehouse] = await Promise.all([
       this.repo.findProductById(data.productId, data.tenantId),
       this.repo.findWarehouseById(data.warehouseId),
     ]);
-    if (!product || product.tenantId !== data.tenantId || !product.isActive || product.isService || !warehouse || warehouse.tenantId !== data.tenantId || !warehouse.isActive) {
+    if (
+      !product ||
+      product.tenantId !== data.tenantId ||
+      !product.isActive ||
+      product.isService ||
+      !warehouse ||
+      warehouse.tenantId !== data.tenantId ||
+      !warehouse.isActive
+    ) {
       throw new NotFoundException('Active stock resources not found');
     }
     return this.repo.setReorderPoint(data);
   }
 
   private validateRange(min: number, max: number) {
-    if (!Number.isFinite(min) || min < 0) throw new BadRequestException('Minimum quantity must be >= 0');
-    if (!Number.isFinite(max) || max <= min) throw new BadRequestException('Maximum quantity must be greater than minimum');
+    if (!Number.isFinite(min) || min < 0)
+      throw new BadRequestException('Minimum quantity must be >= 0');
+    if (!Number.isFinite(max) || max <= min)
+      throw new BadRequestException('Maximum quantity must be greater than minimum');
   }
 
   async findAll(tenantId: string) {
@@ -50,20 +66,30 @@ export class ReorderPointService {
 
   async findOne(tenantId: string, productId: string, warehouseId: string) {
     const point = await this.repo.findReorderPoint(productId, warehouseId);
-    if (!point || point.tenantId !== tenantId) throw new NotFoundException('Reorder point not found');
+    if (!point || point.tenantId !== tenantId)
+      throw new NotFoundException('Reorder point not found');
     return point;
   }
 
-  async update(tenantId: string, id: string, data: { minQuantity?: number; maxQuantity?: number; isActive?: boolean }) {
+  async update(
+    tenantId: string,
+    id: string,
+    data: { minQuantity?: number; maxQuantity?: number; isActive?: boolean },
+  ) {
     const point = await this.repo.findReorderPointById(id, tenantId);
-    if (!point || point.tenantId !== tenantId) throw new NotFoundException('Reorder point not found');
-    this.validateRange(data.minQuantity ?? point.minQuantity, data.maxQuantity ?? point.maxQuantity);
+    if (!point || point.tenantId !== tenantId)
+      throw new NotFoundException('Reorder point not found');
+    this.validateRange(
+      data.minQuantity ?? point.minQuantity,
+      data.maxQuantity ?? point.maxQuantity,
+    );
     return this.repo.updateReorderPoint(id, data, tenantId);
   }
 
   async delete(tenantId: string, id: string) {
     const point = await this.repo.findReorderPointById(id, tenantId);
-    if (!point || point.tenantId !== tenantId) throw new NotFoundException('Reorder point not found');
+    if (!point || point.tenantId !== tenantId)
+      throw new NotFoundException('Reorder point not found');
     return this.repo.deleteReorderPoint(id, tenantId);
   }
 
@@ -91,13 +117,22 @@ export class ReorderPointService {
     }
 
     return alerts.map((alert) => {
-      const need = roundQuantity(Math.max(0, (alert.maxQuantity ?? alert.minQuantity) - alert.currentQuantity));
+      const need = roundQuantity(
+        Math.max(0, (alert.maxQuantity ?? alert.minQuantity) - alert.currentQuantity),
+      );
       const candidates = (balancesByProduct.get(alert.productId) ?? [])
         .filter((balance) => balance.warehouseId !== alert.warehouseId)
         .map((balance) => {
-          const available = Math.max(0, Number(balance.quantity ?? 0) - Number(balance.committedQuantity ?? 0));
-          const protectedQuantity = reorderByKey.get(`${alert.productId}:${balance.warehouseId}`) ??
-            Math.max(Number(balance.product?.reorderPoint ?? 0), Number(balance.product?.minStock ?? 0));
+          const available = Math.max(
+            0,
+            Number(balance.quantity ?? 0) - Number(balance.committedQuantity ?? 0),
+          );
+          const protectedQuantity =
+            reorderByKey.get(`${alert.productId}:${balance.warehouseId}`) ??
+            Math.max(
+              Number(balance.product?.reorderPoint ?? 0),
+              Number(balance.product?.minStock ?? 0),
+            );
           return {
             fromWarehouseId: String(balance.warehouseId),
             fromWarehouseName: String(balance.warehouse?.name ?? balance.warehouseId),
@@ -119,13 +154,14 @@ export class ReorderPointService {
       }
 
       const buyQuantity = Math.max(0, remaining);
-      const action: ReplenishmentAdvice['action'] = need <= 0
-        ? 'none'
-        : buyQuantity <= 0
-          ? 'transfer'
-          : transfers.length > 0
-            ? 'transfer+buy'
-            : 'buy';
+      const action: ReplenishmentAdvice['action'] =
+        need <= 0
+          ? 'none'
+          : buyQuantity <= 0
+            ? 'transfer'
+            : transfers.length > 0
+              ? 'transfer+buy'
+              : 'buy';
 
       return {
         productId: alert.productId,

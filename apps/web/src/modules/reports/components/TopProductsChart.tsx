@@ -1,13 +1,5 @@
 import { useState } from 'react';
-import {
-  BarChart,
-  Bar,
-  XAxis,
-  YAxis,
-  CartesianGrid,
-  Tooltip,
-  ResponsiveContainer,
-} from 'recharts';
+import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts';
 import { formatMoney } from '@/shared/lib/format';
 import { useBaseCurrency } from '@/shared/hooks/useBaseCurrency';
 import { useTranslation } from '@/shared/hooks/useTranslation';
@@ -21,7 +13,8 @@ export function TopProductsChart() {
   const baseCurrency = useBaseCurrency();
   const { t } = useTranslation();
   const primaryAccent = useThemeStore((state) => state.primary);
-  const accentColor = accentOptions.find((option) => option.id === primaryAccent)?.color ?? '#5B8FF7';
+  const accentColor =
+    accentOptions.find((option) => option.id === primaryAccent)?.color ?? '#5B8FF7';
   const [mode, setMode] = useState<ProductsMode>('desc');
   const { data, isLoading } = useTopProducts(8, mode);
 

@@ -6,7 +6,14 @@ const { mutateAsync } = vi.hoisted(() => ({ mutateAsync: vi.fn() }));
 
 vi.mock('@/modules/localization/hooks/useTaxes', () => ({
   TAX_TYPES: ['VAT', 'TRANSACTION_TAX', 'CONSUMPTION_TAX', 'RETENTION', 'OTHER'],
-  useTaxes: () => ({ data: [], isLoading: false, isError: false, error: null, refetch: vi.fn(), isFetching: false }),
+  useTaxes: () => ({
+    data: [],
+    isLoading: false,
+    isError: false,
+    error: null,
+    refetch: vi.fn(),
+    isFetching: false,
+  }),
   useCreateTax: () => ({ mutate: vi.fn(), mutateAsync, isPending: false }),
   useUpdateTax: () => ({ mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false }),
 }));
@@ -35,14 +42,16 @@ describe('FiscalConfigView', () => {
     fireEvent.change(screen.getByLabelText('Código local'), { target: { value: 'G' } });
     fireEvent.click(screen.getByRole('button', { name: 'Crear' }));
 
-    await waitFor(() => expect(mutateAsync).toHaveBeenCalledWith({
-      name: 'IVA General',
-      rate: 16,
-      type: 'VAT',
-      country: 'VE',
-      code: 'VE_IVA_16',
-      localCode: 'G',
-    }));
+    await waitFor(() =>
+      expect(mutateAsync).toHaveBeenCalledWith({
+        name: 'IVA General',
+        rate: 16,
+        type: 'VAT',
+        country: 'VE',
+        code: 'VE_IVA_16',
+        localCode: 'G',
+      }),
+    );
   });
 
   it('retains the entered values and shows the error when saving fails', async () => {
@@ -56,7 +65,9 @@ describe('FiscalConfigView', () => {
     fireEvent.change(rate, { target: { value: '16' } });
     fireEvent.click(screen.getByRole('button', { name: 'Crear' }));
 
-    await waitFor(() => expect(screen.getByRole('alert').textContent).toContain('No se pudo guardar'));
+    await waitFor(() =>
+      expect(screen.getByRole('alert').textContent).toContain('No se pudo guardar'),
+    );
     expect(name.value).toBe('IVA');
     expect(rate.value).toBe('16');
   });

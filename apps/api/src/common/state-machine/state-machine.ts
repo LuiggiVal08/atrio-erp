@@ -5,9 +5,7 @@ export interface StateMachine<T extends string> {
   getValidTransitions(from: T): T[];
 }
 
-export function createStateMachine<T extends string>(
-  transitions: Record<T, T[]>,
-): StateMachine<T> {
+export function createStateMachine<T extends string>(transitions: Record<T, T[]>): StateMachine<T> {
   const machine: StateMachine<T> = {
     transitions,
 
@@ -18,9 +16,7 @@ export function createStateMachine<T extends string>(
     assertValidTransition(from: T, to: T): void {
       if (!this.canTransition(from, to)) {
         const allowed = transitions[from]?.join(', ') ?? 'none';
-        throw new Error(
-          `Cannot transition from '${from}' to '${to}'. Valid targets: ${allowed}`,
-        );
+        throw new Error(`Cannot transition from '${from}' to '${to}'. Valid targets: ${allowed}`);
       }
     },
 

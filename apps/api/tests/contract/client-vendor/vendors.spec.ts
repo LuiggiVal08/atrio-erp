@@ -14,8 +14,6 @@ describe('Vendors API (contract)', () => {
   });
 
   it('GET /api/v1/client-vendor/vendors should return 401 without auth', async () => {
-    await request(app.getHttpServer())
-      .get('/api/v1/client-vendor/vendors')
-      .expect(401);
+    await request(app.getHttpServer()).get('/api/v1/client-vendor/vendors').expect(401);
   });
 });

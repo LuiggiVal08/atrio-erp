@@ -19,7 +19,9 @@ test.describe('Keyboard: Complete Sale (Zero Mouse)', () => {
     await payExactAmount(page);
 
     // Should show receipt
-    await expect(page.getByRole('heading', { name: /Venta completada/ })).toBeVisible({ timeout: 15000 });
+    await expect(page.getByRole('heading', { name: /Venta completada/ })).toBeVisible({
+      timeout: 15000,
+    });
     await expect(page.locator('.thermal-ticket')).toContainText('Clavo 2" x 1/4');
     await expect(page.locator('.thermal-ticket')).toContainText('Total');
   });
@@ -47,7 +49,9 @@ test.describe('Keyboard: Complete Sale (Zero Mouse)', () => {
     // Complete sale with exact amount
     await payExactAmount(page);
 
-    await expect(page.getByRole('heading', { name: /Venta completada/ })).toBeVisible({ timeout: 15000 });
+    await expect(page.getByRole('heading', { name: /Venta completada/ })).toBeVisible({
+      timeout: 15000,
+    });
   });
 
   test('full flow: with registered customer', async ({ page }) => {
@@ -65,14 +69,18 @@ test.describe('Keyboard: Complete Sale (Zero Mouse)', () => {
     await page.waitForTimeout(200);
 
     // Should show tax id + name
-    await expect(page.getByRole('button', { name: /J-12345678-9 · Ferretería El Tornillo/ })).toBeVisible();
+    await expect(
+      page.getByRole('button', { name: /J-12345678-9 · Ferretería El Tornillo/ }),
+    ).toBeVisible();
 
     // Complete sale with exact amount
     await page.keyboard.press('F8');
     await page.waitForTimeout(200);
     await payExactAmount(page);
 
-    await expect(page.getByRole('heading', { name: /Venta completada/ })).toBeVisible({ timeout: 15000 });
+    await expect(page.getByRole('heading', { name: /Venta completada/ })).toBeVisible({
+      timeout: 15000,
+    });
   });
 
   test('full flow: 10 consecutive sales without failure', async ({ page }) => {
@@ -88,7 +96,9 @@ test.describe('Keyboard: Complete Sale (Zero Mouse)', () => {
       await payExactAmount(page);
 
       // New sale
-      await expect(page.getByRole('button', { name: 'Nueva venta' })).toBeVisible({ timeout: 15000 });
+      await expect(page.getByRole('button', { name: 'Nueva venta' })).toBeVisible({
+        timeout: 15000,
+      });
       await page.getByRole('button', { name: 'Nueva venta' }).click();
       await page.waitForTimeout(300);
     }

@@ -7,7 +7,11 @@ import { toastService } from '@/core/services/toast-service';
 import { controlClass } from '@/shared/form/styles';
 import { Combobox } from '@/core/components/Combobox';
 import { BaseCurrencyChangeDialog } from './BaseCurrencyChangeDialog';
-import { getActiveCurrencyOptions, getCurrencyLabel, getCurrencyOptions } from '@/shared/lib/currency';
+import {
+  getActiveCurrencyOptions,
+  getCurrencyLabel,
+  getCurrencyOptions,
+} from '@/shared/lib/currency';
 import { useTenantStore } from '@/core/tenant/store';
 import {
   FormCheckbox,
@@ -30,7 +34,12 @@ import {
   type SalesSettingsValues,
   type SystemSettingsValues,
 } from '@/shared/validation/tenant-settings';
-import { useTenant, useUpdateTenant, useTenantModules, useUpdateTenantModules } from '../hooks/useTenant';
+import {
+  useTenant,
+  useUpdateTenant,
+  useTenantModules,
+  useUpdateTenantModules,
+} from '../hooks/useTenant';
 import {
   useTenantCurrencies,
   useEffectiveCurrencies,
@@ -42,7 +51,10 @@ import {
   getPricingCurrencyOptions,
   pricingCurrencyHintKey,
 } from '@/modules/localization/hooks/useCurrencyConfig';
-import { useCashDenominations, useUpsertCashDenomination } from '@/modules/cash/hooks/useCashSession';
+import {
+  useCashDenominations,
+  useUpsertCashDenomination,
+} from '@/modules/cash/hooks/useCashSession';
 import { useBranches } from '@/modules/inventory/hooks/useBranches';
 import { useThemeStore, accentOptions, type BackdropMode } from '@/core/store/theme-store';
 import {
@@ -96,45 +108,31 @@ const SIDEBAR_GROUPS: SidebarGroup[] = [
   },
   {
     label: 'settings.groups.currencies',
-    tabs: [
-      { id: 'currencies', label: 'settings.tabs.currencies', icon: Coins },
-    ],
+    tabs: [{ id: 'currencies', label: 'settings.tabs.currencies', icon: Coins }],
   },
   {
     label: 'settings.groups.preferences',
-    tabs: [
-      { id: 'general', label: 'settings.tabs.general', icon: SlidersHorizontal },
-    ],
+    tabs: [{ id: 'general', label: 'settings.tabs.general', icon: SlidersHorizontal }],
   },
   {
     label: 'settings.groups.modules',
-    tabs: [
-      { id: 'modules', label: 'settings.tabs.modules', icon: Blocks },
-    ],
+    tabs: [{ id: 'modules', label: 'settings.tabs.modules', icon: Blocks }],
   },
   {
     label: 'settings.groups.theme',
-    tabs: [
-      { id: 'theme', label: 'settings.tabs.theme', icon: Palette },
-    ],
+    tabs: [{ id: 'theme', label: 'settings.tabs.theme', icon: Palette }],
   },
   {
     label: 'settings.groups.system',
-    tabs: [
-      { id: 'system', label: 'settings.tabs.system', icon: Settings },
-    ],
+    tabs: [{ id: 'system', label: 'settings.tabs.system', icon: Settings }],
   },
   {
     label: 'settings.groups.sales',
-    tabs: [
-      { id: 'sales', label: 'settings.tabs.sales', icon: ShoppingCart },
-    ],
+    tabs: [{ id: 'sales', label: 'settings.tabs.sales', icon: ShoppingCart }],
   },
   {
     label: 'settings.groups.inventory',
-    tabs: [
-      { id: 'inventory', label: 'settings.tabs.inventory', icon: Package },
-    ],
+    tabs: [{ id: 'inventory', label: 'settings.tabs.inventory', icon: Package }],
   },
 ];
 
@@ -171,7 +169,14 @@ function getExistingSettings(tenant: unknown): Record<string, any> {
   return ((tenant as any)?.settings as Record<string, any>) || {};
 }
 
-function SettingsCard({ title, subtitle, children, onSave, isPending, isSuccess }: {
+function SettingsCard({
+  title,
+  subtitle,
+  children,
+  onSave,
+  isPending,
+  isSuccess,
+}: {
   title: string;
   subtitle: string;
   children: React.ReactNode;
@@ -231,8 +236,12 @@ function CurrencyConfigCard({
   const tenantEnabled = (currency: string) =>
     currencies.find((item) => item.currency === currency)?.isEnabled ?? false;
   const catalogOptions = useMemo(() => getCurrencyOptions(locale || 'es'), [locale]);
-  const activeTenantCurrencies = currencies.filter((currency) => currency.isBase || currency.isEnabled);
-  const activeEffectiveCurrencies = effective.filter((currency) => currency.isBase || currency.isEnabled);
+  const activeTenantCurrencies = currencies.filter(
+    (currency) => currency.isBase || currency.isEnabled,
+  );
+  const activeEffectiveCurrencies = effective.filter(
+    (currency) => currency.isBase || currency.isEnabled,
+  );
   const activeTenantOptions = useMemo(
     () => getActiveCurrencyOptions(currencies, locale || 'es'),
     [currencies, locale],
@@ -276,13 +285,17 @@ function CurrencyConfigCard({
 
   return (
     <div className="rounded-lg border border-border bg-surface p-6 shadow-sm">
-      <h2 className="mb-1 text-base font-bold text-text-primary">{t('settings.currencies.title')}</h2>
+      <h2 className="mb-1 text-base font-bold text-text-primary">
+        {t('settings.currencies.title')}
+      </h2>
       <p className="mb-6 text-sm text-text-muted">{t('settings.currencies.subtitle')}</p>
 
       <div className="grid gap-6 lg:grid-cols-2">
         <div className="space-y-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <p className="text-sm font-medium text-text-primary">{t('settings.currencies.tenantTitle')}</p>
+            <p className="text-sm font-medium text-text-primary">
+              {t('settings.currencies.tenantTitle')}
+            </p>
             <div className="w-56">
               <Combobox
                 value={baseCurrency}
@@ -304,13 +317,17 @@ function CurrencyConfigCard({
             placeholder={t('settings.currencies.addCurrency')}
             aria-label={t('settings.currencies.addCurrency')}
           />
-          {currenciesPending && <p className="text-sm text-text-secondary">{t('common.loading')}</p>}
+          {currenciesPending && (
+            <p className="text-sm text-text-secondary">{t('common.loading')}</p>
+          )}
           {!currenciesPending && currencies.length === 0 && (
             <p className="rounded-lg border border-dashed border-border px-4 py-5 text-center text-sm text-text-secondary">
               {t('settings.currencies.empty')}
             </p>
           )}
-          <p className="text-xs font-medium text-text-secondary">{t('settings.currencies.activeCurrencies')}</p>
+          <p className="text-xs font-medium text-text-secondary">
+            {t('settings.currencies.activeCurrencies')}
+          </p>
           {activeTenantCurrencies.map((currency) => (
             <div
               key={currency.id}
@@ -345,7 +362,9 @@ function CurrencyConfigCard({
           ))}
           <div className="rounded-lg border border-border bg-canvas px-3 py-2 text-xs">
             <div className="flex flex-wrap items-center gap-2">
-              <span className="text-text-secondary">{t('settings.currencies.referenceCurrency')}</span>
+              <span className="text-text-secondary">
+                {t('settings.currencies.referenceCurrency')}
+              </span>
               <select
                 value={pricingCurrency}
                 onChange={(event) => void handlePricingCurrencyChange(event.target.value)}
@@ -353,7 +372,9 @@ function CurrencyConfigCard({
               >
                 <option value="">{t('settings.currencies.inheritCurrency')}</option>
                 {pricingCurrencyOptions.map((option) => (
-                  <option key={option.value} value={option.value}>{option.label}</option>
+                  <option key={option.value} value={option.value}>
+                    {option.label}
+                  </option>
                 ))}
               </select>
             </div>
@@ -363,7 +384,9 @@ function CurrencyConfigCard({
 
         <div className="space-y-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <p className="text-sm font-medium text-text-primary">{t('settings.currencies.branchTitle')}</p>
+            <p className="text-sm font-medium text-text-primary">
+              {t('settings.currencies.branchTitle')}
+            </p>
             <div className="w-56">
               <Combobox
                 value={branchId}
@@ -379,7 +402,9 @@ function CurrencyConfigCard({
               {t('settings.currencies.selectBranchHint')}
             </p>
           )}
-          {branchId && effectivePending && <p className="text-sm text-text-secondary">{t('common.loading')}</p>}
+          {branchId && effectivePending && (
+            <p className="text-sm text-text-secondary">{t('common.loading')}</p>
+          )}
           {branchId && !effectivePending && (
             <>
               <Combobox
@@ -451,7 +476,9 @@ function CurrencyConfigCard({
         open={Boolean(baseChangeTarget)}
         target={baseChangeTarget}
         currentBase={baseCurrency}
-        pivotCurrency={pricing?.currency && pricing.currency !== baseCurrency ? pricing.currency : null}
+        pivotCurrency={
+          pricing?.currency && pricing.currency !== baseCurrency ? pricing.currency : null
+        }
         onClose={() => setBaseChangeTarget(null)}
         onChanged={() => {
           setBaseChangeTarget(null);
@@ -475,7 +502,10 @@ function CashDenominationsCard({ branchId }: { branchId: string }) {
   const [value, setValue] = useState('');
   const [showInactive, setShowInactive] = useState(false);
   const selectedCurrency = currency || options[0]?.value || '';
-  const { data: denominations = [] } = useCashDenominations(selectedCurrency || undefined, showInactive);
+  const { data: denominations = [] } = useCashDenominations(
+    selectedCurrency || undefined,
+    showInactive,
+  );
   const upsertDenomination = useUpsertCashDenomination();
   const visible = denominations
     .filter((denomination) => denomination.currency === selectedCurrency)
@@ -502,9 +532,15 @@ function CashDenominationsCard({ branchId }: { branchId: string }) {
 
   return (
     <div className="rounded-lg border border-border bg-surface p-6 shadow-sm">
-      <h2 className="mb-1 text-base font-bold text-text-primary">{t('settings.currencies.denominationsTitle')}</h2>
-      <p className="mb-1 text-sm text-text-muted">{t('settings.currencies.denominationsSubtitle')}</p>
-      <p className="mb-6 text-xs text-text-muted">{t('settings.currencies.denominationsBranchHint')}</p>
+      <h2 className="mb-1 text-base font-bold text-text-primary">
+        {t('settings.currencies.denominationsTitle')}
+      </h2>
+      <p className="mb-1 text-sm text-text-muted">
+        {t('settings.currencies.denominationsSubtitle')}
+      </p>
+      <p className="mb-6 text-xs text-text-muted">
+        {t('settings.currencies.denominationsBranchHint')}
+      </p>
       <div className="mb-4 flex flex-wrap items-center gap-3">
         <select
           value={selectedCurrency}
@@ -513,7 +549,9 @@ function CashDenominationsCard({ branchId }: { branchId: string }) {
           className="rounded-lg border border-border bg-canvas px-2 py-1 text-xs text-text-primary"
         >
           {options.map((option) => (
-            <option key={option.value} value={option.value}>{option.label}</option>
+            <option key={option.value} value={option.value}>
+              {option.label}
+            </option>
           ))}
         </select>
         <input
@@ -542,7 +580,11 @@ function CashDenominationsCard({ branchId }: { branchId: string }) {
           title={inactiveLabel}
           className="flex h-8 w-8 items-center justify-center rounded-lg border border-border text-text-secondary transition-colors hover:text-text-primary"
         >
-          {showInactive ? <EyeOff size={16} aria-hidden="true" /> : <Eye size={16} aria-hidden="true" />}
+          {showInactive ? (
+            <EyeOff size={16} aria-hidden="true" />
+          ) : (
+            <Eye size={16} aria-hidden="true" />
+          )}
         </button>
       </div>
       {options.length === 0 && (
@@ -561,7 +603,9 @@ function CashDenominationsCard({ branchId }: { branchId: string }) {
             </span>
             <div className="flex items-center gap-2">
               {!denomination.isActive && (
-                <span className="text-[10px] text-text-muted">{t('settings.currencies.inactive')}</span>
+                <span className="text-[10px] text-text-muted">
+                  {t('settings.currencies.inactive')}
+                </span>
               )}
               <Switch
                 isSelected={denomination.isActive}
@@ -621,7 +665,9 @@ function SidebarNav({
                       : 'text-text-secondary hover:bg-surface-hover hover:text-text-primary'
                   }`}
                 >
-                  <div className={`flex h-6 w-6 items-center justify-center rounded ${isActive ? 'text-accent' : 'text-text-muted'}`}>
+                  <div
+                    className={`flex h-6 w-6 items-center justify-center rounded ${isActive ? 'text-accent' : 'text-text-muted'}`}
+                  >
                     <Icon size={18} />
                   </div>
                   {t(tab.label)}
@@ -826,10 +872,22 @@ export function TenantSettingsView() {
   });
 
   const stockAlertEmail = useStore(generalForm.store, (state) => state.values.stockAlertEmail);
-  const defaultContributorType = useStore(fiscalForm.store, (state) => state.values.defaultContributorType);
+  const defaultContributorType = useStore(
+    fiscalForm.store,
+    (state) => state.values.defaultContributorType,
+  );
   const isSpecialTaxpayer = useStore(fiscalForm.store, (state) => state.values.isSpecialTaxpayer);
 
-  const { mode: themeMode, primary, secondary, backdrop, setMode: setThemeMode, setPrimary, setSecondary, setBackdrop } = useThemeStore();
+  const {
+    mode: themeMode,
+    primary,
+    secondary,
+    backdrop,
+    setMode: setThemeMode,
+    setPrimary,
+    setSecondary,
+    setBackdrop,
+  } = useThemeStore();
 
   const sectionIds = useMemo(() => ALL_SECTIONS.map((s) => s.id), []);
   const activeSection = useScrollSpy(sectionIds);
@@ -898,8 +956,17 @@ export function TenantSettingsView() {
       },
       { keepDefaultValues: true },
     );
-
-  }, [tenant, tenantCurrencies, currencyOptions, companyForm, generalForm, inventoryForm, salesForm, fiscalForm, systemForm]);
+  }, [
+    tenant,
+    tenantCurrencies,
+    currencyOptions,
+    companyForm,
+    generalForm,
+    inventoryForm,
+    salesForm,
+    fiscalForm,
+    systemForm,
+  ]);
 
   useEffect(() => {
     if (!modulesData || modulesInitializedRef.current) return;
@@ -923,23 +990,34 @@ export function TenantSettingsView() {
   }
 
   if (isLoading) {
-    return <div className="flex h-full items-center justify-center text-text-secondary">{t('common.loading')}</div>;
+    return (
+      <div className="flex h-full items-center justify-center text-text-secondary">
+        {t('common.loading')}
+      </div>
+    );
   }
 
   if (!tenant) {
-    return <div className="flex h-full items-center justify-center text-text-secondary">{t('common.error')}</div>;
+    return (
+      <div className="flex h-full items-center justify-center text-text-secondary">
+        {t('common.error')}
+      </div>
+    );
   }
 
   const fiscalFeatures = tenant.localization?.features;
-  const hasAutomaticWithholdings = fiscalFeatures?.hasAutomaticWithholdings
-    ?? fiscalFeatures?.supportsAutomaticWithholdings
-    ?? false;
+  const hasAutomaticWithholdings =
+    fiscalFeatures?.hasAutomaticWithholdings ??
+    fiscalFeatures?.supportsAutomaticWithholdings ??
+    false;
   const requiresIgtf = fiscalFeatures?.requiresIgtf ?? fiscalFeatures?.requiresIGTF ?? false;
-  const supportsSpecialTaxpayer = fiscalFeatures?.supportsSpecialTaxpayer
-    ?? fiscalFeatures?.requiresSpecialTaxpayerForWithholdings
-    ?? false;
-  const showIgtfWarning = (requiresIgtf && defaultContributorType === 'special')
-    || (supportsSpecialTaxpayer && isSpecialTaxpayer);
+  const supportsSpecialTaxpayer =
+    fiscalFeatures?.supportsSpecialTaxpayer ??
+    fiscalFeatures?.requiresSpecialTaxpayerForWithholdings ??
+    false;
+  const showIgtfWarning =
+    (requiresIgtf && defaultContributorType === 'special') ||
+    (supportsSpecialTaxpayer && isSpecialTaxpayer);
 
   const toggleModule = (id: string) => {
     setSelectedModules((prev) =>
@@ -956,11 +1034,18 @@ export function TenantSettingsView() {
 
   return (
     <div ref={scrollContainerRef} className="mx-auto flex h-full w-full gap-8 overflow-y-auto p-6">
-      <SidebarNav groups={SIDEBAR_GROUPS} activeSection={activeSection} onNavigate={handleNavigate} />
+      <SidebarNav
+        groups={SIDEBAR_GROUPS}
+        activeSection={activeSection}
+        onNavigate={handleNavigate}
+      />
 
       <div className="flex min-h-0 flex-1 flex-col gap-6 pb-24">
         {serverError && (
-          <p role="alert" className="rounded-lg border border-error/30 bg-error-alpha px-4 py-3 text-sm text-error">
+          <p
+            role="alert"
+            className="rounded-lg border border-error/30 bg-error-alpha px-4 py-3 text-sm text-error"
+          >
             {serverError}
           </p>
         )}
@@ -973,7 +1058,12 @@ export function TenantSettingsView() {
             isSuccess={savedSection === 'company'}
           >
             <div className="grid grid-cols-1 gap-5 md:grid-cols-3">
-              <FormInput form={companyForm} name="legalName" label={t('settings.company.legalName')} required />
+              <FormInput
+                form={companyForm}
+                name="legalName"
+                label={t('settings.company.legalName')}
+                required
+              />
               <FormInput form={companyForm} name="taxId" label={t('settings.company.taxId')} />
               <FormSelect
                 form={companyForm}
@@ -1019,12 +1109,7 @@ export function TenantSettingsView() {
                     { value: 'special', label: t('settings.fiscal.contributorTypes.special') },
                   ]}
                 />
-                <FormInput
-                  form={fiscalForm}
-                  name="country"
-                  label="País fiscal (ISO 2)"
-                  disabled
-                />
+                <FormInput form={fiscalForm} name="country" label="País fiscal (ISO 2)" disabled />
                 <label className="grid gap-1.5 text-sm font-medium text-text-secondary">
                   Moneda base
                   <input
@@ -1036,7 +1121,8 @@ export function TenantSettingsView() {
                 </label>
               </div>
               <p className="text-xs text-text-muted">
-                El país fiscal y la moneda base se asignan automáticamente según la localización de la empresa.
+                El país fiscal y la moneda base se asignan automáticamente según la localización de
+                la empresa.
               </p>
               {supportsSpecialTaxpayer && (
                 <FormCheckbox
@@ -1046,17 +1132,32 @@ export function TenantSettingsView() {
                 />
               )}
               {hasAutomaticWithholdings && (
-                <FormCheckbox form={fiscalForm} name="autoWithholding" label={t('settings.fiscal.autoWithholding')} />
+                <FormCheckbox
+                  form={fiscalForm}
+                  name="autoWithholding"
+                  label={t('settings.fiscal.autoWithholding')}
+                />
               )}
               {showIgtfWarning && (
-                <div role="alert" className="flex items-start gap-3 rounded-lg border border-warning/30 bg-warning/10 px-4 py-3 text-sm text-text-primary">
-                  <AlertTriangle size={18} className="mt-0.5 shrink-0 text-warning" aria-hidden="true" />
+                <div
+                  role="alert"
+                  className="flex items-start gap-3 rounded-lg border border-warning/30 bg-warning/10 px-4 py-3 text-sm text-text-primary"
+                >
+                  <AlertTriangle
+                    size={18}
+                    className="mt-0.5 shrink-0 text-warning"
+                    aria-hidden="true"
+                  />
                   <p className="leading-relaxed">
                     Al operar como Contribuyente Especial, debes revisar tus{' '}
-                    <Link to="/cash/payment-methods" className="font-semibold text-warning underline underline-offset-2 hover:text-text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-warning">
+                    <Link
+                      to="/cash/payment-methods"
+                      className="font-semibold text-warning underline underline-offset-2 hover:text-text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-warning"
+                    >
                       Métodos de Pago
                     </Link>{' '}
-                    en divisas para activar el cobro del <strong>IGTF (3%)</strong>, y configurar las retenciones de IVA correspondientes en tus proveedores.
+                    en divisas para activar el cobro del <strong>IGTF (3%)</strong>, y configurar
+                    las retenciones de IVA correspondientes en tus proveedores.
                   </p>
                 </div>
               )}
@@ -1068,7 +1169,6 @@ export function TenantSettingsView() {
           <CurrencyConfigCard branchId={selectedBranchId} onBranchChange={setSelectedBranchId} />
           <CashDenominationsCard branchId={selectedBranchId} />
         </section>
-
 
         <section id="general">
           <SettingsCard
@@ -1097,7 +1197,11 @@ export function TenantSettingsView() {
                   min={0}
                 />
               </div>
-              <FormCheckbox form={generalForm} name="lowStockAlerts" label={t('settings.general.lowStockAlerts')} />
+              <FormCheckbox
+                form={generalForm}
+                name="lowStockAlerts"
+                label={t('settings.general.lowStockAlerts')}
+              />
             </div>
             <div className="mt-6 border-t border-border pt-6">
               <h3 className="mb-1 text-sm font-bold text-text-primary">
@@ -1106,7 +1210,11 @@ export function TenantSettingsView() {
               </h3>
               <p className="mb-4 text-sm text-text-muted">{t('settings.notifications.subtitle')}</p>
               <div className="space-y-4">
-                <FormCheckbox form={generalForm} name="stockAlertEmail" label={t('settings.notifications.stockAlertEmail')} />
+                <FormCheckbox
+                  form={generalForm}
+                  name="stockAlertEmail"
+                  label={t('settings.notifications.stockAlertEmail')}
+                />
                 {stockAlertEmail && (
                   <FormInput
                     form={generalForm}
@@ -1123,7 +1231,9 @@ export function TenantSettingsView() {
         <section id="modules">
           <div className="rounded-lg border border-border bg-surface shadow-sm">
             <div className="p-6">
-              <h2 className="mb-1 text-base font-bold text-text-primary">{t('settings.modules.title')}</h2>
+              <h2 className="mb-1 text-base font-bold text-text-primary">
+                {t('settings.modules.title')}
+              </h2>
               <p className="mb-6 text-sm text-text-muted">{t('settings.modules.subtitle')}</p>
               <div className="grid grid-cols-2 gap-3">
                 {MODULES.map((mod) => {
@@ -1193,35 +1303,46 @@ export function TenantSettingsView() {
               </div>
               <div className="grid grid-cols-2 gap-5">
                 <div>
-                  <label className="mb-1 block text-sm font-medium text-text-secondary">Color principal</label>
+                  <label className="mb-1 block text-sm font-medium text-text-secondary">
+                    Color principal
+                  </label>
                   <select
                     value={primary}
                     onChange={(e) => setPrimary(e.target.value as any)}
                     className="w-full rounded-lg border border-border bg-canvas px-3 py-2.5 text-sm text-text-primary focus:border-accent focus:outline-none"
                   >
                     {accentOptions.map((o) => (
-                      <option key={o.id} value={o.id}>{o.label}</option>
+                      <option key={o.id} value={o.id}>
+                        {o.label}
+                      </option>
                     ))}
                   </select>
                 </div>
                 <div>
-                  <label className="mb-1 block text-sm font-medium text-text-secondary">Color secundario</label>
+                  <label className="mb-1 block text-sm font-medium text-text-secondary">
+                    Color secundario
+                  </label>
                   <select
                     value={secondary}
                     onChange={(e) => setSecondary(e.target.value as any)}
                     className="w-full rounded-lg border border-border bg-canvas px-3 py-2.5 text-sm text-text-primary focus:border-accent focus:outline-none"
                   >
                     {accentOptions.map((o) => (
-                      <option key={o.id} value={o.id}>{o.label}</option>
+                      <option key={o.id} value={o.id}>
+                        {o.label}
+                      </option>
                     ))}
                   </select>
                 </div>
               </div>
               <p className="text-xs text-text-secondary">
-                El secundario se usa para destacar elementos fuera de lo cotidiano (ej. la card o KPI más importante).
+                El secundario se usa para destacar elementos fuera de lo cotidiano (ej. la card o
+                KPI más importante).
               </p>
               <div>
-                <label className="mb-1 block text-sm font-medium text-text-secondary">Fondo de pantalla</label>
+                <label className="mb-1 block text-sm font-medium text-text-secondary">
+                  Fondo de pantalla
+                </label>
                 <select
                   value={backdrop}
                   onChange={(e) => setBackdrop(e.target.value as BackdropMode)}
@@ -1254,7 +1375,11 @@ export function TenantSettingsView() {
                   min={1}
                 />
               </div>
-              <FormCheckbox form={systemForm} name="enableAudit" label={t('settings.system.enableAudit')} />
+              <FormCheckbox
+                form={systemForm}
+                name="enableAudit"
+                label={t('settings.system.enableAudit')}
+              />
             </div>
           </SettingsCard>
         </section>
@@ -1296,8 +1421,16 @@ export function TenantSettingsView() {
                 label={t('settings.sales.receiptFooter')}
                 placeholder={t('settings.sales.receiptFooterPlaceholder')}
               />
-              <FormCheckbox form={salesForm} name="enableCommissions" label={t('settings.sales.enableCommissions')} />
-              <FormCheckbox form={salesForm} name="autoInvoiceNumbering" label={t('settings.sales.autoInvoiceNumbering')} />
+              <FormCheckbox
+                form={salesForm}
+                name="enableCommissions"
+                label={t('settings.sales.enableCommissions')}
+              />
+              <FormCheckbox
+                form={salesForm}
+                name="autoInvoiceNumbering"
+                label={t('settings.sales.autoInvoiceNumbering')}
+              />
             </div>
           </SettingsCard>
         </section>
@@ -1317,18 +1450,23 @@ export function TenantSettingsView() {
                   name="defaultCostMethod"
                   label={t('settings.inventory.defaultCostMethod')}
                   options={[
-                    { value: 'weighted_average', label: t('settings.inventory.costMethods.weightedAverage') },
+                    {
+                      value: 'weighted_average',
+                      label: t('settings.inventory.costMethods.weightedAverage'),
+                    },
                     { value: 'fifo', label: t('settings.inventory.costMethods.fifo') },
                     { value: 'standard', label: t('settings.inventory.costMethods.standard') },
                   ]}
                 />
               </div>
-              <FormCheckbox form={inventoryForm} name="allowNegativeStock" label={t('settings.inventory.allowNegativeStock')} />
+              <FormCheckbox
+                form={inventoryForm}
+                name="allowNegativeStock"
+                label={t('settings.inventory.allowNegativeStock')}
+              />
             </div>
           </SettingsCard>
         </section>
-
-
       </div>
     </div>
   );

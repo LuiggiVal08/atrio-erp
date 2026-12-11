@@ -30,7 +30,13 @@ describe('AuditController', () => {
     (mockPrisma.auditLog.count as jest.Mock).mockResolvedValue(1);
 
     const result = await controller.findAll(
-      'tenant-1', 'product.create', 'product', '2026-01-01', '2026-12-31', '50', '0',
+      'tenant-1',
+      'product.create',
+      'product',
+      '2026-01-01',
+      '2026-12-31',
+      '50',
+      '0',
     );
 
     expect(result).toEqual({ items, total: 1 });
@@ -62,7 +68,15 @@ describe('AuditController', () => {
   it('delegates activity feed with validated filters', async () => {
     activityFeed.list.mockResolvedValue({ items: [], total: 0 });
 
-    const result = await controller.activity('tenant-1', 'LOGIN', 'admin', undefined, undefined, '10', '5');
+    const result = await controller.activity(
+      'tenant-1',
+      'LOGIN',
+      'admin',
+      undefined,
+      undefined,
+      '10',
+      '5',
+    );
 
     expect(result).toEqual({ items: [], total: 0 });
     expect(activityFeed.list).toHaveBeenCalledWith({
@@ -89,9 +103,11 @@ describe('AuditController', () => {
 
     await controller.systemEvents('tenant-1', 'ERROR', 'auth');
 
-    expect(systemEvents.list).toHaveBeenCalledWith(expect.objectContaining({
-      severity: 'ERROR',
-      source: 'auth',
-    }));
+    expect(systemEvents.list).toHaveBeenCalledWith(
+      expect.objectContaining({
+        severity: 'ERROR',
+        source: 'auth',
+      }),
+    );
   });
 });

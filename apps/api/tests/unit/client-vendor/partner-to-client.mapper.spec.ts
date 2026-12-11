@@ -6,17 +6,31 @@ describe('PartnerToClientMapper', () => {
   const now = new Date('2026-01-01');
 
   const basePartner: PartnerWithRelations = {
-    id: 'p1', tenantId: 't1', type: 'COMPANY', legalName: 'Test Corp',
+    id: 'p1',
+    tenantId: 't1',
+    type: 'COMPANY',
+    legalName: 'Test Corp',
     taxId: { value: 'J-123', country: 'VE', type: 'J' },
-    commercialName: null, website: null, status: 'ACTIVE',
-    metadataSource: null, metadataNotes: null, externalId: 'DOC-001',
-    createdById: 'sys', updatedById: 'sys',
-    createdAt: now, updatedAt: now, deletedAt: null,
+    commercialName: null,
+    website: null,
+    status: 'ACTIVE',
+    metadataSource: null,
+    metadataNotes: null,
+    externalId: 'DOC-001',
+    createdById: 'sys',
+    updatedById: 'sys',
+    createdAt: now,
+    updatedAt: now,
+    deletedAt: null,
     roles: [{ role: 'CUSTOMER', assignedAt: now }],
-    tags: [], contacts: [], addresses: [],
+    tags: [],
+    contacts: [],
+    addresses: [],
   };
 
-  beforeEach(() => { mapper = new PartnerToClientMapper(); });
+  beforeEach(() => {
+    mapper = new PartnerToClientMapper();
+  });
 
   it('should map PartnerWithRelations to Client', () => {
     const client = mapper.toClient(basePartner);
@@ -46,8 +60,26 @@ describe('PartnerToClientMapper', () => {
     const p = {
       ...basePartner,
       contacts: [
-        { id: 'c1', fullName: 'Non Primary', email: 'secondary@t.com', phone: '555-0002', mobile: null, position: null, isPrimary: false, deletedAt: null },
-        { id: 'c2', fullName: 'Primary', email: 'primary@t.com', phone: '555-0001', mobile: null, position: null, isPrimary: true, deletedAt: null },
+        {
+          id: 'c1',
+          fullName: 'Non Primary',
+          email: 'secondary@t.com',
+          phone: '555-0002',
+          mobile: null,
+          position: null,
+          isPrimary: false,
+          deletedAt: null,
+        },
+        {
+          id: 'c2',
+          fullName: 'Primary',
+          email: 'primary@t.com',
+          phone: '555-0001',
+          mobile: null,
+          position: null,
+          isPrimary: true,
+          deletedAt: null,
+        },
       ],
     };
     const client = mapper.toClient(p);
@@ -59,7 +91,16 @@ describe('PartnerToClientMapper', () => {
     const p = {
       ...basePartner,
       contacts: [
-        { id: 'c1', fullName: 'First', email: 'first@t.com', phone: '555-0010', mobile: null, position: null, isPrimary: false, deletedAt: null },
+        {
+          id: 'c1',
+          fullName: 'First',
+          email: 'first@t.com',
+          phone: '555-0010',
+          mobile: null,
+          position: null,
+          isPrimary: false,
+          deletedAt: null,
+        },
       ],
     };
     const client = mapper.toClient(p);
@@ -76,15 +117,45 @@ describe('PartnerToClientMapper', () => {
     const p = {
       ...basePartner,
       addresses: [
-        { id: 'a2', type: 'SHIPPING' as const, line1: 'Other', city: 'Caracas', state: 'DC', country: 'VE', isPrimary: false, deletedAt: null },
-        { id: 'a1', type: 'FISCAL' as const, line1: 'Av. Principal 123', line2: 'Ref', city: 'Caracas', state: 'DC', country: 'VE', stateCode: 'DC', cityId: null, postalCode: '1010', isPrimary: true, deletedAt: null },
+        {
+          id: 'a2',
+          type: 'SHIPPING' as const,
+          line1: 'Other',
+          city: 'Caracas',
+          state: 'DC',
+          country: 'VE',
+          isPrimary: false,
+          deletedAt: null,
+        },
+        {
+          id: 'a1',
+          type: 'FISCAL' as const,
+          line1: 'Av. Principal 123',
+          line2: 'Ref',
+          city: 'Caracas',
+          state: 'DC',
+          country: 'VE',
+          stateCode: 'DC',
+          cityId: null,
+          postalCode: '1010',
+          isPrimary: true,
+          deletedAt: null,
+        },
       ],
     };
     const client = mapper.toClient(p);
     expect(client.addressId).toBe('a1');
     expect(client.address).toEqual({
-      id: 'a1', line1: 'Av. Principal 123', line2: 'Ref', city: 'Caracas', state: 'DC', country: 'VE',
-      stateCode: 'DC', cityId: null, postalCode: '1010', isPrimary: true,
+      id: 'a1',
+      line1: 'Av. Principal 123',
+      line2: 'Ref',
+      city: 'Caracas',
+      state: 'DC',
+      country: 'VE',
+      stateCode: 'DC',
+      cityId: null,
+      postalCode: '1010',
+      isPrimary: true,
     });
   });
 
@@ -92,7 +163,16 @@ describe('PartnerToClientMapper', () => {
     const p = {
       ...basePartner,
       addresses: [
-        { id: 'a1', type: 'FISCAL' as const, line1: 'Deleted', city: 'Caracas', state: 'DC', country: 'VE', isPrimary: true, deletedAt: now },
+        {
+          id: 'a1',
+          type: 'FISCAL' as const,
+          line1: 'Deleted',
+          city: 'Caracas',
+          state: 'DC',
+          country: 'VE',
+          isPrimary: true,
+          deletedAt: now,
+        },
       ],
     };
     const client = mapper.toClient(p);

@@ -27,9 +27,15 @@ export function LoginView() {
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState('');
-  const [fieldErrors, setFieldErrors] = useState<{ tenant?: string; email?: string; password?: string }>({});
+  const [fieldErrors, setFieldErrors] = useState<{
+    tenant?: string;
+    email?: string;
+    password?: string;
+  }>({});
   const [loading, setLoading] = useState(false);
-  const [slugCheck, setSlugCheck] = useState<{ available: boolean; suggestion?: string } | null>(null);
+  const [slugCheck, setSlugCheck] = useState<{ available: boolean; suggestion?: string } | null>(
+    null,
+  );
   const [slugChecking, setSlugChecking] = useState(false);
   const [locale, setLocale] = useState<'es' | 'en'>(() => {
     const stored = localStorage.getItem('atrio-locale');
@@ -41,34 +47,45 @@ export function LoginView() {
   const checkRequestRef = useRef(0);
   const errorSummaryRef = useRef<HTMLDivElement>(null);
 
-  const checkSlug = useCallback(async (slug: string) => {
-    if (!slug || slug.length < 3) {
-      setSlugCheck(null);
-      setSlugChecking(false);
-      return;
-    }
-    const requestId = ++checkRequestRef.current;
-    setSlugChecking(true);
-    try {
-      const res = await fetch(`/api/v1/admin/tenants/check-slug?slug=${encodeURIComponent(slug)}`);
-      if (res.ok) {
-        const data = await res.json();
-        if (requestId === checkRequestRef.current) setSlugCheck(data);
-      } else if (requestId === checkRequestRef.current) {
+  const checkSlug = useCallback(
+    async (slug: string) => {
+      if (!slug || slug.length < 3) {
         setSlugCheck(null);
-        setError(locale === 'es'
-          ? 'No se pudo validar la empresa. Comprueba tu conexión e inténtalo de nuevo.'
-          : 'The company could not be verified. Check your connection and try again.');
+        setSlugChecking(false);
+        return;
       }
-    } catch {
-      if (requestId === checkRequestRef.current) {
-        setSlugCheck(null);
-        setError(locale === 'es' ? 'No se pudo validar la empresa. Inténtalo de nuevo.' : 'The company could not be verified. Try again.');
+      const requestId = ++checkRequestRef.current;
+      setSlugChecking(true);
+      try {
+        const res = await fetch(
+          `/api/v1/admin/tenants/check-slug?slug=${encodeURIComponent(slug)}`,
+        );
+        if (res.ok) {
+          const data = await res.json();
+          if (requestId === checkRequestRef.current) setSlugCheck(data);
+        } else if (requestId === checkRequestRef.current) {
+          setSlugCheck(null);
+          setError(
+            locale === 'es'
+              ? 'No se pudo validar la empresa. Comprueba tu conexión e inténtalo de nuevo.'
+              : 'The company could not be verified. Check your connection and try again.',
+          );
+        }
+      } catch {
+        if (requestId === checkRequestRef.current) {
+          setSlugCheck(null);
+          setError(
+            locale === 'es'
+              ? 'No se pudo validar la empresa. Inténtalo de nuevo.'
+              : 'The company could not be verified. Try again.',
+          );
+        }
+      } finally {
+        if (requestId === checkRequestRef.current) setSlugChecking(false);
       }
-    } finally {
-      if (requestId === checkRequestRef.current) setSlugChecking(false);
-    }
-  }, [locale]);
+    },
+    [locale],
+  );
 
   useEffect(() => {
     if (debounceRef.current) clearTimeout(debounceRef.current);
@@ -76,16 +93,19 @@ export function LoginView() {
     setSlugCheck(null);
     setError('');
     debounceRef.current = setTimeout(() => checkSlug(tenant), 400);
-    return () => { if (debounceRef.current) clearTimeout(debounceRef.current); };
+    return () => {
+      if (debounceRef.current) clearTimeout(debounceRef.current);
+    };
   }, [tenant, checkSlug]);
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
     if (step === 'tenant') {
       if (!tenant.trim() || tenant.trim().length < 3) {
-        const message = locale === 'es'
-          ? 'Ingresa el identificador de tu empresa.'
-          : 'Enter your company identifier.';
+        const message =
+          locale === 'es'
+            ? 'Ingresa el identificador de tu empresa.'
+            : 'Enter your company identifier.';
         setFieldErrors({ tenant: message });
         requestAnimationFrame(() => errorSummaryRef.current?.focus());
         return;
@@ -98,12 +118,15 @@ export function LoginView() {
     }
     const nextFieldErrors: { email?: string; password?: string } = {};
     if (!email.trim()) {
-      nextFieldErrors.email = locale === 'es' ? 'Ingresa tu correo electrónico.' : 'Enter your email address.';
+      nextFieldErrors.email =
+        locale === 'es' ? 'Ingresa tu correo electrónico.' : 'Enter your email address.';
     } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-      nextFieldErrors.email = locale === 'es' ? 'Ingresa un correo válido.' : 'Enter a valid email address.';
+      nextFieldErrors.email =
+        locale === 'es' ? 'Ingresa un correo válido.' : 'Enter a valid email address.';
     }
     if (!password) {
-      nextFieldErrors.password = locale === 'es' ? 'Ingresa tu contraseña.' : 'Enter your password.';
+      nextFieldErrors.password =
+        locale === 'es' ? 'Ingresa tu contraseña.' : 'Enter your password.';
     }
     if (Object.keys(nextFieldErrors).length > 0) {
       setFieldErrors(nextFieldErrors);
@@ -120,8 +143,12 @@ export function LoginView() {
         body: JSON.stringify({ email, password, tenant }),
       });
       if (!res.ok) {
-        const err = await res.json().catch(() => ({ message: locale === 'es' ? 'No se pudo iniciar sesión' : 'Sign in failed' }));
-        throw new Error(err.message || (locale === 'es' ? 'No se pudo iniciar sesión' : 'Sign in failed'));
+        const err = await res.json().catch(() => ({
+          message: locale === 'es' ? 'No se pudo iniciar sesión' : 'Sign in failed',
+        }));
+        throw new Error(
+          err.message || (locale === 'es' ? 'No se pudo iniciar sesión' : 'Sign in failed'),
+        );
       }
       const data = await res.json();
       setAuth(data.accessToken, data.user);
@@ -136,43 +163,44 @@ export function LoginView() {
     }
   };
 
-  const copy = locale === 'es'
-    ? {
-        company: 'Empresa',
-        companyPlaceholder: 'Identificador o slug',
-        companyFound: 'Empresa verificada',
-        companyMissing: 'No encontramos esta empresa',
-        checking: 'Verificando...',
-        continue: 'Continuar',
-        title: 'Iniciar sesión',
-        credentialsTitle: 'Accede a tu cuenta',
-        credentialsCopy: 'Ingresa tus credenciales para continuar.',
-        tenantCopy: 'Primero selecciona el espacio de trabajo.',
-        email: 'Correo electrónico',
-        password: 'Contraseña',
-        signin: 'Iniciar sesión',
-        signing: 'Iniciando sesión...',
-        different: 'Cambiar empresa',
-        support: '¿Necesitas ayuda?',
-      }
-    : {
-        company: 'Company',
-        companyPlaceholder: 'Identifier or slug',
-        companyFound: 'Company verified',
-        companyMissing: 'We could not find this company',
-        checking: 'Verifying...',
-        continue: 'Continue',
-        title: 'Sign in',
-        credentialsTitle: 'Access your account',
-        credentialsCopy: 'Enter your credentials to continue.',
-        tenantCopy: 'Select your workspace first.',
-        email: 'Email',
-        password: 'Password',
-        signin: 'Sign in',
-        signing: 'Signing in...',
-        different: 'Change company',
-        support: 'Need help?',
-      };
+  const copy =
+    locale === 'es'
+      ? {
+          company: 'Empresa',
+          companyPlaceholder: 'Identificador o slug',
+          companyFound: 'Empresa verificada',
+          companyMissing: 'No encontramos esta empresa',
+          checking: 'Verificando...',
+          continue: 'Continuar',
+          title: 'Iniciar sesión',
+          credentialsTitle: 'Accede a tu cuenta',
+          credentialsCopy: 'Ingresa tus credenciales para continuar.',
+          tenantCopy: 'Primero selecciona el espacio de trabajo.',
+          email: 'Correo electrónico',
+          password: 'Contraseña',
+          signin: 'Iniciar sesión',
+          signing: 'Iniciando sesión...',
+          different: 'Cambiar empresa',
+          support: '¿Necesitas ayuda?',
+        }
+      : {
+          company: 'Company',
+          companyPlaceholder: 'Identifier or slug',
+          companyFound: 'Company verified',
+          companyMissing: 'We could not find this company',
+          checking: 'Verifying...',
+          continue: 'Continue',
+          title: 'Sign in',
+          credentialsTitle: 'Access your account',
+          credentialsCopy: 'Enter your credentials to continue.',
+          tenantCopy: 'Select your workspace first.',
+          email: 'Email',
+          password: 'Password',
+          signin: 'Sign in',
+          signing: 'Signing in...',
+          different: 'Change company',
+          support: 'Need help?',
+        };
   const hasFieldErrors = Boolean(fieldErrors.tenant || fieldErrors.email || fieldErrors.password);
 
   const steps = locale === 'es' ? ['Empresa', 'Cuenta'] : ['Company', 'Account'];
@@ -212,17 +240,25 @@ export function LoginView() {
             aria-hidden="true"
           />
 
-          <div className="pointer-events-none absolute left-0 top-0 h-full w-px bg-white/10" aria-hidden="true" />
+          <div
+            className="pointer-events-none absolute left-0 top-0 h-full w-px bg-white/10"
+            aria-hidden="true"
+          />
           <BrandLockup className="relative z-10 self-start" />
 
           <div className="relative z-10 flex flex-1 flex-col justify-center py-6">
             <div
               data-ui
               className="relative w-full max-w-[620px] self-center rounded-xl border border-border-light bg-canvas"
-              aria-label={locale === 'es' ? 'Vista de operación integrada' : 'Integrated operation view'}
+              aria-label={
+                locale === 'es' ? 'Vista de operación integrada' : 'Integrated operation view'
+              }
             >
               <div className="lg:grid lg:grid-cols-[56px_minmax(0,1fr)]">
-                <aside className="hidden flex-col items-center bg-surface py-4 lg:flex" aria-label={locale === 'es' ? 'Módulos de Atrio' : 'Atrio modules'}>
+                <aside
+                  className="hidden flex-col items-center bg-surface py-4 lg:flex"
+                  aria-label={locale === 'es' ? 'Módulos de Atrio' : 'Atrio modules'}
+                >
                   <span className="mb-5 flex size-7 items-center justify-center rounded-md bg-accent text-on-accent">
                     <Building2 size={15} aria-hidden="true" />
                   </span>
@@ -238,81 +274,95 @@ export function LoginView() {
                 </aside>
 
                 <div className="min-w-0">
-              <div className="flex items-center justify-between bg-surface px-4 py-3 lg:px-5">
-                <div className="min-w-0">
-                  <p className="truncate text-sm font-medium text-text-primary">{workspaceLabel}</p>
-                  <p className="mt-0.5 text-xs text-text-muted">Atrio ERP</p>
-                </div>
-                <span className="state-badge" data-state="posted">
-                  {operationStatus}
-                </span>
-              </div>
-
-              <div className="px-4 py-5 lg:px-5 lg:py-6">
-                <div className="mb-5 flex items-center gap-3">
-                  <span className="flex size-9 items-center justify-center rounded-lg bg-accent-alpha text-accent">
-                    <ShoppingCart size={18} aria-hidden="true" />
-                  </span>
-                  <div>
-                    <p className="text-sm font-medium text-text-primary">{operationTitle}</p>
-                    <p className="mt-0.5 text-xs text-text-secondary">
-                      {locale === 'es'
-                        ? 'La operación quedó registrada en el sistema.'
-                        : 'The operation was recorded in the system.'}
-                    </p>
-                  </div>
-                </div>
-
-                <div className="grid gap-2 lg:grid-cols-[1fr_1fr_1fr]">
-                  <div className="flex items-center gap-3 rounded-lg bg-surface px-3 py-3">
-                    <span className="flex size-7 shrink-0 items-center justify-center rounded-md bg-success/10 text-success">
-                      <ShoppingCart size={15} aria-hidden="true" />
-                    </span>
+                  <div className="flex items-center justify-between bg-surface px-4 py-3 lg:px-5">
                     <div className="min-w-0">
-                      <p className="truncate text-xs text-text-secondary">
-                        {locale === 'es' ? 'Venta' : 'Sales'}
+                      <p className="truncate text-sm font-medium text-text-primary">
+                        {workspaceLabel}
                       </p>
-                      <p className="mt-0.5 text-sm font-medium text-text-primary">
-                        {locale === 'es' ? 'Confirmada' : 'Confirmed'}
-                      </p>
+                      <p className="mt-0.5 text-xs text-text-muted">Atrio ERP</p>
                     </div>
-                    <CheckCircle2 className="ml-auto shrink-0 text-success" size={15} aria-hidden="true" />
+                    <span className="state-badge" data-state="posted">
+                      {operationStatus}
+                    </span>
                   </div>
 
-                  <div className="flex items-center gap-3 rounded-lg bg-surface px-3 py-3">
-                    <span className="flex size-7 shrink-0 items-center justify-center rounded-md bg-info/10 text-info">
-                      <Package size={15} aria-hidden="true" />
-                    </span>
-                    <div className="min-w-0">
-                      <p className="truncate text-xs text-text-secondary">
-                        {locale === 'es' ? 'Inventario' : 'Inventory'}
-                      </p>
-                      <p className="mt-0.5 text-sm font-medium text-text-primary">
-                        {locale === 'es' ? 'Actualizado' : 'Updated'}
-                      </p>
+                  <div className="px-4 py-5 lg:px-5 lg:py-6">
+                    <div className="mb-5 flex items-center gap-3">
+                      <span className="flex size-9 items-center justify-center rounded-lg bg-accent-alpha text-accent">
+                        <ShoppingCart size={18} aria-hidden="true" />
+                      </span>
+                      <div>
+                        <p className="text-sm font-medium text-text-primary">{operationTitle}</p>
+                        <p className="mt-0.5 text-xs text-text-secondary">
+                          {locale === 'es'
+                            ? 'La operación quedó registrada en el sistema.'
+                            : 'The operation was recorded in the system.'}
+                        </p>
+                      </div>
                     </div>
-                    <CheckCircle2 className="ml-auto shrink-0 text-success" size={15} aria-hidden="true" />
-                  </div>
 
-                  <div className="flex items-center gap-3 rounded-lg bg-surface px-3 py-3">
-                    <span className="flex size-7 shrink-0 items-center justify-center rounded-md bg-warning/10 text-warning">
-                      <Wallet size={15} aria-hidden="true" />
-                    </span>
-                    <div className="min-w-0">
-                      <p className="truncate text-xs text-text-secondary">
-                        {locale === 'es' ? 'Caja' : 'Cash'}
-                      </p>
-                      <p className="mt-0.5 text-sm font-medium text-text-primary">
-                        {locale === 'es' ? 'Conciliada' : 'Reconciled'}
-                      </p>
+                    <div className="grid gap-2 lg:grid-cols-[1fr_1fr_1fr]">
+                      <div className="flex items-center gap-3 rounded-lg bg-surface px-3 py-3">
+                        <span className="flex size-7 shrink-0 items-center justify-center rounded-md bg-success/10 text-success">
+                          <ShoppingCart size={15} aria-hidden="true" />
+                        </span>
+                        <div className="min-w-0">
+                          <p className="truncate text-xs text-text-secondary">
+                            {locale === 'es' ? 'Venta' : 'Sales'}
+                          </p>
+                          <p className="mt-0.5 text-sm font-medium text-text-primary">
+                            {locale === 'es' ? 'Confirmada' : 'Confirmed'}
+                          </p>
+                        </div>
+                        <CheckCircle2
+                          className="ml-auto shrink-0 text-success"
+                          size={15}
+                          aria-hidden="true"
+                        />
+                      </div>
+
+                      <div className="flex items-center gap-3 rounded-lg bg-surface px-3 py-3">
+                        <span className="flex size-7 shrink-0 items-center justify-center rounded-md bg-info/10 text-info">
+                          <Package size={15} aria-hidden="true" />
+                        </span>
+                        <div className="min-w-0">
+                          <p className="truncate text-xs text-text-secondary">
+                            {locale === 'es' ? 'Inventario' : 'Inventory'}
+                          </p>
+                          <p className="mt-0.5 text-sm font-medium text-text-primary">
+                            {locale === 'es' ? 'Actualizado' : 'Updated'}
+                          </p>
+                        </div>
+                        <CheckCircle2
+                          className="ml-auto shrink-0 text-success"
+                          size={15}
+                          aria-hidden="true"
+                        />
+                      </div>
+
+                      <div className="flex items-center gap-3 rounded-lg bg-surface px-3 py-3">
+                        <span className="flex size-7 shrink-0 items-center justify-center rounded-md bg-warning/10 text-warning">
+                          <Wallet size={15} aria-hidden="true" />
+                        </span>
+                        <div className="min-w-0">
+                          <p className="truncate text-xs text-text-secondary">
+                            {locale === 'es' ? 'Caja' : 'Cash'}
+                          </p>
+                          <p className="mt-0.5 text-sm font-medium text-text-primary">
+                            {locale === 'es' ? 'Conciliada' : 'Reconciled'}
+                          </p>
+                        </div>
+                        <CheckCircle2
+                          className="ml-auto shrink-0 text-success"
+                          size={15}
+                          aria-hidden="true"
+                        />
+                      </div>
                     </div>
-                    <CheckCircle2 className="ml-auto shrink-0 text-success" size={15} aria-hidden="true" />
                   </div>
                 </div>
-              </div>
               </div>
             </div>
-          </div>
           </div>
 
           <div className="relative z-10 max-w-xl">
@@ -369,16 +419,26 @@ export function LoginView() {
               </button>
             </div>
 
-            <nav aria-label={locale === 'es' ? 'Progreso de acceso' : 'Sign-in progress'} className="mb-9 flex items-center gap-5">
+            <nav
+              aria-label={locale === 'es' ? 'Progreso de acceso' : 'Sign-in progress'}
+              className="mb-9 flex items-center gap-5"
+            >
               {steps.map((label, index) => {
                 const active = index === (step === 'tenant' ? 0 : 1);
                 const complete = index === 0 && step === 'credentials';
                 return (
                   <div key={label} className="relative flex items-center gap-2 pb-3">
-                    <span className={`text-sm font-medium ${active || complete ? 'text-text-primary' : 'text-text-muted'}`}>
+                    <span
+                      className={`text-sm font-medium ${active || complete ? 'text-text-primary' : 'text-text-muted'}`}
+                    >
                       {label}
                     </span>
-                    {active && <span className="absolute bottom-0 left-0 h-[3px] w-full bg-accent" aria-hidden="true" />}
+                    {active && (
+                      <span
+                        className="absolute bottom-0 left-0 h-[3px] w-full bg-accent"
+                        aria-hidden="true"
+                      />
+                    )}
                   </div>
                 );
               })}
@@ -403,13 +463,22 @@ export function LoginView() {
                 tabIndex={-1}
                 className="mb-6 border-l-2 border-error bg-error/10 px-4 py-3 text-sm text-error focus:outline-none focus:ring-2 focus:ring-error/40"
               >
-                <p className="font-medium">{locale === 'es' ? 'Revisa estos campos:' : 'Review these fields:'}</p>
+                <p className="font-medium">
+                  {locale === 'es' ? 'Revisa estos campos:' : 'Review these fields:'}
+                </p>
                 <ul className="mt-1 space-y-1">
-                  {Object.entries(fieldErrors).filter((entry): entry is [string, string] => typeof entry[1] === 'string').map(([field, message]) => (
-                    <li key={field}>
-                      <a href={`#${field}`} className="underline underline-offset-2 hover:no-underline">{message}</a>
-                    </li>
-                  ))}
+                  {Object.entries(fieldErrors)
+                    .filter((entry): entry is [string, string] => typeof entry[1] === 'string')
+                    .map(([field, message]) => (
+                      <li key={field}>
+                        <a
+                          href={`#${field}`}
+                          className="underline underline-offset-2 hover:no-underline"
+                        >
+                          {message}
+                        </a>
+                      </li>
+                    ))}
                 </ul>
               </div>
             )}
@@ -426,18 +495,31 @@ export function LoginView() {
             {step === 'tenant' ? (
               <>
                 <div>
-                  <label className="mb-2 block text-sm font-medium text-text-secondary" htmlFor="tenant">
+                  <label
+                    className="mb-2 block text-sm font-medium text-text-secondary"
+                    htmlFor="tenant"
+                  >
                     {copy.company}
                   </label>
                   <div className="relative">
-                    <Building2 className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-text-muted" size={18} aria-hidden="true" />
+                    <Building2
+                      className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-text-muted"
+                      size={18}
+                      aria-hidden="true"
+                    />
                     <input
                       id="tenant"
                       type="text"
                       value={tenant}
                       onChange={(e) => {
-                        setTenant(e.target.value.trim().toLowerCase().replace(/[^a-z0-9-]/g, '-'));
-                        if (fieldErrors.tenant) setFieldErrors((current) => ({ ...current, tenant: undefined }));
+                        setTenant(
+                          e.target.value
+                            .trim()
+                            .toLowerCase()
+                            .replace(/[^a-z0-9-]/g, '-'),
+                        );
+                        if (fieldErrors.tenant)
+                          setFieldErrors((current) => ({ ...current, tenant: undefined }));
                       }}
                       placeholder={copy.companyPlaceholder}
                       className="h-[48px] w-full rounded-lg border border-border-light bg-overlay pl-11 pr-4 text-[15px] text-text-primary placeholder:text-text-muted focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/25"
@@ -449,10 +531,18 @@ export function LoginView() {
                     />
                   </div>
                   <div id="tenant-status" aria-live="polite" className="mt-2 min-h-5">
-                    {fieldErrors.tenant && <p id="tenant-error" role="alert" className="text-xs text-error">{fieldErrors.tenant}</p>}
-                    {slugChecking && tenant.length >= 3 && <p className="text-xs text-text-muted">{copy.checking}</p>}
+                    {fieldErrors.tenant && (
+                      <p id="tenant-error" role="alert" className="text-xs text-error">
+                        {fieldErrors.tenant}
+                      </p>
+                    )}
+                    {slugChecking && tenant.length >= 3 && (
+                      <p className="text-xs text-text-muted">{copy.checking}</p>
+                    )}
                     {!slugChecking && slugCheck && (
-                      <p className={`flex items-center gap-1.5 text-xs ${slugCheck.available ? 'text-error' : 'text-success'}`}>
+                      <p
+                        className={`flex items-center gap-1.5 text-xs ${slugCheck.available ? 'text-error' : 'text-success'}`}
+                      >
                         {!slugCheck.available && <Check size={14} aria-hidden="true" />}
                         {slugCheck.available ? copy.companyMissing : copy.companyFound}
                       </p>
@@ -461,7 +551,13 @@ export function LoginView() {
                 </div>
                 <button
                   type="submit"
-                  disabled={!tenant || tenant.length < 3 || slugChecking || !slugCheck || slugCheck.available}
+                  disabled={
+                    !tenant ||
+                    tenant.length < 3 ||
+                    slugChecking ||
+                    !slugCheck ||
+                    slugCheck.available
+                  }
                   className="mt-6 flex h-[48px] w-full items-center justify-between rounded-lg bg-accent px-5 text-sm font-semibold text-on-accent transition-colors hover:bg-accent-hover disabled:cursor-not-allowed disabled:opacity-45 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-canvas"
                 >
                   <span>{copy.continue}</span>
@@ -488,14 +584,20 @@ export function LoginView() {
                 </div>
 
                 <div className="mb-4">
-                  <label className="mb-2 block text-sm font-medium text-text-secondary" htmlFor="email">{copy.email}</label>
+                  <label
+                    className="mb-2 block text-sm font-medium text-text-secondary"
+                    htmlFor="email"
+                  >
+                    {copy.email}
+                  </label>
                   <input
                     id="email"
                     type="email"
                     value={email}
                     onChange={(e) => {
                       setEmail(e.target.value);
-                      if (fieldErrors.email) setFieldErrors((current) => ({ ...current, email: undefined }));
+                      if (fieldErrors.email)
+                        setFieldErrors((current) => ({ ...current, email: undefined }));
                     }}
                     className="h-[48px] w-full rounded-lg border border-border-light bg-overlay px-4 text-[15px] text-text-primary placeholder:text-text-muted focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/25"
                     required
@@ -504,10 +606,19 @@ export function LoginView() {
                     aria-invalid={Boolean(fieldErrors.email)}
                     aria-describedby={fieldErrors.email ? 'email-error' : undefined}
                   />
-                  {fieldErrors.email && <p id="email-error" role="alert" className="mt-2 text-xs text-error">{fieldErrors.email}</p>}
+                  {fieldErrors.email && (
+                    <p id="email-error" role="alert" className="mt-2 text-xs text-error">
+                      {fieldErrors.email}
+                    </p>
+                  )}
                 </div>
                 <div className="mb-6">
-                  <label className="mb-2 block text-sm font-medium text-text-secondary" htmlFor="password">{copy.password}</label>
+                  <label
+                    className="mb-2 block text-sm font-medium text-text-secondary"
+                    htmlFor="password"
+                  >
+                    {copy.password}
+                  </label>
                   <div className="relative">
                     <input
                       id="password"
@@ -515,7 +626,8 @@ export function LoginView() {
                       value={password}
                       onChange={(e) => {
                         setPassword(e.target.value);
-                        if (fieldErrors.password) setFieldErrors((current) => ({ ...current, password: undefined }));
+                        if (fieldErrors.password)
+                          setFieldErrors((current) => ({ ...current, password: undefined }));
                       }}
                       className="h-[48px] w-full rounded-lg border border-border-light bg-overlay px-4 pr-12 text-[15px] text-text-primary focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/25"
                       required
@@ -527,14 +639,28 @@ export function LoginView() {
                       type="button"
                       onClick={() => setShowPassword((current) => !current)}
                       className="absolute right-1 top-1 flex h-10 w-10 items-center justify-center text-text-muted transition-colors hover:text-text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
-                      aria-label={showPassword
-                        ? (locale === 'es' ? 'Ocultar contraseña' : 'Hide password')
-                        : (locale === 'es' ? 'Mostrar contraseña' : 'Show password')}
+                      aria-label={
+                        showPassword
+                          ? locale === 'es'
+                            ? 'Ocultar contraseña'
+                            : 'Hide password'
+                          : locale === 'es'
+                            ? 'Mostrar contraseña'
+                            : 'Show password'
+                      }
                     >
-                      {showPassword ? <EyeOff size={18} aria-hidden="true" /> : <Eye size={18} aria-hidden="true" />}
+                      {showPassword ? (
+                        <EyeOff size={18} aria-hidden="true" />
+                      ) : (
+                        <Eye size={18} aria-hidden="true" />
+                      )}
                     </button>
                   </div>
-                  {fieldErrors.password && <p id="password-error" role="alert" className="mt-2 text-xs text-error">{fieldErrors.password}</p>}
+                  {fieldErrors.password && (
+                    <p id="password-error" role="alert" className="mt-2 text-xs text-error">
+                      {fieldErrors.password}
+                    </p>
+                  )}
                 </div>
                 <button
                   type="submit"
@@ -551,7 +677,10 @@ export function LoginView() {
             )}
 
             <footer className="mt-10">
-              <a href="mailto:support@atrioerp.com" className="inline-flex min-h-11 items-center gap-2 text-sm text-text-secondary transition-colors hover:text-text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent">
+              <a
+                href="mailto:support@atrioerp.com"
+                className="inline-flex min-h-11 items-center gap-2 text-sm text-text-secondary transition-colors hover:text-text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+              >
                 <Mail size={15} aria-hidden="true" />
                 {copy.support}
               </a>

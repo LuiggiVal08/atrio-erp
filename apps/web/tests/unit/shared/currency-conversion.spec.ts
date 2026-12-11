@@ -29,7 +29,10 @@ describe('currency conversion', () => {
   });
 
   it('returns identity for the same currency and null when no rate exists', () => {
-    expect(resolveConversionRateDetails(rates, 'USD', 'USD')).toMatchObject({ rate: 1, kind: 'identity' });
+    expect(resolveConversionRateDetails(rates, 'USD', 'USD')).toMatchObject({
+      rate: 1,
+      kind: 'identity',
+    });
     expect(resolveConversionRate([], 'USD', 'VES')).toBeNull();
   });
 
@@ -39,10 +42,16 @@ describe('currency conversion', () => {
   });
 
   it('ignores invalid, zero, negative and stale invalid-date rates', () => {
-    expect(resolveConversionRate([
-      { fromCurrency: 'USD', toCurrency: 'VES', rate: 0, date: '2026-12-09' },
-      { fromCurrency: 'USD', toCurrency: 'VES', rate: -1, date: '2026-12-10' },
-      { fromCurrency: 'USD', toCurrency: 'VES', rate: Number.NaN, date: '2026-12-11' },
-    ], 'USD', 'VES')).toBeNull();
+    expect(
+      resolveConversionRate(
+        [
+          { fromCurrency: 'USD', toCurrency: 'VES', rate: 0, date: '2026-12-09' },
+          { fromCurrency: 'USD', toCurrency: 'VES', rate: -1, date: '2026-12-10' },
+          { fromCurrency: 'USD', toCurrency: 'VES', rate: Number.NaN, date: '2026-12-11' },
+        ],
+        'USD',
+        'VES',
+      ),
+    ).toBeNull();
   });
 });

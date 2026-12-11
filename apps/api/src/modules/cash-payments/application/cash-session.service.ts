@@ -12,7 +12,9 @@ import {
 import { buildZReportNumber, type CashReportType } from '../domain/cash-report.entity';
 
 const round2 = (value: number) => Math.round((value + Number.EPSILON) * 100) / 100;
-const asReportSession = <T extends { closeTolerance: unknown }>(session: T): Omit<T, 'closeTolerance'> & { closeTolerance: number } => ({
+const asReportSession = <T extends { closeTolerance: unknown }>(
+  session: T,
+): Omit<T, 'closeTolerance'> & { closeTolerance: number } => ({
   ...session,
   closeTolerance: Number(session.closeTolerance),
 });
@@ -78,7 +80,8 @@ export class CashSessionService {
     const openForRegister = await this.prisma.posSession.findFirst({
       where: { tenantId: input.tenantId, cashRegisterId: input.cashRegisterId, status: 'open' },
     });
-    if (openForRegister) throw new BadRequestException('A session is already open for this register');
+    if (openForRegister)
+      throw new BadRequestException('A session is already open for this register');
     const openForUser = await this.prisma.posSession.findFirst({
       where: { tenantId: input.tenantId, userId: input.userId, status: 'open' },
     });
@@ -359,10 +362,13 @@ export class CashSessionService {
       options.countedFallback,
     );
     const tolerance = await this.getTolerance(session.tenantId, session.closeTolerance);
-    const differenceByCurrency = Object.keys(expectedByCurrency).reduce<CurrencyMap>((acc, code) => {
-      acc[code] = round2((countedByCurrency[code] ?? 0) - expectedByCurrency[code]);
-      return acc;
-    }, {});
+    const differenceByCurrency = Object.keys(expectedByCurrency).reduce<CurrencyMap>(
+      (acc, code) => {
+        acc[code] = round2((countedByCurrency[code] ?? 0) - expectedByCurrency[code]);
+        return acc;
+      },
+      {},
+    );
     for (const code of Object.keys(countedByCurrency)) {
       if (differenceByCurrency[code] === undefined) {
         differenceByCurrency[code] = round2(countedByCurrency[code]);
@@ -374,21 +380,33 @@ export class CashSessionService {
 
     const baseCurrency = await this.getBaseCurrency(session.tenantId);
     const rates: CurrencyMap = {};
-    for (const code of new Set([...Object.keys(expectedByCurrency), ...Object.keys(countedByCurrency)])) {
+    for (const code of new Set([
+      ...Object.keys(expectedByCurrency),
+      ...Object.keys(countedByCurrency),
+    ])) {
       rates[code] = await this.rateToBase(session.tenantId, code, baseCurrency);
     }
     const expectedBase = round2(
-      Object.entries(expectedByCurrency).reduce((sum, [code, amount]) => sum + amount * rates[code], 0),
+      Object.entries(expectedByCurrency).reduce(
+        (sum, [code, amount]) => sum + amount * rates[code],
+        0,
+      ),
     );
     const countedBase = round2(
-      Object.entries(countedByCurrency).reduce((sum, [code, amount]) => sum + amount * rates[code], 0),
+      Object.entries(countedByCurrency).reduce(
+        (sum, [code, amount]) => sum + amount * rates[code],
+        0,
+      ),
     );
 
     const openingByCurrency = (session.openingByCurrency as CurrencyMap | null) ?? {};
-    const movementsNetByCurrency = Object.keys(expectedByCurrency).reduce<CurrencyMap>((acc, code) => {
-      acc[code] = round2(expectedByCurrency[code] - (openingByCurrency[code] ?? 0));
-      return acc;
-    }, {});
+    const movementsNetByCurrency = Object.keys(expectedByCurrency).reduce<CurrencyMap>(
+      (acc, code) => {
+        acc[code] = round2(expectedByCurrency[code] - (openingByCurrency[code] ?? 0));
+        return acc;
+      },
+      {},
+    );
 
     const user = await this.prisma.user?.findUnique({
       where: { id: session.userId },
@@ -399,12 +417,15 @@ export class CashSessionService {
       where: { sessionId: session.id },
       orderBy: [{ currency: 'asc' }, { denomValue: 'desc' }],
     });
-    const closingDenominations = counts.reduce<Record<string, Record<string, number>>>((acc, row) => {
-      if (row.countType !== 'CLOSING') return acc;
-      acc[row.currency] ??= {};
-      acc[row.currency][String(row.denomValue)] = row.quantity;
-      return acc;
-    }, {});
+    const closingDenominations = counts.reduce<Record<string, Record<string, number>>>(
+      (acc, row) => {
+        if (row.countType !== 'CLOSING') return acc;
+        acc[row.currency] ??= {};
+        acc[row.currency][String(row.denomValue)] = row.quantity;
+        return acc;
+      },
+      {},
+    );
 
     return {
       expectedByCurrency,
@@ -500,9 +521,11 @@ export class CashSessionService {
     if (!session) throw new NotFoundException('Session not found');
 
     const expectedByCurrency = await this.computeExpected(session);
-    const revealExpected = session.status !== 'open' || !session.blindClose || !!session.countsSubmittedAt;
+    const revealExpected =
+      session.status !== 'open' || !session.blindClose || !!session.countsSubmittedAt;
     const countedByCurrency =
-      (session.countedByCurrency as CurrencyMap | null) ?? (await this.computeCounted(session.id, tenantId));
+      (session.countedByCurrency as CurrencyMap | null) ??
+      (await this.computeCounted(session.id, tenantId));
     const differenceByCurrency =
       (session.differenceByCurrency as CurrencyMap | null) ??
       (revealExpected
@@ -566,11 +589,12 @@ export class CashSessionService {
     openingByCurrency: unknown;
   }): Promise<CurrencyMap> {
     const opening = (session.openingByCurrency as CurrencyMap | null) ?? {};
-    const openingCountRows = Object.keys(opening).length === 0
-      ? await this.prisma.cashDenominationCount.findMany({
-        where: { sessionId: session.id, countType: 'OPENING' },
-      })
-      : [];
+    const openingCountRows =
+      Object.keys(opening).length === 0
+        ? await this.prisma.cashDenominationCount.findMany({
+            where: { sessionId: session.id, countType: 'OPENING' },
+          })
+        : [];
     const openingCounts = openingCountRows.map((row) => ({
       ...row,
       denomValue: Number(row.denomValue),
@@ -579,10 +603,7 @@ export class CashSessionService {
     const movementRows = await this.prisma.cashMovement.findMany({
       where: {
         registerId: session.cashRegisterId,
-        OR: [
-          { sessionId: session.id },
-          { sessionId: null, createdAt: { gte: session.openedAt } },
-        ],
+        OR: [{ sessionId: session.id }, { sessionId: null, createdAt: { gte: session.openedAt } }],
       },
     });
     const movements = movementRows.map((movement) => ({
@@ -637,9 +658,9 @@ export class CashSessionService {
         const isRefund = line.lineType === 'CHANGE' || line.lineType === 'REFUND';
         const destinationName =
           line.destinationType === 'BANK_ACCOUNT'
-            ? bankNames.get(line.destinationId ?? '') ?? 'Cuenta bancaria'
+            ? (bankNames.get(line.destinationId ?? '') ?? 'Cuenta bancaria')
             : line.destinationType === 'WALLET'
-              ? walletNames.get(line.destinationId ?? '') ?? 'Billetera'
+              ? (walletNames.get(line.destinationId ?? '') ?? 'Billetera')
               : line.destinationType;
         return {
           id: line.id,
@@ -663,12 +684,16 @@ export class CashSessionService {
     denominations: unknown,
   ): Promise<Array<{ currency: string; amount: number }>> {
     if (!denominations || typeof denominations !== 'object') return [];
-    const catalog = await this.prisma.cashDenomination.findMany({ where: { tenantId, isActive: true } });
+    const catalog = await this.prisma.cashDenomination.findMany({
+      where: { tenantId, isActive: true },
+    });
     const result: Array<{ currency: string; amount: number }> = [];
     for (const [rawCurrency, values] of Object.entries(denominations as Record<string, unknown>)) {
       if (!values || typeof values !== 'object') continue;
       let total = 0;
-      for (const [rawDenomination, rawQuantity] of Object.entries(values as Record<string, unknown>)) {
+      for (const [rawDenomination, rawQuantity] of Object.entries(
+        values as Record<string, unknown>,
+      )) {
         const denomination = Number(rawDenomination);
         const quantity = Number(rawQuantity);
         if (!Number.isFinite(denomination) || !Number.isFinite(quantity)) continue;
@@ -700,7 +725,11 @@ export class CashSessionService {
     return normalizeCurrency(tenant?.baseCurrency);
   }
 
-  private async rateToBase(tenantId: string, currency: string, baseCurrency: string): Promise<number> {
+  private async rateToBase(
+    tenantId: string,
+    currency: string,
+    baseCurrency: string,
+  ): Promise<number> {
     const code = normalizeCurrency(currency);
     if (code === baseCurrency) return 1;
     const [direct, inverse] = await Promise.all([

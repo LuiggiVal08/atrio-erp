@@ -15,9 +15,7 @@ describe('Reports - Definitions API Contract', () => {
 
   describe('GET /api/v1/reports/definitions', () => {
     it('should return 401 without auth token', () => {
-      return request(app.getHttpServer())
-        .get('/api/v1/reports/definitions')
-        .expect(401);
+      return request(app.getHttpServer()).get('/api/v1/reports/definitions').expect(401);
     });
   });
 
@@ -32,9 +30,7 @@ describe('Reports - Definitions API Contract', () => {
 
   describe('GET /api/v1/reports/definitions/:id', () => {
     it('should return 401 without auth token', () => {
-      return request(app.getHttpServer())
-        .get('/api/v1/reports/definitions/def-1')
-        .expect(401);
+      return request(app.getHttpServer()).get('/api/v1/reports/definitions/def-1').expect(401);
     });
   });
 
@@ -49,9 +45,7 @@ describe('Reports - Definitions API Contract', () => {
 
   describe('DELETE /api/v1/reports/definitions/:id', () => {
     it('should return 401 without auth token', () => {
-      return request(app.getHttpServer())
-        .delete('/api/v1/reports/definitions/def-1')
-        .expect(401);
+      return request(app.getHttpServer()).delete('/api/v1/reports/definitions/def-1').expect(401);
     });
   });
 

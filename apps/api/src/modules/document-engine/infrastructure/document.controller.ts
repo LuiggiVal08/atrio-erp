@@ -1,6 +1,18 @@
 import {
-  Controller, Post, Body, Get, Param, Patch, Delete, UseGuards, HttpCode, HttpStatus,
-  NotFoundException, BadRequestException, Req, Query,
+  Controller,
+  Post,
+  Body,
+  Get,
+  Param,
+  Patch,
+  Delete,
+  UseGuards,
+  HttpCode,
+  HttpStatus,
+  NotFoundException,
+  BadRequestException,
+  Req,
+  Query,
 } from '@nestjs/common';
 import { ApiTags, ApiBearerAuth, ApiOperation } from '@nestjs/swagger';
 import { CreateDocumentUseCase } from '../application/create-document.use-case';
@@ -11,7 +23,13 @@ import { TransitionDocumentUseCase } from '../application/transition-document.us
 import { QueryDocumentUseCase } from '../application/query-document.use-case';
 import { DocumentStatus } from '../domain/document.entity';
 import { CreateDocumentDto } from './dto/create-document.dto';
-import { TransitionDocumentDto, SubmitDocumentDto, ApproveDocumentDto, RejectDocumentDto, CreateCounterDocumentDto } from './dto/transition-document.dto';
+import {
+  TransitionDocumentDto,
+  SubmitDocumentDto,
+  ApproveDocumentDto,
+  RejectDocumentDto,
+  CreateCounterDocumentDto,
+} from './dto/transition-document.dto';
 import { QueryDocumentDto } from './dto/query-document.dto';
 import { JwtAuthGuard } from '@/common/auth/jwt-auth.guard';
 import { RbacGuard } from '@/common/auth/rbac.guard';
@@ -55,10 +73,7 @@ export class DocumentController {
   @Get('tenants/:tenantId/documents')
   @RequirePermission('documents:read')
   @ApiOperation({ summary: 'List documents with optional filters' })
-  async findAll(
-    @Param('tenantId') tenantId: string,
-    @Query() query: QueryDocumentDto,
-  ) {
+  async findAll(@Param('tenantId') tenantId: string, @Query() query: QueryDocumentDto) {
     const filters = {
       ...query,
       dateFrom: query.dateFrom ? new Date(query.dateFrom) : undefined,
@@ -70,10 +85,7 @@ export class DocumentController {
   @Get('tenants/:tenantId/documents/:id')
   @RequirePermission('documents:read')
   @ApiOperation({ summary: 'Get a single document with lines' })
-  async findOne(
-    @Param('tenantId') tenantId: string,
-    @Param('id') id: string,
-  ) {
+  async findOne(@Param('tenantId') tenantId: string, @Param('id') id: string) {
     const result = await this.queryDocumentUseCase.findById(id, tenantId);
     if (!result) throw new NotFoundException('Document not found');
     return result;
@@ -83,11 +95,7 @@ export class DocumentController {
   @RequirePermission('documents:submit')
   @HttpCode(HttpStatus.OK)
   @ApiOperation({ summary: 'Submit a document for approval' })
-  async submit(
-    @Param('tenantId') tenantId: string,
-    @Param('id') id: string,
-    @Req() req: any,
-  ) {
+  async submit(@Param('tenantId') tenantId: string, @Param('id') id: string, @Req() req: any) {
     try {
       return await this.submitDocumentUseCase.execute(id, {
         tenantId,
@@ -105,11 +113,7 @@ export class DocumentController {
   @RequirePermission('documents:approve')
   @HttpCode(HttpStatus.OK)
   @ApiOperation({ summary: 'Approve a pending document (makes it immutable)' })
-  async approve(
-    @Param('tenantId') tenantId: string,
-    @Param('id') id: string,
-    @Req() req: any,
-  ) {
+  async approve(@Param('tenantId') tenantId: string, @Param('id') id: string, @Req() req: any) {
     try {
       return await this.approveDocumentUseCase.execute(id, {
         tenantId,
@@ -197,10 +201,7 @@ export class DocumentController {
   @RequirePermission('documents:delete')
   @HttpCode(HttpStatus.NO_CONTENT)
   @ApiOperation({ summary: 'Soft delete a document (draft/cancelled only)' })
-  async delete(
-    @Param('tenantId') tenantId: string,
-    @Param('id') id: string,
-  ) {
+  async delete(@Param('tenantId') tenantId: string, @Param('id') id: string) {
     const result = await this.queryDocumentUseCase.findById(id, tenantId);
     if (!result) throw new NotFoundException('Document not found');
     if (result.document.status !== 'draft' && result.document.status !== 'cancelled') {
@@ -212,10 +213,7 @@ export class DocumentController {
   @Get('tenants/:tenantId/documents/:id/events')
   @RequirePermission('documents:read')
   @ApiOperation({ summary: 'Get events for a document' })
-  async getEvents(
-    @Param('tenantId') tenantId: string,
-    @Param('id') id: string,
-  ) {
+  async getEvents(@Param('tenantId') tenantId: string, @Param('id') id: string) {
     return this.queryDocumentUseCase.getEvents(id, tenantId);
   }
 }

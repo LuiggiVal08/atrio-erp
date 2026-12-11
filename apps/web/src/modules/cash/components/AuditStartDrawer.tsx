@@ -46,9 +46,12 @@ export function AuditStartDrawer({
             <option value="">{t('cash.audit.selectOpenSession')}</option>
             {openSessions.map((session) => (
               <option key={session.id} value={session.cashRegisterId}>
-                {registers.find((register) => register.id === session.cashRegisterId)?.name ?? t('cash.register.name')}
+                {registers.find((register) => register.id === session.cashRegisterId)?.name ??
+                  t('cash.register.name')}
                 {' · '}
-                {session.userId === currentUser?.id ? t('cash.audit.myTurn') : t('cash.audit.otherCashier')}
+                {session.userId === currentUser?.id
+                  ? t('cash.audit.myTurn')
+                  : t('cash.audit.otherCashier')}
               </option>
             ))}
           </select>

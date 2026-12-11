@@ -17,8 +17,7 @@ vi.mock('@heroui/react', () => {
 
   const passthrough =
     (testId: string) =>
-    ({ children }: { children?: React.ReactNode }) =>
-      <div data-testid={testId}>{children}</div>;
+    ({ children }: { children?: React.ReactNode }) => <div data-testid={testId}>{children}</div>;
 
   return {
     Modal: {

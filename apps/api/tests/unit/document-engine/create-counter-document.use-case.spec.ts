@@ -3,7 +3,10 @@ import { DocumentRepository } from '../../../src/modules/document-engine/domain/
 import { DocumentEventRepository } from '../../../src/modules/document-engine/domain/document-event.repository.interface';
 import { DocumentStateMachine } from '../../../src/modules/document-engine/domain/document-state-machine';
 import { DocumentEventEmitter } from '../../../src/modules/document-engine/infrastructure/document-event-emitter';
-import { DocumentType, DocumentStatus } from '../../../src/modules/document-engine/domain/document.entity';
+import {
+  DocumentType,
+  DocumentStatus,
+} from '../../../src/modules/document-engine/domain/document.entity';
 
 describe('CreateCounterDocumentUseCase', () => {
   let useCase: CreateCounterDocumentUseCase;
@@ -71,7 +74,13 @@ describe('CreateCounterDocumentUseCase', () => {
         create: jest.fn(),
       },
     };
-    useCase = new CreateCounterDocumentUseCase(repository, stateMachine, eventRepo, eventEmitter, prisma);
+    useCase = new CreateCounterDocumentUseCase(
+      repository,
+      stateMachine,
+      eventRepo,
+      eventEmitter,
+      prisma,
+    );
   });
 
   it('should create a counter-document for an approved document', async () => {
@@ -100,7 +109,9 @@ describe('CreateCounterDocumentUseCase', () => {
     expect(repository.findById).toHaveBeenCalledWith('original-1', 'tenant-1');
     expect(tx.document.create).toHaveBeenCalled();
     expect(tx.documentEvent.create).toHaveBeenCalledWith(
-      expect.objectContaining({ data: expect.objectContaining({ eventType: 'document.counter-created' }) }),
+      expect.objectContaining({
+        data: expect.objectContaining({ eventType: 'document.counter-created' }),
+      }),
     );
   });
 
@@ -112,16 +123,22 @@ describe('CreateCounterDocumentUseCase', () => {
     };
     prisma.$transaction.mockImplementation((fn: any) => fn(tx));
 
-    await useCase.execute('original-1', {
-      counterDocumentType: 'credit_note',
-      lines: [{
-        description: 'Correction',
-        quantity: 1,
-        unitPrice: 100,
-        taxRate: 19,
-        taxes: [{ taxType: 'IVA_DEBIT', percentage: 16, isWithholding: false }],
-      }] as any,
-    }, { tenantId: 'tenant-1', userId: 'user-1' });
+    await useCase.execute(
+      'original-1',
+      {
+        counterDocumentType: 'credit_note',
+        lines: [
+          {
+            description: 'Correction',
+            quantity: 1,
+            unitPrice: 100,
+            taxRate: 19,
+            taxes: [{ taxType: 'IVA_DEBIT', percentage: 16, isWithholding: false }],
+          },
+        ] as any,
+      },
+      { tenantId: 'tenant-1', userId: 'user-1' },
+    );
 
     const documentData = tx.document.create.mock.calls[0][0].data;
     expect(documentData.taxTotal).toBe(16);
@@ -134,7 +151,10 @@ describe('CreateCounterDocumentUseCase', () => {
     await expect(
       useCase.execute(
         'original-1',
-        { counterDocumentType: 'credit_note', lines: [{ description: 'Test', quantity: 1, unitPrice: 10, taxRate: 0 }] },
+        {
+          counterDocumentType: 'credit_note',
+          lines: [{ description: 'Test', quantity: 1, unitPrice: 10, taxRate: 0 }],
+        },
         { tenantId: 'tenant-1', userId: 'user-1' },
       ),
     ).rejects.toThrow('Counter-documents can only reference approved documents');
@@ -146,7 +166,10 @@ describe('CreateCounterDocumentUseCase', () => {
     await expect(
       useCase.execute(
         'original-1',
-        { counterDocumentType: 'credit_note', lines: [{ description: 'Test', quantity: 1, unitPrice: 10, taxRate: 0 }] },
+        {
+          counterDocumentType: 'credit_note',
+          lines: [{ description: 'Test', quantity: 1, unitPrice: 10, taxRate: 0 }],
+        },
         { tenantId: 'tenant-1', userId: 'user-1' },
       ),
     ).rejects.toThrow('Original document not found');

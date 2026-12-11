@@ -9,7 +9,13 @@ interface AnimatedBarProps {
   style?: CSSProperties;
 }
 
-export function AnimatedBar({ value, className = '', duration = 0.7, enabled = true, style }: AnimatedBarProps) {
+export function AnimatedBar({
+  value,
+  className = '',
+  duration = 0.7,
+  enabled = true,
+  style,
+}: AnimatedBarProps) {
   const reduceMotion = useReducedMotion();
   const target = Math.max(0, Math.min(100, value));
   const animDuration = reduceMotion || !enabled ? 0 : duration;

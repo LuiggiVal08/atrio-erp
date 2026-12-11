@@ -6,16 +6,18 @@ import { CalendarDays, ChevronDown, ChevronUp, ChevronsUpDown, Plus, RotateCw } 
 import { ListPagination } from '@/core/components/ListPagination';
 import { usePagination } from '@/shared/hooks/usePagination';
 import { compareSortValues } from '@/shared/hooks/useTableSort';
-import { applyServerErrors, resolveServerErrorMessage, clearServerErrors, FormInput, FormSelect } from '@/shared/form';
+import {
+  applyServerErrors,
+  resolveServerErrorMessage,
+  clearServerErrors,
+  FormInput,
+  FormSelect,
+} from '@/shared/form';
 import {
   payrollPeriodFormSchema,
   type PayrollPeriodFormValues,
 } from '@/shared/validation/payroll-period';
-import {
-  usePayrolls,
-  useCreatePeriod,
-  usePayrollEmployees,
-} from '../hooks/usePayrolls';
+import { usePayrolls, useCreatePeriod, usePayrollEmployees } from '../hooks/usePayrolls';
 
 const STATUS_COLORS: Record<string, string> = {
   OPEN: 'bg-warning/10 text-warning',
@@ -81,14 +83,29 @@ export function PayrollListView({ mode = 'process' }: { mode?: 'process' | 'hist
     );
     const dir = sortDir === 'asc' ? 1 : -1;
     return [...base].sort((a, b) => {
-      const av = sortKey === 'period' ? a.startDate : sortKey === 'notes' ? (a.notes ?? '') : a.status;
-      const bv = sortKey === 'period' ? b.startDate : sortKey === 'notes' ? (b.notes ?? '') : b.status;
+      const av =
+        sortKey === 'period' ? a.startDate : sortKey === 'notes' ? (a.notes ?? '') : a.status;
+      const bv =
+        sortKey === 'period' ? b.startDate : sortKey === 'notes' ? (b.notes ?? '') : b.status;
       return dir * compareSortValues(av, bv);
     });
   }, [periods, mode, sortKey, sortDir]);
   const pagination = usePagination(visiblePeriods, { resetKey: `${mode}|${sortKey}|${sortDir}` });
-  const toggleSort = (key: SortKey) => { if (sortKey === key) setSortDir((d)=>d==='asc'?'desc':'asc'); else { setSortKey(key); setSortDir(key==='period'?'desc':'asc'); } };
-  const SortIcon = ({ col }: { col: SortKey }) => sortKey !== col ? <ChevronsUpDown size={12} className="text-text-secondary" aria-hidden="true" /> : sortDir==='asc' ? <ChevronUp size={12} className="text-accent" aria-hidden="true" /> : <ChevronDown size={12} className="text-accent" aria-hidden="true" />;
+  const toggleSort = (key: SortKey) => {
+    if (sortKey === key) setSortDir((d) => (d === 'asc' ? 'desc' : 'asc'));
+    else {
+      setSortKey(key);
+      setSortDir(key === 'period' ? 'desc' : 'asc');
+    }
+  };
+  const SortIcon = ({ col }: { col: SortKey }) =>
+    sortKey !== col ? (
+      <ChevronsUpDown size={12} className="text-text-secondary" aria-hidden="true" />
+    ) : sortDir === 'asc' ? (
+      <ChevronUp size={12} className="text-accent" aria-hidden="true" />
+    ) : (
+      <ChevronDown size={12} className="text-accent" aria-hidden="true" />
+    );
 
   if (isLoading) {
     return (
@@ -177,12 +194,7 @@ export function PayrollListView({ mode = 'process' }: { mode?: 'process' | 'hist
           className="border-b border-border bg-surface/50 px-6 py-4"
         >
           <div className="grid max-w-4xl grid-cols-1 items-end gap-3 sm:grid-cols-2 lg:grid-cols-[1fr_1fr_1fr_auto]">
-            <FormInput
-              form={form}
-              name="startDate"
-              type="date"
-              label={t('payroll.startDate')}
-            />
+            <FormInput form={form} name="startDate" type="date" label={t('payroll.startDate')} />
             <FormInput
               form={form}
               name="endDate"
@@ -222,14 +234,50 @@ export function PayrollListView({ mode = 'process' }: { mode?: 'process' | 'hist
           <table className="w-full text-left text-sm">
             <thead>
               <tr className="border-b border-border text-xs font-semibold text-text-secondary">
-                <th className="px-4 py-3" aria-sort={sortKey==='period'?(sortDir==='asc'?'ascending':'descending'):'none'}>
-                  <button type="button" onClick={()=>toggleSort('period')} className="inline-flex items-center gap-1 hover:text-text-primary"><span>{t('payroll.period')}</span><SortIcon col="period" /></button>
+                <th
+                  className="px-4 py-3"
+                  aria-sort={
+                    sortKey === 'period' ? (sortDir === 'asc' ? 'ascending' : 'descending') : 'none'
+                  }
+                >
+                  <button
+                    type="button"
+                    onClick={() => toggleSort('period')}
+                    className="inline-flex items-center gap-1 hover:text-text-primary"
+                  >
+                    <span>{t('payroll.period')}</span>
+                    <SortIcon col="period" />
+                  </button>
                 </th>
-                <th className="px-4 py-3" aria-sort={sortKey==='status'?(sortDir==='asc'?'ascending':'descending'):'none'}>
-                  <button type="button" onClick={()=>toggleSort('status')} className="inline-flex items-center gap-1 hover:text-text-primary"><span>{t('payroll.status')}</span><SortIcon col="status" /></button>
+                <th
+                  className="px-4 py-3"
+                  aria-sort={
+                    sortKey === 'status' ? (sortDir === 'asc' ? 'ascending' : 'descending') : 'none'
+                  }
+                >
+                  <button
+                    type="button"
+                    onClick={() => toggleSort('status')}
+                    className="inline-flex items-center gap-1 hover:text-text-primary"
+                  >
+                    <span>{t('payroll.status')}</span>
+                    <SortIcon col="status" />
+                  </button>
                 </th>
-                <th className="px-4 py-3" aria-sort={sortKey==='notes'?(sortDir==='asc'?'ascending':'descending'):'none'}>
-                  <button type="button" onClick={()=>toggleSort('notes')} className="inline-flex items-center gap-1 hover:text-text-primary"><span>{t('payroll.notes')}</span><SortIcon col="notes" /></button>
+                <th
+                  className="px-4 py-3"
+                  aria-sort={
+                    sortKey === 'notes' ? (sortDir === 'asc' ? 'ascending' : 'descending') : 'none'
+                  }
+                >
+                  <button
+                    type="button"
+                    onClick={() => toggleSort('notes')}
+                    className="inline-flex items-center gap-1 hover:text-text-primary"
+                  >
+                    <span>{t('payroll.notes')}</span>
+                    <SortIcon col="notes" />
+                  </button>
                 </th>
                 <th className="px-4 py-3 text-right">{t('common.actions')}</th>
               </tr>

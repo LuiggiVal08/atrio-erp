@@ -174,7 +174,10 @@ export function useManualCashMovement(sessionId: string) {
 export function useCloseCashSession(sessionId: string) {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: async (data: { justificationNote?: string; countedBalances?: Record<string, number> }) => {
+    mutationFn: async (data: {
+      justificationNote?: string;
+      countedBalances?: Record<string, number>;
+    }) => {
       const res = await api.post(`/cash-payments/sessions/${sessionId}/close`, data);
       return res.data?.data || res.data;
     },

@@ -33,9 +33,18 @@ function file(name: string, content = 'image'): Express.Multer.File {
 describe('ProductImageController.uploadImages', () => {
   it('uploads each distinct file and persists records in one transaction', async () => {
     const { prisma, storage, controller } = makeContext();
-    prisma.file.create.mockImplementation(({ data }: any) => Promise.resolve({ id: data.storageKey, originalName: data.originalName, storageKey: data.storageKey }));
+    prisma.file.create.mockImplementation(({ data }: any) =>
+      Promise.resolve({
+        id: data.storageKey,
+        originalName: data.originalName,
+        storageKey: data.storageKey,
+      }),
+    );
 
-    const result = await controller.uploadImages('p1', [file('a.png')], { id: 'u1', tenantId: 't1' });
+    const result = await controller.uploadImages('p1', [file('a.png')], {
+      id: 'u1',
+      tenantId: 't1',
+    });
 
     expect(storage.uploadAsset).toHaveBeenCalledTimes(1);
     expect(prisma.$transaction).toHaveBeenCalledTimes(1);
@@ -46,25 +55,36 @@ describe('ProductImageController.uploadImages', () => {
   it('reuses an existing image with the same checksum instead of uploading it again', async () => {
     const { prisma, storage, controller } = makeContext();
     const existingFile = {
-      id: 'f-existing', originalName: 'a.png', storageKey: 'products/existing.png',
+      id: 'f-existing',
+      originalName: 'a.png',
+      storageKey: 'products/existing.png',
       checksumSha256: crypto.createHash('sha256').update(Buffer.from('image')).digest('hex'),
     };
     prisma.productFile.findMany.mockResolvedValue([{ file: existingFile }]);
     prisma.productFile.count.mockResolvedValue(1);
 
-    const result = await controller.uploadImages('p1', [file('a.png', 'image')], { id: 'u1', tenantId: 't1' });
+    const result = await controller.uploadImages('p1', [file('a.png', 'image')], {
+      id: 'u1',
+      tenantId: 't1',
+    });
 
     expect(storage.uploadAsset).not.toHaveBeenCalled();
     expect(prisma.$transaction).not.toHaveBeenCalled();
-    expect(result).toEqual([{ id: 'f-existing', url: 'signed:products/existing.png', originalName: 'a.png' }]);
+    expect(result).toEqual([
+      { id: 'f-existing', url: 'signed:products/existing.png', originalName: 'a.png' },
+    ]);
   });
 
   it('removes uploaded objects when the database transaction fails', async () => {
     const { prisma, storage, controller } = makeContext();
     prisma.file.create.mockRejectedValue(new Error('db down'));
 
-    await expect(controller.uploadImages('p1', [file('a.png', 'one'), file('b.png', 'two')], { id: 'u1', tenantId: 't1' }))
-      .rejects.toThrow('db down');
+    await expect(
+      controller.uploadImages('p1', [file('a.png', 'one'), file('b.png', 'two')], {
+        id: 'u1',
+        tenantId: 't1',
+      }),
+    ).rejects.toThrow('db down');
 
     expect(storage.deleteAsset).toHaveBeenCalledTimes(2);
   });
@@ -73,8 +93,9 @@ describe('ProductImageController.uploadImages', () => {
     const { prisma, storage, controller } = makeContext();
     prisma.productFile.count.mockResolvedValue(3);
 
-    await expect(controller.uploadImages('p1', [file('a.png')], { id: 'u1', tenantId: 't1' }))
-      .rejects.toBeInstanceOf(BadRequestException);
+    await expect(
+      controller.uploadImages('p1', [file('a.png')], { id: 'u1', tenantId: 't1' }),
+    ).rejects.toBeInstanceOf(BadRequestException);
 
     expect(storage.uploadAsset).not.toHaveBeenCalled();
   });

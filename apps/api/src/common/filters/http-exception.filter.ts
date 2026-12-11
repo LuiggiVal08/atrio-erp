@@ -1,4 +1,12 @@
-import { ExceptionFilter, Catch, ArgumentsHost, HttpException, HttpStatus, Logger, ServiceUnavailableException } from '@nestjs/common';
+import {
+  ExceptionFilter,
+  Catch,
+  ArgumentsHost,
+  HttpException,
+  HttpStatus,
+  Logger,
+  ServiceUnavailableException,
+} from '@nestjs/common';
 import { Request, Response } from 'express';
 import { Prisma } from '@prisma/client';
 
@@ -14,7 +22,7 @@ export class GlobalExceptionFilter implements ExceptionFilter {
     const { status, message, errors } = this.resolveStatusAndMessage(exception);
 
     this.logger.error(
-      `[${request.method}] ${request.url} -> ${status}: ${exception instanceof Error ? exception.message : exception}`
+      `[${request.method}] ${request.url} -> ${status}: ${exception instanceof Error ? exception.message : exception}`,
     );
 
     response.status(status).json({
@@ -34,7 +42,7 @@ export class GlobalExceptionFilter implements ExceptionFilter {
     if (exception instanceof HttpException) {
       const status = exception.getStatus();
       const res = exception.getResponse();
-      const message = typeof res === 'string' ? res : (res as any).message ?? 'Http Error';
+      const message = typeof res === 'string' ? res : ((res as any).message ?? 'Http Error');
       const errors =
         typeof res === 'object' && res !== null && Array.isArray((res as any).errors)
           ? ((res as any).errors as unknown[])
@@ -65,7 +73,10 @@ export class GlobalExceptionFilter implements ExceptionFilter {
     return { status: HttpStatus.INTERNAL_SERVER_ERROR, message: 'Internal server error' };
   }
 
-  private handlePrismaKnownError(error: Prisma.PrismaClientKnownRequestError): { status: number; message: string } {
+  private handlePrismaKnownError(error: Prisma.PrismaClientKnownRequestError): {
+    status: number;
+    message: string;
+  } {
     switch (error.code) {
       case 'P2002':
         return { status: HttpStatus.CONFLICT, message: 'A record with this value already exists' };

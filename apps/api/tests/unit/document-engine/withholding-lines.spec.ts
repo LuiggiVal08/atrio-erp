@@ -3,7 +3,8 @@ import { join } from 'node:path';
 
 const schema = readFileSync(join(__dirname, '../../../prisma/schema.prisma'), 'utf8');
 
-const modelBody = (name: string) => schema.match(new RegExp(`model ${name} \\{([\\s\\S]*?)\\n\\}`))?.[1] ?? '';
+const modelBody = (name: string) =>
+  schema.match(new RegExp(`model ${name} \\{([\\s\\S]*?)\\n\\}`))?.[1] ?? '';
 
 describe('withholding persistence', () => {
   it('defines withholding lines linked to documents', () => {

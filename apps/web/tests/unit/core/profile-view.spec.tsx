@@ -60,7 +60,9 @@ function renderView() {
 }
 
 async function waitForProfile() {
-  await waitFor(() => expect((screen.getByLabelText('Nombre') as HTMLInputElement).value).toBe('Ana'));
+  await waitFor(() =>
+    expect((screen.getByLabelText('Nombre') as HTMLInputElement).value).toBe('Ana'),
+  );
 }
 
 async function openSecurityTab() {
@@ -73,9 +75,11 @@ async function unlockSecurity() {
     target: { value: 'secret123' },
   });
   fireEvent.click(screen.getByRole('button', { name: 'Verificar contraseña' }));
-  await waitFor(() => expect(mockedApi.post).toHaveBeenCalledWith('/users/me/verify-password', {
-    password: 'secret123',
-  }));
+  await waitFor(() =>
+    expect(mockedApi.post).toHaveBeenCalledWith('/users/me/verify-password', {
+      password: 'secret123',
+    }),
+  );
   expect(await screen.findByText('Preguntas de seguridad')).toBeTruthy();
 }
 
@@ -111,12 +115,14 @@ describe('ProfileView', () => {
     fireEvent.change(screen.getByLabelText('Teléfono'), { target: { value: '555' } });
     fireEvent.click(screen.getByRole('button', { name: 'Guardar' }));
 
-    await waitFor(() => expect(mockedApi.patch).toHaveBeenCalledWith('/users/me', {
-      name: 'Ana Pérez',
-      locale: 'es',
-      phone: '555',
-      employeeId: null,
-    }));
+    await waitFor(() =>
+      expect(mockedApi.patch).toHaveBeenCalledWith('/users/me', {
+        name: 'Ana Pérez',
+        locale: 'es',
+        phone: '555',
+        employeeId: null,
+      }),
+    );
     expect(setUser).toHaveBeenCalledWith({ name: 'Ana Pérez', locale: 'es', phone: '555' });
   });
 
@@ -126,8 +132,12 @@ describe('ProfileView', () => {
     await openSecurityTab();
 
     fireEvent.change(screen.getByLabelText('Contraseña actual'), { target: { value: 'old-pass' } });
-    fireEvent.change(screen.getByLabelText('Nueva contraseña'), { target: { value: 'new-password' } });
-    fireEvent.change(screen.getByLabelText('Confirmar contraseña'), { target: { value: 'other-password' } });
+    fireEvent.change(screen.getByLabelText('Nueva contraseña'), {
+      target: { value: 'new-password' },
+    });
+    fireEvent.change(screen.getByLabelText('Confirmar contraseña'), {
+      target: { value: 'other-password' },
+    });
     fireEvent.click(screen.getByRole('button', { name: 'Actualizar contraseña' }));
 
     expect(await screen.findByText('La confirmación de contraseña no coincide')).toBeTruthy();
@@ -160,8 +170,12 @@ describe('ProfileView', () => {
     await unlockSecurity();
 
     const question = '¿Cuál fue tu primera escuela?';
-    fireEvent.change(screen.getByLabelText('Pregunta de seguridad 1'), { target: { value: question } });
-    fireEvent.change(screen.getByLabelText('Pregunta de seguridad 2'), { target: { value: question } });
+    fireEvent.change(screen.getByLabelText('Pregunta de seguridad 1'), {
+      target: { value: question },
+    });
+    fireEvent.change(screen.getByLabelText('Pregunta de seguridad 2'), {
+      target: { value: question },
+    });
     fireEvent.change(screen.getByLabelText('Pregunta de seguridad 3'), {
       target: { value: '¿Cuál fue el nombre de tu primera mascota?' },
     });
@@ -205,8 +219,16 @@ describe('ProfileView', () => {
       currentPassword: 'secret123',
       answers: [
         { position: 1, question: '¿Cuál fue tu primera escuela?', answer: 'respuesta' },
-        { position: 2, question: '¿Cuál fue el nombre de tu primera mascota?', answer: 'respuesta' },
-        { position: 3, question: '¿Cuál es el nombre de tu ciudad de nacimiento?', answer: 'respuesta' },
+        {
+          position: 2,
+          question: '¿Cuál fue el nombre de tu primera mascota?',
+          answer: 'respuesta',
+        },
+        {
+          position: 3,
+          question: '¿Cuál es el nombre de tu ciudad de nacimiento?',
+          answer: 'respuesta',
+        },
       ],
     });
     expect(await screen.findByText('Verifica tu identidad')).toBeTruthy();
@@ -224,10 +246,9 @@ describe('ProfileView', () => {
     fireEvent.change(name, { target: { value: 'Ana Pérez' } });
     fireEvent.click(screen.getByRole('button', { name: 'Guardar' }));
 
-    await waitFor(() => expect(mockedToast.error).toHaveBeenCalledWith(
-      'Error',
-      'No se pudo guardar el perfil',
-    ));
+    await waitFor(() =>
+      expect(mockedToast.error).toHaveBeenCalledWith('Error', 'No se pudo guardar el perfil'),
+    );
     expect(name.value).toBe('Ana Pérez');
   });
 });

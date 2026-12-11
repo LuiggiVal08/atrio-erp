@@ -6,7 +6,13 @@ import { useTranslation } from '@/shared/hooks/useTranslation';
 import { formatMoney } from '@/shared/lib/format';
 import type { ServiceItem } from '../hooks/useServices';
 
-export function ServiceCatalogTable({ services, locale }: { services: ServiceItem[]; locale: string }) {
+export function ServiceCatalogTable({
+  services,
+  locale,
+}: {
+  services: ServiceItem[];
+  locale: string;
+}) {
   const { t } = useTranslation();
   const navigate = useNavigate();
 
@@ -17,7 +23,10 @@ export function ServiceCatalogTable({ services, locale }: { services: ServiceIte
         label: t('services.service'),
         minWidth: 200,
         render: (_value, service) => (
-          <span className="block min-w-0 truncate text-[13px] font-semibold text-text-primary" title={service.name}>
+          <span
+            className="block min-w-0 truncate text-[13px] font-semibold text-text-primary"
+            title={service.name}
+          >
             {service.name}
           </span>
         ),

@@ -88,16 +88,27 @@ export class QuickSaleDto {
   @IsNumber() @Min(0) total!: number;
   @IsOptional() @IsString() currency?: string;
   @IsOptional() @IsString() changeCurrency?: string;
-  @IsOptional() @IsArray() @ValidateNested({ each: true }) @Type(() => QuickSaleChangeLineDto)
+  @IsOptional()
+  @IsArray()
+  @ValidateNested({ each: true })
+  @Type(() => QuickSaleChangeLineDto)
   changeLines?: QuickSaleChangeLineDto[];
-  @IsOptional() @IsIn(['FLOOR_TO_MIN_AVAILABLE_DENOMINATION', 'COMBINE_AVAILABLE_DENOMINATIONS']) changeRoundingMode?: string;
+  @IsOptional()
+  @IsIn(['FLOOR_TO_MIN_AVAILABLE_DENOMINATION', 'COMBINE_AVAILABLE_DENOMINATIONS'])
+  changeRoundingMode?: string;
   @IsOptional() @IsBoolean() changeAvailabilityConfirmed?: boolean;
   @IsOptional() @IsString() notes?: string;
   @IsOptional() @IsString() operationId?: string;
   @IsOptional() @IsString() priceListId?: string;
   @IsIn(PAYMENT_METHOD_VALUES) paymentMethod!: string;
-  @IsOptional() @IsArray() @ValidateNested({ each: true }) @Type(() => QuickSalePaymentAllocationDto)
+  @IsOptional()
+  @IsArray()
+  @ValidateNested({ each: true })
+  @Type(() => QuickSalePaymentAllocationDto)
   paymentAllocations?: QuickSalePaymentAllocationDto[];
-  @IsArray() @ValidateNested({ each: true }) @ArrayMinSize(1) @Type(() => QuickSaleItemDto)
+  @IsArray()
+  @ValidateNested({ each: true })
+  @ArrayMinSize(1)
+  @Type(() => QuickSaleItemDto)
   items!: QuickSaleItemDto[];
 }

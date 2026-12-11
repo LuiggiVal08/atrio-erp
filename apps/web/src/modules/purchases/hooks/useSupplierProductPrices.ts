@@ -33,11 +33,18 @@ export function useSupplierProductPrices(productId: string | undefined) {
 export function useSuggestedSupplierPrice(productId: string | undefined, supplierId?: string) {
   const tenantId = useTenantStore((state) => state.activeTenantId);
   return useQuery<{ unitCost: number }>({
-    queryKey: ['supplier-product-price-suggestion', tenantId, productId ?? null, supplierId ?? null],
+    queryKey: [
+      'supplier-product-price-suggestion',
+      tenantId,
+      productId ?? null,
+      supplierId ?? null,
+    ],
     enabled: !!productId && !!tenantId,
     queryFn: async () => {
       const params = supplierId ? `?supplierId=${encodeURIComponent(supplierId)}` : '';
-      const res = await api.get(`/purchasing/supplier-product-prices/product/${productId}/suggestion${params}`);
+      const res = await api.get(
+        `/purchasing/supplier-product-prices/product/${productId}/suggestion${params}`,
+      );
       return res.data?.data ?? res.data;
     },
     ...refQueryOptions(),

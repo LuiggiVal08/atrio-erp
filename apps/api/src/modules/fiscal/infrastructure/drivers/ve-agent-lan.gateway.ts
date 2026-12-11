@@ -77,10 +77,7 @@ export class VeAgentLanGateway implements VePrintGateway {
     );
   }
 
-  private replayFromConflict(
-    status: number,
-    parsed: unknown,
-  ): VeAgentDocumentResponse | undefined {
+  private replayFromConflict(status: number, parsed: unknown): VeAgentDocumentResponse | undefined {
     if (status !== 409 || !parsed || typeof parsed !== 'object') return undefined;
     const response = parsed as Record<string, unknown>;
     const authorized = response.status === 'AUTHORIZED';
@@ -115,8 +112,15 @@ export class VeAgentLanGateway implements VePrintGateway {
         description: line.description,
         quantity: line.quantity.toFixed(3),
         unitPrice: line.unitPrice.toFixed(2),
-        taxCode: line.taxLocalCode
-          ?? (line.taxRate === 31 ? 'A' : line.taxRate === 8 ? 'R' : line.taxLiability === 'EXENTO' ? 'E' : 'G'),
+        taxCode:
+          line.taxLocalCode ??
+          (line.taxRate === 31
+            ? 'A'
+            : line.taxRate === 8
+              ? 'R'
+              : line.taxLiability === 'EXENTO'
+                ? 'E'
+                : 'G'),
         taxRate: line.taxRate.toFixed(2),
         taxAmount: line.taxAmount.toFixed(2),
         lineTotal: line.lineTotal.toFixed(2),

@@ -42,13 +42,15 @@ function PriceItemRow({ item, product, currency, vendorId, priceListId }: PriceI
 
   const now = new Date();
   const lastCost = (history ?? [])
-    .filter((record) =>
-      record.productId === item.productId
-      && record.supplierId === vendorId
-      && record.isActive
-      && normalizeCurrency(record.currency) === currency
-      && new Date(record.validFrom).getTime() <= now.getTime()
-      && (!record.validTo || new Date(record.validTo).getTime() >= now.getTime()))
+    .filter(
+      (record) =>
+        record.productId === item.productId &&
+        record.supplierId === vendorId &&
+        record.isActive &&
+        normalizeCurrency(record.currency) === currency &&
+        new Date(record.validFrom).getTime() <= now.getTime() &&
+        (!record.validTo || new Date(record.validTo).getTime() >= now.getTime()),
+    )
     .sort((a, b) => new Date(b.validFrom).getTime() - new Date(a.validFrom).getTime())[0]?.unitCost;
 
   const commit = async () => {
@@ -92,20 +94,28 @@ function PriceItemRow({ item, product, currency, vendorId, priceListId }: PriceI
     <tr>
       <td className="px-3 py-2 text-sm text-text-primary">
         <div className="font-medium">{product?.name ?? item.productId}</div>
-        <div className="font-mono text-xs text-text-secondary">{product?.sku ?? item.productId}</div>
+        <div className="font-mono text-xs text-text-secondary">
+          {product?.sku ?? item.productId}
+        </div>
         {(product?.supplierSku || item.purchaseUnit || product?.baseUnit) && (
           <div className="mt-0.5 text-xs text-text-secondary">
             {[
-              product?.supplierSku ? `${t('purchasing.priceListSupplierSku')}: ${product.supplierSku}` : null,
+              product?.supplierSku
+                ? `${t('purchasing.priceListSupplierSku')}: ${product.supplierSku}`
+                : null,
               item.purchaseUnit ?? product?.purchaseUnit ?? product?.baseUnit,
-            ].filter(Boolean).join(' · ')}
+            ]
+              .filter(Boolean)
+              .join(' · ')}
           </div>
         )}
       </td>
       <td className="px-3 py-2 text-right text-xs text-text-secondary">
-        {lastCost != null ? formatMoney(Number(lastCost), currency) : product?.averageCost != null
-          ? formatMoney(Number(product.averageCost), currency)
-          : '—'}
+        {lastCost != null
+          ? formatMoney(Number(lastCost), currency)
+          : product?.averageCost != null
+            ? formatMoney(Number(product.averageCost), currency)
+            : '—'}
       </td>
       <td className="px-3 py-2 text-right">
         {editing ? (
@@ -172,7 +182,8 @@ function PriceItemRow({ item, product, currency, vendorId, priceListId }: PriceI
                 onClick={() => {
                   setDraft({
                     unitPrice: String(item.unitPrice),
-                    purchaseUnit: item.purchaseUnit ?? product?.purchaseUnit ?? product?.baseUnit ?? '',
+                    purchaseUnit:
+                      item.purchaseUnit ?? product?.purchaseUnit ?? product?.baseUnit ?? '',
                     conversionFactor: String(item.conversionFactor ?? 1),
                     minQuantity: item.minQuantity == null ? '' : String(item.minQuantity),
                   });
@@ -184,7 +195,11 @@ function PriceItemRow({ item, product, currency, vendorId, priceListId }: PriceI
                 {t('common.cancel')}
               </button>
             </div>
-            {priceError && <p role="alert" className="text-xs text-error">{priceError}</p>}
+            {priceError && (
+              <p role="alert" className="text-xs text-error">
+                {priceError}
+              </p>
+            )}
           </div>
         ) : (
           <div className="flex flex-col items-end gap-0.5">
@@ -201,7 +216,10 @@ function PriceItemRow({ item, product, currency, vendorId, priceListId }: PriceI
             </span>
             {item.minQuantity != null && (
               <span className="text-xs text-text-secondary">
-                {t('purchasing.priceListMinQuantityShort').replace('{value}', String(item.minQuantity))}
+                {t('purchasing.priceListMinQuantityShort').replace(
+                  '{value}',
+                  String(item.minQuantity),
+                )}
               </span>
             )}
             <span className="text-xs font-medium tabular-nums text-text-primary">
@@ -248,9 +266,10 @@ export function PriceListDetailView() {
   const currency = normalizeCurrency(priceList.currency);
   const productById = new Map((allProducts ?? []).map((product) => [product.id, product]));
   const linkedProductIds = (vendorProducts ?? []).map((product) => product.id);
-  const revisions = revisionQuery.data
-    ?? (revisionQuery as unknown as { revisions?: typeof revisionQuery.data }).revisions
-    ?? [];
+  const revisions =
+    revisionQuery.data ??
+    (revisionQuery as unknown as { revisions?: typeof revisionQuery.data }).revisions ??
+    [];
 
   return (
     <div className="h-full overflow-auto bg-canvas p-6">
@@ -293,7 +312,9 @@ export function PriceListDetailView() {
         <section className="grid gap-4 rounded-2xl border border-border bg-surface p-5 shadow-sm sm:grid-cols-2 lg:grid-cols-4">
           <div>
             <p className="text-xs text-text-secondary">{t('purchasing.priceListVendor')}</p>
-            <p className="mt-1 text-sm font-medium text-text-primary">{priceList.vendorName ?? priceList.vendorId}</p>
+            <p className="mt-1 text-sm font-medium text-text-primary">
+              {priceList.vendorName ?? priceList.vendorId}
+            </p>
           </div>
           <div>
             <p className="text-xs text-text-secondary">{t('purchasing.priceListCurrency')}</p>
@@ -314,7 +335,9 @@ export function PriceListDetailView() {
         </section>
 
         <section className="rounded-2xl border border-border bg-surface p-5 shadow-sm">
-          <h2 className="mb-3 text-sm font-semibold text-text-primary">{t('purchasing.priceListRevisions')}</h2>
+          <h2 className="mb-3 text-sm font-semibold text-text-primary">
+            {t('purchasing.priceListRevisions')}
+          </h2>
           <div className="space-y-2">
             {revisions.length === 0 ? (
               <p className="text-xs text-text-secondary">{t('common.noResults')}</p>
@@ -325,12 +348,19 @@ export function PriceListDetailView() {
                   className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-border bg-canvas px-3 py-2 text-xs"
                 >
                   <span className="font-medium text-text-primary">
-                    {t('purchasing.priceListRevisionNumber').replace('{number}', String(revision.revisionNumber))}
+                    {t('purchasing.priceListRevisionNumber').replace(
+                      '{number}',
+                      String(revision.revisionNumber),
+                    )}
                   </span>
                   <span className="text-text-secondary">
-                    {new Date(revision.createdAt).toLocaleDateString(locale)} · {revision.currency} ·{' '}
+                    {new Date(revision.createdAt).toLocaleDateString(locale)} · {revision.currency}{' '}
+                    ·{' '}
                     <span>
-                      {t('purchasing.priceListRevisionItems').replace('{count}', String(revision.itemCount ?? 0))}
+                      {t('purchasing.priceListRevisionItems').replace(
+                        '{count}',
+                        String(revision.itemCount ?? 0),
+                      )}
                     </span>
                   </span>
                 </div>
@@ -364,7 +394,9 @@ export function PriceListDetailView() {
                 <thead className="bg-canvas text-xs text-text-secondary">
                   <tr>
                     <th className="px-3 py-2 text-left">{t('purchasing.priceListProduct')}</th>
-                    <th className="w-36 px-3 py-2 text-right">{t('purchasing.priceListLastCost')}</th>
+                    <th className="w-36 px-3 py-2 text-right">
+                      {t('purchasing.priceListLastCost')}
+                    </th>
                     <th className="w-64 px-3 py-2 text-right">{t('purchasing.unitPrice')}</th>
                     <th className="w-24 px-3 py-2" />
                   </tr>

@@ -229,7 +229,9 @@ export function assembleCanonicalFiscalDocument(source: FiscalDocumentSource): {
           documentType: source.originalDocument.documentType,
           fiscalNumber: source.originalDocument.fiscalNumber ?? null,
           cufe: source.originalDocument.cufe ?? null,
-          issuedAt: source.originalDocument.issuedAt ? new Date(source.originalDocument.issuedAt).toISOString() : null,
+          issuedAt: source.originalDocument.issuedAt
+            ? new Date(source.originalDocument.issuedAt).toISOString()
+            : null,
         }
       : null,
     idempotencyKey: source.idempotencyKey,

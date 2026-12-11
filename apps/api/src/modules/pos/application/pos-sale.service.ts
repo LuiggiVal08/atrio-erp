@@ -1,4 +1,12 @@
-import { Injectable, Inject, NotFoundException, BadRequestException, ConflictException, ForbiddenException, Optional } from '@nestjs/common';
+import {
+  Injectable,
+  Inject,
+  NotFoundException,
+  BadRequestException,
+  ConflictException,
+  ForbiddenException,
+  Optional,
+} from '@nestjs/common';
 import { EventEmitter2 } from '@nestjs/event-emitter';
 import { normalizeCurrency } from '@/common/utils/currency';
 import { SalesRepository } from '@/modules/sales/domain/sales.repository.interface';
@@ -14,9 +22,14 @@ import { ApproveDocumentUseCase } from '@/modules/document-engine/application/ap
 import { TransitionDocumentUseCase } from '@/modules/document-engine/application/transition-document.use-case';
 import { DocumentType, DocumentStatus } from '@/modules/document-engine/domain/document.entity';
 import {
-  saleCreated, saleUpdated, saleDeleted,
-  saleLineAdded, saleLineRemoved, saleLineUpdated,
-  saleCheckoutCompleted, salePaymentCompleted,
+  saleCreated,
+  saleUpdated,
+  saleDeleted,
+  saleLineAdded,
+  saleLineRemoved,
+  saleLineUpdated,
+  saleCheckoutCompleted,
+  salePaymentCompleted,
   type SaleDomainEvent,
 } from '@/modules/sales/domain/domain-events';
 import { AuditService } from '@/common/audit/audit.service';
@@ -94,14 +107,17 @@ export class PosSaleService {
       currency: 'VES',
       notes: data.notes ?? null,
       type: 'pos',
-      lines: lineEntities.length > 0 ? lineEntities.map(l => ({
-        productId: l.productId,
-        productName: l.productName,
-        productSku: l.productSku,
-        quantity: l.quantity,
-        unitPrice: l.unitPrice.amount,
-        lineTotal: l.lineTotal.amount,
-      })) : undefined,
+      lines:
+        lineEntities.length > 0
+          ? lineEntities.map((l) => ({
+              productId: l.productId,
+              productName: l.productName,
+              productSku: l.productSku,
+              quantity: l.quantity,
+              unitPrice: l.unitPrice.amount,
+              lineTotal: l.lineTotal.amount,
+            }))
+          : undefined,
     };
 
     const created = await this.salesRepo.createOrder(orderData);
@@ -127,7 +143,7 @@ export class PosSaleService {
 
   async findAll(tenantId: string): Promise<SalesOrder[]> {
     const orders = await this.salesRepo.findOrdersByTenant(tenantId);
-    return orders.filter(o => o.type === 'pos');
+    return orders.filter((o) => o.type === 'pos');
   }
 
   async updateDraft(
@@ -175,11 +191,20 @@ export class PosSaleService {
 
     if (data.lines !== undefined) {
       lineEntities = data.lines.map((l, i) => {
-        const existing = beforeLines.find(bl => bl.id === l.id);
+        const existing = beforeLines.find((bl) => bl.id === l.id);
         const unitPrice = new Money(l.unitPrice, sale.currencySnapshot.code);
         if (existing) {
           if (existing.quantity !== l.quantity) {
-            this.emit(saleLineUpdated(sale.id, sale.tenantId, data.userId, existing.productName, existing.quantity, l.quantity));
+            this.emit(
+              saleLineUpdated(
+                sale.id,
+                sale.tenantId,
+                data.userId,
+                existing.productName,
+                existing.quantity,
+                l.quantity,
+              ),
+            );
             changes.push(`line_${existing.id}_qty`);
           }
           return existing.withQuantity(l.quantity);
@@ -195,7 +220,7 @@ export class PosSaleService {
 
       // Emit removed events
       for (const bl of beforeLines) {
-        if (!data.lines.find(l => l.id === bl.id)) {
+        if (!data.lines.find((l) => l.id === bl.id)) {
           this.emit(saleLineRemoved(sale.id, sale.tenantId, data.userId, bl.productName));
           changes.push(`line_${bl.id}_removed`);
         }
@@ -203,8 +228,10 @@ export class PosSaleService {
 
       // Emit added events
       for (const nl of lineEntities) {
-        if (!beforeLines.find(bl => bl.id === nl.id)) {
-          this.emit(saleLineAdded(sale.id, sale.tenantId, data.userId, nl.productName, nl.quantity));
+        if (!beforeLines.find((bl) => bl.id === nl.id)) {
+          this.emit(
+            saleLineAdded(sale.id, sale.tenantId, data.userId, nl.productName, nl.quantity),
+          );
           changes.push(`line_${nl.id}_added`);
         }
       }
@@ -235,14 +262,16 @@ export class PosSaleService {
         phone: updatedSnapshot.phone,
       },
       notes: updateData.notes,
-      lines: lineEntities ? lineEntities.map(l => ({
-        productId: l.productId,
-        productName: l.productName,
-        productSku: l.productSku,
-        quantity: l.quantity,
-        unitPrice: l.unitPrice.amount,
-        lineTotal: l.lineTotal.amount,
-      })) : undefined,
+      lines: lineEntities
+        ? lineEntities.map((l) => ({
+            productId: l.productId,
+            productName: l.productName,
+            productSku: l.productSku,
+            quantity: l.quantity,
+            unitPrice: l.unitPrice.amount,
+            lineTotal: l.lineTotal.amount,
+          }))
+        : undefined,
     });
 
     this.emit(saleUpdated(updated.id, updated.tenantId, data.userId, changes));
@@ -309,19 +338,30 @@ export class PosSaleService {
     operationId?: string,
   ): Promise<{ saleId: string; documentId: string; status: string; grandTotal: number }> {
     const start = performance.now();
-    const claim = operationId && this.idempotency
-      ? {
-          tenantId,
-          operationType: 'pos.checkout',
-          operationId,
-          payloadHash: OperationIdempotencyService.hashPayload({ saleId, userId, tenantId, warehouseId }),
-        }
-      : null;
+    const claim =
+      operationId && this.idempotency
+        ? {
+            tenantId,
+            operationType: 'pos.checkout',
+            operationId,
+            payloadHash: OperationIdempotencyService.hashPayload({
+              saleId,
+              userId,
+              tenantId,
+              warehouseId,
+            }),
+          }
+        : null;
     if (claim) {
       const { replay, resultRef } = await this.idempotency!.claim(claim);
       if (replay) {
         if (!resultRef) throw new ConflictException('operationId is still being processed');
-        const cached = OperationIdempotencyService.parseResult<{ saleId: string; documentId: string; status: string; grandTotal: number }>(resultRef);
+        const cached = OperationIdempotencyService.parseResult<{
+          saleId: string;
+          documentId: string;
+          status: string;
+          grandTotal: number;
+        }>(resultRef);
         if (cached) return cached;
         throw new ConflictException('operationId was already used for a different result');
       }
@@ -337,7 +377,7 @@ export class PosSaleService {
       throw new BadRequestException('Cannot checkout a sale with no items');
     }
 
-    const productIds = [...new Set(sale.lines.map(l => l.productId))];
+    const productIds = [...new Set(sale.lines.map((l) => l.productId))];
     const products = await this.prisma.product.findMany({
       where: { id: { in: productIds }, isActive: true, deletedAt: null },
       select: {
@@ -348,44 +388,52 @@ export class PosSaleService {
         category: { select: { defaultTaxId: true } },
       },
     });
-    const productMap = new Map(products.map(p => [p.id, p]));
+    const productMap = new Map(products.map((p) => [p.id, p]));
 
-    const taxIds: string[] = [...new Set(products.map(p => p.taxId).filter((id): id is string => id !== null))];
-    const taxes = taxIds.length > 0
-      ? await this.prisma.localizationTax.findMany({
-          where: { id: { in: taxIds }, isActive: true },
-          select: { id: true, rate: true },
-        })
-      : [];
-    const taxMap = new Map(taxes.map(t => [t.id, Number(t.rate)]));
+    const taxIds: string[] = [
+      ...new Set(products.map((p) => p.taxId).filter((id): id is string => id !== null)),
+    ];
+    const taxes =
+      taxIds.length > 0
+        ? await this.prisma.localizationTax.findMany({
+            where: { id: { in: taxIds }, isActive: true },
+            select: { id: true, rate: true },
+          })
+        : [];
+    const taxMap = new Map(taxes.map((t) => [t.id, Number(t.rate)]));
 
-    const docLines = await Promise.all(sale.lines.map(async (line) => {
-      const product = productMap.get(line.productId);
-      if (!product) throw new NotFoundException(`Product not found or inactive: ${line.productName}`);
-      const finalUnitPrice = Number(product.unitPrice);
-      const resolvedTax = this.taxPolicy
-        ? await this.taxPolicy.resolve({
-          tenantId,
-          productTaxId: product.taxId,
-          categoryTaxId: product.category?.defaultTaxId,
-        })
-        : null;
-      const taxRate = resolvedTax
-        ? resolvedTax.taxRate
-        : product.taxId ? (taxMap.get(product.taxId) ?? 0) : 0;
+    const docLines = await Promise.all(
+      sale.lines.map(async (line) => {
+        const product = productMap.get(line.productId);
+        if (!product)
+          throw new NotFoundException(`Product not found or inactive: ${line.productName}`);
+        const finalUnitPrice = Number(product.unitPrice);
+        const resolvedTax = this.taxPolicy
+          ? await this.taxPolicy.resolve({
+              tenantId,
+              productTaxId: product.taxId,
+              categoryTaxId: product.category?.defaultTaxId,
+            })
+          : null;
+        const taxRate = resolvedTax
+          ? resolvedTax.taxRate
+          : product.taxId
+            ? (taxMap.get(product.taxId) ?? 0)
+            : 0;
 
-      return {
-        description: product.name,
-        quantity: line.quantity,
-        unitPrice: finalUnitPrice,
-        taxRate,
-        taxCode: resolvedTax?.code ?? null,
-        taxLocalCode: resolvedTax?.localCode ?? null,
-        liability: resolvedTax?.liability ?? 'GRAVADO' as const,
-        productId: line.productId,
-        warehouseId,
-      };
-    }));
+        return {
+          description: product.name,
+          quantity: line.quantity,
+          unitPrice: finalUnitPrice,
+          taxRate,
+          taxCode: resolvedTax?.code ?? null,
+          taxLocalCode: resolvedTax?.localCode ?? null,
+          liability: resolvedTax?.liability ?? ('GRAVADO' as const),
+          productId: line.productId,
+          warehouseId,
+        };
+      }),
+    );
 
     const document = await this.createDocumentUseCase.execute(
       { documentType: DocumentType.SALES_INVOICE, lines: docLines },
@@ -418,7 +466,12 @@ export class PosSaleService {
     });
 
     this.metrics.observeCheckout(tenantId, performance.now() - start);
-    const result = { saleId, documentId: document.id, status: SalesOrderStatus.PENDING_PAYMENT, grandTotal };
+    const result = {
+      saleId,
+      documentId: document.id,
+      status: SalesOrderStatus.PENDING_PAYMENT,
+      grandTotal,
+    };
     if (claim) await this.idempotency!.complete(claim, JSON.stringify(result));
     return result;
   }
@@ -432,7 +485,14 @@ export class PosSaleService {
   ): Promise<{ saleId: string; status: string; documentId: string }> {
     const start = performance.now();
     try {
-      const result = await this.doPay(saleId, userId, tenantId, paymentMethodId, cashRegisterId, start);
+      const result = await this.doPay(
+        saleId,
+        userId,
+        tenantId,
+        paymentMethodId,
+        cashRegisterId,
+        start,
+      );
       this.metrics.incrementPaymentsTotal(tenantId, 'ok');
       return result;
     } catch (err) {
@@ -489,14 +549,25 @@ export class PosSaleService {
         throw new BadRequestException('Document is not in PENDING_APPROVAL status');
       }
 
-      const productIds = [...new Set(doc.lines.map((line) => line.productId).filter((id): id is string => !!id))];
+      const productIds = [
+        ...new Set(doc.lines.map((line) => line.productId).filter((id): id is string => !!id)),
+      ];
       const productRows = productIds.length
         ? await tx.product.findMany({
             where: { id: { in: productIds }, tenantId },
-            select: { id: true, inventoryBehavior: true, isService: true, isSellable: true, blockOnNoStock: true },
+            select: {
+              id: true,
+              inventoryBehavior: true,
+              isService: true,
+              isSellable: true,
+              blockOnNoStock: true,
+            },
           })
         : [];
-      const behaviorById = new Map<string, { behavior: string; isSellable: boolean; blockOnNoStock: boolean }>(
+      const behaviorById = new Map<
+        string,
+        { behavior: string; isSellable: boolean; blockOnNoStock: boolean }
+      >(
         productRows.map((row) => [
           row.id,
           {
@@ -513,15 +584,22 @@ export class PosSaleService {
         const product = behaviorById.get(line.productId);
         const behavior = product?.behavior ?? 'RESALE';
         if (behavior === 'INPUT' && product?.isSellable === false) {
-          throw new BadRequestException(`Input products configured only for consumption cannot be sold: ${line.productId}`);
+          throw new BadRequestException(
+            `Input products configured only for consumption cannot be sold: ${line.productId}`,
+          );
         }
         if (behavior === 'SERVICE') continue;
-        const [stockRow] = await tx.$queryRawUnsafe<Array<{ quantity: number; committed_quantity: number }>>(
+        const [stockRow] = await tx.$queryRawUnsafe<
+          Array<{ quantity: number; committed_quantity: number }>
+        >(
           `SELECT quantity, committed_quantity FROM stock WHERE product_id = $1 AND warehouse_id = $2 FOR UPDATE`,
           line.productId,
           line.warehouseId,
         );
-        const available = Math.max(0, stockRow ? Number(stockRow.quantity) - Number(stockRow.committed_quantity ?? 0) : 0);
+        const available = Math.max(
+          0,
+          stockRow ? Number(stockRow.quantity) - Number(stockRow.committed_quantity ?? 0) : 0,
+        );
         const strict = behavior === 'RESALE' && (product?.blockOnNoStock ?? true);
         if (strict && available < Number(line.quantity)) {
           throw new BadRequestException(`Insufficient stock for product ${line.description}`);
@@ -556,17 +634,26 @@ export class PosSaleService {
         const product = behaviorById.get(line.productId);
         const behavior = product?.behavior ?? 'RESALE';
         if (behavior === 'SERVICE') continue;
-        const [stockRow] = await tx.$queryRawUnsafe<Array<{ quantity: number; committed_quantity: number }>>(
+        const [stockRow] = await tx.$queryRawUnsafe<
+          Array<{ quantity: number; committed_quantity: number }>
+        >(
           `SELECT quantity, committed_quantity FROM stock WHERE product_id = $1 AND warehouse_id = $2`,
           line.productId,
           line.warehouseId,
         );
-        const available = Math.max(0, stockRow ? Number(stockRow.quantity) - Number(stockRow.committed_quantity ?? 0) : 0);
+        const available = Math.max(
+          0,
+          stockRow ? Number(stockRow.quantity) - Number(stockRow.committed_quantity ?? 0) : 0,
+        );
         const strict = behavior === 'RESALE' && (product?.blockOnNoStock ?? true);
-        const decrementQty = strict ? Number(line.quantity) : Math.min(Number(line.quantity), available);
+        const decrementQty = strict
+          ? Number(line.quantity)
+          : Math.min(Number(line.quantity), available);
         if (decrementQty <= 0) continue;
         await tx.stock.update({
-          where: { productId_warehouseId: { productId: line.productId, warehouseId: line.warehouseId } },
+          where: {
+            productId_warehouseId: { productId: line.productId, warehouseId: line.warehouseId },
+          },
           data: { quantity: { decrement: decrementQty } },
         });
         await tx.stockMovement.create({
@@ -645,12 +732,12 @@ export class PosSaleService {
     currency: string,
   ): Promise<OrderLine[]> {
     if (lines.length === 0) return [];
-    const productIds = [...new Set(lines.map(l => l.productId))];
+    const productIds = [...new Set(lines.map((l) => l.productId))];
     const products = await this.prisma.product.findMany({
       where: { id: { in: productIds }, isActive: true, deletedAt: null },
       select: { id: true, name: true, sku: true },
     });
-    const productMap = new Map(products.map(p => [p.id, p]));
+    const productMap = new Map(products.map((p) => [p.id, p]));
 
     return lines.map((l, i) => {
       const product = productMap.get(l.productId);
@@ -670,17 +757,17 @@ export class PosSaleService {
   }
 
   private async resolveProductNames(lines: OrderLine[]): Promise<OrderLine[]> {
-    const unnamed = lines.filter(l => !l.productName);
+    const unnamed = lines.filter((l) => !l.productName);
     if (unnamed.length === 0) return lines;
 
-    const productIds = unnamed.map(l => l.productId);
+    const productIds = unnamed.map((l) => l.productId);
     const products = await this.prisma.product.findMany({
       where: { id: { in: productIds } },
       select: { id: true, name: true, sku: true },
     });
-    const productMap = new Map(products.map(p => [p.id, p]));
+    const productMap = new Map(products.map((p) => [p.id, p]));
 
-    return lines.map(l => {
+    return lines.map((l) => {
       if (l.productName) return l;
       const product = productMap.get(l.productId);
       return new OrderLine(

@@ -51,13 +51,19 @@ const DOCUMENT_TYPE_PREFIXES: Record<string, string> = {
 export class CreateDocumentUseCase {
   constructor(private readonly documentRepository: DocumentRepository) {}
 
-  private async generateDocumentNumber(documentType: DocumentType, tenantId: string): Promise<string> {
+  private async generateDocumentNumber(
+    documentType: DocumentType,
+    tenantId: string,
+  ): Promise<string> {
     const prefix = DOCUMENT_TYPE_PREFIXES[documentType] || 'DOC';
     const date = new Date();
     const y = date.getFullYear();
     const m = String(date.getMonth() + 1).padStart(2, '0');
     const d = String(date.getDate()).padStart(2, '0');
-    const seq = String(await this.documentRepository.getNextSequence(prefix, tenantId)).padStart(6, '0');
+    const seq = String(await this.documentRepository.getNextSequence(prefix, tenantId)).padStart(
+      6,
+      '0',
+    );
     return `${prefix}-${y}${m}${d}-${seq}`;
   }
 

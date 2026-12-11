@@ -1,4 +1,13 @@
-import { ArrayMaxSize, ArrayMinSize, IsInt, IsString, Min, Max, MinLength, ValidateNested } from 'class-validator';
+import {
+  ArrayMaxSize,
+  ArrayMinSize,
+  IsInt,
+  IsString,
+  Min,
+  Max,
+  MinLength,
+  ValidateNested,
+} from 'class-validator';
 import { Type } from 'class-transformer';
 
 export class SecurityQuestionAnswerDto {

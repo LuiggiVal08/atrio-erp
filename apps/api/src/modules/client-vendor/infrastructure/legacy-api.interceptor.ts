@@ -1,4 +1,11 @@
-import { Injectable, NestInterceptor, ExecutionContext, CallHandler, Inject, Optional } from '@nestjs/common';
+import {
+  Injectable,
+  NestInterceptor,
+  ExecutionContext,
+  CallHandler,
+  Inject,
+  Optional,
+} from '@nestjs/common';
 import { EventEmitter2 } from '@nestjs/event-emitter';
 import { Observable } from 'rxjs';
 import { map } from 'rxjs/operators';
@@ -16,16 +23,15 @@ const LEGACY_ENDPOINT_USED = 'legacy.endpoint.used';
  */
 @Injectable()
 export class LegacyApiInterceptor implements NestInterceptor {
-  constructor(
-    @Optional() @Inject(EventEmitter2) private readonly eventEmitter?: EventEmitter2,
-  ) {}
+  constructor(@Optional() @Inject(EventEmitter2) private readonly eventEmitter?: EventEmitter2) {}
 
   intercept(context: ExecutionContext, next: CallHandler): Observable<any> {
     const request = context.switchToHttp().getRequest();
     const response = context.switchToHttp().getResponse();
     const path = request.route?.path ?? request.url ?? '';
 
-    const isLegacy = path.includes('/clients') || path.includes('/vendors') || path.includes('/client-vendor');
+    const isLegacy =
+      path.includes('/clients') || path.includes('/vendors') || path.includes('/client-vendor');
 
     if (!isLegacy) return next.handle();
 

@@ -15,7 +15,8 @@ interface AppProviderProps {
 export function AppProvider({ children }: AppProviderProps) {
   const location = useLocation();
   const { mode } = useThemeStore();
-  const systemDark = typeof window !== 'undefined' && window.matchMedia('(prefers-color-scheme: dark)').matches;
+  const systemDark =
+    typeof window !== 'undefined' && window.matchMedia('(prefers-color-scheme: dark)').matches;
   const toasterTheme = mode === 'system' ? (systemDark ? 'dark' : 'light') : mode;
 
   useEffect(() => {
@@ -58,15 +59,18 @@ export function AppProvider({ children }: AppProviderProps) {
     }
     if (!Number.isFinite(expiresAt)) return;
 
-    const timer = window.setTimeout(() => {
-      void refreshAccessToken().catch((error: unknown) => {
-        if (axios.isAxiosError(error) && error.response?.status === 401) {
-          useAuthStore.getState().logout(false);
-          return;
-        }
-        console.error('[Auth] Scheduled token refresh failed', error);
-      });
-    }, Math.max(0, expiresAt - Date.now() - 60_000));
+    const timer = window.setTimeout(
+      () => {
+        void refreshAccessToken().catch((error: unknown) => {
+          if (axios.isAxiosError(error) && error.response?.status === 401) {
+            useAuthStore.getState().logout(false);
+            return;
+          }
+          console.error('[Auth] Scheduled token refresh failed', error);
+        });
+      },
+      Math.max(0, expiresAt - Date.now() - 60_000),
+    );
 
     return () => window.clearTimeout(timer);
   }, [token]);
@@ -76,7 +80,11 @@ export function AppProvider({ children }: AppProviderProps) {
       <Toaster
         position={location.pathname === '/pos/sale' ? 'top-center' : 'bottom-right'}
         theme={toasterTheme}
-        options={{ fill: '#171717', roundness: 16, styles: { title: 'text-white!', description: 'text-white/75!' } }}
+        options={{
+          fill: '#171717',
+          roundness: 16,
+          styles: { title: 'text-white!', description: 'text-white/75!' },
+        }}
       />
       {children}
     </QueryClientProvider>

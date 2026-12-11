@@ -48,12 +48,17 @@ describe('CashPaymentsController system payment method', () => {
   it('rejects creating another cash drawer payment method', async () => {
     const { controller, repo } = buildController();
 
-    await expect(controller.createPaymentMethod({
-      name: 'Efectivo USD',
-      type: 'cash',
-      destinationType: 'CASH_DRAWER',
-      commissionRate: 0,
-    }, user)).rejects.toBeInstanceOf(ForbiddenException);
+    await expect(
+      controller.createPaymentMethod(
+        {
+          name: 'Efectivo USD',
+          type: 'cash',
+          destinationType: 'CASH_DRAWER',
+          commissionRate: 0,
+        },
+        user,
+      ),
+    ).rejects.toBeInstanceOf(ForbiddenException);
     expect(repo.createPaymentMethod).not.toHaveBeenCalled();
   });
 
@@ -62,15 +67,21 @@ describe('CashPaymentsController system payment method', () => {
     const prisma = (controller as any).prisma;
     prisma.localizationTax.findFirst.mockResolvedValue({ id: 'tax-igtf' });
 
-    await expect(controller.updatePaymentMethod('cash-system', {
-      name: 'Renamed',
-      type: 'OTHER',
-      destinationType: 'BANK_ACCOUNT',
-      isActive: false,
-      commissionRate: 0.01,
-      applyTransactionTax: true,
-      transactionTaxId: 'tax-igtf',
-    } as any, user)).resolves.toBeDefined();
+    await expect(
+      controller.updatePaymentMethod(
+        'cash-system',
+        {
+          name: 'Renamed',
+          type: 'OTHER',
+          destinationType: 'BANK_ACCOUNT',
+          isActive: false,
+          commissionRate: 0.01,
+          applyTransactionTax: true,
+          transactionTaxId: 'tax-igtf',
+        } as any,
+        user,
+      ),
+    ).resolves.toBeDefined();
 
     expect(repo.updatePaymentMethod).toHaveBeenCalledWith('cash-system', 'tenant-1', {
       name: 'Efectivo',
@@ -88,7 +99,9 @@ describe('CashPaymentsController system payment method', () => {
   it('rejects deleting the system cash method', async () => {
     const { controller, repo } = buildController();
 
-    await expect(controller.deletePaymentMethod('cash-system', user)).rejects.toBeInstanceOf(ForbiddenException);
+    await expect(controller.deletePaymentMethod('cash-system', user)).rejects.toBeInstanceOf(
+      ForbiddenException,
+    );
     expect(repo.deletePaymentMethod).not.toHaveBeenCalled();
   });
 });

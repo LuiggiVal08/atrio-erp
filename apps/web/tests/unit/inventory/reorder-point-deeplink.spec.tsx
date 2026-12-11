@@ -38,16 +38,18 @@ vi.mock('@/modules/inventory/hooks/useReorderPoints', () => ({
     refetch: vi.fn(),
   }),
   useLowStock: () => ({
-    data: [{
-      productId: 'prod-1',
-      warehouseId: 'wh-1',
-      currentQuantity: 2,
-      minQuantity: 5,
-      maxQuantity: 12,
-      suggestedQuantity: 10,
-      productName: 'Tubo PVC',
-      productSku: 'PVC-001',
-    }],
+    data: [
+      {
+        productId: 'prod-1',
+        warehouseId: 'wh-1',
+        currentQuantity: 2,
+        minQuantity: 5,
+        maxQuantity: 12,
+        suggestedQuantity: 10,
+        productName: 'Tubo PVC',
+        productSku: 'PVC-001',
+      },
+    ],
     isLoading: false,
     isError: false,
     refetch: vi.fn(),

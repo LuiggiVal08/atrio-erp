@@ -141,9 +141,10 @@ export class LoginUseCase {
         },
       },
     });
-    const permissions = accessRoles?.roles.flatMap((userRole) =>
-      userRole.role.permissions.map((rolePermission) => rolePermission.permission.code),
-    ) ?? [];
+    const permissions =
+      accessRoles?.roles.flatMap((userRole) =>
+        userRole.role.permissions.map((rolePermission) => rolePermission.permission.code),
+      ) ?? [];
 
     return {
       user: {
@@ -176,7 +177,10 @@ export class LoginUseCase {
       },
     });
 
-    const tenants = new Map<string, { id: string; slug: string; legalName: string; isHome: boolean }>();
+    const tenants = new Map<
+      string,
+      { id: string; slug: string; legalName: string; isHome: boolean }
+    >();
 
     for (const u of userRecords) {
       tenants.set(u.tenantId, { ...u.tenant, isHome: true });

@@ -5,7 +5,12 @@ import { ListPagination } from '@/core/components/ListPagination';
 import { Tabs } from '@/core/components/Tabs';
 import { VirtualGrid, type GridColumn } from '@/core/components/VirtualGrid';
 import { useTranslation } from '@/shared/hooks/useTranslation';
-import { useActivityFeed, useAuditLogs, useLoginHistory, useSystemEvents } from '../hooks/useAuditData';
+import {
+  useActivityFeed,
+  useAuditLogs,
+  useLoginHistory,
+  useSystemEvents,
+} from '../hooks/useAuditData';
 import { AuditDetailDrawer } from '../components/AuditDetailDrawer';
 import { ActionBadge, KindBadge, SeverityBadge, StatusBadge } from '../components/AuditBadges';
 import { NetworkCell, PrimarySecondary, TimestampCell, shortId } from '../components/AuditCells';
@@ -81,9 +86,12 @@ export function SystemAuditLogsView() {
   const eventsQuery = useSystemEvents(params, tab === 'events');
 
   const activeQuery = (
-    tab === 'logs' ? logsQuery
-      : tab === 'activity' ? activityQuery
-        : tab === 'logins' ? loginsQuery
+    tab === 'logs'
+      ? logsQuery
+      : tab === 'activity'
+        ? activityQuery
+        : tab === 'logins'
+          ? loginsQuery
           : eventsQuery
   ) as {
     isPending: boolean;
@@ -109,30 +117,43 @@ export function SystemAuditLogsView() {
   };
 
   const hasFilters = Object.values(filters).some(Boolean);
-  const items = tab === 'logs' ? (logsQuery.data?.items ?? [])
-    : tab === 'activity' ? (activityQuery.data?.items ?? [])
-      : tab === 'logins' ? (loginsQuery.data?.items ?? [])
-        : (eventsQuery.data?.items ?? []);
-  const total = activeQuery.isError ? 0 : (
-    tab === 'logs' ? (logsQuery.data?.total ?? 0)
-      : tab === 'activity' ? (activityQuery.data?.total ?? 0)
-        : tab === 'logins' ? (loginsQuery.data?.total ?? 0)
-          : (eventsQuery.data?.total ?? 0)
-  );
+  const items =
+    tab === 'logs'
+      ? (logsQuery.data?.items ?? [])
+      : tab === 'activity'
+        ? (activityQuery.data?.items ?? [])
+        : tab === 'logins'
+          ? (loginsQuery.data?.items ?? [])
+          : (eventsQuery.data?.items ?? []);
+  const total = activeQuery.isError
+    ? 0
+    : tab === 'logs'
+      ? (logsQuery.data?.total ?? 0)
+      : tab === 'activity'
+        ? (activityQuery.data?.total ?? 0)
+        : tab === 'logins'
+          ? (loginsQuery.data?.total ?? 0)
+          : (eventsQuery.data?.total ?? 0);
 
   const timestampColumn = <T extends { createdAt: string }>(): GridColumn<T> => ({
-    key: 'createdAt', label: t('audit.table.timestamp'), width: 150,
+    key: 'createdAt',
+    label: t('audit.table.timestamp'),
+    width: 150,
     render: (value) => <TimestampCell value={String(value)} locale={locale} />,
   });
 
   const logColumns: GridColumn<AuditLogItem>[] = [
     timestampColumn<AuditLogItem>(),
     {
-      key: 'action', label: t('audit.table.action'), width: 120,
+      key: 'action',
+      label: t('audit.table.action'),
+      width: 120,
       render: (value) => <ActionBadge action={String(value)} />,
     },
     {
-      key: 'entityType', label: t('audit.table.entity'), minWidth: 200,
+      key: 'entityType',
+      label: t('audit.table.entity'),
+      minWidth: 200,
       render: (_value, row) => {
         const id = shortId(row.entityId);
         return (
@@ -144,14 +165,22 @@ export function SystemAuditLogsView() {
       },
     },
     {
-      key: 'userId', label: t('audit.table.actor'), width: 150,
+      key: 'userId',
+      label: t('audit.table.actor'),
+      width: 150,
       render: (value) => {
         const id = shortId(String(value));
-        return <span title={String(value)} className="font-mono text-xs text-text-secondary">{id ?? '—'}</span>;
+        return (
+          <span title={String(value)} className="font-mono text-xs text-text-secondary">
+            {id ?? '—'}
+          </span>
+        );
       },
     },
     {
-      key: 'ipAddress', label: t('audit.table.ip'), minWidth: 180,
+      key: 'ipAddress',
+      label: t('audit.table.ip'),
+      minWidth: 180,
       render: (value, row) => (
         <NetworkCell
           ip={row.ipAddress ?? (value ? String(value) : null)}
@@ -164,21 +193,34 @@ export function SystemAuditLogsView() {
   const activityColumns: GridColumn<ActivityItem>[] = [
     timestampColumn<ActivityItem>(),
     {
-      key: 'kind', label: t('audit.table.kind'), width: 110,
+      key: 'kind',
+      label: t('audit.table.kind'),
+      width: 110,
       render: (value) => <KindBadge kind={String(value)} />,
     },
     {
-      key: 'type', label: t('audit.table.action'), minWidth: 260,
-      render: (value, row) => <PrimarySecondary primary={String(value)} secondary={row.description} />,
+      key: 'type',
+      label: t('audit.table.action'),
+      minWidth: 260,
+      render: (value, row) => (
+        <PrimarySecondary primary={String(value)} secondary={row.description} />
+      ),
     },
     {
-      key: 'severity', label: t('audit.table.severity'), width: 110,
-      render: (value) => (value
-        ? <SeverityBadge severity={String(value)} />
-        : <span className="text-xs text-text-secondary">—</span>),
+      key: 'severity',
+      label: t('audit.table.severity'),
+      width: 110,
+      render: (value) =>
+        value ? (
+          <SeverityBadge severity={String(value)} />
+        ) : (
+          <span className="text-xs text-text-secondary">—</span>
+        ),
     },
     {
-      key: 'actor', label: t('audit.table.actor'), minWidth: 160,
+      key: 'actor',
+      label: t('audit.table.actor'),
+      minWidth: 160,
       render: (value, row) => {
         const id = shortId(row.sourceId);
         return (
@@ -195,18 +237,24 @@ export function SystemAuditLogsView() {
   const loginColumns: GridColumn<LoginHistoryItem>[] = [
     timestampColumn<LoginHistoryItem>(),
     {
-      key: 'email', label: t('audit.table.email'), minWidth: 220,
+      key: 'email',
+      label: t('audit.table.email'),
+      minWidth: 220,
       render: (value, row) => {
         const id = shortId(row.userId);
         return <PrimarySecondary primary={String(value)} secondary={id ? `ID ${id}` : null} />;
       },
     },
     {
-      key: 'status', label: t('audit.table.status'), width: 120,
+      key: 'status',
+      label: t('audit.table.status'),
+      width: 120,
       render: (value) => <StatusBadge status={String(value)} />,
     },
     {
-      key: 'ipAddress', label: t('audit.table.ip'), minWidth: 180,
+      key: 'ipAddress',
+      label: t('audit.table.ip'),
+      minWidth: 180,
       render: (value, row) => (
         <NetworkCell
           ip={row.ipAddress ?? (value ? String(value) : null)}
@@ -215,37 +263,57 @@ export function SystemAuditLogsView() {
       ),
     },
     {
-      key: 'failureReason', label: t('audit.table.reason'), minWidth: 160,
-      render: (value) => (value
-        ? <span className="text-xs text-text-secondary">{String(value)}</span>
-        : <span className="text-xs text-text-secondary">—</span>),
+      key: 'failureReason',
+      label: t('audit.table.reason'),
+      minWidth: 160,
+      render: (value) =>
+        value ? (
+          <span className="text-xs text-text-secondary">{String(value)}</span>
+        ) : (
+          <span className="text-xs text-text-secondary">—</span>
+        ),
     },
   ];
 
   const eventColumns: GridColumn<SystemEventItem>[] = [
     timestampColumn<SystemEventItem>(),
     {
-      key: 'severity', label: t('audit.table.severity'), width: 110,
+      key: 'severity',
+      label: t('audit.table.severity'),
+      width: 110,
       render: (value) => <SeverityBadge severity={String(value)} />,
     },
     {
-      key: 'source', label: t('audit.table.source'), minWidth: 130,
-      render: (value) => <span className="text-[13px] font-medium text-text-primary">{String(value)}</span>,
+      key: 'source',
+      label: t('audit.table.source'),
+      minWidth: 130,
+      render: (value) => (
+        <span className="text-[13px] font-medium text-text-primary">{String(value)}</span>
+      ),
     },
     {
-      key: 'type', label: t('audit.table.event'), minWidth: 280,
+      key: 'type',
+      label: t('audit.table.event'),
+      minWidth: 280,
       render: (value, row) => <PrimarySecondary primary={String(value)} secondary={row.message} />,
     },
   ];
 
   const logRowClass = (row: AuditLogItem) => (row.action === 'DELETE' ? 'bg-error/[0.035]' : '');
-  const loginRowClass = (row: LoginHistoryItem) => (
-    row.status === 'FAILED' ? 'bg-error/[0.035]' : row.status === 'LOCKED' ? 'bg-warning/[0.035]' : ''
-  );
-  const eventRowClass = (row: SystemEventItem) => (
-    row.severity === 'ERROR' ? 'bg-error/[0.035]' : row.severity === 'WARN' ? 'bg-warning/[0.035]' : ''
-  );
-  const activityRowClass = (row: ActivityItem) => (row.severity === 'ERROR' ? 'bg-error/[0.035]' : '');
+  const loginRowClass = (row: LoginHistoryItem) =>
+    row.status === 'FAILED'
+      ? 'bg-error/[0.035]'
+      : row.status === 'LOCKED'
+        ? 'bg-warning/[0.035]'
+        : '';
+  const eventRowClass = (row: SystemEventItem) =>
+    row.severity === 'ERROR'
+      ? 'bg-error/[0.035]'
+      : row.severity === 'WARN'
+        ? 'bg-warning/[0.035]'
+        : '';
+  const activityRowClass = (row: ActivityItem) =>
+    row.severity === 'ERROR' ? 'bg-error/[0.035]' : '';
 
   const paginationProps = {
     total,
@@ -299,12 +367,16 @@ export function SystemAuditLogsView() {
                 >
                   <option value="">{t('audit.filters.allActions')}</option>
                   {['CREATE', 'UPDATE', 'DELETE'].map((action) => (
-                    <option key={action} value={action}>{t(`audit.badges.action.${action}`)}</option>
+                    <option key={action} value={action}>
+                      {t(`audit.badges.action.${action}`)}
+                    </option>
                   ))}
                 </select>
                 <input
                   value={filters.entityType ?? ''}
-                  onChange={(event) => updateFilter({ entityType: event.target.value || undefined })}
+                  onChange={(event) =>
+                    updateFilter({ entityType: event.target.value || undefined })
+                  }
                   placeholder={t('audit.filters.entityType')}
                   aria-label={t('audit.filters.entityType')}
                   className={FIELD_CLASS}
@@ -322,7 +394,9 @@ export function SystemAuditLogsView() {
                 >
                   <option value="">{t('audit.filters.allKinds')}</option>
                   {['AUDIT', 'LOGIN', 'SYSTEM'].map((kind) => (
-                    <option key={kind} value={kind}>{t(`audit.badges.kind.${kind}`)}</option>
+                    <option key={kind} value={kind}>
+                      {t(`audit.badges.kind.${kind}`)}
+                    </option>
                   ))}
                 </select>
                 <input
@@ -352,7 +426,9 @@ export function SystemAuditLogsView() {
                 >
                   <option value="">{t('audit.filters.allStatuses')}</option>
                   {['SUCCESS', 'FAILED', 'LOCKED'].map((status) => (
-                    <option key={status} value={status}>{t(`audit.badges.status.${status}`)}</option>
+                    <option key={status} value={status}>
+                      {t(`audit.badges.status.${status}`)}
+                    </option>
                   ))}
                 </select>
               </>
@@ -368,7 +444,9 @@ export function SystemAuditLogsView() {
                 >
                   <option value="">{t('audit.filters.allSeverities')}</option>
                   {['INFO', 'WARN', 'ERROR'].map((severity) => (
-                    <option key={severity} value={severity}>{t(`audit.badges.severity.${severity}`)}</option>
+                    <option key={severity} value={severity}>
+                      {t(`audit.badges.severity.${severity}`)}
+                    </option>
                   ))}
                 </select>
                 <input
@@ -391,7 +469,10 @@ export function SystemAuditLogsView() {
             {hasFilters && (
               <button
                 type="button"
-                onClick={() => { setFilters({}); setPage(1); }}
+                onClick={() => {
+                  setFilters({});
+                  setPage(1);
+                }}
                 className="text-xs font-semibold text-accent hover:underline"
               >
                 {t('audit.filters.clear')}
@@ -404,9 +485,17 @@ export function SystemAuditLogsView() {
       contentClassName="p-0"
       pagination={<ListPagination {...paginationProps} />}
     >
-      <div id="audit-tabpanel" role="tabpanel" aria-labelledby={`audit-tab-${tab}`} className="flex min-h-0 flex-1 flex-col px-6 py-4">
+      <div
+        id="audit-tabpanel"
+        role="tabpanel"
+        aria-labelledby={`audit-tab-${tab}`}
+        className="flex min-h-0 flex-1 flex-col px-6 py-4"
+      >
         {activeQuery.isError && (
-          <div role="alert" className="mb-3 flex items-center justify-between gap-3 text-sm text-error">
+          <div
+            role="alert"
+            className="mb-3 flex items-center justify-between gap-3 text-sm text-error"
+          >
             {t('audit.errors.load')}
             <button
               type="button"

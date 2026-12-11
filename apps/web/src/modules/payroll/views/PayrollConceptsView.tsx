@@ -64,7 +64,11 @@ export function PayrollConceptsView() {
   }
 
   if (conceptsQuery.isError) {
-    return <p role="alert" className="p-6 text-sm text-error">{t('payroll.loadError')}</p>;
+    return (
+      <p role="alert" className="p-6 text-sm text-error">
+        {t('payroll.loadError')}
+      </p>
+    );
   }
 
   const concepts = conceptsQuery.data ?? [];
@@ -75,7 +79,9 @@ export function PayrollConceptsView() {
       <div className="mx-auto max-w-6xl space-y-6">
         <div>
           <h2 className="text-lg font-bold text-text-primary">{t('payroll.conceptsTitle')}</h2>
-          <p className="mt-1 max-w-3xl text-xs leading-5 text-text-secondary">{t('payroll.conceptsDescription')}</p>
+          <p className="mt-1 max-w-3xl text-xs leading-5 text-text-secondary">
+            {t('payroll.conceptsDescription')}
+          </p>
         </div>
 
         <form
@@ -112,9 +118,7 @@ export function PayrollConceptsView() {
             min={0}
             step={0.01}
             label={
-              calculationMode === 'BASE_PERCENTAGE'
-                ? t('payroll.percentage')
-                : t('payroll.amount')
+              calculationMode === 'BASE_PERCENTAGE' ? t('payroll.percentage') : t('payroll.amount')
             }
             required
           />
@@ -147,7 +151,9 @@ export function PayrollConceptsView() {
         </form>
 
         {mutationFailed && (
-          <p role="alert" className="text-xs text-error">{t('payroll.saveError')}</p>
+          <p role="alert" className="text-xs text-error">
+            {t('payroll.saveError')}
+          </p>
         )}
 
         <div className="overflow-x-auto rounded-lg border border-border">
@@ -164,36 +170,56 @@ export function PayrollConceptsView() {
             </thead>
             <tbody>
               {concepts.length === 0 ? (
-                <tr><td colSpan={6} className="px-4 py-8 text-center text-text-secondary">{t('payroll.noConcepts')}</td></tr>
-              ) : concepts.map((concept) => (
-                <tr key={concept.id} className="border-b border-border last:border-0">
-                  <td className="px-4 py-3 font-mono text-text-primary">{concept.code}</td>
-                  <td className="px-4 py-3 text-text-primary">
-                    {concept.name}
-                    {concept.recurring && <span className="ml-2 text-[10px] text-text-muted">{t('payroll.recurring')}</span>}
-                  </td>
-                  <td className="px-4 py-3 text-text-secondary">{t(`payroll.${concept.type === 'EARNING' ? 'earning' : 'deduction'}`)}</td>
-                  <td className="px-4 py-3 text-text-secondary">{t(`payroll.${concept.calculationMode === 'FIXED' ? 'fixedAmount' : 'basePercentage'}`)}</td>
-                  <td className="px-4 py-3 text-right font-mono text-text-primary">
-                    {concept.calculationMode === 'BASE_PERCENTAGE'
-                      ? `${concept.amount}%`
-                      : formatMoney(Number(concept.amount), concept.currency)}
-                  </td>
-                  <td className="px-4 py-3">
-                    <button
-                      type="button"
-                      aria-pressed={concept.isActive}
-                      disabled={updateConcept.isPending}
-                      onClick={() => updateConcept.mutate({ id: concept.id, isActive: !concept.isActive })}
-                      className={`rounded px-2 py-1 text-[10px] focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent disabled:opacity-50 ${
-                        concept.isActive ? 'bg-success/10 text-success' : 'bg-surface-hover text-text-secondary'
-                      }`}
-                    >
-                      {concept.isActive ? t('payroll.active') : t('payroll.inactive')}
-                    </button>
+                <tr>
+                  <td colSpan={6} className="px-4 py-8 text-center text-text-secondary">
+                    {t('payroll.noConcepts')}
                   </td>
                 </tr>
-              ))}
+              ) : (
+                concepts.map((concept) => (
+                  <tr key={concept.id} className="border-b border-border last:border-0">
+                    <td className="px-4 py-3 font-mono text-text-primary">{concept.code}</td>
+                    <td className="px-4 py-3 text-text-primary">
+                      {concept.name}
+                      {concept.recurring && (
+                        <span className="ml-2 text-[10px] text-text-muted">
+                          {t('payroll.recurring')}
+                        </span>
+                      )}
+                    </td>
+                    <td className="px-4 py-3 text-text-secondary">
+                      {t(`payroll.${concept.type === 'EARNING' ? 'earning' : 'deduction'}`)}
+                    </td>
+                    <td className="px-4 py-3 text-text-secondary">
+                      {t(
+                        `payroll.${concept.calculationMode === 'FIXED' ? 'fixedAmount' : 'basePercentage'}`,
+                      )}
+                    </td>
+                    <td className="px-4 py-3 text-right font-mono text-text-primary">
+                      {concept.calculationMode === 'BASE_PERCENTAGE'
+                        ? `${concept.amount}%`
+                        : formatMoney(Number(concept.amount), concept.currency)}
+                    </td>
+                    <td className="px-4 py-3">
+                      <button
+                        type="button"
+                        aria-pressed={concept.isActive}
+                        disabled={updateConcept.isPending}
+                        onClick={() =>
+                          updateConcept.mutate({ id: concept.id, isActive: !concept.isActive })
+                        }
+                        className={`rounded px-2 py-1 text-[10px] focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent disabled:opacity-50 ${
+                          concept.isActive
+                            ? 'bg-success/10 text-success'
+                            : 'bg-surface-hover text-text-secondary'
+                        }`}
+                      >
+                        {concept.isActive ? t('payroll.active') : t('payroll.inactive')}
+                      </button>
+                    </td>
+                  </tr>
+                ))
+              )}
             </tbody>
           </table>
         </div>

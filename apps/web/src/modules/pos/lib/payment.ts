@@ -67,9 +67,7 @@ export function suggestDebtAmount(debtInBase: number, exchangeRate: number): num
   if (!(debtInBase > 0) || !(exchangeRate > 0)) return 0;
   const exact = debtInBase / exchangeRate;
   const rounded = round2(exact);
-  return round2(rounded * exchangeRate) + EPSILON >= debtInBase
-    ? rounded
-    : ceil2(exact);
+  return round2(rounded * exchangeRate) + EPSILON >= debtInBase ? rounded : ceil2(exact);
 }
 
 export function createPaymentRow(
@@ -145,8 +143,7 @@ export function summarizePayments(
   }
 
   const rowsValid =
-    rows.length > 0 &&
-    rows.every((row) => Number(row.amount) > 0 && Number(row.exchangeRate) > 0);
+    rows.length > 0 && rows.every((row) => Number(row.amount) > 0 && Number(row.exchangeRate) > 0);
 
   const covered = paid + EPSILON >= total;
   const nonCashOverpay = nonCashPaid > total + overpayTolerance;
@@ -182,8 +179,8 @@ export function paymentSurchargeBaseAmount(
   igtfRate = 0,
 ): number {
   return round2(
-    splitReceivedAmount(Number(row.amount) || 0, commissionRate, igtfRate).surcharge
-      * (Number(row.exchangeRate) || 0),
+    splitReceivedAmount(Number(row.amount) || 0, commissionRate, igtfRate).surcharge *
+      (Number(row.exchangeRate) || 0),
   );
 }
 
@@ -277,12 +274,18 @@ export function suggestChangeBreakdown(
   currency: string,
   availabilityConfirmed = false,
 ): ChangeRoundingResult & { breakdown: Record<string, number> } {
-  const rounded = roundChangeForDenominations(exactAmount, denominations, currency, availabilityConfirmed);
+  const rounded = roundChangeForDenominations(
+    exactAmount,
+    denominations,
+    currency,
+    availabilityConfirmed,
+  );
   const breakdown: Record<string, number> = {};
   if (rounded.step === null || rounded.deliveredAmount <= 0) return { ...rounded, breakdown };
 
-  const usable = getUsableChangeDenominations(denominations, currency, availabilityConfirmed)
-    .sort((left, right) => Number(right.denomValue) - Number(left.denomValue));
+  const usable = getUsableChangeDenominations(denominations, currency, availabilityConfirmed).sort(
+    (left, right) => Number(right.denomValue) - Number(left.denomValue),
+  );
   let remaining = rounded.deliveredAmount;
   for (const entry of usable) {
     const denomination = Number(entry.denomValue);
@@ -335,19 +338,21 @@ export function suggestCombinedChangeBreakdown(
     const rate = rateFromDocument(currency);
     if (!(denomination > 0) || !(rate > 0)) continue;
     const cents = Math.max(1, Math.round((denomination / rate) * 100));
-    const limit = entry.available === null
-      ? Math.ceil(targetCents / cents) + 1
-      : Math.floor(Number(entry.available));
+    const limit =
+      entry.available === null
+        ? Math.ceil(targetCents / cents) + 1
+        : Math.floor(Number(entry.available));
     const key = `${currency}:${denomination}`;
     const existing = groups.get(key);
     if (existing) existing.limit += limit;
-    else groups.set(key, {
-      id: groups.size,
-      currency,
-      denomination,
-      cents,
-      limit,
-    });
+    else
+      groups.set(key, {
+        id: groups.size,
+        currency,
+        denomination,
+        cents,
+        limit,
+      });
   }
 
   interface KnapsackItem {

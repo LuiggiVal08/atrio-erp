@@ -8,8 +8,12 @@ export class PrismaCommissionRepository implements CommissionRepository {
   constructor(private readonly prisma: PrismaService) {}
 
   async create(data: {
-    tenantId: string; invoiceId: string; salespersonId: string;
-    invoiceTotal: number; commissionRate: number; commissionAmount: number;
+    tenantId: string;
+    invoiceId: string;
+    salespersonId: string;
+    invoiceTotal: number;
+    commissionRate: number;
+    commissionAmount: number;
     currency: string;
   }): Promise<Commission> {
     const r = await this.prisma.salesCommission.create({ data });
@@ -21,7 +25,7 @@ export class PrismaCommissionRepository implements CommissionRepository {
       where: { tenantId },
       orderBy: { createdAt: 'desc' },
     });
-    return records.map(r => this.toEntity(r));
+    return records.map((r) => this.toEntity(r));
   }
 
   async findById(id: string): Promise<Commission | null> {
@@ -35,7 +39,7 @@ export class PrismaCommissionRepository implements CommissionRepository {
       where: { tenantId, salespersonId },
       orderBy: { createdAt: 'desc' },
     });
-    return records.map(r => this.toEntity(r));
+    return records.map((r) => this.toEntity(r));
   }
 
   async findByInvoice(invoiceId: string): Promise<Commission[]> {
@@ -43,7 +47,7 @@ export class PrismaCommissionRepository implements CommissionRepository {
       where: { invoiceId },
       orderBy: { createdAt: 'asc' },
     });
-    return records.map(r => this.toEntity(r));
+    return records.map((r) => this.toEntity(r));
   }
 
   async updateStatus(id: string, status: string, paidAt?: Date): Promise<Commission> {
@@ -76,9 +80,19 @@ export class PrismaCommissionRepository implements CommissionRepository {
 
   private toEntity(r: any): Commission {
     return new Commission(
-      r.id, r.tenantId, r.invoiceId, r.salespersonId,
-      Number(r.invoiceTotal), r.commissionRate, Number(r.commissionAmount),
-      r.currency, r.status, r.notes, r.paidAt, r.createdAt, r.updatedAt,
+      r.id,
+      r.tenantId,
+      r.invoiceId,
+      r.salespersonId,
+      Number(r.invoiceTotal),
+      r.commissionRate,
+      Number(r.commissionAmount),
+      r.currency,
+      r.status,
+      r.notes,
+      r.paidAt,
+      r.createdAt,
+      r.updatedAt,
     );
   }
 }

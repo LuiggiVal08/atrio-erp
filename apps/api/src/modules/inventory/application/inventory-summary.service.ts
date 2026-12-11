@@ -75,14 +75,20 @@ export class InventorySummaryService {
     }
 
     const stockHealth = { healthy: 0, low: 0, out: 0, overstock: 0 };
-    const categoryValues = new Map<string | null, { categoryId: string | null; name: string | null; value: number }>();
+    const categoryValues = new Map<
+      string | null,
+      { categoryId: string | null; name: string | null; value: number }
+    >();
     const coverages: number[] = [];
     const buckets = { under7: 0, from7to30: 0, over30: 0, noSales: 0 };
     let totalValue = 0;
 
     for (const product of products) {
       // Negative balances are treated as out of stock and excluded from valuation.
-      const quantity = Math.max(0, product.stock.reduce((sum, s) => sum + Number(s.quantity), 0));
+      const quantity = Math.max(
+        0,
+        product.stock.reduce((sum, s) => sum + Number(s.quantity), 0),
+      );
 
       // Global health intentionally uses product-level limits. A warehouse-specific
       // reorder point, when present, overrides them in the warehouse summary.
@@ -94,7 +100,11 @@ export class InventorySummaryService {
       const value = quantity * Number(product.costPrice);
       totalValue += value;
       const key = product.categoryId;
-      const entry = categoryValues.get(key) ?? { categoryId: key, name: product.category?.name ?? null, value: 0 };
+      const entry = categoryValues.get(key) ?? {
+        categoryId: key,
+        name: product.category?.name ?? null,
+        value: 0,
+      };
       entry.value += value;
       categoryValues.set(key, entry);
 
@@ -112,11 +122,12 @@ export class InventorySummaryService {
 
     coverages.sort((a, b) => a - b);
     const mid = Math.floor(coverages.length / 2);
-    const median = coverages.length === 0
-      ? null
-      : coverages.length % 2 === 1
-        ? coverages[mid]
-        : (coverages[mid - 1] + coverages[mid]) / 2;
+    const median =
+      coverages.length === 0
+        ? null
+        : coverages.length % 2 === 1
+          ? coverages[mid]
+          : (coverages[mid - 1] + coverages[mid]) / 2;
 
     const round2 = (n: number) => Math.round(n * 100) / 100;
 

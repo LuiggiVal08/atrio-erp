@@ -34,7 +34,10 @@ export const DESTINATIONS_FOR_METHOD_TYPE: Record<PaymentMethodType, PaymentDest
   OTHER: [...PAYMENT_DESTINATION_TYPES],
 };
 
-export const DEFAULT_DESTINATION_FOR_METHOD_TYPE: Record<PaymentMethodType, PaymentDestinationType> = {
+export const DEFAULT_DESTINATION_FOR_METHOD_TYPE: Record<
+  PaymentMethodType,
+  PaymentDestinationType
+> = {
   CASH: 'CASH_DRAWER',
   TRANSFER: 'BANK_ACCOUNT',
   CARD_POS: 'BANK_ACCOUNT',
@@ -44,10 +47,16 @@ export const DEFAULT_DESTINATION_FOR_METHOD_TYPE: Record<PaymentMethodType, Paym
 
 export function normalizePaymentMethodType(value?: string | null): PaymentMethodType | null {
   if (!value) return null;
-  return PAYMENT_METHOD_TYPE_ALIASES[value] ?? PAYMENT_METHOD_TYPE_ALIASES[value.toLowerCase().trim()] ?? null;
+  return (
+    PAYMENT_METHOD_TYPE_ALIASES[value] ??
+    PAYMENT_METHOD_TYPE_ALIASES[value.toLowerCase().trim()] ??
+    null
+  );
 }
 
-export function normalizePaymentDestinationType(value?: string | null): PaymentDestinationType | null {
+export function normalizePaymentDestinationType(
+  value?: string | null,
+): PaymentDestinationType | null {
   if (!value) return null;
   const normalized = value.toUpperCase().trim();
   return PAYMENT_DESTINATION_TYPES.find((type) => type === normalized) ?? null;

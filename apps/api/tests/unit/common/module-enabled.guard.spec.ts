@@ -6,15 +6,16 @@ describe('ModuleEnabledGuard', () => {
   let guard: ModuleEnabledGuard;
   let reflector: Reflector;
 
-  const mockContext = (user: any, modules?: string[]) => ({
-    switchToHttp: () => ({
-      getRequest: () => ({
-        user: { ...user, enabledModules: user?.enabledModules || [] },
+  const mockContext = (user: any, modules?: string[]) =>
+    ({
+      switchToHttp: () => ({
+        getRequest: () => ({
+          user: { ...user, enabledModules: user?.enabledModules || [] },
+        }),
       }),
-    }),
-    getHandler: () => ({}),
-    getClass: () => ({}),
-  }) as any;
+      getHandler: () => ({}),
+      getClass: () => ({}),
+    }) as any;
 
   beforeEach(() => {
     reflector = new Reflector();
@@ -48,15 +49,13 @@ describe('ModuleEnabledGuard', () => {
 
   it('should throw ForbiddenException when user has no enabledModules', () => {
     jest.spyOn(reflector, 'getAllAndOverride').mockReturnValue(['sales']);
-    expect(() =>
-      guard.canActivate(mockContext({ id: 'user-1', enabledModules: [] })),
-    ).toThrow(ForbiddenException);
+    expect(() => guard.canActivate(mockContext({ id: 'user-1', enabledModules: [] }))).toThrow(
+      ForbiddenException,
+    );
   });
 
   it('should throw ForbiddenException when no user in request', () => {
     jest.spyOn(reflector, 'getAllAndOverride').mockReturnValue(['sales']);
-    expect(() =>
-      guard.canActivate(mockContext(null)),
-    ).toThrow(ForbiddenException);
+    expect(() => guard.canActivate(mockContext(null))).toThrow(ForbiddenException);
   });
 });

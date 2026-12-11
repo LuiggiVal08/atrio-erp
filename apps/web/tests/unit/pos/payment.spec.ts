@@ -29,7 +29,15 @@ describe('mixed payment summary', () => {
 
   it('summarizes foreign payments in the base document currency', () => {
     const summary = summarizePayments(
-      [row({ method: 'CASH', amount: '2.58', currency: 'USD', exchangeRate: '40', registeredRate: '40' })],
+      [
+        row({
+          method: 'CASH',
+          amount: '2.58',
+          currency: 'USD',
+          exchangeRate: '40',
+          registeredRate: '40',
+        }),
+      ],
       100,
       'VES',
       'VES',
@@ -90,7 +98,10 @@ describe('mixed payment summary', () => {
 
   it('rejects rows without amount or rate', () => {
     const summary = summarizePayments(
-      [row({ method: 'CASH', amount: '0' }), row({ method: 'CARD', amount: '10', exchangeRate: '0' })],
+      [
+        row({ method: 'CASH', amount: '0' }),
+        row({ method: 'CARD', amount: '10', exchangeRate: '0' }),
+      ],
       116,
     );
 
@@ -108,7 +119,12 @@ describe('mixed payment summary', () => {
     expect(summary.igtf).toBe(11.6);
     expect(summary.remaining).toBe(12);
 
-    const withIgtf = row({ method: 'CARD', amount: '10.3095', currency: 'USD', exchangeRate: '40' });
+    const withIgtf = row({
+      method: 'CARD',
+      amount: '10.3095',
+      currency: 'USD',
+      exchangeRate: '40',
+    });
     const coveredSummary = summarizePayments([withIgtf], 412.38, 'VES', 'VES', 1);
     expect(coveredSummary.valid).toBe(true);
     expect(coveredSummary.paid).toBe(412.4);
@@ -161,13 +177,15 @@ describe('mixed payment summary', () => {
 
   it('uses accounted coverage instead of the raw converted receipt to report the remaining amount', () => {
     const summary = summarizePayments(
-      [row({
-        method: 'CARD',
-        amount: '27.29',
-        currency: 'USD',
-        exchangeRate: '926.3592',
-        registeredRate: '926.3592',
-      })],
+      [
+        row({
+          method: 'CARD',
+          amount: '27.29',
+          currency: 'USD',
+          exchangeRate: '926.3592',
+          registeredRate: '926.3592',
+        }),
+      ],
       25280.35,
       'VES',
       'VES',
@@ -284,10 +302,14 @@ describe('change denomination rounding', () => {
   });
 
   it('combines bills across currencies without exceeding the exact change', () => {
-    const result = suggestCombinedChangeBreakdown(100, [
-      { currency: 'USD', denomValue: 1, available: 2 },
-      { currency: 'VES', denomValue: 10, available: 10 },
-    ], (currency) => (currency === 'USD' ? 1 / 40 : 1));
+    const result = suggestCombinedChangeBreakdown(
+      100,
+      [
+        { currency: 'USD', denomValue: 1, available: 2 },
+        { currency: 'VES', denomValue: 10, available: 10 },
+      ],
+      (currency) => (currency === 'USD' ? 1 / 40 : 1),
+    );
 
     expect(result.deliveredDocumentAmount).toBe(100);
     expect(result.adjustment).toBe(0);
@@ -298,10 +320,14 @@ describe('change denomination rounding', () => {
   });
 
   it('keeps the best mixed combination when it cannot match the exact change', () => {
-    const result = suggestCombinedChangeBreakdown(100, [
-      { currency: 'USD', denomValue: 1, available: 3 },
-      { currency: 'VES', denomValue: 25, available: 1 },
-    ], (currency) => (currency === 'USD' ? 1 / 40 : 1));
+    const result = suggestCombinedChangeBreakdown(
+      100,
+      [
+        { currency: 'USD', denomValue: 1, available: 3 },
+        { currency: 'VES', denomValue: 25, available: 1 },
+      ],
+      (currency) => (currency === 'USD' ? 1 / 40 : 1),
+    );
 
     expect(result.deliveredDocumentAmount).toBe(80);
     expect(result.adjustment).toBe(20);

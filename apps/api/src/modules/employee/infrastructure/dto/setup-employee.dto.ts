@@ -8,7 +8,11 @@ import { CreateEmploymentDto } from '../../../employment/infrastructure/dto/crea
 import { CreateContractDto } from '../../../employment/infrastructure/dto/contract.dto';
 import { CreateCompensationDto } from '../../../employment/infrastructure/dto/compensation.dto';
 
-class SetupIdentityDto extends OmitType(CreateEmployeeDto, ['department', 'departmentId', 'position'] as const) {
+class SetupIdentityDto extends OmitType(CreateEmployeeDto, [
+  'department',
+  'departmentId',
+  'position',
+] as const) {
   @IsUUID() id!: string;
   @Min(0.01) baseSalary!: number;
 }
@@ -23,5 +27,8 @@ export class SetupEmployeeDto {
   @IsDefined() @ValidateNested() @Type(() => SetupIdentityDto) employee!: SetupIdentityDto;
   @IsDefined() @ValidateNested() @Type(() => SetupEmploymentDto) employment!: SetupEmploymentDto;
   @IsDefined() @ValidateNested() @Type(() => CreateContractDto) contract!: CreateContractDto;
-  @IsDefined() @ValidateNested() @Type(() => CreateCompensationDto) compensation!: CreateCompensationDto;
+  @IsDefined()
+  @ValidateNested()
+  @Type(() => CreateCompensationDto)
+  compensation!: CreateCompensationDto;
 }

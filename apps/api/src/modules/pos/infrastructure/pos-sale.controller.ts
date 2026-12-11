@@ -1,4 +1,16 @@
-import { Controller, Get, Post, Patch, Delete, Param, Body, UseGuards, UseInterceptors, HttpCode, HttpStatus } from '@nestjs/common';
+import {
+  Controller,
+  Get,
+  Post,
+  Patch,
+  Delete,
+  Param,
+  Body,
+  UseGuards,
+  UseInterceptors,
+  HttpCode,
+  HttpStatus,
+} from '@nestjs/common';
 import { ApiTags, ApiOperation } from '@nestjs/swagger';
 import { JwtAuthGuard } from '@/common/auth/jwt-auth.guard';
 import { RbacGuard } from '@/common/auth/rbac.guard';
@@ -8,7 +20,12 @@ import { RequirePermission } from '@/common/auth/require-permission.decorator';
 import { RequireModule } from '@/common/guards/require-module.decorator';
 import { CurrentUser } from '@/common/decorators/current-user.decorator';
 import { PosSaleService } from '../application/pos-sale.service';
-import { CreatePosSaleDto, UpdatePosSaleDto, CheckoutPosSaleDto, PayPosSaleDto } from './dto/pos-sale.dto';
+import {
+  CreatePosSaleDto,
+  UpdatePosSaleDto,
+  CheckoutPosSaleDto,
+  PayPosSaleDto,
+} from './dto/pos-sale.dto';
 
 @ApiTags('POS Sales')
 @Controller('pos/sales')
@@ -31,7 +48,7 @@ export class PosSaleController {
       partnerEmail: dto.partnerEmail ?? null,
       partnerPhone: dto.partnerPhone ?? null,
       notes: dto.notes ?? null,
-      lines: dto.lines?.map(l => ({
+      lines: dto.lines?.map((l) => ({
         productId: l.productId,
         quantity: l.quantity,
         unitPrice: l.unitPrice,
@@ -66,7 +83,7 @@ export class PosSaleController {
       partnerEmail: dto.partnerEmail ?? null,
       partnerPhone: dto.partnerPhone ?? null,
       notes: dto.notes ?? null,
-      lines: dto.lines?.map(l => ({
+      lines: dto.lines?.map((l) => ({
         id: l.id,
         productId: l.productId,
         quantity: l.quantity,
@@ -87,16 +104,36 @@ export class PosSaleController {
   @Post(':id/checkout')
   @UseInterceptors(IdempotencyInterceptor)
   @RequirePermission('sales:order:update')
-  @ApiOperation({ summary: 'Checkout a POS sale — freeze prices, create Document, transition to PendingPayment' })
-  async checkout(@Param('id') id: string, @Body() dto: CheckoutPosSaleDto, @CurrentUser() user: any) {
-    return this.posSaleService.checkout(id, user.id, user.effectiveTenantId, dto.warehouseId, dto.operationId);
+  @ApiOperation({
+    summary: 'Checkout a POS sale — freeze prices, create Document, transition to PendingPayment',
+  })
+  async checkout(
+    @Param('id') id: string,
+    @Body() dto: CheckoutPosSaleDto,
+    @CurrentUser() user: any,
+  ) {
+    return this.posSaleService.checkout(
+      id,
+      user.id,
+      user.effectiveTenantId,
+      dto.warehouseId,
+      dto.operationId,
+    );
   }
 
   @Post(':id/pay')
   @UseInterceptors(IdempotencyInterceptor)
   @RequirePermission('sales:order:update')
-  @ApiOperation({ summary: 'Pay a POS sale — approve Document, deduct stock, register cash movement' })
+  @ApiOperation({
+    summary: 'Pay a POS sale — approve Document, deduct stock, register cash movement',
+  })
   async pay(@Param('id') id: string, @Body() dto: PayPosSaleDto, @CurrentUser() user: any) {
-    return this.posSaleService.pay(id, user.id, user.effectiveTenantId, dto.paymentMethodId, dto.cashRegisterId);
+    return this.posSaleService.pay(
+      id,
+      user.id,
+      user.effectiveTenantId,
+      dto.paymentMethodId,
+      dto.cashRegisterId,
+    );
   }
 }

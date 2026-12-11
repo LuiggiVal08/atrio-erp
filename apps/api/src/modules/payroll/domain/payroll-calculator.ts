@@ -24,13 +24,21 @@ function assertValidPeriod(startDate: Date, endDate: Date) {
   }
 }
 
-export function prorateMonthlySalary(monthlySalary: number, startDate: Date, endDate: Date): number {
+export function prorateMonthlySalary(
+  monthlySalary: number,
+  startDate: Date,
+  endDate: Date,
+): number {
   assertValidPeriod(startDate, endDate);
   if (!Number.isFinite(monthlySalary) || monthlySalary < 0) {
     throw new Error('Monthly salary must be a non-negative number');
   }
 
-  const start = Date.UTC(startDate.getUTCFullYear(), startDate.getUTCMonth(), startDate.getUTCDate());
+  const start = Date.UTC(
+    startDate.getUTCFullYear(),
+    startDate.getUTCMonth(),
+    startDate.getUTCDate(),
+  );
   const end = Date.UTC(endDate.getUTCFullYear(), endDate.getUTCMonth(), endDate.getUTCDate());
   let total = 0;
 
@@ -40,12 +48,16 @@ export function prorateMonthlySalary(monthlySalary: number, startDate: Date, end
     month = Date.UTC(new Date(month).getUTCFullYear(), new Date(month).getUTCMonth() + 1, 1)
   ) {
     const monthStart = month;
-    const monthEnd = Date.UTC(new Date(month).getUTCFullYear(), new Date(month).getUTCMonth() + 1, 0);
+    const monthEnd = Date.UTC(
+      new Date(month).getUTCFullYear(),
+      new Date(month).getUTCMonth() + 1,
+      0,
+    );
     const segmentStart = Math.max(start, monthStart);
     const segmentEnd = Math.min(end, monthEnd);
     const daysWorked = Math.floor((segmentEnd - segmentStart) / 86_400_000) + 1;
     const daysInMonth = new Date(monthEnd).getUTCDate();
-    total += monthlySalary * daysWorked / daysInMonth;
+    total += (monthlySalary * daysWorked) / daysInMonth;
   }
 
   return roundMoney(total);
@@ -65,10 +77,12 @@ export function calculatePayrollTotals(
   }
 
   const otherEarnings = roundMoney(
-    lines.filter(line => line.type === 'EARNING').reduce((total, line) => total + line.amount, 0),
+    lines.filter((line) => line.type === 'EARNING').reduce((total, line) => total + line.amount, 0),
   );
   const totalDeductions = roundMoney(
-    lines.filter(line => line.type === 'DEDUCTION').reduce((total, line) => total + line.amount, 0),
+    lines
+      .filter((line) => line.type === 'DEDUCTION')
+      .reduce((total, line) => total + line.amount, 0),
   );
   const grossEarnings = roundMoney(baseEarnings + otherEarnings);
   if (totalDeductions > grossEarnings) {

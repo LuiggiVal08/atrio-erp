@@ -2,7 +2,13 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { formatMoney } from '@/shared/lib/format';
 import { useForm, useStore } from '@tanstack/react-form';
 import { useQueryClient, useIsFetching } from '@tanstack/react-query';
-import { FormInput, FormSelect, FormCombobox, applyServerErrors, resolveServerErrorMessage } from '@/shared/form';
+import {
+  FormInput,
+  FormSelect,
+  FormCombobox,
+  applyServerErrors,
+  resolveServerErrorMessage,
+} from '@/shared/form';
 import { FormCheckbox } from '@/shared/form/form-checkbox';
 import { productFormSchema, productDefaults, productPayload } from '@/shared/validation/product';
 import { brandFormSchema } from '@/shared/validation/brand';
@@ -23,7 +29,11 @@ import { ListPage } from '@/core/components/ListPage';
 import { ListPagination } from '@/core/components/ListPagination';
 import { InventorySummaryCards } from '../components/InventorySummaryCards';
 import { ProductImagePicker } from '../components/ProductImagePicker';
-import { useProductImages, useUploadProductImages, type ProductImage } from '../hooks/useProductImage';
+import {
+  useProductImages,
+  useUploadProductImages,
+  type ProductImage,
+} from '../hooks/useProductImage';
 import { useTranslation } from '@/shared/hooks/useTranslation';
 import { ReadErrorAlert } from '@/core/components/ReadErrorAlert';
 import { toastService } from '@/core/services/toast-service';
@@ -106,7 +116,9 @@ export function InventoryListView() {
         setProductImages([]);
         setShowForm(false);
       } catch (err) {
-        setError(resolveServerErrorMessage(applyServerErrors(form, err), t('common.saveUnconfirmed')));
+        setError(
+          resolveServerErrorMessage(applyServerErrors(form, err), t('common.saveUnconfirmed')),
+        );
       }
     },
   });
@@ -124,7 +136,12 @@ export function InventoryListView() {
         categoryForm.reset();
         setShowCatForm(false);
       } catch (err) {
-        setInlineError(resolveServerErrorMessage(applyServerErrors(categoryForm, err), t('inventory.categoryView.createError')));
+        setInlineError(
+          resolveServerErrorMessage(
+            applyServerErrors(categoryForm, err),
+            t('inventory.categoryView.createError'),
+          ),
+        );
       }
     },
   });
@@ -140,35 +157,52 @@ export function InventoryListView() {
         brandForm.reset();
         setShowBrandForm(false);
       } catch (err) {
-        setInlineError(resolveServerErrorMessage(applyServerErrors(brandForm, err), t('inventory.brandView.createError')));
+        setInlineError(
+          resolveServerErrorMessage(
+            applyServerErrors(brandForm, err),
+            t('inventory.brandView.createError'),
+          ),
+        );
       }
     },
   });
 
   useEffect(() => {
     setSelectedProductIds(new Set());
-  }, [page, pageSize, filter, categoryFilter, brandFilter, statusFilter, sortColumn, sortDirection]);
+  }, [
+    page,
+    pageSize,
+    filter,
+    categoryFilter,
+    brandFilter,
+    statusFilter,
+    sortColumn,
+    sortDirection,
+  ]);
 
   const gridSelection = {
     getRowKey: (row: InventoryProduct) => row.id,
     isSelected: (row: InventoryProduct) => selectedProductIds.has(row.id),
-    onToggleRow: (row: InventoryProduct) => setSelectedProductIds((previous) => {
-      const next = new Set(previous);
-      if (next.has(row.id)) next.delete(row.id);
-      else next.add(row.id);
-      return next;
-    }),
-    onToggleAll: (rows: InventoryProduct[]) => setSelectedProductIds((previous) => {
-      const next = new Set(previous);
-      const allSelected = rows.length > 0 && rows.every((row) => next.has(row.id));
-      for (const row of rows) {
-        if (allSelected) next.delete(row.id);
+    onToggleRow: (row: InventoryProduct) =>
+      setSelectedProductIds((previous) => {
+        const next = new Set(previous);
+        if (next.has(row.id)) next.delete(row.id);
         else next.add(row.id);
-      }
-      return next;
-    }),
+        return next;
+      }),
+    onToggleAll: (rows: InventoryProduct[]) =>
+      setSelectedProductIds((previous) => {
+        const next = new Set(previous);
+        const allSelected = rows.length > 0 && rows.every((row) => next.has(row.id));
+        for (const row of rows) {
+          if (allSelected) next.delete(row.id);
+          else next.add(row.id);
+        }
+        return next;
+      }),
     selectAllLabel: t('inventory.product.selectAll'),
-    getRowLabel: (row: InventoryProduct) => t('inventory.product.selectRow').replace('{product}', row.name),
+    getRowLabel: (row: InventoryProduct) =>
+      t('inventory.product.selectRow').replace('{product}', row.name),
   };
 
   const columns: GridColumn<InventoryProduct>[] = [
@@ -198,8 +232,15 @@ export function InventoryListView() {
       sortable: true,
       render: (_value, row) => (
         <span className="block min-w-0">
-          <span className="block truncate font-medium" title={row.name}>{row.name}</span>
-          <span className="block truncate text-[11px] font-normal text-text-secondary" title={row.sku}>{row.sku}</span>
+          <span className="block truncate font-medium" title={row.name}>
+            {row.name}
+          </span>
+          <span
+            className="block truncate text-[11px] font-normal text-text-secondary"
+            title={row.sku}
+          >
+            {row.sku}
+          </span>
         </span>
       ),
     },
@@ -242,39 +283,208 @@ export function InventoryListView() {
   const handleCreate = () => void form.handleSubmit();
 
   const productFields = (
-    <form id="create-product" noValidate onSubmit={(event) => { event.preventDefault(); handleCreate(); }} className="space-y-6">
+    <form
+      id="create-product"
+      noValidate
+      onSubmit={(event) => {
+        event.preventDefault();
+        handleCreate();
+      }}
+      className="space-y-6"
+    >
       <fieldset disabled={submitting} className="space-y-4">
-        <legend className="mb-1 text-xs font-semibold uppercase tracking-wider text-text-secondary">{t('inventory.product.groupIdentity')}</legend>
+        <legend className="mb-1 text-xs font-semibold uppercase tracking-wider text-text-secondary">
+          {t('inventory.product.groupIdentity')}
+        </legend>
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-          <FormInput form={form} name="sku" label={t('inventory.product.sku')} id="product-sku" required />
-          <div><FormInput form={form} name="barcode" label={t('inventory.product.barcode')} id="product-barcode" description={t('inventory.product.barcodeHint')} placeholder={t('inventory.product.barcodePlaceholder')} />
-            <button type="button" disabled={!values.sku.trim()} onClick={() => form.setFieldValue('barcode', values.sku.trim())} className="mt-1 text-xs text-accent hover:underline disabled:opacity-50">{t('inventory.product.generateFromSku')}</button>
+          <FormInput
+            form={form}
+            name="sku"
+            label={t('inventory.product.sku')}
+            id="product-sku"
+            required
+          />
+          <div>
+            <FormInput
+              form={form}
+              name="barcode"
+              label={t('inventory.product.barcode')}
+              id="product-barcode"
+              description={t('inventory.product.barcodeHint')}
+              placeholder={t('inventory.product.barcodePlaceholder')}
+            />
+            <button
+              type="button"
+              disabled={!values.sku.trim()}
+              onClick={() => form.setFieldValue('barcode', values.sku.trim())}
+              className="mt-1 text-xs text-accent hover:underline disabled:opacity-50"
+            >
+              {t('inventory.product.generateFromSku')}
+            </button>
           </div>
-          <FormInput form={form} name="name" label={t('inventory.product.name')} id="product-name" required />
-          <FormInput form={form} name="supplierSku" label={t('inventory.product.supplierRef')} id="product-supplier-ref" />
-          <FormCombobox form={form} name="primarySupplierId" label={t('inventory.product.supplier')} options={(suppliers.data ?? []).map((supplier) => ({ id: supplier.id, name: supplier.legalName }))} className="sm:col-span-2" />
+          <FormInput
+            form={form}
+            name="name"
+            label={t('inventory.product.name')}
+            id="product-name"
+            required
+          />
+          <FormInput
+            form={form}
+            name="supplierSku"
+            label={t('inventory.product.supplierRef')}
+            id="product-supplier-ref"
+          />
+          <FormCombobox
+            form={form}
+            name="primarySupplierId"
+            label={t('inventory.product.supplier')}
+            options={(suppliers.data ?? []).map((supplier) => ({
+              id: supplier.id,
+              name: supplier.legalName,
+            }))}
+            className="sm:col-span-2"
+          />
           <div className="sm:col-span-2">
-            <div className="flex items-end gap-2"><FormCombobox form={form} name="categoryId" label={t('inventory.categories')} id="product-category" options={(categories ?? []).map((category) => ({ id: category.id, name: category.name }))} placeholder={t('common.select')} className="flex-1" />
-              {canCreateCategory && <button type="button" onClick={() => setShowCatForm(!showCatForm)} aria-label={t('inventory.product.newCategoryPlaceholder')} aria-expanded={showCatForm} className="rounded-lg bg-accent px-3 py-2 text-on-accent hover:bg-accent-hover"><Plus size={16} aria-hidden="true" /></button>}
+            <div className="flex items-end gap-2">
+              <FormCombobox
+                form={form}
+                name="categoryId"
+                label={t('inventory.categories')}
+                id="product-category"
+                options={(categories ?? []).map((category) => ({
+                  id: category.id,
+                  name: category.name,
+                }))}
+                placeholder={t('common.select')}
+                className="flex-1"
+              />
+              {canCreateCategory && (
+                <button
+                  type="button"
+                  onClick={() => setShowCatForm(!showCatForm)}
+                  aria-label={t('inventory.product.newCategoryPlaceholder')}
+                  aria-expanded={showCatForm}
+                  className="rounded-lg bg-accent px-3 py-2 text-on-accent hover:bg-accent-hover"
+                >
+                  <Plus size={16} aria-hidden="true" />
+                </button>
+              )}
             </div>
-            {showCatForm && <div className="mt-2 flex items-start gap-2"><FormInput form={categoryForm} name="name" ariaLabel={t('inventory.product.newCategoryPlaceholder')} placeholder={t('inventory.product.newCategoryPlaceholder')} className="flex-1" /><button type="button" onClick={() => void categoryForm.handleSubmit()} disabled={createCategory.isPending} className="rounded-lg bg-accent px-3 py-2 text-sm text-on-accent disabled:opacity-50">{t('common.save')}</button></div>}
+            {showCatForm && (
+              <div className="mt-2 flex items-start gap-2">
+                <FormInput
+                  form={categoryForm}
+                  name="name"
+                  ariaLabel={t('inventory.product.newCategoryPlaceholder')}
+                  placeholder={t('inventory.product.newCategoryPlaceholder')}
+                  className="flex-1"
+                />
+                <button
+                  type="button"
+                  onClick={() => void categoryForm.handleSubmit()}
+                  disabled={createCategory.isPending}
+                  className="rounded-lg bg-accent px-3 py-2 text-sm text-on-accent disabled:opacity-50"
+                >
+                  {t('common.save')}
+                </button>
+              </div>
+            )}
           </div>
           <div className="sm:col-span-2">
-            <div className="flex items-end gap-2"><FormCombobox form={form} name="brandId" label={t('inventory.product.brand')} id="product-brand" options={(brands ?? []).map((brand) => ({ id: brand.id, name: brand.name }))} placeholder={t('common.select')} className="flex-1" />
-              {canCreateBrand && <button type="button" onClick={() => setShowBrandForm(!showBrandForm)} aria-label={t('inventory.product.newBrand')} aria-expanded={showBrandForm} className="rounded-lg bg-accent px-3 py-2 text-on-accent hover:bg-accent-hover"><Plus size={16} aria-hidden="true" /></button>}
+            <div className="flex items-end gap-2">
+              <FormCombobox
+                form={form}
+                name="brandId"
+                label={t('inventory.product.brand')}
+                id="product-brand"
+                options={(brands ?? []).map((brand) => ({ id: brand.id, name: brand.name }))}
+                placeholder={t('common.select')}
+                className="flex-1"
+              />
+              {canCreateBrand && (
+                <button
+                  type="button"
+                  onClick={() => setShowBrandForm(!showBrandForm)}
+                  aria-label={t('inventory.product.newBrand')}
+                  aria-expanded={showBrandForm}
+                  className="rounded-lg bg-accent px-3 py-2 text-on-accent hover:bg-accent-hover"
+                >
+                  <Plus size={16} aria-hidden="true" />
+                </button>
+              )}
             </div>
-            {showBrandForm && <div className="mt-2 flex items-start gap-2"><div className="flex-1"><FormInput form={brandForm} name="name" ariaLabel={t('inventory.product.newBrand')} placeholder={t('inventory.product.newBrand')} /></div><button type="button" onClick={() => void brandForm.handleSubmit()} disabled={createBrand.isPending} className="rounded-lg bg-accent px-3 py-2 text-sm text-on-accent disabled:opacity-50">{t('common.save')}</button></div>}
+            {showBrandForm && (
+              <div className="mt-2 flex items-start gap-2">
+                <div className="flex-1">
+                  <FormInput
+                    form={brandForm}
+                    name="name"
+                    ariaLabel={t('inventory.product.newBrand')}
+                    placeholder={t('inventory.product.newBrand')}
+                  />
+                </div>
+                <button
+                  type="button"
+                  onClick={() => void brandForm.handleSubmit()}
+                  disabled={createBrand.isPending}
+                  className="rounded-lg bg-accent px-3 py-2 text-sm text-on-accent disabled:opacity-50"
+                >
+                  {t('common.save')}
+                </button>
+              </div>
+            )}
           </div>
-          <FormInput form={form} name="description" label={t('inventory.product.description')} id="product-description" className="sm:col-span-2" />
+          <FormInput
+            form={form}
+            name="description"
+            label={t('inventory.product.description')}
+            id="product-description"
+            className="sm:col-span-2"
+          />
         </div>
       </fieldset>
       <fieldset disabled={submitting} className="space-y-4">
-        <legend className="mb-1 text-xs font-semibold uppercase tracking-wider text-text-secondary">{t('inventory.product.groupPricing')}</legend>
-        <p className="text-xs text-text-secondary">{currency ?? '—'} · {t('inventory.product.salePrice')}/{values.baseUnit} · {t('inventory.product.purchaseCost')}/{values.baseUnit} · 1 {values.purchaseUnit || values.baseUnit} = {values.conversionFactor} {values.baseUnit}</p>
+        <legend className="mb-1 text-xs font-semibold uppercase tracking-wider text-text-secondary">
+          {t('inventory.product.groupPricing')}
+        </legend>
+        <p className="text-xs text-text-secondary">
+          {currency ?? '—'} · {t('inventory.product.salePrice')}/{values.baseUnit} ·{' '}
+          {t('inventory.product.purchaseCost')}/{values.baseUnit} · 1{' '}
+          {values.purchaseUnit || values.baseUnit} = {values.conversionFactor} {values.baseUnit}
+        </p>
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-          <FormInput form={form} name="costPrice" label={t('inventory.product.purchaseCost')} id="product-cost" type="number" min={0} step={0.01} required />
-          <FormInput form={form} name="unitPrice" label={t('inventory.product.salePrice')} id="product-price" type="number" min={0} step={0.01} required />
-          <FormSelect form={form} name="taxId" label={t('inventory.tax')} id="product-tax" placeholder={t('common.select')} options={vatTaxes.map((tax) => ({ value: tax.id, label: `${tax.name} (${tax.rate}%)` }))} />
+          <FormInput
+            form={form}
+            name="costPrice"
+            label={t('inventory.product.purchaseCost')}
+            id="product-cost"
+            type="number"
+            min={0}
+            step={0.01}
+            required
+          />
+          <FormInput
+            form={form}
+            name="unitPrice"
+            label={t('inventory.product.salePrice')}
+            id="product-price"
+            type="number"
+            min={0}
+            step={0.01}
+            required
+          />
+          <FormSelect
+            form={form}
+            name="taxId"
+            label={t('inventory.tax')}
+            id="product-tax"
+            placeholder={t('common.select')}
+            options={vatTaxes.map((tax) => ({
+              value: tax.id,
+              label: `${tax.name} (${tax.rate}%)`,
+            }))}
+          />
           <FormSelect
             form={form}
             name="inventoryBehavior"
@@ -291,26 +501,82 @@ export function InventoryListView() {
               name="inputBehavior"
               label={t('inventory.product.inputBehavior')}
               id="product-input-behavior"
-              options={(values.inventoryBehavior === 'INPUT' ? ['SOLO_CONSUMO', 'AMBOS'] : ['SOLO_VENTA', 'AMBOS']).map((behavior) => ({
+              options={(values.inventoryBehavior === 'INPUT'
+                ? ['SOLO_CONSUMO', 'AMBOS']
+                : ['SOLO_VENTA', 'AMBOS']
+              ).map((behavior) => ({
                 value: behavior,
                 label: t(`inventory.product.behavior.${behavior}`),
               }))}
             />
           )}
-          <FormCheckbox form={form} name="blockOnNoStock" label={t('inventory.product.blockOnNoStock')} />
+          <FormCheckbox
+            form={form}
+            name="blockOnNoStock"
+            label={t('inventory.product.blockOnNoStock')}
+          />
         </div>
       </fieldset>
       <fieldset disabled={submitting} className="space-y-4">
-        <legend className="mb-1 text-xs font-semibold uppercase tracking-wider text-text-secondary">{t('inventory.product.groupUnits')}</legend>
+        <legend className="mb-1 text-xs font-semibold uppercase tracking-wider text-text-secondary">
+          {t('inventory.product.groupUnits')}
+        </legend>
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-          <FormSelect form={form} name="baseUnit" label={t('inventory.product.baseUnit')} id="product-base-unit" options={['unidad', 'metro', 'gramo', 'litro', 'caja'].map((unit) => ({ value: unit, label: t(`inventory.units.${unit}`) }))} />
+          <FormSelect
+            form={form}
+            name="baseUnit"
+            label={t('inventory.product.baseUnit')}
+            id="product-base-unit"
+            options={['unidad', 'metro', 'gramo', 'litro', 'caja'].map((unit) => ({
+              value: unit,
+              label: t(`inventory.units.${unit}`),
+            }))}
+          />
           {values.inventoryBehavior !== 'SERVICE' && (
             <>
-              <FormInput form={form} name="purchaseUnit" label={t('inventory.product.purchaseUnit')} id="product-purchase-unit" placeholder={t('inventory.product.purchaseUnitPlaceholder')} />
-              <FormInput form={form} name="conversionFactor" label={t('inventory.product.conversionFactor')} id="product-conversion" type="number" min={0.000001} step={0.01} />
-              <FormInput form={form} name="reorderPoint" label={t('inventory.product.reorderPoint')} id="product-reorder" type="number" min={0} step={0.01} />
-              <FormInput form={form} name="minStock" label={t('inventory.product.minStock')} id="product-min-stock" type="number" min={0} step={0.01} />
-              <FormInput form={form} name="maxStock" label={t('inventory.product.maxStock')} id="product-max-stock" type="number" min={0} step={0.01} />
+              <FormInput
+                form={form}
+                name="purchaseUnit"
+                label={t('inventory.product.purchaseUnit')}
+                id="product-purchase-unit"
+                placeholder={t('inventory.product.purchaseUnitPlaceholder')}
+              />
+              <FormInput
+                form={form}
+                name="conversionFactor"
+                label={t('inventory.product.conversionFactor')}
+                id="product-conversion"
+                type="number"
+                min={0.000001}
+                step={0.01}
+              />
+              <FormInput
+                form={form}
+                name="reorderPoint"
+                label={t('inventory.product.reorderPoint')}
+                id="product-reorder"
+                type="number"
+                min={0}
+                step={0.01}
+              />
+              <FormInput
+                form={form}
+                name="minStock"
+                label={t('inventory.product.minStock')}
+                id="product-min-stock"
+                type="number"
+                min={0}
+                step={0.01}
+              />
+              <FormInput
+                form={form}
+                name="maxStock"
+                label={t('inventory.product.maxStock')}
+                id="product-max-stock"
+                type="number"
+                min={0}
+                step={0.01}
+              />
             </>
           )}
         </div>
@@ -343,7 +609,12 @@ export function InventoryListView() {
         subtitle={t('inventory.productsSubtitle')}
         contentClassName="m-6 gap-4 overflow-y-auto"
         contentPadding={false}
-        onRefresh={() => Promise.all([refetchInventory(), client.invalidateQueries({ queryKey: ['inventory', 'summary'] })])}
+        onRefresh={() =>
+          Promise.all([
+            refetchInventory(),
+            client.invalidateQueries({ queryKey: ['inventory', 'summary'] }),
+          ])
+        }
         refreshing={refreshing}
         pagination={
           <ListPagination
@@ -376,7 +647,9 @@ export function InventoryListView() {
           >
             <option value="">{t('inventory.filter.allCategories')}</option>
             {categories.map((category) => (
-              <option key={category.id} value={category.id}>{category.name}</option>
+              <option key={category.id} value={category.id}>
+                {category.name}
+              </option>
             ))}
           </select>
           <select
@@ -387,7 +660,9 @@ export function InventoryListView() {
           >
             <option value="">{t('inventory.filter.allBrands')}</option>
             {brands.map((brand) => (
-              <option key={brand.id} value={brand.id}>{brand.name}</option>
+              <option key={brand.id} value={brand.id}>
+                {brand.name}
+              </option>
             ))}
           </select>
           <select
@@ -420,7 +695,10 @@ export function InventoryListView() {
             {selectedProductIds.size > 0 && (
               <>
                 <span className="text-xs font-semibold text-accent">
-                  {t('inventory.product.selectedCount').replace('{count}', String(selectedProductIds.size))}
+                  {t('inventory.product.selectedCount').replace(
+                    '{count}',
+                    String(selectedProductIds.size),
+                  )}
                 </span>
                 <button
                   type="button"
@@ -442,16 +720,24 @@ export function InventoryListView() {
             >
               {t('inventory.groupByCategory')}
             </button>
-            {canCreate && <button
-              onClick={() => setShowForm(true)}
-              className="inline-flex items-center gap-1.5 rounded-lg bg-accent px-3 py-1.5 text-xs font-semibold text-on-accent hover:bg-accent-hover"
-            >
-              <Plus size={14} aria-hidden="true" />
-              {t('inventory.product.create')}
-            </button>}
+            {canCreate && (
+              <button
+                onClick={() => setShowForm(true)}
+                className="inline-flex items-center gap-1.5 rounded-lg bg-accent px-3 py-1.5 text-xs font-semibold text-on-accent hover:bg-accent-hover"
+              >
+                <Plus size={14} aria-hidden="true" />
+                {t('inventory.product.create')}
+              </button>
+            )}
           </div>
         </div>
-        {listError && <ReadErrorAlert error={listReadError} onRetry={() => void refetchInventory()} retrying={refreshing} />}
+        {listError && (
+          <ReadErrorAlert
+            error={listReadError}
+            onRetry={() => void refetchInventory()}
+            retrying={refreshing}
+          />
+        )}
         <div className="flex shrink-0 flex-col">
           {groupByCategory &&
             (() => {
@@ -516,8 +802,16 @@ export function InventoryListView() {
               <Drawer.Body className="min-h-0 flex-1 overflow-y-auto px-6 py-4">
                 <ProductImagePicker files={productImages} onChange={setProductImages} />
                 <div className="mt-4">{productFields}</div>
-                {error && <p role="alert" className="mt-4 text-sm text-error">{error}</p>}
-                {inlineError && <p role="alert" className="mt-4 text-sm text-error">{inlineError}</p>}
+                {error && (
+                  <p role="alert" className="mt-4 text-sm text-error">
+                    {error}
+                  </p>
+                )}
+                {inlineError && (
+                  <p role="alert" className="mt-4 text-sm text-error">
+                    {inlineError}
+                  </p>
+                )}
               </Drawer.Body>
               <Drawer.Footer className="shrink-0 border-t border-border px-6 py-4">
                 {productActions}
@@ -541,7 +835,7 @@ function ProductImageCell({
 }) {
   const { t } = useTranslation();
   const { data: fetchedImages } = useProductImages(productId);
-  const images: ProductImage[] = (rowImages?.length ? rowImages : fetchedImages ?? []).map(
+  const images: ProductImage[] = (rowImages?.length ? rowImages : (fetchedImages ?? [])).map(
     (image, index) =>
       typeof image === 'string'
         ? { id: `row-image-${index}`, url: image, originalName: '' }

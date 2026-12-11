@@ -41,7 +41,10 @@ export const purchaseInvoiceFormSchema = z.object({
   controlNumber: z.string().trim(),
   issueDate: z.string().min(1, 'La fecha de emisión es obligatoria'),
   dueDate: z.string(),
-  currency: z.string().length(3).regex(/^[A-Z]{3}$/, 'Moneda inválida'),
+  currency: z
+    .string()
+    .length(3)
+    .regex(/^[A-Z]{3}$/, 'Moneda inválida'),
   subtotal: z.number().finite().min(0),
   taxAmount: z.number().finite().min(0),
   withholdingAmount: z.number().finite().min(0),
@@ -59,24 +62,31 @@ export const purchaseInvoiceApproveSchema = z.object({
 
 export type PurchaseInvoiceApproveValues = z.infer<typeof purchaseInvoiceApproveSchema>;
 
-export const purchaseInvoicePaymentSchema = z.object({
-  cashRegisterId: z.string(),
-  bankAccountId: z.string().optional(),
-  amount: z.number({ message: 'El monto es obligatorio' }).finite().positive(),
-  currency: z.string().length(3).regex(/^[A-Z]{3}$/, 'Moneda inválida'),
-  paymentReference: z.string().trim().min(1, 'La referencia de pago es obligatoria'),
-  paymentMethod: z.enum(PURCHASE_INVOICE_PAYMENT_METHODS, { message: 'Selecciona un método de pago' }),
-  exchangeRate: z.number().finite().positive().optional(),
-  rateReason: z.string().trim().optional(),
-}).superRefine((value, ctx) => {
-  if (!value.cashRegisterId && !value.bankAccountId) {
-    ctx.addIssue({
-      code: z.ZodIssueCode.custom,
-      path: ['cashRegisterId'],
-      message: 'Selecciona una caja o una cuenta bancaria',
-    });
-  }
-});
+export const purchaseInvoicePaymentSchema = z
+  .object({
+    cashRegisterId: z.string(),
+    bankAccountId: z.string().optional(),
+    amount: z.number({ message: 'El monto es obligatorio' }).finite().positive(),
+    currency: z
+      .string()
+      .length(3)
+      .regex(/^[A-Z]{3}$/, 'Moneda inválida'),
+    paymentReference: z.string().trim().min(1, 'La referencia de pago es obligatoria'),
+    paymentMethod: z.enum(PURCHASE_INVOICE_PAYMENT_METHODS, {
+      message: 'Selecciona un método de pago',
+    }),
+    exchangeRate: z.number().finite().positive().optional(),
+    rateReason: z.string().trim().optional(),
+  })
+  .superRefine((value, ctx) => {
+    if (!value.cashRegisterId && !value.bankAccountId) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['cashRegisterId'],
+        message: 'Selecciona una caja o una cuenta bancaria',
+      });
+    }
+  });
 
 export type PurchaseInvoicePaymentValues = z.infer<typeof purchaseInvoicePaymentSchema>;
 

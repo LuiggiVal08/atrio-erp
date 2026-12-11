@@ -14,8 +14,6 @@ describe('Cash Registers API (contract)', () => {
   });
 
   it('GET /api/v1/cash-payments/registers should return 401 without auth', async () => {
-    await request(app.getHttpServer())
-      .get('/api/v1/cash-payments/registers')
-      .expect(401);
+    await request(app.getHttpServer()).get('/api/v1/cash-payments/registers').expect(401);
   });
 });

@@ -1,4 +1,15 @@
-import { Controller, Get, Post, Patch, Delete, Param, Body, UseGuards, HttpCode, HttpStatus } from '@nestjs/common';
+import {
+  Controller,
+  Get,
+  Post,
+  Patch,
+  Delete,
+  Param,
+  Body,
+  UseGuards,
+  HttpCode,
+  HttpStatus,
+} from '@nestjs/common';
 import { ApiTags, ApiOperation } from '@nestjs/swagger';
 import { JwtAuthGuard } from '@/common/auth/jwt-auth.guard';
 import { RbacGuard } from '@/common/auth/rbac.guard';
@@ -10,7 +21,15 @@ import { SalesOrderService } from '../application/sales-order.service';
 import { SalesInvoiceService } from '../application/sales-invoice.service';
 import { CommissionService } from '../application/commission.service';
 import { SalesReturnService } from '../application/sales-return.service';
-import { CreateSalesOrderDto, AddSalesOrderLineDto, UpdateSalesOrderDto, UpdateSalesOrderStatusDto, CreateSalesInvoiceDto, UpdateSalesInvoiceDto, PayInvoiceDto } from './dto/sales.dto';
+import {
+  CreateSalesOrderDto,
+  AddSalesOrderLineDto,
+  UpdateSalesOrderDto,
+  UpdateSalesOrderStatusDto,
+  CreateSalesInvoiceDto,
+  UpdateSalesInvoiceDto,
+  PayInvoiceDto,
+} from './dto/sales.dto';
 import { PayCommissionDto } from './dto/commission.dto';
 import { CreateSalesReturnDto, UpdateSalesReturnStatusDto } from './dto/sales-return.dto';
 
@@ -164,7 +183,10 @@ export class SalesController {
   @Get('commissions/salesperson/:salespersonId')
   @RequirePermission('sales:commission:read')
   @ApiOperation({ summary: 'List commissions by salesperson' })
-  async listCommissionsBySalesperson(@CurrentUser() user: any, @Param('salespersonId') salespersonId: string) {
+  async listCommissionsBySalesperson(
+    @CurrentUser() user: any,
+    @Param('salespersonId') salespersonId: string,
+  ) {
     return this.commissionService.findBySalesperson(user.effectiveTenantId, salespersonId);
   }
 

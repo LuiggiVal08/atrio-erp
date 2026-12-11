@@ -55,9 +55,7 @@ export function DocumentTimeline({ entries, defaultOpen = false }: DocumentTimel
                 <div key={i} className="relative flex gap-3 pb-4 last:pb-0">
                   <div className="flex flex-col items-center">
                     <div className="z-10 h-2.5 w-2.5 rounded-full border-2 border-accent bg-surface" />
-                    {i < entries.length - 1 && (
-                      <div className="mt-1 h-full w-px bg-border" />
-                    )}
+                    {i < entries.length - 1 && <div className="mt-1 h-full w-px bg-border" />}
                   </div>
                   <div className="flex-1 pt-0">
                     <div className="flex items-center gap-2 text-xs">

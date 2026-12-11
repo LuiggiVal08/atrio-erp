@@ -26,8 +26,11 @@ describe('PartnerService country document validation', () => {
 
   const taxId = { value: 'J-12345678-9', country: 'VE', type: 'RIF' };
   const base = {
-    tenantId: 't1', type: 'COMPANY' as const, legalName: 'Acme',
-    createdById: 'user-1', updatedById: 'user-1',
+    tenantId: 't1',
+    type: 'COMPANY' as const,
+    legalName: 'Acme',
+    createdById: 'user-1',
+    updatedById: 'user-1',
   };
 
   it('accepts a formatted tax id that matches the country document regex', async () => {
@@ -37,18 +40,22 @@ describe('PartnerService country document validation', () => {
   });
 
   it('rejects a tax id that does not match the country document regex', async () => {
-    await expect(service.createPartner({
-      ...base,
-      taxId: { ...taxId, value: 'J-123-9' },
-    })).rejects.toThrow(BadRequestException);
+    await expect(
+      service.createPartner({
+        ...base,
+        taxId: { ...taxId, value: 'J-123-9' },
+      }),
+    ).rejects.toThrow(BadRequestException);
     expect(repo.create).not.toHaveBeenCalled();
   });
 
   it('rejects document types without a country configuration', async () => {
     prisma.countryDocumentType.findFirst.mockResolvedValue(null);
-    await expect(service.createPartner({
-      ...base,
-      taxId: { ...taxId, country: 'XX' },
-    })).rejects.toThrow('Unsupported document type');
+    await expect(
+      service.createPartner({
+        ...base,
+        taxId: { ...taxId, country: 'XX' },
+      }),
+    ).rejects.toThrow('Unsupported document type');
   });
 });

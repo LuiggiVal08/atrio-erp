@@ -1,4 +1,15 @@
-import { BadRequestException, Body, Controller, Delete, Get, Param, Patch, Post, Query, UseGuards } from '@nestjs/common';
+import {
+  BadRequestException,
+  Body,
+  Controller,
+  Delete,
+  Get,
+  Param,
+  Patch,
+  Post,
+  Query,
+  UseGuards,
+} from '@nestjs/common';
 import { ApiOperation, ApiTags } from '@nestjs/swagger';
 import { JwtAuthGuard } from '@/common/auth/jwt-auth.guard';
 import { RequirePermission } from '@/common/auth/require-permission.decorator';
@@ -82,7 +93,9 @@ export class ServicesController {
 
   @Post('bills/:id/pay')
   @RequirePermission('services:bill:pay')
-  @ApiOperation({ summary: 'Pay a service bill (total, partial or mixed) and register the payment line' })
+  @ApiOperation({
+    summary: 'Pay a service bill (total, partial or mixed) and register the payment line',
+  })
   payBill(@Param('id') id: string, @Body() dto: PayServiceBillDto, @CurrentUser() user: any) {
     return this.payments.pay({
       ...dto,

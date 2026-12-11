@@ -66,20 +66,23 @@ export class PartnerToVendorMapper {
         isPrimary: c.isPrimary,
       })),
       (() => {
-        const address = p.addresses?.find((a) => !a.deletedAt && a.type === 'FISCAL')
-          ?? p.addresses?.find((a) => !a.deletedAt);
-        return address ? {
-          id: address.id,
-          line1: address.line1,
-          line2: address.line2 ?? null,
-          city: address.city,
-          state: address.state,
-          country: address.country,
-          stateCode: address.stateCode ?? null,
-          cityId: address.cityId ?? null,
-          postalCode: address.postalCode ?? null,
-          isPrimary: address.isPrimary,
-        } : null;
+        const address =
+          p.addresses?.find((a) => !a.deletedAt && a.type === 'FISCAL') ??
+          p.addresses?.find((a) => !a.deletedAt);
+        return address
+          ? {
+              id: address.id,
+              line1: address.line1,
+              line2: address.line2 ?? null,
+              city: address.city,
+              state: address.state,
+              country: address.country,
+              stateCode: address.stateCode ?? null,
+              cityId: address.cityId ?? null,
+              postalCode: address.postalCode ?? null,
+              isPrimary: address.isPrimary,
+            }
+          : null;
       })(),
       p.defaultCurrency ?? null,
       p.brands?.map((b) => b.brandId) ?? [],
@@ -99,9 +102,18 @@ export class PartnerToVendorMapper {
    * PERSON if no legalName but firstName present, or if legalName doesn't
    * contain common corporate suffixes. COMPANY otherwise.
    */
-  determineType(data: { legalName: string; firstName?: string | null; lastName?: string | null }): 'PERSON' | 'COMPANY' {
+  determineType(data: {
+    legalName: string;
+    firstName?: string | null;
+    lastName?: string | null;
+  }): 'PERSON' | 'COMPANY' {
     if (!data.legalName && data.firstName) return 'PERSON';
     if (!data.legalName) return 'COMPANY';
-    return data.legalName.includes(',') || data.legalName.includes('S.A.') || data.legalName.includes('C.A.') || data.legalName.includes('Ltda.') ? 'COMPANY' : 'PERSON';
+    return data.legalName.includes(',') ||
+      data.legalName.includes('S.A.') ||
+      data.legalName.includes('C.A.') ||
+      data.legalName.includes('Ltda.')
+      ? 'COMPANY'
+      : 'PERSON';
   }
 }

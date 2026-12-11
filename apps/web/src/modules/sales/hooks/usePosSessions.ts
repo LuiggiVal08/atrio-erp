@@ -31,7 +31,11 @@ export function useOpenSession() {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: async (data: { cashRegisterId: string; openingBalance: number; openingDenominations?: Record<string, Record<string, number>> }) => {
+    mutationFn: async (data: {
+      cashRegisterId: string;
+      openingBalance: number;
+      openingDenominations?: Record<string, Record<string, number>>;
+    }) => {
       const res = await api.post('/pos/sessions', data);
       return res.data;
     },
@@ -47,7 +51,13 @@ export function useCloseSession() {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: async ({ id, closingBalance, closingDifference, closingNote, closingDenominations }: {
+    mutationFn: async ({
+      id,
+      closingBalance,
+      closingDifference,
+      closingNote,
+      closingDenominations,
+    }: {
       id: string;
       closingBalance: number;
       closingDifference?: number;

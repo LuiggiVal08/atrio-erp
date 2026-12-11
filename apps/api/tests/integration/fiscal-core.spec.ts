@@ -101,7 +101,10 @@ describe('Fiscal core integration', () => {
     expect(stored.operationId).toBe(`fiscal:${document.id}`);
     expect(stored.artifacts).toEqual([
       expect.objectContaining({ kind: 'DIAN_SIGNED_XML', content: '<SignedInvoice/>' }),
-      expect.objectContaining({ kind: 'DIAN_APPLICATION_RESPONSE', content: '<ApplicationResponse/>' }),
+      expect.objectContaining({
+        kind: 'DIAN_APPLICATION_RESPONSE',
+        content: '<ApplicationResponse/>',
+      }),
     ]);
 
     const projected = await prisma.salesInvoice.findUniqueOrThrow({ where: { id: invoice.id } });

@@ -14,7 +14,9 @@ export class OperationIdempotencyService {
   constructor(private readonly prisma: PrismaService) {}
 
   static hashPayload(payload: unknown): string {
-    return createHash('sha256').update(JSON.stringify(payload ?? null)).digest('hex');
+    return createHash('sha256')
+      .update(JSON.stringify(payload ?? null))
+      .digest('hex');
   }
 
   static parseResult<T>(resultRef: string | null): T | null {

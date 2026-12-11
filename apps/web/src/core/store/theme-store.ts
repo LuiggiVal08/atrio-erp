@@ -1,7 +1,16 @@
 import { create } from 'zustand';
 
 export type ThemeMode = 'dark' | 'light' | 'system';
-export type AccentId = 'blue' | 'emerald' | 'violet' | 'coral' | 'slate' | 'terracotta' | 'teal' | 'petrol' | 'sage';
+export type AccentId =
+  | 'blue'
+  | 'emerald'
+  | 'violet'
+  | 'coral'
+  | 'slate'
+  | 'terracotta'
+  | 'teal'
+  | 'petrol'
+  | 'sage';
 export type BackdropMode = 'neutral' | 'primary' | 'secondary';
 
 export interface AccentOption {
@@ -51,7 +60,9 @@ function isBackdropMode(v: string | null): v is BackdropMode {
   return v === 'neutral' || v === 'primary' || v === 'secondary';
 }
 
-function legacyThemeToPrefs(id: string | null): { mode: ThemeMode; primary: AccentId; secondary: AccentId } | null {
+function legacyThemeToPrefs(
+  id: string | null,
+): { mode: ThemeMode; primary: AccentId; secondary: AccentId } | null {
   switch (id) {
     case 'premium-dark':
       return { mode: 'dark', primary: 'blue', secondary: 'coral' };
@@ -66,7 +77,12 @@ function legacyThemeToPrefs(id: string | null): { mode: ThemeMode; primary: Acce
   }
 }
 
-function getInitialState(): { mode: ThemeMode; primary: AccentId; secondary: AccentId; backdrop: BackdropMode } {
+function getInitialState(): {
+  mode: ThemeMode;
+  primary: AccentId;
+  secondary: AccentId;
+  backdrop: BackdropMode;
+} {
   const legacy = legacyThemeToPrefs(getStoredRaw('theme'));
   const storedMode = getStoredRaw('theme-mode') as ThemeMode | null;
   const storedPrimary = getStoredRaw('theme-primary-accent');
@@ -76,14 +92,19 @@ function getInitialState(): { mode: ThemeMode; primary: AccentId; secondary: Acc
   const mode: ThemeMode =
     storedMode === 'dark' || storedMode === 'light' || storedMode === 'system'
       ? storedMode
-      : legacy?.mode ?? 'dark';
-  const primary = isAccentId(storedPrimary) ? storedPrimary : legacy?.primary ?? 'blue';
-  const secondary = isAccentId(storedSecondary) ? storedSecondary : legacy?.secondary ?? 'coral';
+      : (legacy?.mode ?? 'dark');
+  const primary = isAccentId(storedPrimary) ? storedPrimary : (legacy?.primary ?? 'blue');
+  const secondary = isAccentId(storedSecondary) ? storedSecondary : (legacy?.secondary ?? 'coral');
   const backdrop: BackdropMode = isBackdropMode(storedBackdrop) ? storedBackdrop : 'neutral';
   return { mode, primary, secondary, backdrop };
 }
 
-export function applyTheme(mode: ThemeMode, primary: AccentId, secondary: AccentId, backdrop: BackdropMode = 'neutral') {
+export function applyTheme(
+  mode: ThemeMode,
+  primary: AccentId,
+  secondary: AccentId,
+  backdrop: BackdropMode = 'neutral',
+) {
   const base = resolveBase(mode);
   const root = document.documentElement;
   root.setAttribute('data-base', base);

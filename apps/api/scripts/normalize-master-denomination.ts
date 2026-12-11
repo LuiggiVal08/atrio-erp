@@ -32,18 +32,21 @@ async function main(): Promise<void> {
     if (!tenant) throw new Error(`Tenant ${tenantSlug} not found`);
 
     const service = new BaseCurrencyChangeService(prisma);
-    const preview = await service.previewDenomination(
-      tenant.id,
-      sourceCurrency,
-      expectedBase,
+    const preview = await service.previewDenomination(tenant.id, sourceCurrency, expectedBase);
+    console.log(
+      JSON.stringify(
+        { mode: apply ? 'apply' : 'dry-run', tenant: tenantSlug, ...preview },
+        null,
+        2,
+      ),
     );
-    console.log(JSON.stringify({ mode: apply ? 'apply' : 'dry-run', tenant: tenantSlug, ...preview }, null, 2));
 
     if (apply) {
-      const result = await service.normalizeDenomination(
-        tenant.id,
-        { sourceCurrency, expectedBase, confirm: true },
-      );
+      const result = await service.normalizeDenomination(tenant.id, {
+        sourceCurrency,
+        expectedBase,
+        confirm: true,
+      });
       console.log(JSON.stringify({ mode: 'applied', tenant: tenantSlug, ...result }, null, 2));
     }
   } finally {

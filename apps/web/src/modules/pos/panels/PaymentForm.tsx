@@ -1,5 +1,14 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Banknote, CreditCard, Landmark, Pencil, Plus, Smartphone, Trash2, Wallet } from 'lucide-react';
+import {
+  Banknote,
+  CreditCard,
+  Landmark,
+  Pencil,
+  Plus,
+  Smartphone,
+  Trash2,
+  Wallet,
+} from 'lucide-react';
 import { usePosStore, usePosTotals, type PaymentMethod } from '../store/pos-store';
 import type { ChangeLineInput, PaymentAllocationInput } from '../hooks/usePosCheckout';
 import { usePosPricingCurrency } from '../hooks/usePosPricingCurrency';
@@ -140,9 +149,10 @@ export function PaymentForm({ onConfirm, onCancel, isProcessing }: Props) {
     const tax = method.transactionTaxId
       ? taxes.find((item) => item.id === method.transactionTaxId)
       : taxes.find(
-        (item) => item.type === 'TRANSACTION_TAX'
-          && (item.localCode === 'IGTF' || item.code === 'VE_IGTF_3'),
-      );
+          (item) =>
+            item.type === 'TRANSACTION_TAX' &&
+            (item.localCode === 'IGTF' || item.code === 'VE_IGTF_3'),
+        );
     if (!tax || tax.type !== 'TRANSACTION_TAX' || !tax.isActive) return 0;
     return Math.max(0, Number(tax.rate) || 0) / 100;
   };
@@ -160,12 +170,7 @@ export function PaymentForm({ onConfirm, onCancel, isProcessing }: Props) {
       .filter((currency) => currency.isBase || currency.isEnabled)
       .map((currency) => normalizeCurrency(currency.currency));
     return enabled.length > 0 ? enabled : [normalizeCurrency(baseCurrency)];
-  }, [
-    baseCurrency,
-    branchId,
-    effectiveCurrencyQuery.data,
-    tenantCurrencyQuery.data,
-  ]);
+  }, [baseCurrency, branchId, effectiveCurrencyQuery.data, tenantCurrencyQuery.data]);
   const acceptedCurrencyOptions = useMemo(
     () =>
       acceptedCurrencyCodes.flatMap((code) => {
@@ -195,7 +200,11 @@ export function PaymentForm({ onConfirm, onCancel, isProcessing }: Props) {
   const paymentSplits = useMemo(
     () =>
       rows.map((row) =>
-        splitReceivedAmount(Number(row.amount) || 0, commissionRateForRow(row), igtfRateForRow(row)),
+        splitReceivedAmount(
+          Number(row.amount) || 0,
+          commissionRateForRow(row),
+          igtfRateForRow(row),
+        ),
       ),
     [rows, activeMethods, baseCurrency],
   );
@@ -222,10 +231,18 @@ export function PaymentForm({ onConfirm, onCancel, isProcessing }: Props) {
         const from = normalizeCurrency(rate.fromCurrency);
         const to = normalizeCurrency(rate.toCurrency);
         if (from === normalized && to === base) {
-          return { id: rate.id, rate: Number(rate.rate), label: `${Number(rate.rate).toFixed(2)} · ${from}/${to}` };
+          return {
+            id: rate.id,
+            rate: Number(rate.rate),
+            label: `${Number(rate.rate).toFixed(2)} · ${from}/${to}`,
+          };
         }
         if (from === base && to === normalized) {
-          return { id: rate.id, rate: 1 / Number(rate.rate), label: `${(1 / Number(rate.rate)).toFixed(2)} · ${normalized}/${base} (inversa)` };
+          return {
+            id: rate.id,
+            rate: 1 / Number(rate.rate),
+            label: `${(1 / Number(rate.rate)).toFixed(2)} · ${normalized}/${base} (inversa)`,
+          };
         }
         return null;
       })
@@ -250,52 +267,61 @@ export function PaymentForm({ onConfirm, onCancel, isProcessing }: Props) {
     igtfRateForRow,
   );
 
-  const catalogPatch =
- (row: PaymentDraft, method: CatalogPaymentMethod): Partial<PaymentDraft> => {
+  const catalogPatch = (row: PaymentDraft, method: CatalogPaymentMethod): Partial<PaymentDraft> => {
     const kind = METHOD_FOR_CATALOG_TYPE[method.type] ?? row.method;
     const destinationType = method.destinationType ?? DESTINATION_FOR_METHOD[kind];
     const destinationId =
       destinationType === 'BANK_ACCOUNT'
-        ? method.defaultAccountId ?? ''
+        ? (method.defaultAccountId ?? '')
         : destinationType === 'WALLET'
-          ? method.defaultWalletId ?? ''
+          ? (method.defaultWalletId ?? '')
           : '';
     const bankAccount =
       destinationType === 'BANK_ACCOUNT'
         ? bankAccounts.find((account) => account.id === destinationId)
         : undefined;
     const wallet =
-      destinationType === 'WALLET'
-        ? wallets.find((item) => item.id === destinationId)
-        : undefined;
+      destinationType === 'WALLET' ? wallets.find((item) => item.id === destinationId) : undefined;
     const destinationCurrency =
       destinationType === 'CASH_DRAWER'
         ? undefined
-        : bankAccount?.currency ?? wallet?.currency ?? method.defaultDestinationCurrency ?? undefined;
+        : (bankAccount?.currency ??
+          wallet?.currency ??
+          method.defaultDestinationCurrency ??
+          undefined);
     const currency = normalizeCurrency(destinationCurrency || documentCurrency);
     const registered = findRegisteredRate(currency);
     const targetExchangeRate = Number(registered.rate) > 0 ? Number(registered.rate) : 1;
-    const targetIgtfRate = normalizeCurrency(currency) !== normalizeCurrency(baseCurrency)
-      ? transactionTaxFor(method)
-      : 0;
+    const targetIgtfRate =
+      normalizeCurrency(currency) !== normalizeCurrency(baseCurrency)
+        ? transactionTaxFor(method)
+        : 0;
     const otherApplied = rows.reduce((sum, candidate) => {
       if (candidate.id === row.id) return sum;
-      return sum + summarizePayments(
-        [candidate],
-        0,
-        baseCurrency,
-        baseCurrency,
-        1,
-        commissionRateForRow,
-        igtfRateForRow,
-      ).applied;
+      return (
+        sum +
+        summarizePayments(
+          [candidate],
+          0,
+          baseCurrency,
+          baseCurrency,
+          1,
+          commissionRateForRow,
+          igtfRateForRow,
+        ).applied
+      );
     }, 0);
     const remainingDebt = Math.max(0, round2(baseTotal - otherApplied));
     const debtInTarget = suggestDebtAmount(remainingDebt, targetExchangeRate);
     const commissionRate = Math.max(0, Number(method.commissionRate) || 0);
-    const suggestedAmount = debtInTarget > 0
-      ? round2(debtInTarget + round2(debtInTarget * commissionRate) + round2(debtInTarget * targetIgtfRate))
-      : 0;
+    const suggestedAmount =
+      debtInTarget > 0
+        ? round2(
+            debtInTarget +
+              round2(debtInTarget * commissionRate) +
+              round2(debtInTarget * targetIgtfRate),
+          )
+        : 0;
 
     return {
       method: kind,
@@ -369,7 +395,9 @@ export function PaymentForm({ onConfirm, onCancel, isProcessing }: Props) {
   };
 
   const documentRateForBase = changeRateFromBase(documentCurrency);
-  const baseChangeAmount = round2(summary.change / (documentRateForBase > 0 ? documentRateForBase : 1));
+  const baseChangeAmount = round2(
+    summary.change / (documentRateForBase > 0 ? documentRateForBase : 1),
+  );
 
   const cashCurrencies = rows
     .filter((row) => row.method === 'CASH')
@@ -379,11 +407,20 @@ export function PaymentForm({ onConfirm, onCancel, isProcessing }: Props) {
       (entry) => normalizeCurrency(entry.currency) === normalizeCurrency(currency),
     );
   const usesUnknownAvailability = (currency: string, breakdown: Record<string, number>) =>
-    Object.entries(breakdown).some(([denomination, quantity]) => quantity > 0 && denominationsFor(currency)
-      .some((entry) => Number(entry.denomValue) === Number(denomination) && entry.available === null));
-  const unknownAvailabilityUsed = rows.some((row) => row.method === 'CASH'
-    && usesUnknownAvailability(row.currency, row.denominationBreakdown ?? {}))
-    || changeLines.some((line) => usesUnknownAvailability(line.currency, line.denominationBreakdown));
+    Object.entries(breakdown).some(
+      ([denomination, quantity]) =>
+        quantity > 0 &&
+        denominationsFor(currency).some(
+          (entry) => Number(entry.denomValue) === Number(denomination) && entry.available === null,
+        ),
+    );
+  const unknownAvailabilityUsed =
+    rows.some(
+      (row) =>
+        row.method === 'CASH' &&
+        usesUnknownAvailability(row.currency, row.denominationBreakdown ?? {}),
+    ) ||
+    changeLines.some((line) => usesUnknownAvailability(line.currency, line.denominationBreakdown));
   const availabilityConfirmedValid = !unknownAvailabilityUsed || manualAvailabilityConfirmed;
   const breakdownAmount = (line: ChangeLineDraft) =>
     round2(
@@ -400,25 +437,32 @@ export function PaymentForm({ onConfirm, onCancel, isProcessing }: Props) {
     const rate = changeRateFromDocument(currency);
     return rate > 0 ? rate : 1;
   };
-  const changeDeliveredDocument = round2(changeLines.reduce(
-    (sum, line) => sum + breakdownAmount(line) / changeRateFor(line.currency),
-    0,
-  ));
-  const changeRoundingAdjustmentDocument = round2(Math.max(0, summary.change - changeDeliveredDocument));
+  const changeDeliveredDocument = round2(
+    changeLines.reduce(
+      (sum, line) => sum + breakdownAmount(line) / changeRateFor(line.currency),
+      0,
+    ),
+  );
+  const changeRoundingAdjustmentDocument = round2(
+    Math.max(0, summary.change - changeDeliveredDocument),
+  );
   const deliveredChangeDocument = changeDeliveredDocument;
-  const smallestChangeDenominationDocument = usableChangeDenominations.reduce<number | null>((smallest, entry) => {
-    const value = Number(entry.denomValue) / changeRateFor(entry.currency);
-    if (!(value > 0)) return smallest;
-    return smallest === null || value < smallest ? value : smallest;
-  }, null);
-  const changeLinesHaveUsableDenominations = availableDenominations.length === 0
-    || usableChangeDenominations.length > 0;
+  const smallestChangeDenominationDocument = usableChangeDenominations.reduce<number | null>(
+    (smallest, entry) => {
+      const value = Number(entry.denomValue) / changeRateFor(entry.currency);
+      if (!(value > 0)) return smallest;
+      return smallest === null || value < smallest ? value : smallest;
+    },
+    null,
+  );
+  const changeLinesHaveUsableDenominations =
+    availableDenominations.length === 0 || usableChangeDenominations.length > 0;
   const effectiveChangeLines = changeLines
     .filter((line) => Object.values(line.denominationBreakdown).some((quantity) => quantity > 0))
     .map((line, index) => {
       const deliveredDocumentAmount = breakdownAmount(line) / changeRateFor(line.currency);
-      const rawDocumentAmount = deliveredDocumentAmount
-        + (index === 0 ? changeRoundingAdjustmentDocument : 0);
+      const rawDocumentAmount =
+        deliveredDocumentAmount + (index === 0 ? changeRoundingAdjustmentDocument : 0);
       return {
         ...line,
         amount: round6(rawDocumentAmount * changeRateFor(line.currency)),
@@ -432,57 +476,81 @@ export function PaymentForm({ onConfirm, onCancel, isProcessing }: Props) {
     (sum, line) => sum + line.rawDocumentAmount,
     0,
   );
-  const changeLinesValid = summary.change <= EPSILON || (
-    hasDetailedBreakdown
-    && changeDeliveredDocument > 0
-    && changeDeliveredDocument <= summary.change + EPSILON
-    && changeLineDocumentTotal + EPSILON >= summary.change
-  );
+  const changeLinesValid =
+    summary.change <= EPSILON ||
+    (hasDetailedBreakdown &&
+      changeDeliveredDocument > 0 &&
+      changeDeliveredDocument <= summary.change + EPSILON &&
+      changeLineDocumentTotal + EPSILON >= summary.change);
   const changeLinesBreakdownValid = effectiveChangeLines.every((line) =>
-    Object.entries(line.denominationBreakdown).filter(([, quantity]) => quantity > 0)
+    Object.entries(line.denominationBreakdown)
+      .filter(([, quantity]) => quantity > 0)
       .every(([denomination, quantity]) => {
         const available = denominationsFor(line.currency).find(
           (entry) => Number(entry.denomValue) === Number(denomination),
         );
-        return available?.available === null || available === undefined || quantity <= available.available;
-      }));
+        return (
+          available?.available === null ||
+          available === undefined ||
+          quantity <= available.available
+        );
+      }),
+  );
   const changeAcceptanceValid = effectiveChangeLines.every(
     (line) => cashCurrencies.includes(normalizeCurrency(line.currency)) || line.acceptedByCustomer,
   );
   const receivedBreakdownValid = rows.every((row) => {
-    const entries = Object.entries(row.denominationBreakdown ?? {}).filter(([, quantity]) => quantity > 0);
+    const entries = Object.entries(row.denominationBreakdown ?? {}).filter(
+      ([, quantity]) => quantity > 0,
+    );
     if (entries.length === 0) return true;
-    if (Math.abs(round2(entries.reduce((sum, [denomination, quantity]) => sum + Number(denomination) * quantity, 0)) - round2(Number(row.amount) || 0)) > EPSILON) return false;
+    if (
+      Math.abs(
+        round2(
+          entries.reduce(
+            (sum, [denomination, quantity]) => sum + Number(denomination) * quantity,
+            0,
+          ),
+        ) - round2(Number(row.amount) || 0),
+      ) > EPSILON
+    )
+      return false;
     return entries.every(([denomination, quantity]) => {
       const available = denominationsFor(row.currency).find(
         (entry) => Number(entry.denomValue) === Number(denomination),
       );
-      return available?.available === null || available === undefined || quantity <= available.available;
+      return (
+        available?.available === null || available === undefined || quantity <= available.available
+      );
     });
   });
 
   useEffect(() => {
     const registered = findRegisteredRate(documentCurrency);
-    setRows((current) => current.map((row) => ({
-      ...row,
-      currency: documentCurrency,
-      exchangeRate: registered.rate || '1',
-      registeredRate: registered.rate || '1',
-      currencyRateId: registered.id,
-    })));
+    setRows((current) =>
+      current.map((row) => ({
+        ...row,
+        currency: documentCurrency,
+        exchangeRate: registered.rate || '1',
+        registeredRate: registered.rate || '1',
+        currencyRateId: registered.id,
+      })),
+    );
   }, [documentCurrency]);
 
   useEffect(() => {
-    setRows((current) => current.map((row) => {
-      const registered = findRegisteredRate(row.currency);
-      if (!registered.rate || row.exchangeRate !== row.registeredRate) return row;
-      return {
-        ...row,
-        exchangeRate: registered.rate,
-        registeredRate: registered.rate,
-        currencyRateId: registered.id,
-      };
-    }));
+    setRows((current) =>
+      current.map((row) => {
+        const registered = findRegisteredRate(row.currency);
+        if (!registered.rate || row.exchangeRate !== row.registeredRate) return row;
+        return {
+          ...row,
+          exchangeRate: registered.rate,
+          registeredRate: registered.rate,
+          currencyRateId: registered.id,
+        };
+      }),
+    );
   }, [baseCurrency, rates]);
 
   useEffect(() => {
@@ -500,7 +568,10 @@ export function PaymentForm({ onConfirm, onCancel, isProcessing }: Props) {
     if (type === 'BANK_ACCOUNT') {
       return bankAccounts
         .filter((account) => normalizeCurrency(account.currency) === normalized)
-        .map((account) => ({ value: account.id, label: `${account.bankName} · ${account.accountNumber}` }));
+        .map((account) => ({
+          value: account.id,
+          label: `${account.bankName} · ${account.accountNumber}`,
+        }));
     }
     if (type === 'WALLET') {
       return wallets
@@ -530,19 +601,20 @@ export function PaymentForm({ onConfirm, onCancel, isProcessing }: Props) {
   const reasonValid = rows.every(
     (row) => row.rateReason.trim() || Number(row.exchangeRate) === Number(row.registeredRate),
   );
-  const changeRulesValid = !needsDetailedChange || (
-    hasDetailedBreakdown
-    && changeLinesValid
-    && changeLinesBreakdownValid
-    && changeLinesHaveUsableDenominations
-    && changeAcceptanceValid
-  );
-  const baseCanConfirm = summary.valid
-    && destinationValid
-    && reasonValid
-    && receivedBreakdownValid
-    && availabilityConfirmedValid
-    && !isProcessing;
+  const changeRulesValid =
+    !needsDetailedChange ||
+    (hasDetailedBreakdown &&
+      changeLinesValid &&
+      changeLinesBreakdownValid &&
+      changeLinesHaveUsableDenominations &&
+      changeAcceptanceValid);
+  const baseCanConfirm =
+    summary.valid &&
+    destinationValid &&
+    reasonValid &&
+    receivedBreakdownValid &&
+    availabilityConfirmedValid &&
+    !isProcessing;
   const canConfirm = baseCanConfirm && changeRulesValid;
 
   useEffect(() => {
@@ -703,13 +775,15 @@ export function PaymentForm({ onConfirm, onCancel, isProcessing }: Props) {
         usableChangeDenominations.map((entry) => normalizeCurrency(entry.currency)),
       );
       if (currencies.size === 0) currencies.add(changeCurrencyCode);
-      setChangeLines([...currencies].map((currency) => ({
-        id: crypto.randomUUID(),
-        currency,
-        amount: '0',
-        denominationBreakdown: {},
-        acceptedByCustomer: !cashCurrencies.includes(currency),
-      })));
+      setChangeLines(
+        [...currencies].map((currency) => ({
+          id: crypto.randomUUID(),
+          currency,
+          amount: '0',
+          denominationBreakdown: {},
+          acceptedByCustomer: !cashCurrencies.includes(currency),
+        })),
+      );
     }
     setChangeDrawerOpen(true);
   };
@@ -721,21 +795,29 @@ export function PaymentForm({ onConfirm, onCancel, isProcessing }: Props) {
       changeRateFromDocument,
       manualAvailabilityConfirmed,
     );
-    setChangeLines(suggestion.lines.map((line) => {
-      const currency = normalizeCurrency(line.currency);
-      return {
-        id: crypto.randomUUID(),
-        currency,
-        amount: line.amount.toFixed(6),
-        denominationBreakdown: line.breakdown,
-        acceptedByCustomer: !cashCurrencies.includes(currency),
-      };
-    }));
+    setChangeLines(
+      suggestion.lines.map((line) => {
+        const currency = normalizeCurrency(line.currency);
+        return {
+          id: crypto.randomUUID(),
+          currency,
+          amount: line.amount.toFixed(6),
+          denominationBreakdown: line.breakdown,
+          acceptedByCustomer: !cashCurrencies.includes(currency),
+        };
+      }),
+    );
   };
 
   const closeChangeDrawer = () => {
-    if (!changeLinesValid || !changeLinesBreakdownValid || !changeLinesHaveUsableDenominations
-      || !changeAcceptanceValid || !availabilityConfirmedValid) return;
+    if (
+      !changeLinesValid ||
+      !changeLinesBreakdownValid ||
+      !changeLinesHaveUsableDenominations ||
+      !changeAcceptanceValid ||
+      !availabilityConfirmedValid
+    )
+      return;
     setChangeDrawerOpen(false);
   };
 
@@ -792,21 +874,30 @@ export function PaymentForm({ onConfirm, onCancel, isProcessing }: Props) {
     const entry = denominationsFor(normalized).find(
       (item) => Number(item.denomValue) === denomination,
     );
-    const max = entry === undefined || entry.available === null ? Infinity : Number(entry.available);
+    const max =
+      entry === undefined || entry.available === null ? Infinity : Number(entry.available);
     const safeQuantity = Math.max(0, Math.min(max, Math.floor(quantity || 0)));
     setChangeLines((current) => {
       if (current.some((line) => line.currency === normalized)) {
-        return current.map((line) => line.currency === normalized
-          ? { ...line, denominationBreakdown: { ...line.denominationBreakdown, [key]: safeQuantity } }
-          : line);
+        return current.map((line) =>
+          line.currency === normalized
+            ? {
+                ...line,
+                denominationBreakdown: { ...line.denominationBreakdown, [key]: safeQuantity },
+              }
+            : line,
+        );
       }
-      return [...current, {
-        id: crypto.randomUUID(),
-        currency: normalized,
-        amount: '0',
-        denominationBreakdown: { [key]: safeQuantity },
-        acceptedByCustomer: !cashCurrencies.includes(normalized),
-      }];
+      return [
+        ...current,
+        {
+          id: crypto.randomUUID(),
+          currency: normalized,
+          amount: '0',
+          denominationBreakdown: { [key]: safeQuantity },
+          acceptedByCustomer: !cashCurrencies.includes(normalized),
+        },
+      ];
     });
   };
 
@@ -834,14 +925,16 @@ export function PaymentForm({ onConfirm, onCancel, isProcessing }: Props) {
     const receivedBase = paymentBaseAmount(row) / documentToBaseRate;
     const selectedMethod = catalogMethodFor(row);
     const paymentSplit = paymentSplits[index];
-    const netBase = paymentSplit.base * (Number(row.exchangeRate) || 0) / documentToBaseRate;
-    const igtf = paymentSplit.igtf * (Number(row.exchangeRate) || 0) / documentToBaseRate;
+    const netBase = (paymentSplit.base * (Number(row.exchangeRate) || 0)) / documentToBaseRate;
+    const igtf = (paymentSplit.igtf * (Number(row.exchangeRate) || 0)) / documentToBaseRate;
     const applied = Math.max(0, netBase);
     const catalogOptions = selectedMethod
       ? activeMethods.filter((method) => method.type === selectedMethod.type)
       : activeMethods;
     const amount = Number(row.amount) || 0;
-    const showBase = normalizeCurrency(row.currency) !== normalizeCurrency(baseCurrency) || Number(row.exchangeRate) !== 1;
+    const showBase =
+      normalizeCurrency(row.currency) !== normalizeCurrency(baseCurrency) ||
+      Number(row.exchangeRate) !== 1;
 
     return (
       <div className="space-y-3">
@@ -936,15 +1029,22 @@ export function PaymentForm({ onConfirm, onCancel, isProcessing }: Props) {
 
         {showBase && amount > 0 && Number(row.exchangeRate) > 0 && (
           <p className="text-[11px] text-text-muted">
-            Recibido: <span className="font-medium tabular-nums text-text-secondary">{formatMoney(receivedBase, documentCurrency)}</span>
+            Recibido:{' '}
+            <span className="font-medium tabular-nums text-text-secondary">
+              {formatMoney(receivedBase, documentCurrency)}
+            </span>
             {igtf > 0 && (
               <>
                 {' · IGTF: '}
-                <span className="font-medium tabular-nums text-text-secondary">{formatMoney(igtf, documentCurrency)}</span>
+                <span className="font-medium tabular-nums text-text-secondary">
+                  {formatMoney(igtf, documentCurrency)}
+                </span>
               </>
             )}
             {' · Abono al pedido: '}
-            <span className="font-medium tabular-nums text-text-secondary">{formatMoney(applied, documentCurrency)}</span>
+            <span className="font-medium tabular-nums text-text-secondary">
+              {formatMoney(applied, documentCurrency)}
+            </span>
           </p>
         )}
 
@@ -956,7 +1056,9 @@ export function PaymentForm({ onConfirm, onCancel, isProcessing }: Props) {
                 {' · Recargo '}
                 {formatPercent(paymentSplit.rate)}
                 {': '}
-                <span className="tabular-nums">{formatMoney(paymentSplit.surcharge, row.currency)}</span>
+                <span className="tabular-nums">
+                  {formatMoney(paymentSplit.surcharge, row.currency)}
+                </span>
               </>
             )}
             {paymentSplit.igtf > 0 && (
@@ -1028,7 +1130,9 @@ export function PaymentForm({ onConfirm, onCancel, isProcessing }: Props) {
                 >
                   <option value="">Tasa manual</option>
                   {rateOptions(row.currency).map((option) => (
-                    <option key={option.id} value={option.id}>{option.label}</option>
+                    <option key={option.id} value={option.id}>
+                      {option.label}
+                    </option>
                   ))}
                 </select>
               </label>
@@ -1044,7 +1148,9 @@ export function PaymentForm({ onConfirm, onCancel, isProcessing }: Props) {
                 >
                   <option value="">Selecciona destino</option>
                   {destinationOptionsForRow(row).map((option) => (
-                    <option key={option.value} value={option.value}>{option.label}</option>
+                    <option key={option.value} value={option.value}>
+                      {option.label}
+                    </option>
                   ))}
                 </select>
               </label>
@@ -1068,10 +1174,7 @@ export function PaymentForm({ onConfirm, onCancel, isProcessing }: Props) {
   };
 
   return (
-    <div
-      onKeyDown={handleKeyDown}
-      className="flex min-h-0 flex-1 flex-col"
-    >
+    <div onKeyDown={handleKeyDown} className="flex min-h-0 flex-1 flex-col">
       <div className="min-h-0 flex-1 space-y-3 overflow-y-auto px-6 py-4">
         {rows.length === 0 && (
           <div className="rounded-xl border border-dashed border-border-light px-4 py-8 text-center">
@@ -1084,12 +1187,15 @@ export function PaymentForm({ onConfirm, onCancel, isProcessing }: Props) {
         {rows.map((row, index) => {
           const selectedMethod = catalogMethodFor(row);
           const Icon = selectedMethod
-            ? METHOD_ICONS_BY_TYPE[selectedMethod.type] ?? CreditCard
+            ? (METHOD_ICONS_BY_TYPE[selectedMethod.type] ?? CreditCard)
             : METHOD_ICONS[row.method];
           const paymentSplit = paymentSplits[index];
 
           return (
-            <div key={row.id} className="flex items-center justify-between gap-3 rounded-xl border border-border p-3">
+            <div
+              key={row.id}
+              className="flex items-center justify-between gap-3 rounded-xl border border-border p-3"
+            >
               <div className="flex min-w-0 items-center gap-3">
                 <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-accent-alpha text-accent">
                   <Icon aria-hidden className="h-4 w-4" />
@@ -1097,7 +1203,8 @@ export function PaymentForm({ onConfirm, onCancel, isProcessing }: Props) {
                 <div className="min-w-0">
                   <p className="text-xs font-semibold text-text-primary">Pago {index + 1}</p>
                   <p className="truncate text-sm text-text-primary">
-                    {methodLabelFor(row)} · Base del pago {formatMoney(paymentSplit.base, row.currency)}
+                    {methodLabelFor(row)} · Base del pago{' '}
+                    {formatMoney(paymentSplit.base, row.currency)}
                   </p>
                   <p className="text-[11px] text-text-muted">
                     Recibido {formatMoney(Number(row.amount) || 0, row.currency)} · {row.currency}
@@ -1139,7 +1246,13 @@ export function PaymentForm({ onConfirm, onCancel, isProcessing }: Props) {
       <footer className="shrink-0 border-t border-border px-6 py-4">
         <div className="mb-3 space-y-1 rounded-lg bg-surface-hover px-3 py-2 text-xs">
           <div className="flex justify-between">
-            <span className={summary.covered && !summary.nonCashOverpay ? 'font-medium text-success' : 'font-medium text-error'}>
+            <span
+              className={
+                summary.covered && !summary.nonCashOverpay
+                  ? 'font-medium text-success'
+                  : 'font-medium text-error'
+              }
+            >
               Recibido: {formatMoney(summary.paid, documentCurrency)}
             </span>
             <span className="text-text-secondary">
@@ -1150,7 +1263,9 @@ export function PaymentForm({ onConfirm, onCancel, isProcessing }: Props) {
           {summary.remaining > 0 && (
             <div className="flex justify-between text-error">
               <span>Falta</span>
-              <span className="font-medium tabular-nums">{formatMoney(summary.remaining, documentCurrency)}</span>
+              <span className="font-medium tabular-nums">
+                {formatMoney(summary.remaining, documentCurrency)}
+              </span>
             </div>
           )}
           {summary.change > EPSILON && (
@@ -1158,7 +1273,11 @@ export function PaymentForm({ onConfirm, onCancel, isProcessing }: Props) {
               <div className="flex items-center justify-between gap-3">
                 <div>
                   <p className="font-medium tabular-nums text-text-primary">
-                    Vuelto {formatMoney(summary.change * changeRateFromDocument(changeCurrencyCode), changeCurrencyCode)}
+                    Vuelto{' '}
+                    {formatMoney(
+                      summary.change * changeRateFromDocument(changeCurrencyCode),
+                      changeCurrencyCode,
+                    )}
                   </p>
                   {changeCurrencyCode !== documentCurrency && (
                     <p className="text-[11px] tabular-nums text-text-muted">
@@ -1167,8 +1286,17 @@ export function PaymentForm({ onConfirm, onCancel, isProcessing }: Props) {
                   )}
                   {hasDetailedBreakdown && (
                     <p className="text-[11px] tabular-nums text-success">
-                      Entregado {formatMoney(deliveredChangeDocument * changeRateFromDocument(changeCurrencyCode), changeCurrencyCode)}
-                      {' · '}Ajuste {formatMoney(changeRoundingAdjustmentDocument * changeRateFromDocument(changeCurrencyCode), changeCurrencyCode)}
+                      Entregado{' '}
+                      {formatMoney(
+                        deliveredChangeDocument * changeRateFromDocument(changeCurrencyCode),
+                        changeCurrencyCode,
+                      )}
+                      {' · '}Ajuste{' '}
+                      {formatMoney(
+                        changeRoundingAdjustmentDocument *
+                          changeRateFromDocument(changeCurrencyCode),
+                        changeCurrencyCode,
+                      )}
                     </p>
                   )}
                 </div>
@@ -1181,7 +1309,9 @@ export function PaymentForm({ onConfirm, onCancel, isProcessing }: Props) {
                 </button>
               </div>
               {needsDetailedChange && !hasDetailedBreakdown && (
-                <p className="mt-1 text-[11px] text-warning">Define los billetes antes de cobrar.</p>
+                <p className="mt-1 text-[11px] text-warning">
+                  Define los billetes antes de cobrar.
+                </p>
               )}
             </div>
           )}
@@ -1195,13 +1325,17 @@ export function PaymentForm({ onConfirm, onCancel, isProcessing }: Props) {
               {surchargeTotal > 0 && (
                 <div className="flex justify-between">
                   <span>Recargo métodos de pago</span>
-                  <span className="tabular-nums">{formatMoney(surchargeTotal, documentCurrency)}</span>
+                  <span className="tabular-nums">
+                    {formatMoney(surchargeTotal, documentCurrency)}
+                  </span>
                 </div>
               )}
               {summary.igtf > 0 && (
                 <div className="flex justify-between">
                   <span>IGTF incluido</span>
-                  <span className="tabular-nums">{formatMoney(summary.igtf, documentCurrency)}</span>
+                  <span className="tabular-nums">
+                    {formatMoney(summary.igtf, documentCurrency)}
+                  </span>
                 </div>
               )}
               <div className="flex justify-between">
@@ -1214,7 +1348,9 @@ export function PaymentForm({ onConfirm, onCancel, isProcessing }: Props) {
                         ? 'Abono del pago (recibido − recargo)'
                         : 'Abono del pago'}
                 </span>
-                <span className="tabular-nums">{formatMoney(summary.applied, documentCurrency)}</span>
+                <span className="tabular-nums">
+                  {formatMoney(summary.applied, documentCurrency)}
+                </span>
               </div>
             </div>
           </details>
@@ -1225,7 +1361,8 @@ export function PaymentForm({ onConfirm, onCancel, isProcessing }: Props) {
         )}
         {rows.length > 0 && !summary.rowsValid && (
           <p className="mb-3 text-xs text-error">
-            Cada pago necesita un monto mayor a 0 y una tasa válida. En moneda extranjera, el total debe cubrir recargos e IGTF cuando correspondan.
+            Cada pago necesita un monto mayor a 0 y una tasa válida. En moneda extranjera, el total
+            debe cubrir recargos e IGTF cuando correspondan.
           </p>
         )}
         {summary.rowsValid && !destinationValid && (
@@ -1240,12 +1377,14 @@ export function PaymentForm({ onConfirm, onCancel, isProcessing }: Props) {
         )}
         {summary.rowsValid && !receivedBreakdownValid && (
           <p className="mb-3 text-xs text-error">
-            El desglose de billetes recibidos debe coincidir con el monto y respetar lo disponible en caja.
+            El desglose de billetes recibidos debe coincidir con el monto y respetar lo disponible
+            en caja.
           </p>
         )}
         {summary.rowsValid && summary.nonCashOverpay && (
           <p className="mb-3 text-xs text-error">
-            Solo el efectivo puede exceder el total. Ajusta los pagos con tarjeta, transferencia o pago móvil.
+            Solo el efectivo puede exceder el total. Ajusta los pagos con tarjeta, transferencia o
+            pago móvil.
           </p>
         )}
         {unknownAvailabilityUsed && !changeDrawerOpen && (
@@ -1284,7 +1423,7 @@ export function PaymentForm({ onConfirm, onCancel, isProcessing }: Props) {
         open={editingRow !== null}
         onClose={cancelPaymentEditor}
         title={`Editar pago ${editingIndex + 1}`}
-        footer={(
+        footer={
           <div className="flex gap-2">
             <button
               type="button"
@@ -1301,7 +1440,7 @@ export function PaymentForm({ onConfirm, onCancel, isProcessing }: Props) {
               Guardar pago
             </button>
           </div>
-        )}
+        }
       >
         {editingRow ? renderPaymentEditor(editingRow, editingIndex) : null}
       </Drawer>
@@ -1309,7 +1448,7 @@ export function PaymentForm({ onConfirm, onCancel, isProcessing }: Props) {
         open={changeDrawerOpen}
         onClose={closeChangeDrawer}
         title="Dar vuelto"
-        footer={(
+        footer={
           <button
             type="button"
             onClick={closeChangeDrawer}
@@ -1317,36 +1456,44 @@ export function PaymentForm({ onConfirm, onCancel, isProcessing }: Props) {
           >
             Listo
           </button>
-        )}
+        }
       >
         <div className="space-y-4">
           <div className="grid grid-cols-3 gap-2 rounded-lg border border-border px-3 py-2">
             <div>
               <p className="text-[11px] text-text-muted">Vuelto exacto</p>
               <p className="font-semibold tabular-nums text-text-primary">
-                {formatMoney(summary.change * changeRateFromDocument(changeCurrencyCode), changeCurrencyCode)}
+                {formatMoney(
+                  summary.change * changeRateFromDocument(changeCurrencyCode),
+                  changeCurrencyCode,
+                )}
               </p>
             </div>
             <div>
               <p className="text-[11px] text-text-muted">Cambio a entregar</p>
               <p className="font-semibold tabular-nums text-text-primary">
-                {formatMoney(deliveredChangeDocument * changeRateFromDocument(changeCurrencyCode), changeCurrencyCode)}
+                {formatMoney(
+                  deliveredChangeDocument * changeRateFromDocument(changeCurrencyCode),
+                  changeCurrencyCode,
+                )}
               </p>
             </div>
             <div>
               <p className="text-[11px] text-text-muted">Ajuste por redondeo</p>
               <p className="font-semibold tabular-nums text-text-primary">
-                {formatMoney(changeRoundingAdjustmentDocument * changeRateFromDocument(changeCurrencyCode), changeCurrencyCode)}
+                {formatMoney(
+                  changeRoundingAdjustmentDocument * changeRateFromDocument(changeCurrencyCode),
+                  changeCurrencyCode,
+                )}
               </p>
             </div>
             <p className="col-span-3 text-[11px] text-text-muted">
-              Menor billete disponible:
-              {' '}
+              Menor billete disponible:{' '}
               {smallestChangeDenominationDocument !== null
                 ? formatMoney(
-                  smallestChangeDenominationDocument * changeRateFromDocument(changeCurrencyCode),
-                  changeCurrencyCode,
-                )
+                    smallestChangeDenominationDocument * changeRateFromDocument(changeCurrencyCode),
+                    changeCurrencyCode,
+                  )
                 : '—'}
             </p>
           </div>
@@ -1369,12 +1516,15 @@ export function PaymentForm({ onConfirm, onCancel, isProcessing }: Props) {
                 <section key={line.id} className="rounded-lg border border-border px-3 py-2">
                   <header className="flex flex-wrap items-center justify-between gap-2">
                     <div className="flex flex-wrap items-center gap-2">
-                      <span className="text-xs font-semibold text-text-primary">{line.currency}</span>
+                      <span className="text-xs font-semibold text-text-primary">
+                        {line.currency}
+                      </span>
                       <span className="rounded bg-surface-hover px-1.5 py-0.5 text-[11px] font-medium tabular-nums text-text-primary">
                         Entregado: {formatMoney(given, line.currency)}
                       </span>
                       <span className="text-[11px] tabular-nums text-text-muted">
-                        Equivale: {formatMoney(given / changeRateFor(line.currency), documentCurrency)}
+                        Equivale:{' '}
+                        {formatMoney(given / changeRateFor(line.currency), documentCurrency)}
                       </span>
                     </div>
                     {!cashCurrencies.includes(normalizeCurrency(line.currency)) && (
@@ -1384,9 +1534,15 @@ export function PaymentForm({ onConfirm, onCancel, isProcessing }: Props) {
                           type="checkbox"
                           aria-label="Aceptada por el cliente"
                           checked={line.acceptedByCustomer}
-                          onChange={(event) => setChangeLines((current) => current.map((item) => item.id === line.id
-                            ? { ...item, acceptedByCustomer: event.target.checked }
-                            : item))}
+                          onChange={(event) =>
+                            setChangeLines((current) =>
+                              current.map((item) =>
+                                item.id === line.id
+                                  ? { ...item, acceptedByCustomer: event.target.checked }
+                                  : item,
+                              ),
+                            )
+                          }
                         />
                         <label htmlFor={`accept-${line.id}`}>Cliente acepta otra moneda</label>
                       </div>
@@ -1401,7 +1557,9 @@ export function PaymentForm({ onConfirm, onCancel, isProcessing }: Props) {
                           key={`${line.id}-${key}`}
                           className="flex items-center justify-between gap-1 rounded-md border border-border-light px-2 py-1 text-xs"
                         >
-                          <span className="tabular-nums">{formatMoney(entry.denomValue, entry.currency)}</span>
+                          <span className="tabular-nums">
+                            {formatMoney(entry.denomValue, entry.currency)}
+                          </span>
                           <span className="text-[10px] text-text-muted">
                             {entry.available === null ? 'libre' : `x${entry.available}`}
                           </span>
@@ -1411,11 +1569,13 @@ export function PaymentForm({ onConfirm, onCancel, isProcessing }: Props) {
                             min={0}
                             max={entry.available ?? undefined}
                             value={value}
-                            onChange={(event) => setDenominationQuantity(
-                              entry.currency,
-                              entry.denomValue,
-                              Number(event.target.value),
-                            )}
+                            onChange={(event) =>
+                              setDenominationQuantity(
+                                entry.currency,
+                                entry.denomValue,
+                                Number(event.target.value),
+                              )
+                            }
                             className="w-10 rounded border border-border bg-surface px-1 text-right text-xs tabular-nums"
                           />
                         </label>
@@ -1433,19 +1593,34 @@ export function PaymentForm({ onConfirm, onCancel, isProcessing }: Props) {
           )}
           {hasDetailedBreakdown && !changeLinesValid && (
             <p role="alert" className="text-xs text-error">
-              Entregas {formatMoney(deliveredChangeDocument * changeRateFromDocument(changeCurrencyCode), changeCurrencyCode)}
-              {' '}de {formatMoney(summary.change * changeRateFromDocument(changeCurrencyCode), changeCurrencyCode)}.
-              Ajusta los billetes o usa «Sugerir billetes»; el vuelto entregado no puede superar el exacto.
+              Entregas{' '}
+              {formatMoney(
+                deliveredChangeDocument * changeRateFromDocument(changeCurrencyCode),
+                changeCurrencyCode,
+              )}{' '}
+              de{' '}
+              {formatMoney(
+                summary.change * changeRateFromDocument(changeCurrencyCode),
+                changeCurrencyCode,
+              )}
+              . Ajusta los billetes o usa «Sugerir billetes»; el vuelto entregado no puede superar
+              el exacto.
             </p>
           )}
           {!changeLinesBreakdownValid && (
-            <p role="alert" className="text-xs text-error">Hay billetes por encima de lo disponible en caja.</p>
+            <p role="alert" className="text-xs text-error">
+              Hay billetes por encima de lo disponible en caja.
+            </p>
           )}
           {!changeLinesHaveUsableDenominations && (
-            <p role="alert" className="text-xs text-error">No hay denominaciones disponibles para dar vuelto en una de las monedas.</p>
+            <p role="alert" className="text-xs text-error">
+              No hay denominaciones disponibles para dar vuelto en una de las monedas.
+            </p>
           )}
           {hasDetailedBreakdown && !changeAcceptanceValid && (
-            <p role="alert" className="text-xs text-error">Confirma que el cliente acepta el vuelto en otra moneda.</p>
+            <p role="alert" className="text-xs text-error">
+              Confirma que el cliente acepta el vuelto en otra moneda.
+            </p>
           )}
           {unknownAvailabilityUsed && (
             <label className="flex items-start gap-2 text-xs text-text-secondary">

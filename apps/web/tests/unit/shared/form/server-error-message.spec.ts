@@ -16,15 +16,15 @@ describe('extractServerMessage', () => {
   });
 
   it('joins array messages from an Axios response', () => {
-    expect(
-      extractServerMessage(httpError({ message: ['Error A', 'Error B'] }), 'fallback'),
-    ).toBe('Error A · Error B');
+    expect(extractServerMessage(httpError({ message: ['Error A', 'Error B'] }), 'fallback')).toBe(
+      'Error A · Error B',
+    );
   });
 
   it('accepts plain error objects with a response payload', () => {
-    expect(
-      extractServerMessage({ response: { data: { message: 'Conflicto' } } }, 'fallback'),
-    ).toBe('Conflicto');
+    expect(extractServerMessage({ response: { data: { message: 'Conflicto' } } }, 'fallback')).toBe(
+      'Conflicto',
+    );
   });
 
   it('returns the fallback when the server sent no usable message', () => {

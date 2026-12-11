@@ -146,9 +146,7 @@ export function ClientInsightsSection({ clientId }: { clientId: string }) {
             {t('crm.ficha.insights.preferences')}
           </h3>
           {preferences.categories.length === 0 && preferences.brands.length === 0 ? (
-            <p className="text-xs text-text-secondary">
-              {t('crm.ficha.insights.noPreferences')}
-            </p>
+            <p className="text-xs text-text-secondary">{t('crm.ficha.insights.noPreferences')}</p>
           ) : (
             <div className="space-y-3">
               {preferences.categories.length > 0 && (
@@ -206,7 +204,9 @@ export function ClientInsightsSection({ clientId }: { clientId: string }) {
                   <span className="min-w-0 flex-1 truncate text-xs text-text-primary">
                     {product.product}
                   </span>
-                  <span className="shrink-0 text-[11px] text-text-secondary">×{product.quantity}</span>
+                  <span className="shrink-0 text-[11px] text-text-secondary">
+                    ×{product.quantity}
+                  </span>
                   <span className="shrink-0 text-[11px] font-medium text-text-primary">
                     {formatMoney(product.total, baseCurrency)}
                   </span>

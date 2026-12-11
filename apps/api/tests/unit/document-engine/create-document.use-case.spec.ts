@@ -1,6 +1,9 @@
 import { CreateDocumentUseCase } from '../../../src/modules/document-engine/application/create-document.use-case';
 import { DocumentRepository } from '../../../src/modules/document-engine/domain/document.repository.interface';
-import { DocumentType, DocumentStatus } from '../../../src/modules/document-engine/domain/document.entity';
+import {
+  DocumentType,
+  DocumentStatus,
+} from '../../../src/modules/document-engine/domain/document.entity';
 
 describe('CreateDocumentUseCase', () => {
   let useCase: CreateDocumentUseCase;
@@ -154,25 +157,32 @@ describe('CreateDocumentUseCase', () => {
       deletedAt: null,
     });
 
-    await useCase.execute({
-      documentType: DocumentType.PURCHASE_ORDER,
-      currency: 'VES',
-      lines: [{
-        description: 'Line',
-        quantity: 1,
-        unitPrice: 100,
-        taxRate: 19,
-        taxes: [
-          { taxType: 'IVA_DEBIT', percentage: 16, isWithholding: false },
-          { taxType: 'IGTF', percentage: 3, isWithholding: false },
-        ],
-      }] as any,
-    }, { tenantId: 'tenant-1', userId: 'user-1' });
+    await useCase.execute(
+      {
+        documentType: DocumentType.PURCHASE_ORDER,
+        currency: 'VES',
+        lines: [
+          {
+            description: 'Line',
+            quantity: 1,
+            unitPrice: 100,
+            taxRate: 19,
+            taxes: [
+              { taxType: 'IVA_DEBIT', percentage: 16, isWithholding: false },
+              { taxType: 'IGTF', percentage: 3, isWithholding: false },
+            ],
+          },
+        ] as any,
+      },
+      { tenantId: 'tenant-1', userId: 'user-1' },
+    );
 
-    expect(repository.create).toHaveBeenCalledWith(expect.objectContaining({
-      taxTotal: 16,
-      lines: [expect.objectContaining({ taxRate: 16, taxAmount: 16 })],
-    }));
+    expect(repository.create).toHaveBeenCalledWith(
+      expect.objectContaining({
+        taxTotal: 16,
+        lines: [expect.objectContaining({ taxRate: 16, taxAmount: 16 })],
+      }),
+    );
   });
 
   it('should throw if repository fails', async () => {
@@ -182,9 +192,7 @@ describe('CreateDocumentUseCase', () => {
       useCase.execute(
         {
           documentType: DocumentType.SALES_INVOICE,
-          lines: [
-            { description: 'Item', quantity: 1, unitPrice: 100, taxRate: 0 },
-          ],
+          lines: [{ description: 'Item', quantity: 1, unitPrice: 100, taxRate: 0 }],
         },
         { tenantId: 't1', userId: 'u1' },
       ),

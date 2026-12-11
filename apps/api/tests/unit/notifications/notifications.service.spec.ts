@@ -37,12 +37,19 @@ describe('NotificationsService', () => {
   beforeEach(() => jest.resetAllMocks());
 
   it('lists with the tenant scope and reports the global unread count', async () => {
-    repo.findAll.mockResolvedValue({ items: [notification('d-1'), notification('d-2', ['u-1'])], total: 7 });
+    repo.findAll.mockResolvedValue({
+      items: [notification('d-1'), notification('d-2', ['u-1'])],
+      total: 7,
+    });
     repo.countUnread.mockResolvedValue(3);
 
     const result = await service.list('t-1', 'u-1', { category: 'APPROVAL', limit: 20, offset: 0 });
 
-    expect(repo.findAll).toHaveBeenCalledWith('t-1', { category: 'APPROVAL', limit: 20, offset: 0 });
+    expect(repo.findAll).toHaveBeenCalledWith('t-1', {
+      category: 'APPROVAL',
+      limit: 20,
+      offset: 0,
+    });
     expect(repo.countUnread).toHaveBeenCalledWith('t-1', 'u-1');
     expect(result.total).toBe(7);
     expect(result.unread).toBe(3);
@@ -70,7 +77,9 @@ describe('NotificationsService', () => {
     repo.deleteNotIn.mockResolvedValue(2);
 
     await expect(service.markAllRead('t-1', 'u-1')).resolves.toEqual({ updated: 4 });
-    await expect(service.removeStale('t-1', ['approval:d-1'], ['approval:'])).resolves.toEqual({ removed: 2 });
+    await expect(service.removeStale('t-1', ['approval:d-1'], ['approval:'])).resolves.toEqual({
+      removed: 2,
+    });
     expect(repo.deleteNotIn).toHaveBeenCalledWith('t-1', ['approval:d-1'], ['approval:']);
   });
 

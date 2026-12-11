@@ -2,13 +2,24 @@ import { expect, test, type Page } from '@playwright/test';
 
 async function openProductDrawer(page: Page) {
   await page.addInitScript(() => {
-    localStorage.setItem('atrio-auth', JSON.stringify({
-      state: {
-        token: 'test-token',
-        user: { id: 'u-1', email: 'qa@atrio.test', name: 'QA', locale: 'es', enabledModules: [], permissions: ['inventory:product:create'], tenantId: 't-1' },
-      },
-      version: 0,
-    }));
+    localStorage.setItem(
+      'atrio-auth',
+      JSON.stringify({
+        state: {
+          token: 'test-token',
+          user: {
+            id: 'u-1',
+            email: 'qa@atrio.test',
+            name: 'QA',
+            locale: 'es',
+            enabledModules: [],
+            permissions: ['inventory:product:create'],
+            tenantId: 't-1',
+          },
+        },
+        version: 0,
+      }),
+    );
     localStorage.setItem('x-tenant-id', 't-1');
   });
   await page.route('**/api/v1/**', (route) => {
@@ -18,7 +29,14 @@ async function openProductDrawer(page: Page) {
           totalProducts: 0,
           stockHealth: { healthy: 0, low: 0, out: 0, overstock: 0 },
           valuation: { currency: 'USD', totalValue: 0, categories: [] },
-          coverage: { periodDays: 30, medianDays: null, under7: 0, from7to30: 0, over30: 0, noSales: 0 },
+          coverage: {
+            periodDays: 30,
+            medianDays: null,
+            under7: 0,
+            from7to30: 0,
+            over30: 0,
+            noSales: 0,
+          },
         },
       });
     }
@@ -33,10 +51,12 @@ async function openProductDrawer(page: Page) {
 
 async function expectDockedRight(page: Page) {
   const viewport = page.viewportSize()!;
-  await expect.poll(async () => {
-    const box = await page.getByRole('dialog').boundingBox();
-    return box ? Math.round(box.x + box.width) : 0;
-  }).toBe(viewport.width);
+  await expect
+    .poll(async () => {
+      const box = await page.getByRole('dialog').boundingBox();
+      return box ? Math.round(box.x + box.width) : 0;
+    })
+    .toBe(viewport.width);
 }
 
 test('opens on the right and closes with Escape, X and Cancel', async ({ page }) => {
@@ -44,7 +64,10 @@ test('opens on the right and closes with Escape, X and Cancel', async ({ page })
   const drawer = await openProductDrawer(page);
   await expect(drawer).toHaveAttribute('data-placement', 'right');
   await expectDockedRight(page);
-  await expect(page.locator('[data-slot="drawer-content"]')).toHaveAttribute('data-placement', 'right');
+  await expect(page.locator('[data-slot="drawer-content"]')).toHaveAttribute(
+    'data-placement',
+    'right',
+  );
   await page.keyboard.press('Escape');
   await expect(drawer).toBeHidden();
   await expect(create).toBeFocused();
@@ -87,12 +110,16 @@ test('retains inputs on failure and closes only after saving', async ({ page }) 
     if (route.request().method() !== 'POST') return route.fallback();
     submissions += 1;
     expect(route.request().postDataJSON()).toMatchObject({
-      sku: 'TEST-001', name: 'Producto de prueba', costPrice: 10, unitPrice: 15,
+      sku: 'TEST-001',
+      name: 'Producto de prueba',
+      costPrice: 10,
+      unitPrice: 15,
     });
 
     return route.fulfill({
       status: submissions === 1 ? 400 : 201,
-      json: submissions === 1 ? { message: ['El producto no se pudo guardar'] } : { id: 'new-product' },
+      json:
+        submissions === 1 ? { message: ['El producto no se pudo guardar'] } : { id: 'new-product' },
     });
   });
 

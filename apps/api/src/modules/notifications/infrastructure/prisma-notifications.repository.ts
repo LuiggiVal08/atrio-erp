@@ -65,7 +65,9 @@ export class PrismaNotificationsRepository implements NotificationsRepository {
     if (!row || !row.isUnread(userId)) return row;
     const updated = await this.prisma.notification.update({
       where: { id: row.data.id },
-      data: { readByUserIds: { set: row.data.readByUserIds.filter((id) => id !== userId).concat(userId) } },
+      data: {
+        readByUserIds: { set: row.data.readByUserIds.filter((id) => id !== userId).concat(userId) },
+      },
     });
     return this.map(updated);
   }

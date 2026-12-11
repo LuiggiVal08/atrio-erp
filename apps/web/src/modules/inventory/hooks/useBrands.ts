@@ -31,24 +31,33 @@ export function useCreateBrand() {
   return useMutation({
     mutationFn: async (data: { name: string; logoFileId?: string }) =>
       (await api.post('/inventory/brands', data)).data as ProductBrand,
-    onSuccess: () => Promise.all([
-      queryClient.invalidateQueries({ queryKey: ['brands'] }),
-      queryClient.invalidateQueries({ queryKey: ['inventory'] }),
-      queryClient.invalidateQueries({ queryKey: ['product'] }),
-    ]),
+    onSuccess: () =>
+      Promise.all([
+        queryClient.invalidateQueries({ queryKey: ['brands'] }),
+        queryClient.invalidateQueries({ queryKey: ['inventory'] }),
+        queryClient.invalidateQueries({ queryKey: ['product'] }),
+      ]),
   });
 }
 
 export function useUpdateBrand() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: async ({ id, ...data }: { id: string; name?: string; logoFileId?: string | null; isActive?: boolean }) =>
-      (await api.patch(`/inventory/brands/${id}`, data)).data as ProductBrand,
-    onSuccess: () => Promise.all([
-      queryClient.invalidateQueries({ queryKey: ['brands'] }),
-      queryClient.invalidateQueries({ queryKey: ['inventory'] }),
-      queryClient.invalidateQueries({ queryKey: ['product'] }),
-    ]),
+    mutationFn: async ({
+      id,
+      ...data
+    }: {
+      id: string;
+      name?: string;
+      logoFileId?: string | null;
+      isActive?: boolean;
+    }) => (await api.patch(`/inventory/brands/${id}`, data)).data as ProductBrand,
+    onSuccess: () =>
+      Promise.all([
+        queryClient.invalidateQueries({ queryKey: ['brands'] }),
+        queryClient.invalidateQueries({ queryKey: ['inventory'] }),
+        queryClient.invalidateQueries({ queryKey: ['product'] }),
+      ]),
   });
 }
 
@@ -60,10 +69,11 @@ export function useUploadBrandLogo() {
       formData.append('logo', file);
       return (await api.post(`/inventory/brands/${id}/logo`, formData)).data as ProductBrand;
     },
-    onSuccess: () => Promise.all([
-      queryClient.invalidateQueries({ queryKey: ['brands'] }),
-      queryClient.invalidateQueries({ queryKey: ['inventory'] }),
-      queryClient.invalidateQueries({ queryKey: ['product'] }),
-    ]),
+    onSuccess: () =>
+      Promise.all([
+        queryClient.invalidateQueries({ queryKey: ['brands'] }),
+        queryClient.invalidateQueries({ queryKey: ['inventory'] }),
+        queryClient.invalidateQueries({ queryKey: ['product'] }),
+      ]),
   });
 }

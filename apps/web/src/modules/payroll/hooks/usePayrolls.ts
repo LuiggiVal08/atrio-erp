@@ -243,8 +243,12 @@ export function usePayrollInputs(periodId: string) {
 export function useAddPayrollInput(periodId: string) {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: async (data: { relationshipId: string; conceptId: string; amount: number; description?: string }) =>
-      (await api.post(`/payroll/periods/${periodId}/inputs`, data)).data,
+    mutationFn: async (data: {
+      relationshipId: string;
+      conceptId: string;
+      amount: number;
+      description?: string;
+    }) => (await api.post(`/payroll/periods/${periodId}/inputs`, data)).data,
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ['payroll-inputs', periodId] }),
   });
 }
@@ -253,10 +257,12 @@ export function useUpdatePayrollInput(periodId: string) {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: async (data: { id: string; amount: number; description?: string }) =>
-      (await api.patch(`/payroll/periods/${periodId}/inputs/${data.id}`, {
-        amount: data.amount,
-        description: data.description,
-      })).data,
+      (
+        await api.patch(`/payroll/periods/${periodId}/inputs/${data.id}`, {
+          amount: data.amount,
+          description: data.description,
+        })
+      ).data,
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ['payroll-inputs', periodId] }),
   });
 }
@@ -264,9 +270,12 @@ export function useUpdatePayrollInput(periodId: string) {
 export function useEmployeeLoans(relationshipId?: string) {
   return useQuery<EmployeeLoan[]>({
     queryKey: ['employee-loans', relationshipId],
-    queryFn: async () => (await api.get('/payroll/loans', {
-      params: relationshipId ? { relationshipId } : undefined,
-    })).data,
+    queryFn: async () =>
+      (
+        await api.get('/payroll/loans', {
+          params: relationshipId ? { relationshipId } : undefined,
+        })
+      ).data,
   });
 }
 

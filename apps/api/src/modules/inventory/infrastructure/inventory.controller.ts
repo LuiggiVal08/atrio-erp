@@ -1,4 +1,16 @@
-import { Controller, Get, Post, Patch, Delete, Param, Body, Query, UseGuards, NotFoundException, BadRequestException } from '@nestjs/common';
+import {
+  Controller,
+  Get,
+  Post,
+  Patch,
+  Delete,
+  Param,
+  Body,
+  Query,
+  UseGuards,
+  NotFoundException,
+  BadRequestException,
+} from '@nestjs/common';
 import { ApiTags, ApiOperation } from '@nestjs/swagger';
 import { JwtAuthGuard } from '@/common/auth/jwt-auth.guard';
 import { RbacGuard } from '@/common/auth/rbac.guard';
@@ -17,7 +29,28 @@ import { ReorderPointService } from '../application/reorder-point.service';
 import { BranchService } from '../application/branch.service';
 import { InventorySummaryService } from '../application/inventory-summary.service';
 import { ProductBrandService } from '../application/product-brand.service';
-import { CreateProductCategoryDto, UpdateProductCategoryDto, CreateProductBrandDto, UpdateProductBrandDto, CreateProductDto, UpdateProductDto, CreateWarehouseDto, UpdateWarehouseDto, CreateBranchDto, UpdateBranchDto, StockMovementQueryDto, StockLotQueryDto, AdjustStockDto, CreateTransferDto, ReceiveTransferDto, SetReorderPointDto, UpdateReorderPointDto, CreateStorageLocationDto, UpdateStorageLocationDto, GenerateStorageLocationsDto } from './dto/inventory.dto';
+import {
+  CreateProductCategoryDto,
+  UpdateProductCategoryDto,
+  CreateProductBrandDto,
+  UpdateProductBrandDto,
+  CreateProductDto,
+  UpdateProductDto,
+  CreateWarehouseDto,
+  UpdateWarehouseDto,
+  CreateBranchDto,
+  UpdateBranchDto,
+  StockMovementQueryDto,
+  StockLotQueryDto,
+  AdjustStockDto,
+  CreateTransferDto,
+  ReceiveTransferDto,
+  SetReorderPointDto,
+  UpdateReorderPointDto,
+  CreateStorageLocationDto,
+  UpdateStorageLocationDto,
+  GenerateStorageLocationsDto,
+} from './dto/inventory.dto';
 
 @ApiTags('Inventory')
 @Controller('inventory')
@@ -71,7 +104,11 @@ export class InventoryController {
   @Patch('brands/:id')
   @RequirePermission('inventory:brand:update')
   @ApiOperation({ summary: 'Update product brand' })
-  async updateBrand(@Param('id') id: string, @Body() dto: UpdateProductBrandDto, @CurrentUser() user: any) {
+  async updateBrand(
+    @Param('id') id: string,
+    @Body() dto: UpdateProductBrandDto,
+    @CurrentUser() user: any,
+  ) {
     return this.brandService.update(this.tenantId(user), id, dto);
   }
 
@@ -107,7 +144,11 @@ export class InventoryController {
   @Patch('categories/:id')
   @RequirePermission('inventory:category:update')
   @ApiOperation({ summary: 'Update product category' })
-  async updateCategory(@Param('id') id: string, @Body() dto: UpdateProductCategoryDto, @CurrentUser() user: any) {
+  async updateCategory(
+    @Param('id') id: string,
+    @Body() dto: UpdateProductCategoryDto,
+    @CurrentUser() user: any,
+  ) {
     return this.categoryService.update(this.tenantId(user), id, dto);
   }
 
@@ -173,13 +214,19 @@ export class InventoryController {
   @Patch('products/:id')
   @RequirePermission('inventory:product:update')
   @ApiOperation({ summary: 'Update product' })
-  async updateProduct(@Param('id') id: string, @Body() dto: UpdateProductDto, @CurrentUser() user: any) {
+  async updateProduct(
+    @Param('id') id: string,
+    @Body() dto: UpdateProductDto,
+    @CurrentUser() user: any,
+  ) {
     return this.productService.update(this.tenantId(user), id, dto, user.id);
   }
 
   @Post('products/:id/barcode')
   @RequirePermission('inventory:product:update')
-  @ApiOperation({ summary: 'Generate an internal EAN-13 barcode (restricted circulation prefix 200)' })
+  @ApiOperation({
+    summary: 'Generate an internal EAN-13 barcode (restricted circulation prefix 200)',
+  })
   async generateProductBarcode(@Param('id') id: string, @CurrentUser() user: any) {
     return this.productService.generateBarcode(this.tenantId(user), id);
   }
@@ -202,7 +249,10 @@ export class InventoryController {
   @Get('warehouses')
   @RequirePermission('inventory:warehouse:read')
   @ApiOperation({ summary: 'List warehouses' })
-  async listWarehouses(@CurrentUser() user: any, @Query('includeInactive') includeInactive?: string) {
+  async listWarehouses(
+    @CurrentUser() user: any,
+    @Query('includeInactive') includeInactive?: string,
+  ) {
     return this.warehouseService.findAll(this.tenantId(user), includeInactive === 'true');
   }
 
@@ -236,7 +286,11 @@ export class InventoryController {
 
   @Patch('warehouses/:id')
   @RequirePermission('inventory:warehouse:update')
-  async updateWarehouse(@Param('id') id: string, @Body() dto: UpdateWarehouseDto, @CurrentUser() user: any) {
+  async updateWarehouse(
+    @Param('id') id: string,
+    @Body() dto: UpdateWarehouseDto,
+    @CurrentUser() user: any,
+  ) {
     return this.warehouseService.update(this.tenantId(user), id, dto);
   }
 
@@ -258,21 +312,33 @@ export class InventoryController {
   @Post('warehouses/:id/locations')
   @RequirePermission('inventory:location:create')
   @ApiOperation({ summary: 'Create a storage location' })
-  async createStorageLocation(@Param('id') id: string, @Body() dto: CreateStorageLocationDto, @CurrentUser() user: any) {
+  async createStorageLocation(
+    @Param('id') id: string,
+    @Body() dto: CreateStorageLocationDto,
+    @CurrentUser() user: any,
+  ) {
     return this.storageLocationService.create(this.tenantId(user), id, dto);
   }
 
   @Post('warehouses/:id/locations/generate')
   @RequirePermission('inventory:location:create')
   @ApiOperation({ summary: 'Bulk generate a storage location tree' })
-  async generateStorageLocations(@Param('id') id: string, @Body() dto: GenerateStorageLocationsDto, @CurrentUser() user: any) {
+  async generateStorageLocations(
+    @Param('id') id: string,
+    @Body() dto: GenerateStorageLocationsDto,
+    @CurrentUser() user: any,
+  ) {
     return this.storageLocationService.generate(this.tenantId(user), id, dto);
   }
 
   @Patch('locations/:id')
   @RequirePermission('inventory:location:update')
   @ApiOperation({ summary: 'Update a storage location' })
-  async updateStorageLocation(@Param('id') id: string, @Body() dto: UpdateStorageLocationDto, @CurrentUser() user: any) {
+  async updateStorageLocation(
+    @Param('id') id: string,
+    @Body() dto: UpdateStorageLocationDto,
+    @CurrentUser() user: any,
+  ) {
     return this.storageLocationService.update(this.tenantId(user), id, dto);
   }
 
@@ -292,7 +358,10 @@ export class InventoryController {
 
   @Get('branches')
   @RequirePermission('inventory:branch:read')
-  async listBranches(@Query('includeInactive') includeInactive: string | undefined, @CurrentUser() user: any) {
+  async listBranches(
+    @Query('includeInactive') includeInactive: string | undefined,
+    @CurrentUser() user: any,
+  ) {
     return this.branchService.findAll(this.tenantId(user), includeInactive === 'true');
   }
 
@@ -304,7 +373,11 @@ export class InventoryController {
 
   @Patch('branches/:id')
   @RequirePermission('inventory:branch:update')
-  async updateBranch(@Param('id') id: string, @Body() dto: UpdateBranchDto, @CurrentUser() user: any) {
+  async updateBranch(
+    @Param('id') id: string,
+    @Body() dto: UpdateBranchDto,
+    @CurrentUser() user: any,
+  ) {
     return this.branchService.update(this.tenantId(user), id, dto);
   }
 
@@ -346,7 +419,11 @@ export class InventoryController {
   @Get('stock/:productId/:warehouseId')
   @RequirePermission('inventory:stock:read')
   @ApiOperation({ summary: 'Get stock balance' })
-  async getStock(@Param('productId') productId: string, @Param('warehouseId') warehouseId: string, @CurrentUser() user: any) {
+  async getStock(
+    @Param('productId') productId: string,
+    @Param('warehouseId') warehouseId: string,
+    @CurrentUser() user: any,
+  ) {
     return this.stockService.getBalance(this.tenantId(user), productId, warehouseId);
   }
 
@@ -380,7 +457,11 @@ export class InventoryController {
   @Get('stock/:productId/:warehouseId/movements')
   @RequirePermission('inventory:stock:read')
   @ApiOperation({ summary: 'Get stock movements' })
-  async getMovements(@Param('productId') productId: string, @Param('warehouseId') warehouseId: string, @CurrentUser() user: any) {
+  async getMovements(
+    @Param('productId') productId: string,
+    @Param('warehouseId') warehouseId: string,
+    @CurrentUser() user: any,
+  ) {
     return this.stockService.getMovements(this.tenantId(user), productId, warehouseId);
   }
 
@@ -469,14 +550,22 @@ export class InventoryController {
   @Get('reorder-points/:productId/:warehouseId')
   @RequirePermission('inventory:reorder-point:read')
   @ApiOperation({ summary: 'Get reorder point for product/warehouse' })
-  async getReorderPoint(@Param('productId') productId: string, @Param('warehouseId') warehouseId: string, @CurrentUser() user: any) {
+  async getReorderPoint(
+    @Param('productId') productId: string,
+    @Param('warehouseId') warehouseId: string,
+    @CurrentUser() user: any,
+  ) {
     return this.reorderPointService.findOne(this.tenantId(user), productId, warehouseId);
   }
 
   @Patch('reorder-points/:id')
   @RequirePermission('inventory:reorder-point:manage')
   @ApiOperation({ summary: 'Update reorder point' })
-  async updateReorderPoint(@Param('id') id: string, @Body() dto: UpdateReorderPointDto, @CurrentUser() user: any) {
+  async updateReorderPoint(
+    @Param('id') id: string,
+    @Body() dto: UpdateReorderPointDto,
+    @CurrentUser() user: any,
+  ) {
     return this.reorderPointService.update(this.tenantId(user), id, dto);
   }
 

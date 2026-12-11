@@ -32,10 +32,14 @@ export function ProductImagePicker({ files, onChange }: ProductImagePickerProps)
     <div className="col-span-2 rounded-lg border border-border bg-surface p-4">
       <div className="mb-3 flex items-start justify-between">
         <div>
-          <label className="block text-xs font-medium text-text-secondary">{t('inventory.product.images')}</label>
+          <label className="block text-xs font-medium text-text-secondary">
+            {t('inventory.product.images')}
+          </label>
           <p className="mt-1 text-xs text-text-secondary">{t('inventory.product.imagesHint')}</p>
         </div>
-        <span className="font-mono text-xs text-text-secondary">{files.length}/{MAX_IMAGES}</span>
+        <span className="font-mono text-xs text-text-secondary">
+          {files.length}/{MAX_IMAGES}
+        </span>
       </div>
       {rejected > 0 && (
         <p role="alert" className="mb-3 text-xs text-error">
@@ -46,10 +50,17 @@ export function ProductImagePicker({ files, onChange }: ProductImagePickerProps)
         {[0, 1, 2].map((index) => {
           const preview = previews[index];
           return (
-            <div key={index} className="relative aspect-square overflow-hidden rounded-lg border border-border bg-canvas">
+            <div
+              key={index}
+              className="relative aspect-square overflow-hidden rounded-lg border border-border bg-canvas"
+            >
               {preview ? (
                 <>
-                  <img src={preview.url} alt={`${t('inventory.product.imageSlot')} ${index + 1}`} className="h-full w-full object-cover" />
+                  <img
+                    src={preview.url}
+                    alt={`${t('inventory.product.imageSlot')} ${index + 1}`}
+                    className="h-full w-full object-cover"
+                  />
                   <button
                     type="button"
                     onClick={() => onChange(files.filter((_, fileIndex) => fileIndex !== index))}
@@ -72,7 +83,9 @@ export function ProductImagePicker({ files, onChange }: ProductImagePickerProps)
       {files.length < MAX_IMAGES && (
         <div
           className={`mt-3 flex cursor-pointer items-center justify-center gap-2 rounded-lg border border-dashed px-3 py-3 text-xs transition-colors ${
-            isDragging ? 'border-accent bg-accent-alpha text-text-primary' : 'border-border-light text-text-secondary hover:border-accent hover:text-text-primary'
+            isDragging
+              ? 'border-accent bg-accent-alpha text-text-primary'
+              : 'border-border-light text-text-secondary hover:border-accent hover:text-text-primary'
           }`}
           onClick={() => inputRef.current?.click()}
           onDragOver={(event) => {

@@ -95,7 +95,8 @@ export class AdvancePaymentService {
       where: { id: advanceId, tenantId },
     });
     if (!advance) throw new NotFoundException('Advance payment not found');
-    if (advance.status !== 'PENDING') throw new BadRequestException('Advance payment is not pending');
+    if (advance.status !== 'PENDING')
+      throw new BadRequestException('Advance payment is not pending');
     return this.prisma.advancePayment.update({
       where: { id: advanceId },
       data: { status: 'APPLIED', appliedToDocumentId: documentId },

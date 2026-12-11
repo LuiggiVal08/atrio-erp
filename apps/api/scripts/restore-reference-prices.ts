@@ -28,18 +28,25 @@ async function main(): Promise<void> {
       select: { id: true, referenceCurrency: true },
     });
     if (!tenant) throw new Error(`Tenant ${tenantSlug} not found`);
-    if (!tenant.referenceCurrency) throw new Error(`Tenant ${tenantSlug} has no reference currency`);
+    if (!tenant.referenceCurrency)
+      throw new Error(`Tenant ${tenantSlug} has no reference currency`);
 
     const referenceCurrency = args.get('reference') ?? tenant.referenceCurrency;
     const service = new BaseCurrencyChangeService(prisma);
     const preview = await service.previewReferenceRestore(tenant.id, referenceCurrency);
-    console.log(JSON.stringify({ mode: apply ? 'apply' : 'dry-run', tenant: tenantSlug, ...preview }, null, 2));
+    console.log(
+      JSON.stringify(
+        { mode: apply ? 'apply' : 'dry-run', tenant: tenantSlug, ...preview },
+        null,
+        2,
+      ),
+    );
 
     if (apply) {
-      const result = await service.restoreReferenceDenomination(
-        tenant.id,
-        { referenceCurrency, confirm: true },
-      );
+      const result = await service.restoreReferenceDenomination(tenant.id, {
+        referenceCurrency,
+        confirm: true,
+      });
       console.log(JSON.stringify({ mode: 'applied', tenant: tenantSlug, ...result }, null, 2));
     }
   } finally {

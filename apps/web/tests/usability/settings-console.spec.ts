@@ -24,9 +24,12 @@ test('settings modals do not emit react-aria press warnings', async ({ page }) =
   const baseCombobox = page.getByLabel('Base').first();
   await baseCombobox.click();
   const baseOptions = page.getByRole('listbox', { name: 'Base' }).getByRole('option');
-  if (await baseOptions.count() < 2) {
+  if ((await baseOptions.count()) < 2) {
     await page.getByLabel('Agregar moneda').click();
-    await page.getByRole('listbox', { name: 'Agregar moneda' }).getByRole('option', { name: /^USD ·/ }).click();
+    await page
+      .getByRole('listbox', { name: 'Agregar moneda' })
+      .getByRole('option', { name: /^USD ·/ })
+      .click();
     await page.getByRole('button', { name: 'Seleccionar' }).last().click();
     await baseCombobox.click();
     await expect(baseOptions.nth(1)).toBeVisible({ timeout: 15000 });

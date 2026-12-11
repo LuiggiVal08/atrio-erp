@@ -5,8 +5,14 @@ describe('QuickSaleService.nextDocumentNumber', () => {
     const upsert = jest.fn().mockResolvedValue({ nextValue: 12 });
     const tx = { documentSequence: { upsert } };
     const service = new QuickSaleService(
-      {} as any, {} as any, {} as any, {} as any,
-      {} as any, {} as any, {} as any, {} as any,
+      {} as any,
+      {} as any,
+      {} as any,
+      {} as any,
+      {} as any,
+      {} as any,
+      {} as any,
+      {} as any,
     );
 
     const documentNumber = await (service as any).nextDocumentNumber(tx, 'tenant-1');

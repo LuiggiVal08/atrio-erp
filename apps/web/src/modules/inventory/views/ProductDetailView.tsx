@@ -4,7 +4,13 @@ import { useForm, useStore } from '@tanstack/react-form';
 import { isAxiosError } from 'axios';
 import { usePermission } from '@/core/auth/usePermission';
 import { useReferenceCurrency } from '@/shared/hooks/useReferenceCurrency';
-import { FormInput, FormCombobox, FormSelect, applyServerErrors, resolveServerErrorMessage } from '@/shared/form';
+import {
+  FormInput,
+  FormCombobox,
+  FormSelect,
+  applyServerErrors,
+  resolveServerErrorMessage,
+} from '@/shared/form';
 import { FormCheckbox } from '@/shared/form/form-checkbox';
 import { productDefaults, productFormSchema, productPayload } from '@/shared/validation/product';
 import { createPortal } from 'react-dom';
@@ -13,7 +19,12 @@ import { ArrowLeft, Minus, Plus } from 'lucide-react';
 import { useTranslation } from '@/shared/hooks/useTranslation';
 import { toastService } from '@/core/services/toast-service';
 import { Skeleton } from '@/core/components/Skeleton';
-import { useProduct, useGenerateProductBarcode, useProductBalances, useProductSuppliers } from '../hooks/useProduct';
+import {
+  useProduct,
+  useGenerateProductBarcode,
+  useProductBalances,
+  useProductSuppliers,
+} from '../hooks/useProduct';
 import { useUpdateProduct } from '../hooks/useUpdateProduct';
 import { ProductImageGallery } from '../components/ProductImageGallery';
 import { ProductSuppliersSection } from '../components/ProductSuppliersSection';
@@ -98,7 +109,10 @@ export function ProductDetailView() {
         toastService.success(t('inventory.product.saveSuccessTitle'));
         setEditing(false);
       } catch (error) {
-        const detail = resolveServerErrorMessage(applyServerErrors(editor, error), t('common.saveUnconfirmed'));
+        const detail = resolveServerErrorMessage(
+          applyServerErrors(editor, error),
+          t('common.saveUnconfirmed'),
+        );
         setSaveError(detail);
         toastService.error(t('inventory.product.saveErrorTitle'), detail);
       }
@@ -169,20 +183,33 @@ export function ProductDetailView() {
 
   const enterEdit = () => {
     if (!canEdit) return;
-    editor.reset({
-      sku: product.sku ?? '', name: product.name ?? '', description: product.description ?? '',
-      categoryId: product.categoryId ?? '', brandId: product.brandId ?? '',
-      unitPrice: Number(product.unitPrice ?? 0), costPrice: Number(product.costPrice ?? 0),
-      taxId: product.taxId ?? '', isService: product.isService ?? false,
-      inventoryBehavior: product.inventoryBehavior ?? (product.isService ? 'SERVICE' : 'RESALE'),
-      inputBehavior: product.inputBehavior ?? 'AMBOS',
-      blockOnNoStock: product.blockOnNoStock ?? true,
-      isActive: product.isActive ?? true,
-      barcode: product.barcode ?? '', baseUnit: product.baseUnit ?? 'unidad', purchaseUnit: product.purchaseUnit ?? '',
-      conversionFactor: Number(product.conversionFactor ?? 1), minStock: Number(product.minStock ?? 0),
-      maxStock: product.maxStock == null ? undefined : Number(product.maxStock), reorderPoint: Number(product.reorderPoint ?? 0),
-      supplierSku: product.supplierSku ?? '', primarySupplierId: product.primarySupplierId ?? '',
-    }, { keepDefaultValues: true });
+    editor.reset(
+      {
+        sku: product.sku ?? '',
+        name: product.name ?? '',
+        description: product.description ?? '',
+        categoryId: product.categoryId ?? '',
+        brandId: product.brandId ?? '',
+        unitPrice: Number(product.unitPrice ?? 0),
+        costPrice: Number(product.costPrice ?? 0),
+        taxId: product.taxId ?? '',
+        isService: product.isService ?? false,
+        inventoryBehavior: product.inventoryBehavior ?? (product.isService ? 'SERVICE' : 'RESALE'),
+        inputBehavior: product.inputBehavior ?? 'AMBOS',
+        blockOnNoStock: product.blockOnNoStock ?? true,
+        isActive: product.isActive ?? true,
+        barcode: product.barcode ?? '',
+        baseUnit: product.baseUnit ?? 'unidad',
+        purchaseUnit: product.purchaseUnit ?? '',
+        conversionFactor: Number(product.conversionFactor ?? 1),
+        minStock: Number(product.minStock ?? 0),
+        maxStock: product.maxStock == null ? undefined : Number(product.maxStock),
+        reorderPoint: Number(product.reorderPoint ?? 0),
+        supplierSku: product.supplierSku ?? '',
+        primarySupplierId: product.primarySupplierId ?? '',
+      },
+      { keepDefaultValues: true },
+    );
     setSaveError(null);
     setEditing(true);
   };
@@ -199,9 +226,15 @@ export function ProductDetailView() {
   const readNumber = (value: unknown, decimals?: number) =>
     value === null || value === undefined || value === ''
       ? '—'
-      : new Intl.NumberFormat(locale, { maximumFractionDigits: decimals ?? 6, minimumFractionDigits: decimals }).format(Number(value));
+      : new Intl.NumberFormat(locale, {
+          maximumFractionDigits: decimals ?? 6,
+          minimumFractionDigits: decimals,
+        }).format(Number(value));
   const readMoney = (value: unknown) => formatMoney(Number(value ?? 0), currency);
-  const supplierOptions = (suppliers.data ?? []).map((supplier) => ({ id: supplier.id, name: supplier.legalName }));
+  const supplierOptions = (suppliers.data ?? []).map((supplier) => ({
+    id: supplier.id,
+    name: supplier.legalName,
+  }));
 
   const categoryLabel =
     product.category ??
@@ -226,18 +259,30 @@ export function ProductDetailView() {
         <div className="flex shrink-0 items-center gap-3">
           {editing ? (
             <>
-              <button type="button" onClick={() => setEditing(false)} disabled={submitting}
-                className="rounded-lg border border-border px-4 py-2 text-sm font-medium text-text-secondary hover:text-text-primary disabled:opacity-50">
+              <button
+                type="button"
+                onClick={() => setEditing(false)}
+                disabled={submitting}
+                className="rounded-lg border border-border px-4 py-2 text-sm font-medium text-text-secondary hover:text-text-primary disabled:opacity-50"
+              >
                 {t('common.cancel')}
               </button>
-              <button type="button" onClick={handleSave} disabled={submitting} aria-busy={submitting}
-                className="rounded-lg bg-accent px-4 py-2 text-sm font-medium text-on-accent hover:bg-accent-hover disabled:opacity-50">
+              <button
+                type="button"
+                onClick={handleSave}
+                disabled={submitting}
+                aria-busy={submitting}
+                className="rounded-lg bg-accent px-4 py-2 text-sm font-medium text-on-accent hover:bg-accent-hover disabled:opacity-50"
+              >
                 {submitting ? t('common.loading') : t('common.save')}
               </button>
             </>
           ) : canEdit ? (
-            <button type="button" onClick={enterEdit}
-              className="rounded-lg bg-accent px-4 py-2 text-sm font-medium text-on-accent hover:bg-accent-hover">
+            <button
+              type="button"
+              onClick={enterEdit}
+              className="rounded-lg bg-accent px-4 py-2 text-sm font-medium text-on-accent hover:bg-accent-hover"
+            >
               {t('common.edit')}
             </button>
           ) : null}
@@ -245,9 +290,23 @@ export function ProductDetailView() {
       </div>
 
       <div className="flex-1 space-y-6 overflow-auto p-6">
-        {saveError && <p role="alert" className="text-sm text-error">{saveError}</p>}
-        {isError && <div role="alert" className="text-sm text-error">{t('inventory.product.loadError')} <button type="button" onClick={() => void refetch()} className="underline">{t('common.retry')}</button></div>}
-        <fieldset disabled={submitting} className="grid min-w-0 grid-cols-1 gap-6 lg:grid-cols-[minmax(0,320px)_1fr]">
+        {saveError && (
+          <p role="alert" className="text-sm text-error">
+            {saveError}
+          </p>
+        )}
+        {isError && (
+          <div role="alert" className="text-sm text-error">
+            {t('inventory.product.loadError')}{' '}
+            <button type="button" onClick={() => void refetch()} className="underline">
+              {t('common.retry')}
+            </button>
+          </div>
+        )}
+        <fieldset
+          disabled={submitting}
+          className="grid min-w-0 grid-cols-1 gap-6 lg:grid-cols-[minmax(0,320px)_1fr]"
+        >
           {id && (
             <div className="h-fit lg:sticky lg:top-0">
               <ProductImageGallery
@@ -262,7 +321,14 @@ export function ProductDetailView() {
             <div className="grid grid-cols-1 gap-x-6 gap-y-4 text-sm sm:grid-cols-3">
               <Field label={t('inventory.product.price')}>
                 {editing ? (
-                  <FormInput form={editor} name="unitPrice" type="number" min={0} step={0.01} ariaLabel={t('inventory.product.price')} />
+                  <FormInput
+                    form={editor}
+                    name="unitPrice"
+                    type="number"
+                    min={0}
+                    step={0.01}
+                    ariaLabel={t('inventory.product.price')}
+                  />
                 ) : (
                   <p className="mt-1 font-mono text-lg font-semibold tabular-nums text-text-primary">
                     {readMoney(product.unitPrice)}
@@ -271,14 +337,27 @@ export function ProductDetailView() {
               </Field>
               <Field label={t('inventory.product.cost')}>
                 {editing ? (
-                  <FormInput form={editor} name="costPrice" type="number" min={0} step={0.01} ariaLabel={t('inventory.product.cost')} />
+                  <FormInput
+                    form={editor}
+                    name="costPrice"
+                    type="number"
+                    min={0}
+                    step={0.01}
+                    ariaLabel={t('inventory.product.cost')}
+                  />
                 ) : (
                   <p className={dataReadClass}>{readMoney(product.costPrice)}</p>
                 )}
               </Field>
               <Field label={t('inventory.tax')}>
                 {editing ? (
-                  <FormSelect form={editor} name="taxId" ariaLabel={t('inventory.tax')} placeholder="—" options={(taxes ?? []).map((tax) => ({ value: tax.id, label: tax.name }))} />
+                  <FormSelect
+                    form={editor}
+                    name="taxId"
+                    ariaLabel={t('inventory.tax')}
+                    placeholder="—"
+                    options={(taxes ?? []).map((tax) => ({ value: tax.id, label: tax.name }))}
+                  />
                 ) : (
                   <p className={readClass}>
                     {product.taxName ??
@@ -299,7 +378,12 @@ export function ProductDetailView() {
               </Field>
               <Field label={t('inventory.product.barcode')}>
                 {editing ? (
-                  <FormInput form={editor} name="barcode" ariaLabel={t('inventory.product.barcode')} placeholder={t('inventory.product.barcodePlaceholder')} />
+                  <FormInput
+                    form={editor}
+                    name="barcode"
+                    ariaLabel={t('inventory.product.barcode')}
+                    placeholder={t('inventory.product.barcodePlaceholder')}
+                  />
                 ) : (
                   <p className={dataReadClass}>{product.barcode || '—'}</p>
                 )}
@@ -312,14 +396,41 @@ export function ProductDetailView() {
                 )}
               </Field>
               <Field label={t('inventory.product.supplier')}>
-                {editing ? <>
-                  <FormCombobox form={editor} name="primarySupplierId" options={supplierOptions} ariaLabel={t('inventory.product.supplier')} />
-                  {suppliers.isError && <div role="alert" className="text-sm text-error">{t('inventory.product.suppliersError')} <button type="button" onClick={() => void suppliers.refetch()} className="underline">{t('common.retry')}</button></div>}
-                </> : <p className={readClass}>{supplierOptions.find((supplier) => supplier.id === product.primarySupplierId)?.name ?? readValue(product.primarySupplierId)}</p>}
+                {editing ? (
+                  <>
+                    <FormCombobox
+                      form={editor}
+                      name="primarySupplierId"
+                      options={supplierOptions}
+                      ariaLabel={t('inventory.product.supplier')}
+                    />
+                    {suppliers.isError && (
+                      <div role="alert" className="text-sm text-error">
+                        {t('inventory.product.suppliersError')}{' '}
+                        <button
+                          type="button"
+                          onClick={() => void suppliers.refetch()}
+                          className="underline"
+                        >
+                          {t('common.retry')}
+                        </button>
+                      </div>
+                    )}
+                  </>
+                ) : (
+                  <p className={readClass}>
+                    {supplierOptions.find((supplier) => supplier.id === product.primarySupplierId)
+                      ?.name ?? readValue(product.primarySupplierId)}
+                  </p>
+                )}
               </Field>
               <Field label={t('inventory.product.supplierRef')}>
                 {editing ? (
-                  <FormInput form={editor} name="supplierSku" ariaLabel={t('inventory.product.supplierRef')} />
+                  <FormInput
+                    form={editor}
+                    name="supplierSku"
+                    ariaLabel={t('inventory.product.supplierRef')}
+                  />
                 ) : (
                   <p className={dataReadClass}>{readValue(product.supplierSku)}</p>
                 )}
@@ -339,7 +450,12 @@ export function ProductDetailView() {
                   <div className="mt-1 flex items-center gap-2">
                     <BrandChip name={brandName} logoUrl={brandLogoUrl} />
                     <div className="min-w-0 flex-1">
-                      <FormCombobox form={editor} name="brandId" options={brandOptions} ariaLabel={t('inventory.product.brand')} />
+                      <FormCombobox
+                        form={editor}
+                        name="brandId"
+                        options={brandOptions}
+                        ariaLabel={t('inventory.product.brand')}
+                      />
                     </div>
                   </div>
                 ) : (
@@ -352,7 +468,12 @@ export function ProductDetailView() {
               <Field label={t('inventory.categories')}>
                 {editing ? (
                   <div className="mt-1">
-                    <FormCombobox form={editor} name="categoryId" options={categoryOptions} ariaLabel={t('inventory.categories')} />
+                    <FormCombobox
+                      form={editor}
+                      name="categoryId"
+                      options={categoryOptions}
+                      ariaLabel={t('inventory.categories')}
+                    />
                   </div>
                 ) : (
                   <p className={readClass}>{readValue(categoryLabel)}</p>
@@ -365,15 +486,19 @@ export function ProductDetailView() {
                       form={editor}
                       name="inventoryBehavior"
                       ariaLabel={t('inventory.product.inventoryBehavior')}
-                      options={(['RESALE', 'INPUT', 'ELABORATED', 'SERVICE'] as const).map((behavior) => ({
-                        value: behavior,
-                        label: t(`inventory.product.behavior.${behavior}`),
-                      }))}
+                      options={(['RESALE', 'INPUT', 'ELABORATED', 'SERVICE'] as const).map(
+                        (behavior) => ({
+                          value: behavior,
+                          label: t(`inventory.product.behavior.${behavior}`),
+                        }),
+                      )}
                     />
                   </div>
                 ) : (
                   <p className={readClass}>
-                    {t(`inventory.product.behavior.${product.inventoryBehavior ?? (product.isService ? 'SERVICE' : 'RESALE')}`)}
+                    {t(
+                      `inventory.product.behavior.${product.inventoryBehavior ?? (product.isService ? 'SERVICE' : 'RESALE')}`,
+                    )}
                   </p>
                 )}
               </Field>
@@ -387,7 +512,8 @@ export function ProductDetailView() {
                         ariaLabel={t('inventory.product.inputBehavior')}
                         options={(form.inventoryBehavior === 'INPUT'
                           ? ['SOLO_CONSUMO', 'AMBOS']
-                          : ['SOLO_VENTA', 'AMBOS']).map((behavior) => ({
+                          : ['SOLO_VENTA', 'AMBOS']
+                        ).map((behavior) => ({
                           value: behavior,
                           label: t(`inventory.product.behavior.${behavior}`),
                         }))}
@@ -402,14 +528,24 @@ export function ProductDetailView() {
               )}
               <Field label={t('inventory.product.blockOnNoStock')}>
                 {editing ? (
-                  <FormCheckbox form={editor} name="blockOnNoStock" label={t('inventory.product.blockOnNoStock')} />
+                  <FormCheckbox
+                    form={editor}
+                    name="blockOnNoStock"
+                    label={t('inventory.product.blockOnNoStock')}
+                  />
                 ) : (
-                  <p className={readClass}>{product.blockOnNoStock !== false ? t('common.yes') : t('common.no')}</p>
+                  <p className={readClass}>
+                    {product.blockOnNoStock !== false ? t('common.yes') : t('common.no')}
+                  </p>
                 )}
               </Field>
               <Field label={t('inventory.product.isActive')}>
                 {editing ? (
-                  <FormCheckbox form={editor} name="isActive" label={t('inventory.product.isActive')} />
+                  <FormCheckbox
+                    form={editor}
+                    name="isActive"
+                    label={t('inventory.product.isActive')}
+                  />
                 ) : (
                   <p className={readClass}>{product.isActive ? t('common.yes') : t('common.no')}</p>
                 )}
@@ -418,30 +554,50 @@ export function ProductDetailView() {
           </div>
         </fieldset>
 
-        <fieldset disabled={submitting} className="min-w-0 rounded-lg border border-border bg-surface p-6">
+        <fieldset
+          disabled={submitting}
+          className="min-w-0 rounded-lg border border-border bg-surface p-6"
+        >
           <h2 className="mb-4 text-sm font-bold text-text-primary">
             {t('inventory.product.groupUnits')}
           </h2>
           <div className="grid grid-cols-1 gap-x-6 gap-y-4 text-sm sm:grid-cols-3">
             <Field label={t('inventory.product.baseUnit')}>
               {editing ? (
-                <FormInput form={editor} name="baseUnit" ariaLabel={t('inventory.product.baseUnit')} />
+                <FormInput
+                  form={editor}
+                  name="baseUnit"
+                  ariaLabel={t('inventory.product.baseUnit')}
+                />
               ) : (
                 <p className={readClass}>{readValue(product.baseUnit)}</p>
               )}
             </Field>
-            {(form.inventoryBehavior ?? (product.isService ? 'SERVICE' : 'RESALE')) !== 'SERVICE' && (
+            {(form.inventoryBehavior ?? (product.isService ? 'SERVICE' : 'RESALE')) !==
+              'SERVICE' && (
               <>
                 <Field label={t('inventory.product.purchaseUnit')}>
                   {editing ? (
-                    <FormInput form={editor} name="purchaseUnit" ariaLabel={t('inventory.product.purchaseUnit')} placeholder={t('inventory.product.purchaseUnitPlaceholder')} />
+                    <FormInput
+                      form={editor}
+                      name="purchaseUnit"
+                      ariaLabel={t('inventory.product.purchaseUnit')}
+                      placeholder={t('inventory.product.purchaseUnitPlaceholder')}
+                    />
                   ) : (
                     <p className={readClass}>{readValue(product.purchaseUnit)}</p>
                   )}
                 </Field>
                 <Field label={t('inventory.product.conversionFactor')}>
                   {editing ? (
-                    <FormInput form={editor} name="conversionFactor" type="number" min={0.000001} step={0.01} ariaLabel={t('inventory.product.conversionFactor')} />
+                    <FormInput
+                      form={editor}
+                      name="conversionFactor"
+                      type="number"
+                      min={0.000001}
+                      step={0.01}
+                      ariaLabel={t('inventory.product.conversionFactor')}
+                    />
                   ) : (
                     <p className={dataReadClass}>{readNumber(product.conversionFactor)}</p>
                   )}
@@ -449,21 +605,42 @@ export function ProductDetailView() {
                 <div aria-hidden className="hidden border-t border-border sm:col-span-3 sm:block" />
                 <Field label={t('inventory.product.reorderPoint')}>
                   {editing ? (
-                    <FormInput form={editor} name="reorderPoint" type="number" min={0} step={0.01} ariaLabel={t('inventory.product.reorderPoint')} />
+                    <FormInput
+                      form={editor}
+                      name="reorderPoint"
+                      type="number"
+                      min={0}
+                      step={0.01}
+                      ariaLabel={t('inventory.product.reorderPoint')}
+                    />
                   ) : (
                     <p className={dataReadClass}>{readNumber(product.reorderPoint)}</p>
                   )}
                 </Field>
                 <Field label={t('inventory.product.minStock')}>
                   {editing ? (
-                    <FormInput form={editor} name="minStock" type="number" min={0} step={0.01} ariaLabel={t('inventory.product.minStock')} />
+                    <FormInput
+                      form={editor}
+                      name="minStock"
+                      type="number"
+                      min={0}
+                      step={0.01}
+                      ariaLabel={t('inventory.product.minStock')}
+                    />
                   ) : (
                     <p className={dataReadClass}>{readNumber(product.minStock)}</p>
                   )}
                 </Field>
                 <Field label={t('inventory.product.maxStock')}>
                   {editing ? (
-                    <FormInput form={editor} name="maxStock" type="number" min={0} step={0.01} ariaLabel={t('inventory.product.maxStock')} />
+                    <FormInput
+                      form={editor}
+                      name="maxStock"
+                      type="number"
+                      min={0}
+                      step={0.01}
+                      ariaLabel={t('inventory.product.maxStock')}
+                    />
                   ) : (
                     <p className={dataReadClass}>{readNumber(product.maxStock)}</p>
                   )}
@@ -473,22 +650,57 @@ export function ProductDetailView() {
           </div>
         </fieldset>
 
-        <ProductSuppliersSection productId={id!} supplierOptions={supplierOptions} canEdit={canEdit} />
+        <ProductSuppliersSection
+          productId={id!}
+          supplierOptions={supplierOptions}
+          canEdit={canEdit}
+        />
 
-        {canReadStock && (product.inventoryBehavior ?? (product.isService ? 'SERVICE' : 'RESALE')) !== 'SERVICE' && <section className="rounded-lg border border-border bg-surface p-6">
-          <h2 className="mb-4 text-sm font-bold text-text-primary">{t('inventory.product.stockByWarehouse')}</h2>
-          {balances.isLoading ? <Skeleton variant="rect" height={80} /> : balances.isError ? (
-            <div role="alert" className="text-sm text-error">{t('inventory.stockView.loadError')} <button type="button" onClick={() => void balances.refetch()} className="underline">{t('common.retry')}</button></div>
-          ) : balances.data?.length ? (
-            <ul className="divide-y divide-border">
-              {balances.data.map((balance) => <li key={balance.id} className="flex flex-wrap items-center justify-between gap-3 py-3 text-sm">
-                <span>{balance.warehouse.name}</span>
-                <span className="font-mono tabular-nums">{readNumber(balance.quantity)} {product.baseUnit}</span>
-                <Link className="text-accent underline" to={`/inventory/stock?tab=movements&productId=${encodeURIComponent(id!)}&warehouseId=${encodeURIComponent(balance.warehouseId)}`}>{t('inventory.product.stockHistory')}</Link>
-              </li>)}
-            </ul>
-          ) : <p className="text-sm text-text-secondary">{t('inventory.product.noStock')}</p>}
-        </section>}
+        {canReadStock &&
+          (product.inventoryBehavior ?? (product.isService ? 'SERVICE' : 'RESALE')) !==
+            'SERVICE' && (
+            <section className="rounded-lg border border-border bg-surface p-6">
+              <h2 className="mb-4 text-sm font-bold text-text-primary">
+                {t('inventory.product.stockByWarehouse')}
+              </h2>
+              {balances.isLoading ? (
+                <Skeleton variant="rect" height={80} />
+              ) : balances.isError ? (
+                <div role="alert" className="text-sm text-error">
+                  {t('inventory.stockView.loadError')}{' '}
+                  <button
+                    type="button"
+                    onClick={() => void balances.refetch()}
+                    className="underline"
+                  >
+                    {t('common.retry')}
+                  </button>
+                </div>
+              ) : balances.data?.length ? (
+                <ul className="divide-y divide-border">
+                  {balances.data.map((balance) => (
+                    <li
+                      key={balance.id}
+                      className="flex flex-wrap items-center justify-between gap-3 py-3 text-sm"
+                    >
+                      <span>{balance.warehouse.name}</span>
+                      <span className="font-mono tabular-nums">
+                        {readNumber(balance.quantity)} {product.baseUnit}
+                      </span>
+                      <Link
+                        className="text-accent underline"
+                        to={`/inventory/stock?tab=movements&productId=${encodeURIComponent(id!)}&warehouseId=${encodeURIComponent(balance.warehouseId)}`}
+                      >
+                        {t('inventory.product.stockHistory')}
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <p className="text-sm text-text-secondary">{t('inventory.product.noStock')}</p>
+              )}
+            </section>
+          )}
 
         <div className="rounded-lg border border-border bg-surface p-6">
           <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
@@ -562,12 +774,24 @@ export function ProductDetailView() {
           ) : (
             <div className="space-y-3">
               <p className="text-sm text-text-secondary">{t('inventory.product.labelHint')}</p>
-              {canEdit && <button type="button" disabled={generateBarcode.isPending || editing} aria-busy={generateBarcode.isPending}
-                onClick={() => generateBarcode.mutate(id!)}
-                className="rounded-lg border border-border px-3 py-2 text-sm text-text-primary hover:bg-surface-hover disabled:opacity-50">
-                {generateBarcode.isPending ? t('common.loading') : t('inventory.product.generateBarcode')}
-              </button>}
-              {generateBarcode.isError && <p role="alert" className="text-sm text-error">{t('inventory.product.barcodeError')}</p>}
+              {canEdit && (
+                <button
+                  type="button"
+                  disabled={generateBarcode.isPending || editing}
+                  aria-busy={generateBarcode.isPending}
+                  onClick={() => generateBarcode.mutate(id!)}
+                  className="rounded-lg border border-border px-3 py-2 text-sm text-text-primary hover:bg-surface-hover disabled:opacity-50"
+                >
+                  {generateBarcode.isPending
+                    ? t('common.loading')
+                    : t('inventory.product.generateBarcode')}
+                </button>
+              )}
+              {generateBarcode.isError && (
+                <p role="alert" className="text-sm text-error">
+                  {t('inventory.product.barcodeError')}
+                </p>
+              )}
             </div>
           )}
         </div>

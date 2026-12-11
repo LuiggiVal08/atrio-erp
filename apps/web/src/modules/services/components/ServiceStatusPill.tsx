@@ -15,4 +15,3 @@ export function ServiceStatusPill({ status }: { status: 'PENDING' | 'OVERDUE' | 
     </StatusPill>
   );
 }
-

@@ -1,12 +1,18 @@
 import { EmploymentRepository } from '../domain/employment.repository.interface';
-import { employmentStateMachine, type EmploymentStatus } from '../domain/employment-relationship.entity';
+import {
+  employmentStateMachine,
+  type EmploymentStatus,
+} from '../domain/employment-relationship.entity';
 
 export class ManageEmploymentUseCase {
   constructor(private readonly employmentRepository: EmploymentRepository) {}
 
   async create(data: {
-    tenantId: string; employeeId: string; startDate: string;
-    reason: string; changedBy: string;
+    tenantId: string;
+    employeeId: string;
+    startDate: string;
+    reason: string;
+    changedBy: string;
   }) {
     const relationship = await this.employmentRepository.create(data as any);
     await this.employmentRepository.addChange({
@@ -50,8 +56,11 @@ export class ManageEmploymentUseCase {
   }
 
   private async changeStatus(
-    id: string, newStatus: EmploymentStatus,
-    reason: string, changedBy: string, endDate?: string,
+    id: string,
+    newStatus: EmploymentStatus,
+    reason: string,
+    changedBy: string,
+    endDate?: string,
   ) {
     const rel = await this.employmentRepository.findById(id);
     if (!rel) throw new Error('Employment relationship not found');

@@ -116,9 +116,13 @@ export function SalesHistoryView() {
   const sortedRows = useMemo(() => {
     if (!sortColumn) return filtered;
     const dir = sortDirection === 'asc' ? 1 : -1;
-    return [...filtered].sort((a: any, b: any) => dir * compareSortValues(a?.[sortColumn], b?.[sortColumn]));
+    return [...filtered].sort(
+      (a: any, b: any) => dir * compareSortValues(a?.[sortColumn], b?.[sortColumn]),
+    );
   }, [filtered, sortColumn, sortDirection]);
-  const pagination = usePagination(sortedRows, { resetKey: `${from}|${to}|${status}|${sortColumn}|${sortDirection}` });
+  const pagination = usePagination(sortedRows, {
+    resetKey: `${from}|${to}|${status}|${sortColumn}|${sortDirection}`,
+  });
 
   const columns: GridColumn<SalesRow>[] = [
     {
@@ -238,11 +242,19 @@ export function SalesHistoryView() {
 
       <div className="flex-1 overflow-auto p-6">
         <VirtualGrid
-          data={pagination.pageItems} onSort={(col, dir) => { setSortColumn(String(col)); setSortDirection(dir); }} sortColumn={sortColumn ?? undefined} sortDirection={sortDirection}
+          data={pagination.pageItems}
+          onSort={(col, dir) => {
+            setSortColumn(String(col));
+            setSortDirection(dir);
+          }}
+          sortColumn={sortColumn ?? undefined}
+          sortDirection={sortDirection}
           columns={columns}
           loading={isLoading}
           emptyMessage={
-            hasFilters ? 'No hay ventas para los filtros seleccionados' : 'No hay ventas registradas'
+            hasFilters
+              ? 'No hay ventas para los filtros seleccionados'
+              : 'No hay ventas registradas'
           }
         />
         <div className="mt-3 border-t border-border pt-3">

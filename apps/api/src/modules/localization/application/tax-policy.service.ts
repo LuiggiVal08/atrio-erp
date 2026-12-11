@@ -58,13 +58,16 @@ export class TaxPolicyService {
     type?: string;
   }): ResolvedTax {
     if (tax.type === 'TRANSACTION_TAX') {
-      throw new BadRequestException('El impuesto de transacción no puede asignarse como IVA de producto');
+      throw new BadRequestException(
+        'El impuesto de transacción no puede asignarse como IVA de producto',
+      );
     }
-    const bucket = tax.liability === 'EXENTO'
-      ? 'exempt'
-      : tax.liability === 'NO_SUJETO'
-        ? 'nonTaxable'
-        : 'taxable';
+    const bucket =
+      tax.liability === 'EXENTO'
+        ? 'exempt'
+        : tax.liability === 'NO_SUJETO'
+          ? 'nonTaxable'
+          : 'taxable';
     const percent = Number(tax.rate ?? 0);
     return {
       id: tax.id,

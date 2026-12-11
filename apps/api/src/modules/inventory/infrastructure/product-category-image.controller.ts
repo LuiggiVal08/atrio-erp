@@ -1,4 +1,15 @@
-import { BadRequestException, Controller, Get, NotFoundException, Param, Post, Res, UploadedFile, UseGuards, UseInterceptors } from '@nestjs/common';
+import {
+  BadRequestException,
+  Controller,
+  Get,
+  NotFoundException,
+  Param,
+  Post,
+  Res,
+  UploadedFile,
+  UseGuards,
+  UseInterceptors,
+} from '@nestjs/common';
 import { ApiConsumes, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { FileInterceptor } from '@nestjs/platform-express';
 import { memoryStorage } from 'multer';
@@ -30,19 +41,29 @@ export class ProductCategoryImageController {
   @RequirePermission('inventory:category:update')
   @ApiOperation({ summary: 'Upload category image' })
   @ApiConsumes('multipart/form-data')
-  @UseInterceptors(FileInterceptor('image', {
-    storage: memoryStorage(),
-    fileFilter: (_req, file, callback) => callback(null, file.mimetype.startsWith('image/')),
-    limits: { fileSize: 5 * 1024 * 1024 },
-  }))
-  async uploadImage(@Param('id') id: string, @UploadedFile() file: Express.Multer.File, @CurrentUser() user: { id: string; tenantId: string }) {
+  @UseInterceptors(
+    FileInterceptor('image', {
+      storage: memoryStorage(),
+      fileFilter: (_req, file, callback) => callback(null, file.mimetype.startsWith('image/')),
+      limits: { fileSize: 5 * 1024 * 1024 },
+    }),
+  )
+  async uploadImage(
+    @Param('id') id: string,
+    @UploadedFile() file: Express.Multer.File,
+    @CurrentUser() user: { id: string; tenantId: string },
+  ) {
     if (!file) throw new BadRequestException('No image provided');
-    const category = await this.prisma.productCategory.findFirst({ where: { id, tenantId: user.tenantId } });
+    const category = await this.prisma.productCategory.findFirst({
+      where: { id, tenantId: user.tenantId },
+    });
     if (!category) throw new NotFoundException('Category not found');
 
     const filename = `${uuid()}${extname(file.originalname)}`;
     const storageKey = `categories/${filename}`;
-    await this.storage.uploadAsset(user.tenantId, storageKey, file.buffer, { 'Content-Type': file.mimetype });
+    await this.storage.uploadAsset(user.tenantId, storageKey, file.buffer, {
+      'Content-Type': file.mimetype,
+    });
     const record = await this.prisma.file.create({
       data: {
         tenantId: user.tenantId,
@@ -68,7 +89,11 @@ export class ProductCategoryImageController {
   @Get(':id/image')
   @RequirePermission('inventory:category:read')
   @ApiOperation({ summary: 'Get category image' })
-  async getImage(@Param('id') id: string, @CurrentUser() user: { tenantId: string }, @Res() response: any) {
+  async getImage(
+    @Param('id') id: string,
+    @CurrentUser() user: { tenantId: string },
+    @Res() response: any,
+  ) {
     const category = await this.prisma.productCategory.findFirst({
       where: { id, tenantId: user.tenantId },
       include: { imageFile: { select: { storageKey: true, mimeType: true } } },

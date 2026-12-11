@@ -1,4 +1,15 @@
-import { IsString, IsNotEmpty, IsNumber, Min, IsDateString, IsOptional, IsEnum, IsEmail, IsUUID, ValidateNested } from 'class-validator';
+import {
+  IsString,
+  IsNotEmpty,
+  IsNumber,
+  Min,
+  IsDateString,
+  IsOptional,
+  IsEnum,
+  IsEmail,
+  IsUUID,
+  ValidateNested,
+} from 'class-validator';
 import { Type } from 'class-transformer';
 import { IdentificationType } from '@prisma/client';
 import { AddressInputDto } from '@/modules/geo/infrastructure/dto/address-input.dto';

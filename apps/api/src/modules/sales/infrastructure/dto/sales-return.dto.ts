@@ -1,4 +1,14 @@
-import { IsString, IsNumber, IsOptional, Min, IsUUID, IsArray, ValidateNested, ArrayMinSize, IsDateString } from 'class-validator';
+import {
+  IsString,
+  IsNumber,
+  IsOptional,
+  Min,
+  IsUUID,
+  IsArray,
+  ValidateNested,
+  ArrayMinSize,
+  IsDateString,
+} from 'class-validator';
 import { Type } from 'class-transformer';
 
 export class SalesReturnLineDto {
@@ -23,7 +33,10 @@ export class CreateSalesReturnDto {
   @IsNumber() @Min(0) subtotal!: number;
   @IsNumber() @Min(0) taxAmount!: number;
   @IsNumber() @Min(0) total!: number;
-  @IsOptional() @IsArray() @ValidateNested({ each: true }) @Type(() => SalesReturnLineDto)
+  @IsOptional()
+  @IsArray()
+  @ValidateNested({ each: true })
+  @Type(() => SalesReturnLineDto)
   lines?: SalesReturnLineDto[];
 }
 

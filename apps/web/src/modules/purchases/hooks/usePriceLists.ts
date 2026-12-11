@@ -154,7 +154,13 @@ export function useResolveSupplierPrices(
   const tenantId = useTenantStore((state) => state.activeTenantId);
   const productKey = [...productIds].sort().join(',');
   return useQuery<ResolvedSupplierPrice[]>({
-    queryKey: ['supplier-prices-resolved', tenantId, vendorId ?? null, productKey, currency ?? null],
+    queryKey: [
+      'supplier-prices-resolved',
+      tenantId,
+      vendorId ?? null,
+      productKey,
+      currency ?? null,
+    ],
     enabled: !!vendorId && productIds.length > 0 && !!tenantId,
     queryFn: async () => {
       const params = new URLSearchParams({ vendorId: vendorId!, productIds: productKey });
@@ -168,13 +174,14 @@ export function useResolveSupplierPrices(
 
 function useInvalidatePriceLists() {
   const queryClient = useQueryClient();
-  return () => Promise.all([
-    queryClient.invalidateQueries({ queryKey: ['price-lists'] }),
-    queryClient.invalidateQueries({ queryKey: ['price-list-items'] }),
-    queryClient.invalidateQueries({ queryKey: ['price-list-revisions'] }),
-    queryClient.invalidateQueries({ queryKey: ['active-price-list'] }),
-    queryClient.invalidateQueries({ queryKey: ['supplier-prices-resolved'] }),
-  ]);
+  return () =>
+    Promise.all([
+      queryClient.invalidateQueries({ queryKey: ['price-lists'] }),
+      queryClient.invalidateQueries({ queryKey: ['price-list-items'] }),
+      queryClient.invalidateQueries({ queryKey: ['price-list-revisions'] }),
+      queryClient.invalidateQueries({ queryKey: ['active-price-list'] }),
+      queryClient.invalidateQueries({ queryKey: ['supplier-prices-resolved'] }),
+    ]);
 }
 
 export function useCreatePriceList() {
@@ -282,7 +289,11 @@ export function useAddPriceListItem() {
 export function useUpdatePriceListItem() {
   const invalidate = useInvalidatePriceLists();
   return useMutation({
-    mutationFn: async ({ priceListId, itemId, ...data }: PriceListItemInput & { priceListId: string; itemId: string }) => {
+    mutationFn: async ({
+      priceListId,
+      itemId,
+      ...data
+    }: PriceListItemInput & { priceListId: string; itemId: string }) => {
       const res = await api.patch(`/purchasing/price-lists/${priceListId}/items/${itemId}`, data);
       return res.data;
     },

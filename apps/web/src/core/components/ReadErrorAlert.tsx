@@ -8,16 +8,22 @@ interface ReadErrorAlertProps {
   className?: string;
 }
 
-export function ReadErrorAlert({ error, onRetry, retrying = false, className = '' }: ReadErrorAlertProps) {
+export function ReadErrorAlert({
+  error,
+  onRetry,
+  retrying = false,
+  className = '',
+}: ReadErrorAlertProps) {
   const { t } = useTranslation();
   const kind = getReadErrorKind(error);
-  const message = kind === 'forbidden'
-    ? t('common.readError.forbidden')
-    : kind === 'notFound'
-      ? t('common.readError.notFound')
-      : kind === 'offline'
-        ? t('common.readError.offline')
-        : t('common.readError.unknown');
+  const message =
+    kind === 'forbidden'
+      ? t('common.readError.forbidden')
+      : kind === 'notFound'
+        ? t('common.readError.notFound')
+        : kind === 'offline'
+          ? t('common.readError.offline')
+          : t('common.readError.unknown');
 
   return (
     <div role="alert" className={`grid gap-2 text-sm text-error ${className}`}>

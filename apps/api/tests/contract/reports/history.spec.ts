@@ -15,9 +15,7 @@ describe('Reports - History API Contract', () => {
 
   describe('GET /api/v1/reports/history', () => {
     it('should return 401 without auth token', () => {
-      return request(app.getHttpServer())
-        .get('/api/v1/reports/history')
-        .expect(401);
+      return request(app.getHttpServer()).get('/api/v1/reports/history').expect(401);
     });
   });
 
@@ -31,9 +29,7 @@ describe('Reports - History API Contract', () => {
 
   describe('DELETE /api/v1/reports/history/:id', () => {
     it('should return 401 without auth token', () => {
-      return request(app.getHttpServer())
-        .delete('/api/v1/reports/history/hist-1')
-        .expect(401);
+      return request(app.getHttpServer()).delete('/api/v1/reports/history/hist-1').expect(401);
     });
   });
 });

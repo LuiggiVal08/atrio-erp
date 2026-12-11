@@ -29,12 +29,23 @@ describe('Migration Compatibility', () => {
       const fs = require('fs');
       const path = require('path');
       const sql: string = fs.readFileSync(
-        path.resolve(__dirname, '../../prisma/migrations/20260707000001_add_business_partners/migration.sql'),
+        path.resolve(
+          __dirname,
+          '../../prisma/migrations/20260707000001_add_business_partners/migration.sql',
+        ),
         'utf-8',
       );
-      const statements = sql.replace(/^-- .*\n/gm, '').split(';').map((s) => s.trim()).filter((s) => s.length > 0);
+      const statements = sql
+        .replace(/^-- .*\n/gm, '')
+        .split(';')
+        .map((s) => s.trim())
+        .filter((s) => s.length > 0);
       for (const stmt of statements) {
-        try { await prisma.$executeRawUnsafe(stmt + ';'); } catch { /* skip if exists */ }
+        try {
+          await prisma.$executeRawUnsafe(stmt + ';');
+        } catch {
+          /* skip if exists */
+        }
       }
     }
   });

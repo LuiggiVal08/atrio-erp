@@ -42,16 +42,24 @@ export function useTransfers() {
 export function useCreateTransfer() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: async (input: CreateTransferInput) => (await api.post('/inventory/transfers', input)).data,
+    mutationFn: async (input: CreateTransferInput) =>
+      (await api.post('/inventory/transfers', input)).data,
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ['stock-transfers'] }),
   });
 }
 
 function invalidateTransferData(queryClient: ReturnType<typeof useQueryClient>) {
   return Promise.all(
-    ['stock-transfers', 'stock-balances', 'stock-movements-all', 'stock-movements', 'inventory', 'product', 'reorder-points', 'warehouses'].map(
-      (key) => queryClient.invalidateQueries({ queryKey: [key] }),
-    ),
+    [
+      'stock-transfers',
+      'stock-balances',
+      'stock-movements-all',
+      'stock-movements',
+      'inventory',
+      'product',
+      'reorder-points',
+      'warehouses',
+    ].map((key) => queryClient.invalidateQueries({ queryKey: [key] })),
   );
 }
 

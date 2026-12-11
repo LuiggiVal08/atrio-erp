@@ -20,7 +20,11 @@ vi.mock('@/core/services/toast-service', () => ({
 }));
 vi.mock('@/core/components/Modal', () => ({
   Modal: ({ open, title, children }: { open: boolean; title: string; children: ReactNode }) =>
-    open ? <div role="dialog" aria-label={title}>{children}</div> : null,
+    open ? (
+      <div role="dialog" aria-label={title}>
+        {children}
+      </div>
+    ) : null,
 }));
 
 const linkedSupplier = {
@@ -46,7 +50,13 @@ const activePriceLists = [
     createdAt: '2026-01-01T00:00:00.000Z',
     updatedAt: '2026-01-01T00:00:00.000Z',
     items: [
-      { id: 'item-1', priceListId: 'list-1', productId: 'p-1', unitPrice: 10, createdAt: '2026-01-01T00:00:00.000Z' },
+      {
+        id: 'item-1',
+        priceListId: 'list-1',
+        productId: 'p-1',
+        unitPrice: 10,
+        createdAt: '2026-01-01T00:00:00.000Z',
+      },
     ],
   },
 ];
@@ -77,13 +87,18 @@ function mockGet(links: unknown) {
 }
 
 function renderSection(canEdit = true) {
-  const client = new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } });
+  const client = new QueryClient({
+    defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
+  });
   return render(
     <QueryClientProvider client={client}>
       <MemoryRouter>
         <ProductSuppliersSection
           productId="p-1"
-          supplierOptions={[{ id: 'sup-1', name: 'Ferretería Central' }, { id: 'sup-2', name: 'Distribuidora Sur' }]}
+          supplierOptions={[
+            { id: 'sup-1', name: 'Ferretería Central' },
+            { id: 'sup-2', name: 'Distribuidora Sur' },
+          ]}
           canEdit={canEdit}
         />
       </MemoryRouter>
@@ -115,9 +130,9 @@ describe('ProductSuppliersSection', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Hacer principal' }));
 
-    await waitFor(() => expect(api.patch).toHaveBeenCalledWith(
-      '/inventory/products/p-1/suppliers/sup-1/primary',
-    ));
+    await waitFor(() =>
+      expect(api.patch).toHaveBeenCalledWith('/inventory/products/p-1/suppliers/sup-1/primary'),
+    );
   });
 
   it('reads the agreed price from the active list and the last cost from history', async () => {
@@ -135,21 +150,27 @@ describe('ProductSuppliersSection', () => {
 
     fireEvent.click(await screen.findByRole('button', { name: '+ Agregar proveedor' }));
     const dialog = await screen.findByRole('dialog', { name: 'Agregar proveedor' });
-    fireEvent.change(screen.getByRole('combobox', { name: /^Proveedor/ }), { target: { value: 'sup-2' } });
-    fireEvent.change(screen.getByLabelText('Referencia del proveedor'), { target: { value: 'DS-900' } });
+    fireEvent.change(screen.getByRole('combobox', { name: /^Proveedor/ }), {
+      target: { value: 'sup-2' },
+    });
+    fireEvent.change(screen.getByLabelText('Referencia del proveedor'), {
+      target: { value: 'DS-900' },
+    });
     fireEvent.change(screen.getByLabelText('Días de entrega'), { target: { value: '4' } });
     fireEvent.click(screen.getByRole('button', { name: 'Guardar' }));
 
-    await waitFor(() => expect(api.post).toHaveBeenCalledWith(
-      '/inventory/products/p-1/suppliers',
-      expect.objectContaining({
-        supplierId: 'sup-2',
-        supplierSku: 'DS-900',
-        leadTimeDays: 4,
-        isPrimary: false,
-        isActive: true,
-      }),
-    ));
+    await waitFor(() =>
+      expect(api.post).toHaveBeenCalledWith(
+        '/inventory/products/p-1/suppliers',
+        expect.objectContaining({
+          supplierId: 'sup-2',
+          supplierSku: 'DS-900',
+          leadTimeDays: 4,
+          isPrimary: false,
+          isActive: true,
+        }),
+      ),
+    );
     expect(dialog).toBeTruthy();
   });
 

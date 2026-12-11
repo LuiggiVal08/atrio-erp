@@ -7,7 +7,12 @@ import { useBaseCurrency } from '@/shared/hooks/useBaseCurrency';
 import { useDefaultWarehouse } from '@/modules/inventory/hooks/useWarehouses';
 import { offlineQueue } from '@/modules/sales/services/offline-queue';
 import { audioService } from '@/platform/interaction';
-import { usePosCheckout, type ChangeLineInput, type CheckoutInput, type PaymentAllocationInput } from './usePosCheckout';
+import {
+  usePosCheckout,
+  type ChangeLineInput,
+  type CheckoutInput,
+  type PaymentAllocationInput,
+} from './usePosCheckout';
 import { usePosPricingCurrency } from './usePosPricingCurrency';
 import { calculatePosTotals, usePosStore, usePosTotals, type CartLine } from '../store/pos-store';
 
@@ -15,7 +20,8 @@ const roundTicketMoney = (value: number) => Math.round((value + Number.EPSILON) 
 
 function receiptBaseUnitPrice(line: CartLine): number {
   if (line.basePrice !== undefined) return roundTicketMoney(line.basePrice);
-  if (line.catalogRate && line.catalogRate > 0) return roundTicketMoney(line.price * line.catalogRate);
+  if (line.catalogRate && line.catalogRate > 0)
+    return roundTicketMoney(line.price * line.catalogRate);
   return roundTicketMoney(line.price);
 }
 
@@ -56,58 +62,60 @@ export function useConfirmPayment() {
 
       setPaymentStatus('PROCESSING');
 
-    const amountReceived = allocations.reduce(
-      (sum, allocation) => sum + allocation.amount * (allocation.exchangeRate ?? 1),
-      0,
-    );
-    const cartTotals = calculatePosTotals(state.cart);
-    const transactionTaxTotal = state.paymentContext.transactionTax ?? 0;
-    const receiptTotal = roundTicketMoney(baseAmounts.total + baseAmounts.surcharge + transactionTaxTotal);
-    const receiptDetails = {
-      subtotal: cartTotals.subtotal,
-      taxTotal: cartTotals.taxTotal,
-      baseSubtotal: cartTotals.baseSubtotal,
-      baseTaxTotal: cartTotals.baseTaxTotal,
-      transactionTaxTotal,
-      items: state.cart.map((line) => {
-        const baseUnitPrice = receiptBaseUnitPrice(line);
-        return {
-          name: line.name,
-          sku: line.sku,
+      const amountReceived = allocations.reduce(
+        (sum, allocation) => sum + allocation.amount * (allocation.exchangeRate ?? 1),
+        0,
+      );
+      const cartTotals = calculatePosTotals(state.cart);
+      const transactionTaxTotal = state.paymentContext.transactionTax ?? 0;
+      const receiptTotal = roundTicketMoney(
+        baseAmounts.total + baseAmounts.surcharge + transactionTaxTotal,
+      );
+      const receiptDetails = {
+        subtotal: cartTotals.subtotal,
+        taxTotal: cartTotals.taxTotal,
+        baseSubtotal: cartTotals.baseSubtotal,
+        baseTaxTotal: cartTotals.baseTaxTotal,
+        transactionTaxTotal,
+        items: state.cart.map((line) => {
+          const baseUnitPrice = receiptBaseUnitPrice(line);
+          return {
+            name: line.name,
+            sku: line.sku,
+            quantity: line.quantity,
+            unitPrice: line.price,
+            subtotal: line.subtotal,
+            baseUnitPrice,
+            baseSubtotal: roundTicketMoney(line.quantity * baseUnitPrice),
+            taxRate: line.taxRate,
+          };
+        }),
+        tenantName: tenantName ?? undefined,
+        branchName: branchName ?? undefined,
+        cashierName: state.session.userName,
+        cashRegisterName: state.session.cashRegisterName,
+        customerName: state.customer?.name,
+        customerTaxId: state.customer?.taxId,
+      };
+
+      const operationId = crypto.randomUUID();
+      const checkoutInput: CheckoutInput = {
+        cashRegisterId: state.session.cashRegisterId,
+        customerId: state.customer?.id ?? null,
+        currency: documentCurrency,
+        changeCurrency: changeCurrency ?? documentCurrency,
+        changeLines,
+        allocations,
+        items: state.cart.map((line) => ({
+          productId: line.productId,
           quantity: line.quantity,
           unitPrice: line.price,
-          subtotal: line.subtotal,
-          baseUnitPrice,
-          baseSubtotal: roundTicketMoney(line.quantity * baseUnitPrice),
-          taxRate: line.taxRate,
-        };
-      }),
-      tenantName: tenantName ?? undefined,
-      branchName: branchName ?? undefined,
-      cashierName: state.session.userName,
-      cashRegisterName: state.session.cashRegisterName,
-      customerName: state.customer?.name,
-      customerTaxId: state.customer?.taxId,
-    };
+          warehouseId: line.inventoryBehavior === 'SERVICE' ? undefined : defaultWarehouse?.id,
+        })),
+        operationId,
+      };
 
-    const operationId = crypto.randomUUID();
-    const checkoutInput: CheckoutInput = {
-      cashRegisterId: state.session.cashRegisterId,
-      customerId: state.customer?.id ?? null,
-      currency: documentCurrency,
-      changeCurrency: changeCurrency ?? documentCurrency,
-      changeLines,
-      allocations,
-      items: state.cart.map((line) => ({
-        productId: line.productId,
-        quantity: line.quantity,
-        unitPrice: line.price,
-        warehouseId: line.inventoryBehavior === 'SERVICE' ? undefined : defaultWarehouse?.id,
-      })),
-      operationId,
-    };
-
-    try {
+      try {
         const result = await checkoutMutation.mutateAsync(checkoutInput);
 
         setPaymentStatus('SUCCESS');
@@ -188,12 +196,29 @@ export function useConfirmPayment() {
           });
           navigate('/pos/receipt');
         } catch (queueError: any) {
-          setPaymentStatus('ERROR', queueError?.message ?? 'No se pudo guardar la venta sin conexión');
+          setPaymentStatus(
+            'ERROR',
+            queueError?.message ?? 'No se pudo guardar la venta sin conexión',
+          );
           audioService.playError();
         }
       }
     },
-    [checkoutMutation, baseTotal, baseCurrency, documentCurrency, tenantName, branchName, user?.name, user?.tenantId, defaultWarehouse?.id, navigate, setPaymentStatus, setLastSale, t],
+    [
+      checkoutMutation,
+      baseTotal,
+      baseCurrency,
+      documentCurrency,
+      tenantName,
+      branchName,
+      user?.name,
+      user?.tenantId,
+      defaultWarehouse?.id,
+      navigate,
+      setPaymentStatus,
+      setLastSale,
+      t,
+    ],
   );
 
   return { confirm, isProcessing: checkoutMutation.isPending };

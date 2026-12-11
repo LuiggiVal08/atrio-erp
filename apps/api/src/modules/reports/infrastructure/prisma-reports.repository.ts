@@ -1,14 +1,26 @@
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '@/infrastructure/database/prisma.service';
 import { ReportDefinition, ReportExecution, ReportHistory, DashboardWidget } from '@prisma/client';
-import { IReportsRepository, ReportDefinitionFilter, ReportExecutionFilter, ReportHistoryFilter } from '../domain/report.repository.interface';
+import {
+  IReportsRepository,
+  ReportDefinitionFilter,
+  ReportExecutionFilter,
+  ReportHistoryFilter,
+} from '../domain/report.repository.interface';
 
 @Injectable()
 export class PrismaReportsRepository implements IReportsRepository {
   constructor(private readonly prisma: PrismaService) {}
 
   async findDefinitions(filter: ReportDefinitionFilter): Promise<ReportDefinition[]> {
-    return this.prisma.reportDefinition.findMany({ where: { ...(filter.tenantId ? { tenantId: filter.tenantId } : {}), ...(filter.type ? { type: filter.type as any } : {}), ...(filter.enabled !== undefined ? { enabled: filter.enabled } : {}) }, orderBy: { createdAt: 'desc' } });
+    return this.prisma.reportDefinition.findMany({
+      where: {
+        ...(filter.tenantId ? { tenantId: filter.tenantId } : {}),
+        ...(filter.type ? { type: filter.type as any } : {}),
+        ...(filter.enabled !== undefined ? { enabled: filter.enabled } : {}),
+      },
+      orderBy: { createdAt: 'desc' },
+    });
   }
 
   async findDefinitionById(id: string): Promise<ReportDefinition | null> {
@@ -28,7 +40,14 @@ export class PrismaReportsRepository implements IReportsRepository {
   }
 
   async findExecutions(filter: ReportExecutionFilter): Promise<ReportExecution[]> {
-    return this.prisma.reportExecution.findMany({ where: { tenantId: filter.tenantId, ...(filter.reportDefinitionId ? { reportDefinitionId: filter.reportDefinitionId } : {}), ...(filter.status ? { status: filter.status as any } : {}) }, orderBy: { createdAt: 'desc' } });
+    return this.prisma.reportExecution.findMany({
+      where: {
+        tenantId: filter.tenantId,
+        ...(filter.reportDefinitionId ? { reportDefinitionId: filter.reportDefinitionId } : {}),
+        ...(filter.status ? { status: filter.status as any } : {}),
+      },
+      orderBy: { createdAt: 'desc' },
+    });
   }
 
   async findExecutionById(id: string): Promise<ReportExecution | null> {
@@ -44,7 +63,13 @@ export class PrismaReportsRepository implements IReportsRepository {
   }
 
   async findHistory(filter: ReportHistoryFilter): Promise<ReportHistory[]> {
-    return this.prisma.reportHistory.findMany({ where: { tenantId: filter.tenantId, ...(filter.reportType ? { reportType: filter.reportType as any } : {}) }, orderBy: { createdAt: 'desc' } });
+    return this.prisma.reportHistory.findMany({
+      where: {
+        tenantId: filter.tenantId,
+        ...(filter.reportType ? { reportType: filter.reportType as any } : {}),
+      },
+      orderBy: { createdAt: 'desc' },
+    });
   }
 
   async findHistoryById(id: string): Promise<ReportHistory | null> {
@@ -64,7 +89,10 @@ export class PrismaReportsRepository implements IReportsRepository {
   }
 
   async findWidgets(tenantId: string, userId: string): Promise<DashboardWidget[]> {
-    return this.prisma.dashboardWidget.findMany({ where: { tenantId, userId }, orderBy: [{ positionY: 'asc' }, { positionX: 'asc' }] });
+    return this.prisma.dashboardWidget.findMany({
+      where: { tenantId, userId },
+      orderBy: [{ positionY: 'asc' }, { positionX: 'asc' }],
+    });
   }
 
   async createWidget(data: any): Promise<DashboardWidget> {
@@ -79,7 +107,11 @@ export class PrismaReportsRepository implements IReportsRepository {
     await this.prisma.dashboardWidget.deleteMany({ where: { id } });
   }
 
-  async findWidgetByType(tenantId: string, userId: string, type: string): Promise<DashboardWidget | null> {
+  async findWidgetByType(
+    tenantId: string,
+    userId: string,
+    type: string,
+  ): Promise<DashboardWidget | null> {
     return this.prisma.dashboardWidget.findFirst({ where: { tenantId, userId, type } });
   }
 

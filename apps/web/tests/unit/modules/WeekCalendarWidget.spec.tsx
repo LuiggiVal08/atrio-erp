@@ -58,10 +58,14 @@ describe('WeekCalendarWidget', () => {
 
     await user.click(screen.getByRole('button', { name: 'Semana siguiente' }));
     expect(screen.getByRole('button', { name: 'lunes 16 de noviembre' })).toBeTruthy();
-    expect(screen.getByRole('button', { name: 'martes 17 de noviembre' }).getAttribute('aria-pressed')).toBe('true');
+    expect(
+      screen.getByRole('button', { name: 'martes 17 de noviembre' }).getAttribute('aria-pressed'),
+    ).toBe('true');
 
     await user.click(screen.getByRole('button', { name: 'Semana anterior' }));
-    expect(screen.getByRole('button', { name: 'martes 10 de noviembre' }).getAttribute('aria-pressed')).toBe('true');
+    expect(
+      screen.getByRole('button', { name: 'martes 10 de noviembre' }).getAttribute('aria-pressed'),
+    ).toBe('true');
   });
 
   it('vuelve a la semana actual con el botón Hoy', async () => {
@@ -71,7 +75,9 @@ describe('WeekCalendarWidget', () => {
     await user.click(screen.getByRole('button', { name: 'Semana siguiente' }));
     await user.click(screen.getByRole('button', { name: 'Hoy' }));
 
-    expect(screen.getByRole('button', { name: 'martes 10 de noviembre' }).getAttribute('aria-pressed')).toBe('true');
+    expect(
+      screen.getByRole('button', { name: 'martes 10 de noviembre' }).getAttribute('aria-pressed'),
+    ).toBe('true');
     expect(screen.getByText('Reunión de equipo')).toBeTruthy();
   });
 

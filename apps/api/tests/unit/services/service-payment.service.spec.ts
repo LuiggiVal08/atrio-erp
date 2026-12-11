@@ -57,9 +57,16 @@ const buildHarness = (rate: any = resolvedRate, convertedAmount = 100) => {
   const prisma = { $transaction: jest.fn(async (cb: any) => cb(tx)) };
   const rates = {
     resolve: jest.fn().mockResolvedValue(rate),
-    convert: jest.fn().mockResolvedValue({ amount: convertedAmount, exchangeRate: 1, currencyRateId: null, rate: 1 }),
+    convert: jest.fn().mockResolvedValue({
+      amount: convertedAmount,
+      exchangeRate: 1,
+      currencyRateId: null,
+      rate: 1,
+    }),
   };
-  const currencies = { assertCurrencyEnabled: jest.fn(async (_tenant: string, currency: string) => currency) };
+  const currencies = {
+    assertCurrencyEnabled: jest.fn(async (_tenant: string, currency: string) => currency),
+  };
   const destinations = { resolve: jest.fn() };
   const cashBalances = { adjust: jest.fn() };
   const paymentLines = { record: jest.fn() };
@@ -84,7 +91,18 @@ const buildHarness = (rate: any = resolvedRate, convertedAmount = 100) => {
     destinationType: 'EXTERNAL' as const,
     paymentReference: 'Pago dueño',
   };
-  return { service, repo, prisma, rates, destinations, cashBalances, paymentLines, audit, tx, input };
+  return {
+    service,
+    repo,
+    prisma,
+    rates,
+    destinations,
+    cashBalances,
+    paymentLines,
+    audit,
+    tx,
+    input,
+  };
 };
 
 describe('ServicePaymentService', () => {
@@ -102,25 +120,35 @@ describe('ServicePaymentService', () => {
       h.tx,
     );
     expect(h.paymentLines.record).toHaveBeenCalledTimes(1);
-    expect(h.paymentLines.record).toHaveBeenCalledWith(expect.objectContaining({
-      documentType: 'service_bill',
-      documentId: bill.id,
-      lines: [expect.objectContaining({ destinationType: 'EXTERNAL', appliedDocumentAmount: 100 })],
-    }));
+    expect(h.paymentLines.record).toHaveBeenCalledWith(
+      expect.objectContaining({
+        documentType: 'service_bill',
+        documentId: bill.id,
+        lines: [
+          expect.objectContaining({ destinationType: 'EXTERNAL', appliedDocumentAmount: 100 }),
+        ],
+      }),
+    );
     expect(h.cashBalances.adjust).not.toHaveBeenCalled();
     expect(h.tx.cashMovement.create).not.toHaveBeenCalled();
     expect(h.tx.bankAccount.updateMany).not.toHaveBeenCalled();
     expect(h.tx.wallet.updateMany).not.toHaveBeenCalled();
-    expect(h.audit.log).toHaveBeenCalledWith(expect.objectContaining({
-      action: 'SERVICE_BILL_PAYMENT',
-      entityType: 'ServiceBill',
-    }));
+    expect(h.audit.log).toHaveBeenCalledWith(
+      expect.objectContaining({
+        action: 'SERVICE_BILL_PAYMENT',
+        entityType: 'ServiceBill',
+      }),
+    );
   });
 
   it('keeps status PENDING for a partial payment', async () => {
     const h = buildHarness();
     h.repo.findBill.mockResolvedValue({ ...bill, amount: 200, paidAmount: 50 });
-    h.rates.resolve.mockResolvedValue({ ...resolvedRate, baseAmount: 50, appliedDocumentAmount: 50 });
+    h.rates.resolve.mockResolvedValue({
+      ...resolvedRate,
+      baseAmount: 50,
+      appliedDocumentAmount: 50,
+    });
     const result = await h.service.pay({ ...h.input, amount: 50 });
 
     expect(result.appliedAmount).toBe(50);
@@ -149,11 +177,13 @@ describe('ServicePaymentService', () => {
     h.repo.findBill.mockResolvedValue({ ...bill, amount: 4000 });
     const result = await h.service.pay({ ...h.input, amount: 103.09, currency: 'USD' });
 
-    expect(h.rates.convert).toHaveBeenCalledWith(expect.objectContaining({
-      fromCurrency: 'USD',
-      toCurrency: 'VES',
-      amount: 103.09,
-    }));
+    expect(h.rates.convert).toHaveBeenCalledWith(
+      expect.objectContaining({
+        fromCurrency: 'USD',
+        toCurrency: 'VES',
+        amount: 103.09,
+      }),
+    );
     expect(result.appliedAmount).toBe(4000);
     expect(result.igtfAmount).toBeCloseTo(123.6, 2);
     expect(h.repo.updateBill).toHaveBeenCalledWith(

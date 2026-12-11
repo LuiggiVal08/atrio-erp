@@ -83,7 +83,10 @@ describe('WarehouseService', () => {
   });
 
   it('should create a warehouse', async () => {
-    (mockRepo.createWarehouse as jest.Mock).mockResolvedValue({ id: 'wh-1', name: 'Main Warehouse' });
+    (mockRepo.createWarehouse as jest.Mock).mockResolvedValue({
+      id: 'wh-1',
+      name: 'Main Warehouse',
+    });
     const result = await service.create({ tenantId: 'tenant-1', name: 'Main Warehouse' });
     expect(result).toHaveProperty('id', 'wh-1');
   });
@@ -108,7 +111,10 @@ describe('WarehouseService', () => {
   });
 
   it('should reject a warehouse from another tenant', async () => {
-    (mockRepo.findWarehouseById as jest.Mock).mockResolvedValue({ ...baseWarehouse, tenantId: 'tenant-2' });
+    (mockRepo.findWarehouseById as jest.Mock).mockResolvedValue({
+      ...baseWarehouse,
+      tenantId: 'tenant-2',
+    });
     await expect(service.findById('tenant-1', 'wh-1')).rejects.toBeInstanceOf(NotFoundException);
   });
 
@@ -125,13 +131,26 @@ describe('WarehouseService', () => {
   });
 
   it('should reject an inactive warehouse as default', async () => {
-    (mockRepo.findWarehouseById as jest.Mock).mockResolvedValue({ ...baseWarehouse, isActive: false });
-    await expect(service.setDefault('tenant-1', 'wh-1')).rejects.toBeInstanceOf(BadRequestException);
+    (mockRepo.findWarehouseById as jest.Mock).mockResolvedValue({
+      ...baseWarehouse,
+      isActive: false,
+    });
+    await expect(service.setDefault('tenant-1', 'wh-1')).rejects.toBeInstanceOf(
+      BadRequestException,
+    );
   });
 
   it('should return the warehouse summary', async () => {
     (mockRepo.findWarehouseById as jest.Mock).mockResolvedValue(baseWarehouse);
-    const summary = { warehouseId: 'wh-1', skuCount: 0, totalUnits: 0, totalValue: 0, currency: 'VED', health: { healthy: 0, low: 0, out: 0, overstock: 0 }, categories: [] };
+    const summary = {
+      warehouseId: 'wh-1',
+      skuCount: 0,
+      totalUnits: 0,
+      totalValue: 0,
+      currency: 'VED',
+      health: { healthy: 0, low: 0, out: 0, overstock: 0 },
+      categories: [],
+    };
     (mockRepo.getWarehouseSummary as jest.Mock).mockResolvedValue(summary);
     const result = await service.getSummary('tenant-1', 'wh-1');
     expect(result).toEqual(summary);

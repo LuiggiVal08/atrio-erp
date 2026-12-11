@@ -9,8 +9,19 @@ export class ReportGateway {
     this.mainGateway.emitToTenant(tenantId, 'report.processing', { taskId, reportType });
   }
 
-  emitReportCompleted(tenantId: string, taskId: string, reportType: string, downloadUrl: string, expiresAt: string): void {
-    this.mainGateway.emitToTenant(tenantId, 'report.completed', { taskId, reportType, downloadUrl, expiresAt });
+  emitReportCompleted(
+    tenantId: string,
+    taskId: string,
+    reportType: string,
+    downloadUrl: string,
+    expiresAt: string,
+  ): void {
+    this.mainGateway.emitToTenant(tenantId, 'report.completed', {
+      taskId,
+      reportType,
+      downloadUrl,
+      expiresAt,
+    });
   }
 
   emitReportFailed(tenantId: string, taskId: string, reportType: string, error: string): void {

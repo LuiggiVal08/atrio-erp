@@ -86,7 +86,9 @@ export class FiscalProcessorService {
       }
     });
 
-    this.logger.log(`Factura ${invoice.document.documentNumber}: impuestos calculados (${taxResult.totalTax}), retenciones (${withholdingResult.totalWithholding})`);
+    this.logger.log(
+      `Factura ${invoice.document.documentNumber}: impuestos calculados (${taxResult.totalTax}), retenciones (${withholdingResult.totalWithholding})`,
+    );
   }
 
   async submitToFiscalEntity(invoiceId: string): Promise<void> {
@@ -143,7 +145,9 @@ export class FiscalProcessorService {
     });
 
     if (result.success) {
-      this.logger.log(`Factura ${invoice.document.documentNumber} emitida fiscalmente. #Fiscal: ${result.fiscalNumber}`);
+      this.logger.log(
+        `Factura ${invoice.document.documentNumber} emitida fiscalmente. #Fiscal: ${result.fiscalNumber}`,
+      );
     } else {
       this.logger.warn(`Factura ${invoice.document.documentNumber} rechazada: ${result.error}`);
     }

@@ -25,7 +25,9 @@ export class CreateTenantUseCase {
       ? normalizeCurrency(dto.baseCurrency)
       : preset.baseCurrency;
     if (countryWasProvided && baseCurrency !== preset.baseCurrency) {
-      throw new BadRequestException(`Country ${country} requires base currency ${preset.baseCurrency}`);
+      throw new BadRequestException(
+        `Country ${country} requires base currency ${preset.baseCurrency}`,
+      );
     }
 
     const result = await this.tenantRepository.create({

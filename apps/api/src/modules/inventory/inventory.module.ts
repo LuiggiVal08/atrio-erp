@@ -25,7 +25,13 @@ import { GeoModule } from '@/modules/geo/geo.module';
 
 @Module({
   imports: [GeoModule],
-  controllers: [InventoryController, ProductImageController, ProductBrandImageController, ProductCategoryImageController, ProductSupplierController],
+  controllers: [
+    InventoryController,
+    ProductImageController,
+    ProductBrandImageController,
+    ProductCategoryImageController,
+    ProductSupplierController,
+  ],
   providers: [
     ProductCategoryService,
     ProductService,

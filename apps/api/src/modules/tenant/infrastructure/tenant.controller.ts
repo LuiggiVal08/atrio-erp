@@ -1,6 +1,18 @@
 import {
-  Controller, Post, Body, Get, Param, Patch, Delete, UseGuards, HttpCode, HttpStatus,
-  NotFoundException, BadRequestException, ParseUUIDPipe, Query,
+  Controller,
+  Post,
+  Body,
+  Get,
+  Param,
+  Patch,
+  Delete,
+  UseGuards,
+  HttpCode,
+  HttpStatus,
+  NotFoundException,
+  BadRequestException,
+  ParseUUIDPipe,
+  Query,
 } from '@nestjs/common';
 import { ApiTags, ApiBearerAuth, ApiOperation } from '@nestjs/swagger';
 import { CreateTenantUseCase } from '../application/create-tenant.use-case';

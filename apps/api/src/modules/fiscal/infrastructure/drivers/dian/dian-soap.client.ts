@@ -1,21 +1,43 @@
-import type { DianSoapClient, DianSoapRequest, DianSoapResponse, DianStatusRequest } from './dian-soap-client.interface';
-import { buildGetStatusEnvelope, buildSendBillSyncEnvelope, buildSendTestSetAsyncEnvelope, parseDianSoapResponse } from './dian-soap-envelope';
+import type {
+  DianSoapClient,
+  DianSoapRequest,
+  DianSoapResponse,
+  DianStatusRequest,
+} from './dian-soap-client.interface';
+import {
+  buildGetStatusEnvelope,
+  buildSendBillSyncEnvelope,
+  buildSendTestSetAsyncEnvelope,
+  parseDianSoapResponse,
+} from './dian-soap-envelope';
 
 type FetchFn = (input: string, init?: RequestInit) => Promise<Response>;
 
 export class HttpDianSoapClient implements DianSoapClient {
-  constructor(private readonly endpointUrl: string, private readonly fetchFn: FetchFn = fetch) {}
+  constructor(
+    private readonly endpointUrl: string,
+    private readonly fetchFn: FetchFn = fetch,
+  ) {}
 
   async sendBillSync(request: DianSoapRequest): Promise<DianSoapResponse> {
-    return this.post(buildSendBillSyncEnvelope(request), 'http://wcf.dian.colombia/IWcfDianCustomerServices/SendBillSync');
+    return this.post(
+      buildSendBillSyncEnvelope(request),
+      'http://wcf.dian.colombia/IWcfDianCustomerServices/SendBillSync',
+    );
   }
 
   async sendTestSetAsync(request: DianSoapRequest): Promise<DianSoapResponse> {
-    return this.post(buildSendTestSetAsyncEnvelope(request), 'http://wcf.dian.colombia/IWcfDianCustomerServices/SendTestSetAsync');
+    return this.post(
+      buildSendTestSetAsyncEnvelope(request),
+      'http://wcf.dian.colombia/IWcfDianCustomerServices/SendTestSetAsync',
+    );
   }
 
   async getStatus(request: DianStatusRequest): Promise<DianSoapResponse> {
-    return this.post(buildGetStatusEnvelope(request.trackId), 'http://wcf.dian.colombia/IWcfDianCustomerServices/GetStatus');
+    return this.post(
+      buildGetStatusEnvelope(request.trackId),
+      'http://wcf.dian.colombia/IWcfDianCustomerServices/GetStatus',
+    );
   }
 
   private async post(body: string, soapAction: string): Promise<DianSoapResponse> {
@@ -31,7 +53,12 @@ export class HttpDianSoapClient implements DianSoapClient {
       });
     } catch (error) {
       const message = error instanceof Error ? error.message : String(error);
-      return { success: false, statusDescription: `TRANSIENT:${message}`, errors: [message], raw: { transient: true } };
+      return {
+        success: false,
+        statusDescription: `TRANSIENT:${message}`,
+        errors: [message],
+        raw: { transient: true },
+      };
     }
     const xml = await response.text();
     const parsed = parseDianSoapResponse(xml);
@@ -45,7 +72,10 @@ export class HttpDianSoapClient implements DianSoapClient {
       ...parsed,
       applicationResponseXml,
       raw: { httpStatus: response.status, body: xml, transient: transientHttp },
-      statusDescription: transientHttp && !success ? `TRANSIENT:${parsed.statusDescription ?? response.status}` : parsed.statusDescription,
+      statusDescription:
+        transientHttp && !success
+          ? `TRANSIENT:${parsed.statusDescription ?? response.status}`
+          : parsed.statusDescription,
     };
   }
 }

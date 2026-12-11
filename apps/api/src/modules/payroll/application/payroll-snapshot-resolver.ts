@@ -17,7 +17,8 @@ export class PayrollSnapshotResolver {
   constructor(
     private readonly prisma: PrismaService,
     @Inject(CONTRACT_REPOSITORY) private readonly contractRepository: ContractRepository,
-    @Inject(COMPENSATION_REPOSITORY) private readonly compensationRepository: CompensationRepository,
+    @Inject(COMPENSATION_REPOSITORY)
+    private readonly compensationRepository: CompensationRepository,
   ) {}
 
   async resolve(input: ResolveInput): Promise<PayslipSnapshot | null> {
@@ -33,7 +34,8 @@ export class PayrollSnapshotResolver {
     if (!compensation) return null;
 
     const employeeName = [employee.firstName, employee.middleName, employee.lastName]
-      .filter(Boolean).join(' ');
+      .filter(Boolean)
+      .join(' ');
 
     const employeeNumber = employee.identityDoc;
 
@@ -44,10 +46,7 @@ export class PayrollSnapshotResolver {
       where: {
         employeeId,
         startDate: { lte: effectiveDate },
-        OR: [
-          { endDate: null },
-          { endDate: { gte: effectiveDate } },
-        ],
+        OR: [{ endDate: null }, { endDate: { gte: effectiveDate } }],
       },
       orderBy: { startDate: 'desc' },
       include: { position: { select: { name: true } } },
@@ -71,7 +70,7 @@ export class PayrollSnapshotResolver {
       departmentName = employee.department;
     }
 
-    const salaryComponent = compensation.components.find(c => c.type === 'SALARY');
+    const salaryComponent = compensation.components.find((c) => c.type === 'SALARY');
     if (!salaryComponent) return null;
 
     return {

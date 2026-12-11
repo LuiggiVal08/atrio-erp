@@ -1,6 +1,13 @@
 import {
-  Controller, Get, Post, Patch, Body, Param, UseGuards,
-  NotFoundException, BadRequestException,
+  Controller,
+  Get,
+  Post,
+  Patch,
+  Body,
+  Param,
+  UseGuards,
+  NotFoundException,
+  BadRequestException,
 } from '@nestjs/common';
 import { ApiTags, ApiBearerAuth, ApiOperation } from '@nestjs/swagger';
 import { ManagePositionUseCase } from '../application/manage-position.use-case';
@@ -14,9 +21,7 @@ import { EmployeeTenantGuard } from '../../employee/infrastructure/employee-tena
 @ApiBearerAuth()
 @Controller()
 export class OrganizationController {
-  constructor(
-    private readonly managePositionUseCase: ManagePositionUseCase,
-  ) {}
+  constructor(private readonly managePositionUseCase: ManagePositionUseCase) {}
 
   // ---- Positions ----
 

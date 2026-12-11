@@ -11,7 +11,13 @@ const orderLine = {
   unitOfMeasure: 'm',
   note: null,
   taxes: [
-    { taxType: 'IVA_DEBIT', baseImponible: 1000, percentage: 16, amount: 160, isWithholding: false },
+    {
+      taxType: 'IVA_DEBIT',
+      baseImponible: 1000,
+      percentage: 16,
+      amount: 160,
+      isWithholding: false,
+    },
     { taxType: 'RETE_IVA', baseImponible: 160, percentage: 75, amount: 120, isWithholding: true },
   ],
 };
@@ -22,7 +28,11 @@ const buildHarness = () => {
     findInvoiceQuantitiesByOrderLines: jest.fn().mockResolvedValue(new Map<string, number>()),
   };
   const prisma = {
-    tenant: { findUnique: jest.fn().mockResolvedValue({ settings: { purchasing: { invoicePriceTolerancePct: 1 } } }) },
+    tenant: {
+      findUnique: jest
+        .fn()
+        .mockResolvedValue({ settings: { purchasing: { invoicePriceTolerancePct: 1 } } }),
+    },
     purchaseOrder: { findFirst: jest.fn().mockResolvedValue({ id: 'po-1', status: 'received' }) },
   };
   return { service: new ThreeWayMatchService(repo as any, prisma as any), repo, prisma };
@@ -35,15 +45,29 @@ describe('ThreeWayMatchService', () => {
       tenantId: 'tenant-1',
       orderId: 'po-1',
       permissions: [],
-      lines: [{
-        documentLineId: 'line-1',
-        quantity: 5,
-        unitPrice: 100,
-        taxes: [
-          { taxType: 'IVA_DEBIT', baseImponible: 500, percentage: 16, amount: 80, isWithholding: false },
-          { taxType: 'RETE_IVA', baseImponible: 80, percentage: 75, amount: 60, isWithholding: true },
-        ],
-      }],
+      lines: [
+        {
+          documentLineId: 'line-1',
+          quantity: 5,
+          unitPrice: 100,
+          taxes: [
+            {
+              taxType: 'IVA_DEBIT',
+              baseImponible: 500,
+              percentage: 16,
+              amount: 80,
+              isWithholding: false,
+            },
+            {
+              taxType: 'RETE_IVA',
+              baseImponible: 80,
+              percentage: 75,
+              amount: 60,
+              isWithholding: true,
+            },
+          ],
+        },
+      ],
     });
 
     expect(result.matchStatus).toBe('matched');
@@ -55,23 +79,27 @@ describe('ThreeWayMatchService', () => {
     const { service, repo } = buildHarness();
     repo.findInvoiceQuantitiesByOrderLines.mockResolvedValue(new Map([['line-1', 6]]));
 
-    await expect(service.evaluate({
-      tenantId: 'tenant-1',
-      orderId: 'po-1',
-      permissions: [],
-      lines: [{ documentLineId: 'line-1', quantity: 3, unitPrice: 100 }],
-    })).rejects.toThrow('exceeds the net received quantity');
+    await expect(
+      service.evaluate({
+        tenantId: 'tenant-1',
+        orderId: 'po-1',
+        permissions: [],
+        lines: [{ documentLineId: 'line-1', quantity: 3, unitPrice: 100 }],
+      }),
+    ).rejects.toThrow('exceeds the net received quantity');
   });
 
   it('rejects price variances without the variance permission', async () => {
     const { service } = buildHarness();
 
-    await expect(service.evaluate({
-      tenantId: 'tenant-1',
-      orderId: 'po-1',
-      permissions: [],
-      lines: [{ documentLineId: 'line-1', quantity: 1, unitPrice: 110 }],
-    })).rejects.toThrow('requires purchasing:invoice:approve-variance');
+    await expect(
+      service.evaluate({
+        tenantId: 'tenant-1',
+        orderId: 'po-1',
+        permissions: [],
+        lines: [{ documentLineId: 'line-1', quantity: 1, unitPrice: 110 }],
+      }),
+    ).rejects.toThrow('requires purchasing:invoice:approve-variance');
   });
 
   it('requires supplier acceptance for a different invoice currency and compares using frozen official rates', async () => {
@@ -109,12 +137,22 @@ describe('ThreeWayMatchService', () => {
       orderId: 'po-1',
       permissions: ['purchasing:invoice:approve-variance'],
       varianceReason: 'Supplier corrected the withholding rate',
-      lines: [{
-        documentLineId: 'line-1',
-        quantity: 1,
-        unitPrice: 100,
-        taxes: [{ taxType: 'RETE_IVA', baseImponible: 16, percentage: 50, amount: 8, isWithholding: true }],
-      }],
+      lines: [
+        {
+          documentLineId: 'line-1',
+          quantity: 1,
+          unitPrice: 100,
+          taxes: [
+            {
+              taxType: 'RETE_IVA',
+              baseImponible: 16,
+              percentage: 50,
+              amount: 8,
+              isWithholding: true,
+            },
+          ],
+        },
+      ],
     });
 
     expect(result.matchStatus).toBe('blocked');
@@ -136,8 +174,20 @@ describe('ThreeWayMatchService', () => {
           quantity: 4,
           unitPrice: 100,
           taxes: [
-            { taxType: 'IVA_DEBIT', baseImponible: 400, percentage: 16, amount: 64, isWithholding: false },
-            { taxType: 'RETE_IVA', baseImponible: 64, percentage: 75, amount: 48, isWithholding: true },
+            {
+              taxType: 'IVA_DEBIT',
+              baseImponible: 400,
+              percentage: 16,
+              amount: 64,
+              isWithholding: false,
+            },
+            {
+              taxType: 'RETE_IVA',
+              baseImponible: 64,
+              percentage: 75,
+              amount: 48,
+              isWithholding: true,
+            },
           ],
         },
       ],

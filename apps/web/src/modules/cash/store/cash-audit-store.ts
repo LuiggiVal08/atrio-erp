@@ -85,9 +85,12 @@ export const useCashAuditStore = create<CashAuditState>((set) => ({
     set((s) => {
       if (!s.audit) return s;
       const diff =
-        counted.cash - s.audit.expectedCash +
-        counted.card - s.audit.expectedCard +
-        counted.transfer - s.audit.expectedTransfer;
+        counted.cash -
+        s.audit.expectedCash +
+        counted.card -
+        s.audit.expectedCard +
+        counted.transfer -
+        s.audit.expectedTransfer;
       return {
         audit: {
           ...s.audit,
@@ -101,7 +104,7 @@ export const useCashAuditStore = create<CashAuditState>((set) => ({
     }),
 
   setClosingNote: (note) =>
-    set((s) => s.audit ? { audit: { ...s.audit, closingNote: note } } : s),
+    set((s) => (s.audit ? { audit: { ...s.audit, closingNote: note } } : s)),
 
   setClosingDenominations: (denominations) =>
     set((s) => {
@@ -117,9 +120,12 @@ export const useCashAuditStore = create<CashAuditState>((set) => ({
       );
       const vesCount = countedCashByCurrency.VES ?? 0;
       const diff =
-        vesCount - (s.audit.expectedCashByCurrency.VES ?? s.audit.expectedCash) +
-        (s.audit.countedCard ?? 0) - s.audit.expectedCard +
-        (s.audit.countedTransfer ?? 0) - s.audit.expectedTransfer;
+        vesCount -
+        (s.audit.expectedCashByCurrency.VES ?? s.audit.expectedCash) +
+        (s.audit.countedCard ?? 0) -
+        s.audit.expectedCard +
+        (s.audit.countedTransfer ?? 0) -
+        s.audit.expectedTransfer;
       return {
         audit: {
           ...s.audit,
@@ -136,7 +142,11 @@ export const useCashAuditStore = create<CashAuditState>((set) => ({
     set((s) => {
       if (!s.audit) return s;
       return {
-        audit: { ...s.audit, status: 'closed' as DocumentStatus, closedAt: new Date().toISOString() },
+        audit: {
+          ...s.audit,
+          status: 'closed' as DocumentStatus,
+          closedAt: new Date().toISOString(),
+        },
         isAuditing: false,
       };
     }),

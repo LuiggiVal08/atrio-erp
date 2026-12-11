@@ -49,8 +49,7 @@ function makePrisma(options: {
       findFirst: jest.fn(async ({ where }: any) => {
         const row = rates.find(
           (item) =>
-            item.fromCurrency === where.fromCurrency &&
-            item.toCurrency === where.toCurrency,
+            item.fromCurrency === where.fromCurrency && item.toCurrency === where.toCurrency,
         );
         if (!row) return null;
         if (where.date?.lte && row.date > where.date.lte) return null;
@@ -101,26 +100,30 @@ function makePrisma(options: {
 describe('BaseCurrencyChangeService', () => {
   it('previews a direct old base to new base rate', async () => {
     const { prisma } = makePrisma({
-      rates: [{
-        id: 'rate-ves-cop',
-        fromCurrency: 'VES',
-        toCurrency: 'COP',
-        rate: 80,
-        date: NOW,
-        source: 'manual',
-      }],
+      rates: [
+        {
+          id: 'rate-ves-cop',
+          fromCurrency: 'VES',
+          toCurrency: 'COP',
+          rate: 80,
+          date: NOW,
+          source: 'manual',
+        },
+      ],
     });
     const service = new BaseCurrencyChangeService(prisma);
 
     const result = await service.preview('tenant-1', 'COP', undefined, NOW);
 
-    expect(result).toEqual(expect.objectContaining({
-      fromCurrency: 'VES',
-      toCurrency: 'COP',
-      rate: 80,
-      pivotCurrency: null,
-      maxRateAgeDays: 7,
-    }));
+    expect(result).toEqual(
+      expect.objectContaining({
+        fromCurrency: 'VES',
+        toCurrency: 'COP',
+        rate: 80,
+        pivotCurrency: null,
+        maxRateAgeDays: 7,
+      }),
+    );
     expect(result.rateUsages).toHaveLength(1);
   });
 
@@ -128,8 +131,22 @@ describe('BaseCurrencyChangeService', () => {
     const { prisma } = makePrisma({
       referenceCurrency: 'USD',
       rates: [
-        { id: 'r1', fromCurrency: 'VES', toCurrency: 'USD', rate: 0.02, date: NOW, source: 'manual' },
-        { id: 'r2', fromCurrency: 'COP', toCurrency: 'USD', rate: 0.00025, date: NOW, source: 'manual' },
+        {
+          id: 'r1',
+          fromCurrency: 'VES',
+          toCurrency: 'USD',
+          rate: 0.02,
+          date: NOW,
+          source: 'manual',
+        },
+        {
+          id: 'r2',
+          fromCurrency: 'COP',
+          toCurrency: 'USD',
+          rate: 0.00025,
+          date: NOW,
+          source: 'manual',
+        },
       ],
     });
     const service = new BaseCurrencyChangeService(prisma);
@@ -145,19 +162,28 @@ describe('BaseCurrencyChangeService', () => {
     const { prisma } = makePrisma({
       referenceCurrency: 'USD',
       rates: [
-        { id: 'r1', fromCurrency: 'USD', toCurrency: 'VES', rate: 922.5637, date: NOW, source: 'sync' },
+        {
+          id: 'r1',
+          fromCurrency: 'USD',
+          toCurrency: 'VES',
+          rate: 922.5637,
+          date: NOW,
+          source: 'sync',
+        },
       ],
     });
     const service = new BaseCurrencyChangeService(prisma);
 
     const result = await service.preview('tenant-1', 'USD', 'USD', NOW);
 
-    expect(result).toEqual(expect.objectContaining({
-      fromCurrency: 'VES',
-      toCurrency: 'USD',
-      pivotCurrency: null,
-      rate: 1 / 922.5637,
-    }));
+    expect(result).toEqual(
+      expect.objectContaining({
+        fromCurrency: 'VES',
+        toCurrency: 'USD',
+        pivotCurrency: null,
+        rate: 1 / 922.5637,
+      }),
+    );
   });
 
   it('rejects the change when no fresh rate can be resolved', async () => {
@@ -174,14 +200,16 @@ describe('BaseCurrencyChangeService', () => {
 
   it('converts only base-denominated masters and writes the audit row', async () => {
     const { prisma, tx } = makePrisma({
-      rates: [{
-        id: 'rate-ves-cop',
-        fromCurrency: 'VES',
-        toCurrency: 'COP',
-        rate: 80,
-        date: NOW,
-        source: 'manual',
-      }],
+      rates: [
+        {
+          id: 'rate-ves-cop',
+          fromCurrency: 'VES',
+          toCurrency: 'COP',
+          rate: 80,
+          date: NOW,
+          source: 'manual',
+        },
+      ],
       products: [
         { id: 'p1', unitPrice: 10, costPrice: 5 },
         { id: 'p2', unitPrice: 8.5, costPrice: 5.1 },
@@ -230,28 +258,40 @@ describe('BaseCurrencyChangeService', () => {
         }),
       }),
     );
-    expect(result.affectedCounts).toEqual({ products: 2, productCostHistory: 1, productSupplier: 1 });
+    expect(result.affectedCounts).toEqual({
+      products: 2,
+      productCostHistory: 1,
+      productSupplier: 1,
+    });
   });
 
   it('refuses a stale expectedBase without starting a transaction', async () => {
-    const { prisma, prisma: raw, tx } = makePrisma({
-      rates: [{
-        id: 'rate-ves-cop',
-        fromCurrency: 'VES',
-        toCurrency: 'COP',
-        rate: 80,
-        date: NOW,
-        source: 'manual',
-      }],
+    const {
+      prisma,
+      prisma: raw,
+      tx,
+    } = makePrisma({
+      rates: [
+        {
+          id: 'rate-ves-cop',
+          fromCurrency: 'VES',
+          toCurrency: 'COP',
+          rate: 80,
+          date: NOW,
+          source: 'manual',
+        },
+      ],
     });
     const service = new BaseCurrencyChangeService(prisma);
 
-    await expect(service.change(
-      'tenant-1',
-      { expectedBase: 'USD', target: 'COP', confirm: true },
-      'user-1',
-      NOW,
-    )).rejects.toThrow(ConflictException);
+    await expect(
+      service.change(
+        'tenant-1',
+        { expectedBase: 'USD', target: 'COP', confirm: true },
+        'user-1',
+        NOW,
+      ),
+    ).rejects.toThrow(ConflictException);
 
     expect((raw as any).$transaction).not.toHaveBeenCalled();
     expect(tx.product.update).not.toHaveBeenCalled();
@@ -261,26 +301,30 @@ describe('BaseCurrencyChangeService', () => {
     const { prisma } = makePrisma({
       baseCurrency: 'VES',
       referenceCurrency: 'USD',
-      rates: [{
-        id: 'rate-usd-ves',
-        fromCurrency: 'USD',
-        toCurrency: 'VES',
-        rate: 922.5637,
-        date: NOW,
-        source: 'sync',
-      }],
+      rates: [
+        {
+          id: 'rate-usd-ves',
+          fromCurrency: 'USD',
+          toCurrency: 'VES',
+          rate: 922.5637,
+          date: NOW,
+          source: 'sync',
+        },
+      ],
       products: [{ id: 'p1', unitPrice: 8.5, costPrice: 5.1 }],
     });
     const service = new BaseCurrencyChangeService(prisma);
 
     const result = await service.previewDenomination('tenant-1', 'USD', 'VES', NOW);
 
-    expect(result).toEqual(expect.objectContaining({
-      fromCurrency: 'USD',
-      toCurrency: 'VES',
-      pivotCurrency: null,
-      rate: 922.5637,
-    }));
+    expect(result).toEqual(
+      expect.objectContaining({
+        fromCurrency: 'USD',
+        toCurrency: 'VES',
+        pivotCurrency: null,
+        rate: 922.5637,
+      }),
+    );
     expect(result.rateUsages).toHaveLength(1);
   });
 
@@ -288,14 +332,16 @@ describe('BaseCurrencyChangeService', () => {
     const { prisma, tx } = makePrisma({
       baseCurrency: 'VES',
       referenceCurrency: 'USD',
-      rates: [{
-        id: 'rate-usd-ves',
-        fromCurrency: 'USD',
-        toCurrency: 'VES',
-        rate: 922.5637,
-        date: NOW,
-        source: 'sync',
-      }],
+      rates: [
+        {
+          id: 'rate-usd-ves',
+          fromCurrency: 'USD',
+          toCurrency: 'VES',
+          rate: 922.5637,
+          date: NOW,
+          source: 'sync',
+        },
+      ],
       products: [
         { id: 'p1', unitPrice: 8.5, costPrice: 5.1 },
         { id: 'p2', unitPrice: 0.65, costPrice: 0.32 },
@@ -344,29 +390,37 @@ describe('BaseCurrencyChangeService', () => {
         }),
       }),
     );
-    expect(result.affectedCounts).toEqual({ products: 2, productCostHistory: 1, productSupplier: 1 });
+    expect(result.affectedCounts).toEqual({
+      products: 2,
+      productCostHistory: 1,
+      productSupplier: 1,
+    });
   });
 
   it('refuses to normalize denomination twice', async () => {
     const { prisma, tx } = makePrisma({
       alreadyNormalized: true,
-      rates: [{
-        id: 'rate-usd-ves',
-        fromCurrency: 'USD',
-        toCurrency: 'VES',
-        rate: 922.5637,
-        date: NOW,
-        source: 'sync',
-      }],
+      rates: [
+        {
+          id: 'rate-usd-ves',
+          fromCurrency: 'USD',
+          toCurrency: 'VES',
+          rate: 922.5637,
+          date: NOW,
+          source: 'sync',
+        },
+      ],
     });
     const service = new BaseCurrencyChangeService(prisma);
 
-    await expect(service.normalizeDenomination(
-      'tenant-1',
-      { sourceCurrency: 'USD', expectedBase: 'VES', confirm: true },
-      'user-1',
-      NOW,
-    )).rejects.toThrow(ConflictException);
+    await expect(
+      service.normalizeDenomination(
+        'tenant-1',
+        { sourceCurrency: 'USD', expectedBase: 'VES', confirm: true },
+        'user-1',
+        NOW,
+      ),
+    ).rejects.toThrow(ConflictException);
     expect(tx.currencyBaseChange.findFirst).toHaveBeenCalledWith(
       expect.objectContaining({
         where: expect.objectContaining({
@@ -380,38 +434,44 @@ describe('BaseCurrencyChangeService', () => {
   it('previews restoring reference prices with the inverse rate', async () => {
     const { prisma } = makePrisma({
       referenceCurrency: 'USD',
-      rates: [{
-        id: 'rate-usd-ves',
-        fromCurrency: 'USD',
-        toCurrency: 'VES',
-        rate: 922.5637,
-        date: NOW,
-        source: 'sync',
-      }],
+      rates: [
+        {
+          id: 'rate-usd-ves',
+          fromCurrency: 'USD',
+          toCurrency: 'VES',
+          rate: 922.5637,
+          date: NOW,
+          source: 'sync',
+        },
+      ],
     });
     const service = new BaseCurrencyChangeService(prisma);
 
     const result = await service.previewReferenceRestore('tenant-1', 'USD', NOW);
 
-    expect(result).toEqual(expect.objectContaining({
-      fromCurrency: 'VES',
-      toCurrency: 'USD',
-      pivotCurrency: null,
-      rate: 1 / 922.5637,
-    }));
+    expect(result).toEqual(
+      expect.objectContaining({
+        fromCurrency: 'VES',
+        toCurrency: 'USD',
+        pivotCurrency: null,
+        rate: 1 / 922.5637,
+      }),
+    );
   });
 
   it('restores reference prices and records a compensating audit row', async () => {
     const { prisma, tx } = makePrisma({
       referenceCurrency: 'USD',
-      rates: [{
-        id: 'rate-usd-ves',
-        fromCurrency: 'USD',
-        toCurrency: 'VES',
-        rate: 922.5637,
-        date: NOW,
-        source: 'sync',
-      }],
+      rates: [
+        {
+          id: 'rate-usd-ves',
+          fromCurrency: 'USD',
+          toCurrency: 'VES',
+          rate: 922.5637,
+          date: NOW,
+          source: 'sync',
+        },
+      ],
       products: [
         { id: 'p1', unitPrice: 7841.79, costPrice: 4705.07 },
         { id: 'p2', unitPrice: 599.67, costPrice: 295.22 },
@@ -457,30 +517,38 @@ describe('BaseCurrencyChangeService', () => {
         }),
       }),
     );
-    expect(result.affectedCounts).toEqual({ products: 2, productCostHistory: 1, productSupplier: 1 });
+    expect(result.affectedCounts).toEqual({
+      products: 2,
+      productCostHistory: 1,
+      productSupplier: 1,
+    });
   });
 
   it('refuses to restore reference prices twice', async () => {
     const { prisma, tx } = makePrisma({
       alreadyRestored: true,
       referenceCurrency: 'USD',
-      rates: [{
-        id: 'rate-usd-ves',
-        fromCurrency: 'USD',
-        toCurrency: 'VES',
-        rate: 922.5637,
-        date: NOW,
-        source: 'sync',
-      }],
+      rates: [
+        {
+          id: 'rate-usd-ves',
+          fromCurrency: 'USD',
+          toCurrency: 'VES',
+          rate: 922.5637,
+          date: NOW,
+          source: 'sync',
+        },
+      ],
     });
     const service = new BaseCurrencyChangeService(prisma);
 
-    await expect(service.restoreReferenceDenomination(
-      'tenant-1',
-      { referenceCurrency: 'USD', confirm: true },
-      'user-1',
-      NOW,
-    )).rejects.toThrow(ConflictException);
+    await expect(
+      service.restoreReferenceDenomination(
+        'tenant-1',
+        { referenceCurrency: 'USD', confirm: true },
+        'user-1',
+        NOW,
+      ),
+    ).rejects.toThrow(ConflictException);
     expect(tx.product.update).not.toHaveBeenCalled();
   });
 });

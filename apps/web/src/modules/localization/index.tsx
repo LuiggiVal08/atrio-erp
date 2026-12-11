@@ -25,7 +25,12 @@ function LocalizationLayout() {
       <Tabs
         items={[
           { id: 'taxes', to: '/localization/taxes', end: true, label: t('localization.taxes') },
-          { id: 'currency-rates', to: '/localization/currency-rates', end: true, label: t('localization.currencyRates') },
+          {
+            id: 'currency-rates',
+            to: '/localization/currency-rates',
+            end: true,
+            label: t('localization.currencyRates'),
+          },
         ]}
         size="sm"
         ariaLabel={t('localization.title')}

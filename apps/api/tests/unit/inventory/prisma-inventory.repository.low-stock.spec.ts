@@ -13,8 +13,12 @@ describe('PrismaInventoryRepository.findLowStock', () => {
     const prisma = makePrisma();
     (prisma.reorderPoint.findMany as jest.Mock).mockResolvedValue([
       {
-        productId: 'p1', warehouseId: 'w1', minQuantity: 5, maxQuantity: 10,
-        product: { name: 'Cemento', sku: 'CEM-001' }, warehouse: { name: 'Central' },
+        productId: 'p1',
+        warehouseId: 'w1',
+        minQuantity: 5,
+        maxQuantity: 10,
+        product: { name: 'Cemento', sku: 'CEM-001' },
+        warehouse: { name: 'Central' },
       },
     ]);
     (prisma.stock.findUnique as jest.Mock).mockResolvedValue({ quantity: 5 });
@@ -30,12 +34,20 @@ describe('PrismaInventoryRepository.findLowStock', () => {
     const prisma = makePrisma();
     (prisma.reorderPoint.findMany as jest.Mock).mockResolvedValue([
       {
-        productId: 'p2', warehouseId: 'w1', minQuantity: 5, maxQuantity: 12,
-        product: { name: 'Tubo PVC', sku: 'PVC-001' }, warehouse: { name: 'Central' },
+        productId: 'p2',
+        warehouseId: 'w1',
+        minQuantity: 5,
+        maxQuantity: 12,
+        product: { name: 'Tubo PVC', sku: 'PVC-001' },
+        warehouse: { name: 'Central' },
       },
       {
-        productId: 'p1', warehouseId: 'w1', minQuantity: 3, maxQuantity: 8,
-        product: { name: 'Cemento', sku: 'CEM-001' }, warehouse: { name: 'Central' },
+        productId: 'p1',
+        warehouseId: 'w1',
+        minQuantity: 3,
+        maxQuantity: 8,
+        product: { name: 'Cemento', sku: 'CEM-001' },
+        warehouse: { name: 'Central' },
       },
     ]);
     (prisma.stock.findUnique as jest.Mock)
@@ -45,9 +57,11 @@ describe('PrismaInventoryRepository.findLowStock', () => {
 
     const result = await repository.findLowStock('tenant-1');
 
-    expect(prisma.reorderPoint.findMany).toHaveBeenCalledWith(expect.objectContaining({
-      where: { tenantId: 'tenant-1', isActive: true },
-    }));
+    expect(prisma.reorderPoint.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: { tenantId: 'tenant-1', isActive: true },
+      }),
+    );
     expect(result.map((row) => row.productName)).toEqual(['Cemento', 'Tubo PVC']);
     expect(result[1]).toMatchObject({
       currentQuantity: 2,

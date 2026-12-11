@@ -53,13 +53,15 @@ export class PayrollController {
   @Post('payroll/periods')
   @ApiOperation({ summary: 'Create a payroll period' })
   createPeriod(@Body() dto: CreatePayrollPeriodDto, @CurrentUser() user: PayrollUser) {
-    return this.runAsBadRequest(() => this.managePayrollUseCase.createPeriod(
-      this.tenantId(user),
-      dto.startDate,
-      dto.endDate,
-      dto.notes,
-      dto.frequency,
-    ));
+    return this.runAsBadRequest(() =>
+      this.managePayrollUseCase.createPeriod(
+        this.tenantId(user),
+        dto.startDate,
+        dto.endDate,
+        dto.notes,
+        dto.frequency,
+      ),
+    );
   }
 
   @Post('payroll/periods/:id/generate')
@@ -87,21 +89,15 @@ export class PayrollController {
     if (dto.method === 'cash') {
       const { cashRegisterId } = dto;
       if (!cashRegisterId) throw new BadRequestException('Select a cash register to pay payroll');
-      return this.runAsBadRequest(() => this.managePayrollUseCase.payWithCash(
-        id,
-        this.tenantId(user),
-        cashRegisterId,
-        user.id,
-      ));
+      return this.runAsBadRequest(() =>
+        this.managePayrollUseCase.payWithCash(id, this.tenantId(user), cashRegisterId, user.id),
+      );
     }
     const { bankAccountId } = dto;
     if (!bankAccountId) throw new BadRequestException('Select a bank account to pay payroll');
-    return this.runAsBadRequest(() => this.managePayrollUseCase.payWithBank(
-      id,
-      this.tenantId(user),
-      bankAccountId,
-      user.id,
-    ));
+    return this.runAsBadRequest(() =>
+      this.managePayrollUseCase.payWithBank(id, this.tenantId(user), bankAccountId, user.id),
+    );
   }
 
   @Post('payroll/periods/:id/close')
@@ -177,10 +173,12 @@ export class PayrollController {
   @Post('payroll/concepts')
   @ApiOperation({ summary: 'Create a payroll concept' })
   createConcept(@Body() dto: CreatePayrollConceptDto, @CurrentUser() user: PayrollUser) {
-    return this.runAsBadRequest(() => this.managePayrollUseCase.createConcept({
-      ...dto,
-      tenantId: this.tenantId(user),
-    }));
+    return this.runAsBadRequest(() =>
+      this.managePayrollUseCase.createConcept({
+        ...dto,
+        tenantId: this.tenantId(user),
+      }),
+    );
   }
 
   @Patch('payroll/concepts/:id')
@@ -210,11 +208,13 @@ export class PayrollController {
     @CurrentUser() user: PayrollUser,
   ) {
     await this.assertPeriodTenant(id, this.tenantId(user));
-    return this.runAsBadRequest(() => this.managePayrollUseCase.addInput({
-      ...dto,
-      periodId: id,
-      tenantId: this.tenantId(user),
-    }));
+    return this.runAsBadRequest(() =>
+      this.managePayrollUseCase.addInput({
+        ...dto,
+        periodId: id,
+        tenantId: this.tenantId(user),
+      }),
+    );
   }
 
   @Patch('payroll/periods/:id/inputs/:inputId')
@@ -226,34 +226,36 @@ export class PayrollController {
     @CurrentUser() user: PayrollUser,
   ) {
     await this.assertPeriodTenant(id, this.tenantId(user));
-    return this.runAsBadRequest(() => this.managePayrollUseCase.updateInput(inputId, {
-      ...dto,
-      periodId: id,
-      tenantId: this.tenantId(user),
-    }));
+    return this.runAsBadRequest(() =>
+      this.managePayrollUseCase.updateInput(inputId, {
+        ...dto,
+        periodId: id,
+        tenantId: this.tenantId(user),
+      }),
+    );
   }
 
   @Get('payroll/loans')
   @ApiOperation({ summary: 'List employee loans' })
   @ApiQuery({ name: 'relationshipId', required: false })
-  listLoans(
-    @CurrentUser() user: PayrollUser,
-    @Query('relationshipId') relationshipId?: string,
-  ) {
+  listLoans(@CurrentUser() user: PayrollUser, @Query('relationshipId') relationshipId?: string) {
     return this.managePayrollUseCase.listLoans(this.tenantId(user), relationshipId);
   }
 
   @Post('payroll/loans')
   @ApiOperation({ summary: 'Create an employee loan or advance' })
   createLoan(@Body() dto: CreateEmployeeLoanDto, @CurrentUser() user: PayrollUser) {
-    return this.runAsBadRequest(() => this.managePayrollUseCase.createLoan({
-      ...dto,
-      tenantId: this.tenantId(user),
-    }));
+    return this.runAsBadRequest(() =>
+      this.managePayrollUseCase.createLoan({
+        ...dto,
+        tenantId: this.tenantId(user),
+      }),
+    );
   }
 
   private tenantId(user: PayrollUser | null | undefined): string {
-    if (!user?.tenantId || !user.id) throw new UnauthorizedException('Authenticated tenant context is required');
+    if (!user?.tenantId || !user.id)
+      throw new UnauthorizedException('Authenticated tenant context is required');
     return user.tenantId;
   }
 
@@ -276,7 +278,9 @@ export class PayrollController {
       return await action();
     } catch (error) {
       if (error instanceof BadRequestException) throw error;
-      throw new BadRequestException(error instanceof Error ? error.message : 'Payroll request failed');
+      throw new BadRequestException(
+        error instanceof Error ? error.message : 'Payroll request failed',
+      );
     }
   }
 }

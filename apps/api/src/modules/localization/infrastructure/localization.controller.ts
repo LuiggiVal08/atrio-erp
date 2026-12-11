@@ -1,4 +1,15 @@
-import { Controller, Get, Post, Patch, Put, Delete, Param, Body, Query, UseGuards } from '@nestjs/common';
+import {
+  Controller,
+  Get,
+  Post,
+  Patch,
+  Put,
+  Delete,
+  Param,
+  Body,
+  Query,
+  UseGuards,
+} from '@nestjs/common';
 import { ApiTags, ApiOperation } from '@nestjs/swagger';
 import { JwtAuthGuard } from '@/common/auth/jwt-auth.guard';
 import { RbacGuard } from '@/common/auth/rbac.guard';
@@ -10,9 +21,16 @@ import { LocalizationTaxService } from '../application/localization-tax.service'
 import { CurrencyRateService } from '../application/currency-rate.service';
 import { CurrencyConfigService } from '../application/currency-config.service';
 import {
-  CreateTaxDto, UpdateTaxDto, CreateCurrencyRateDto, SyncCurrencyRateDto, PreviewCurrencyRateDto,
-  SetTenantCurrencyDto, SetBranchCurrencyDto, UpdatePricingCurrencyDto,
-  PreviewBaseCurrencyChangeDto, ChangeBaseCurrencyDto,
+  CreateTaxDto,
+  UpdateTaxDto,
+  CreateCurrencyRateDto,
+  SyncCurrencyRateDto,
+  PreviewCurrencyRateDto,
+  SetTenantCurrencyDto,
+  SetBranchCurrencyDto,
+  UpdatePricingCurrencyDto,
+  PreviewBaseCurrencyChangeDto,
+  ChangeBaseCurrencyDto,
 } from './dto/localization.dto';
 import { ExchangeRateSyncService } from '../application/exchange-rate-sync.service';
 import { BaseCurrencyChangeService } from '../application/base-currency-change.service';
@@ -122,14 +140,20 @@ export class LocalizationController {
     @Query('to') toCurrency: string,
     @Query('date') date: string,
   ) {
-    return this.rateService.getRateAtDate(user.effectiveTenantId, fromCurrency, toCurrency, new Date(date));
+    return this.rateService.getRateAtDate(
+      user.effectiveTenantId,
+      fromCurrency,
+      toCurrency,
+      new Date(date),
+    );
   }
 
   @Get('currencies')
   @RequirePermission('localization:currency-rate:read')
   @ApiOperation({ summary: 'List tenant currency configuration' })
   async listCurrencies(@CurrentUser() user: any, @Query('branchId') branchId?: string) {
-    if (branchId) return this.currencyConfig.listEffectiveCurrencies(user.effectiveTenantId, branchId);
+    if (branchId)
+      return this.currencyConfig.listEffectiveCurrencies(user.effectiveTenantId, branchId);
     return this.currencyConfig.listTenantCurrencies(user.effectiveTenantId);
   }
 
@@ -154,11 +178,7 @@ export class LocalizationController {
     @Body() dto: PreviewBaseCurrencyChangeDto,
     @CurrentUser() user: any,
   ) {
-    return this.baseCurrencyChange.preview(
-      user.effectiveTenantId,
-      dto.target,
-      dto.pivotCurrency,
-    );
+    return this.baseCurrencyChange.preview(user.effectiveTenantId, dto.target, dto.pivotCurrency);
   }
 
   @Put('currencies/base/:currency')
@@ -201,6 +221,11 @@ export class LocalizationController {
     @Body() dto: SetBranchCurrencyDto,
     @CurrentUser() user: any,
   ) {
-    return this.currencyConfig.setBranchCurrency(user.effectiveTenantId, branchId, currency, dto.isEnabled);
+    return this.currencyConfig.setBranchCurrency(
+      user.effectiveTenantId,
+      branchId,
+      currency,
+      dto.isEnabled,
+    );
   }
 }

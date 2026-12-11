@@ -44,27 +44,47 @@ describe('CashRegisterService', () => {
 
   it('should create a register', async () => {
     (mockPrisma.branch.findFirst as jest.Mock).mockResolvedValue({ id: 'branch-1', name: 'Sede' });
-    (mockRepo.createRegister as jest.Mock).mockResolvedValue({ id: 'reg-1', name: 'Caja Principal', balance: 0, currency: 'VED' });
-    const result = await service.create({ tenantId: 't1', name: 'Caja Principal', currency: 'VED' });
+    (mockRepo.createRegister as jest.Mock).mockResolvedValue({
+      id: 'reg-1',
+      name: 'Caja Principal',
+      balance: 0,
+      currency: 'VED',
+    });
+    const result = await service.create({
+      tenantId: 't1',
+      name: 'Caja Principal',
+      currency: 'VED',
+    });
     expect(result).toHaveProperty('id', 'reg-1');
   });
 
   it('updates an existing register for the tenant', async () => {
     (mockPrisma.cashRegister.findFirst as jest.Mock).mockResolvedValue({
-      id: 'reg-1', tenantId: 't1', branchId: 'branch-1',
+      id: 'reg-1',
+      tenantId: 't1',
+      branchId: 'branch-1',
     });
     (mockPrisma.branch.findFirst as jest.Mock).mockResolvedValue({ id: 'branch-1', name: 'Sede' });
     (mockPrisma.cashRegister.update as jest.Mock).mockResolvedValue({
-      id: 'reg-1', name: 'Caja Editada', isActive: false,
+      id: 'reg-1',
+      name: 'Caja Editada',
+      isActive: false,
     });
 
     const result = await service.update('reg-1', 't1', {
-      name: 'Caja Editada', isActive: false, currency: 'VES',
+      name: 'Caja Editada',
+      isActive: false,
+      currency: 'VES',
     });
 
     expect(mockPrisma.cashRegister.update).toHaveBeenCalledWith({
       where: { id: 'reg-1' },
-      data: expect.objectContaining({ name: 'Caja Editada', isActive: false, currency: 'VES', branchId: 'branch-1' }),
+      data: expect.objectContaining({
+        name: 'Caja Editada',
+        isActive: false,
+        currency: 'VES',
+        branchId: 'branch-1',
+      }),
     });
     expect(result).toHaveProperty('name', 'Caja Editada');
   });
@@ -77,13 +97,38 @@ describe('CashRegisterService', () => {
 
   it('aggregates every movement and separates physical cash from digital totals per currency', async () => {
     (mockPrisma.cashRegister.findFirst as jest.Mock).mockResolvedValue({
-      id: 'reg-1', name: 'Caja Principal', currency: 'VES', balance: 0, isActive: true,
+      id: 'reg-1',
+      name: 'Caja Principal',
+      currency: 'VES',
+      balance: 0,
+      isActive: true,
     });
     (mockPrisma.posSession.findFirst as jest.Mock).mockResolvedValue(null);
     (mockPrisma.cashMovement.findMany as jest.Mock).mockResolvedValue([
-      { type: 'in', amount: 545, currency: 'VES', exchangeRate: 10.9, baseAmount: 5940.5, paymentMethod: 'mobile_payment' },
-      { type: 'in', amount: 20, currency: 'USD', exchangeRate: 54.5, baseAmount: 1090, paymentMethod: 'cash' },
-      { type: 'in', amount: 20, currency: 'USD', exchangeRate: 54.5, baseAmount: 1090, paymentMethod: 'digital' },
+      {
+        type: 'in',
+        amount: 545,
+        currency: 'VES',
+        exchangeRate: 10.9,
+        baseAmount: 5940.5,
+        paymentMethod: 'mobile_payment',
+      },
+      {
+        type: 'in',
+        amount: 20,
+        currency: 'USD',
+        exchangeRate: 54.5,
+        baseAmount: 1090,
+        paymentMethod: 'cash',
+      },
+      {
+        type: 'in',
+        amount: 20,
+        currency: 'USD',
+        exchangeRate: 54.5,
+        baseAmount: 1090,
+        paymentMethod: 'digital',
+      },
     ]);
 
     const detail = await service.getDetail('reg-1', 't1');
@@ -94,8 +139,18 @@ describe('CashRegisterService', () => {
     expect(detail.totals.cashByCurrency).toEqual([{ currency: 'USD', amount: 20 }]);
     expect(detail.totals.payments).toEqual(
       expect.arrayContaining([
-        expect.objectContaining({ method: 'mobile_payment', currency: 'VES', amount: 545, baseAmount: 5940.5 }),
-        expect.objectContaining({ method: 'digital', currency: 'USD', amount: 20, baseAmount: 1090 }),
+        expect.objectContaining({
+          method: 'mobile_payment',
+          currency: 'VES',
+          amount: 545,
+          baseAmount: 5940.5,
+        }),
+        expect.objectContaining({
+          method: 'digital',
+          currency: 'USD',
+          amount: 20,
+          baseAmount: 1090,
+        }),
       ]),
     );
     expect(detail.totals.digitalByCurrency).toEqual(
@@ -108,7 +163,11 @@ describe('CashRegisterService', () => {
 
   it('computes expected cash per currency and converts it to base with registered rates', async () => {
     (mockPrisma.cashRegister.findFirst as jest.Mock).mockResolvedValue({
-      id: 'reg-1', name: 'Caja Principal', currency: 'VES', balance: 0, isActive: true,
+      id: 'reg-1',
+      name: 'Caja Principal',
+      currency: 'VES',
+      balance: 0,
+      isActive: true,
     });
     (mockPrisma.posSession.findFirst as jest.Mock).mockResolvedValue({
       id: 'session-1',
@@ -139,7 +198,11 @@ describe('CashRegisterService', () => {
 
   it('reports currencies without a registered rate instead of silently converting at 1:1', async () => {
     (mockPrisma.cashRegister.findFirst as jest.Mock).mockResolvedValue({
-      id: 'reg-1', name: 'Caja Principal', currency: 'VES', balance: 0, isActive: true,
+      id: 'reg-1',
+      name: 'Caja Principal',
+      currency: 'VES',
+      balance: 0,
+      isActive: true,
     });
     (mockPrisma.posSession.findFirst as jest.Mock).mockResolvedValue({
       id: 'session-1',

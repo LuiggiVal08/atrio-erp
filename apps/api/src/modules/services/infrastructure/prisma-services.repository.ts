@@ -1,5 +1,9 @@
 import { Injectable } from '@nestjs/common';
-import { Prisma, type Service as ServiceRow, type ServiceBill as ServiceBillRow } from '@prisma/client';
+import {
+  Prisma,
+  type Service as ServiceRow,
+  type ServiceBill as ServiceBillRow,
+} from '@prisma/client';
 import { PrismaService } from '@/infrastructure/database/prisma.service';
 import type { ServiceBillData, ServiceBillStatus, ServiceData } from '../domain/service.entity';
 import {
@@ -18,7 +22,10 @@ type DbClient = PrismaService | Prisma.TransactionClient;
 export class PrismaServicesRepository implements ServicesRepository {
   constructor(private readonly prisma: PrismaService) {}
 
-  async createService(data: CreateServiceInput, tx?: Prisma.TransactionClient): Promise<ServiceData> {
+  async createService(
+    data: CreateServiceInput,
+    tx?: Prisma.TransactionClient,
+  ): Promise<ServiceData> {
     const db = tx ?? this.prisma;
     return mapService(await db.service.create({ data }));
   }
@@ -31,13 +38,21 @@ export class PrismaServicesRepository implements ServicesRepository {
     return rows.map(mapService);
   }
 
-  async findService(id: string, tenantId: string, tx?: Prisma.TransactionClient): Promise<ServiceData | null> {
+  async findService(
+    id: string,
+    tenantId: string,
+    tx?: Prisma.TransactionClient,
+  ): Promise<ServiceData | null> {
     const db: DbClient = tx ?? this.prisma;
     const row = await db.service.findFirst({ where: { id, tenantId, deletedAt: null } });
     return row ? mapService(row) : null;
   }
 
-  async updateService(id: string, tenantId: string, data: UpdateServiceInput): Promise<ServiceData> {
+  async updateService(
+    id: string,
+    tenantId: string,
+    data: UpdateServiceInput,
+  ): Promise<ServiceData> {
     const row = await this.prisma.service.update({
       where: { id },
       data: { ...data, ...(data.branchId === undefined ? {} : { branchId: data.branchId }) },
@@ -49,10 +64,12 @@ export class PrismaServicesRepository implements ServicesRepository {
   async softDeleteService(id: string, tenantId: string): Promise<ServiceData> {
     const current = await this.findService(id, tenantId);
     if (!current) throw new Error('Service not found');
-    return mapService(await this.prisma.service.update({
-      where: { id },
-      data: { deletedAt: new Date(), isActive: false },
-    }));
+    return mapService(
+      await this.prisma.service.update({
+        where: { id },
+        data: { deletedAt: new Date(), isActive: false },
+      }),
+    );
   }
 
   async createBill(data: CreateBillInput, tx?: Prisma.TransactionClient): Promise<ServiceBillData> {
@@ -78,10 +95,17 @@ export class PrismaServicesRepository implements ServicesRepository {
     });
     return rows
       .map(mapBill)
-      .filter((bill) => filters.status !== 'OVERDUE' || (bill.dueDate?.getTime() ?? Infinity) < Date.now());
+      .filter(
+        (bill) =>
+          filters.status !== 'OVERDUE' || (bill.dueDate?.getTime() ?? Infinity) < Date.now(),
+      );
   }
 
-  async findBill(id: string, tenantId: string, tx?: Prisma.TransactionClient): Promise<ServiceBillData | null> {
+  async findBill(
+    id: string,
+    tenantId: string,
+    tx?: Prisma.TransactionClient,
+  ): Promise<ServiceBillData | null> {
     const db: DbClient = tx ?? this.prisma;
     const row = await db.serviceBill.findFirst({ where: { id, tenantId } });
     return row ? mapBill(row) : null;

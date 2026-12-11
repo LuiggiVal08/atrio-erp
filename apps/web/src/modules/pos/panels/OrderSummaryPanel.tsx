@@ -21,19 +21,25 @@ export function OrderSummaryPanel({ title = 'Resumen del pedido' }: Props) {
   const baseSurcharge = surcharge;
   const baseTransactionTax = transactionTax;
   const surchargeReference = referenceRate > 0 ? surcharge / referenceRate : surcharge;
-  const transactionTaxReference = referenceRate > 0 ? transactionTax / referenceRate : transactionTax;
+  const transactionTaxReference =
+    referenceRate > 0 ? transactionTax / referenceRate : transactionTax;
   const grandTotal = total + surchargeReference + transactionTaxReference;
 
   return (
     <section className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-xl border border-border bg-surface shadow-sm">
       <header className="border-b border-border px-6 py-4">
         <h2 className="text-base font-semibold text-text-primary">{title}</h2>
-        <p className="mt-0.5 text-xs text-text-secondary">Pedido actual · {cart.length} {cart.length === 1 ? 'artículo' : 'artículos'}</p>
+        <p className="mt-0.5 text-xs text-text-secondary">
+          Pedido actual · {cart.length} {cart.length === 1 ? 'artículo' : 'artículos'}
+        </p>
       </header>
 
       <div className="min-h-0 flex-1 overflow-y-auto px-6 py-4">
         <div className="mb-4 text-xs text-text-secondary">
-          Cliente: <span className="font-medium text-text-primary">{customer ? `${customer.name} (${customer.taxId})` : 'Sin cliente'}</span>
+          Cliente:{' '}
+          <span className="font-medium text-text-primary">
+            {customer ? `${customer.name} (${customer.taxId})` : 'Sin cliente'}
+          </span>
         </div>
 
         {cart.length === 0 ? (
@@ -62,14 +68,18 @@ export function OrderSummaryPanel({ title = 'Resumen del pedido' }: Props) {
           <div className="flex items-center justify-between gap-4 text-text-secondary">
             <span>Subtotal</span>
             <span className="flex flex-col items-end">
-              <span className="tabular-nums text-text-primary">{formatMoney(subtotal, currency)}</span>
+              <span className="tabular-nums text-text-primary">
+                {formatMoney(subtotal, currency)}
+              </span>
               <BaseAmount amount={baseSubtotal} />
             </span>
           </div>
           <div className="flex items-center justify-between gap-4 text-text-secondary">
             <span>{ivaLabel(cart)}</span>
             <span className="flex flex-col items-end">
-              <span className="tabular-nums text-text-primary">{formatMoney(taxTotal, currency)}</span>
+              <span className="tabular-nums text-text-primary">
+                {formatMoney(taxTotal, currency)}
+              </span>
               <BaseAmount amount={baseTaxTotal} />
             </span>
           </div>
@@ -77,7 +87,9 @@ export function OrderSummaryPanel({ title = 'Resumen del pedido' }: Props) {
             <div className="flex items-center justify-between gap-4 text-text-secondary">
               <span>Recargo método de pago</span>
               <span className="flex flex-col items-end">
-                <span className="tabular-nums text-text-primary">{formatMoney(surchargeReference, currency)}</span>
+                <span className="tabular-nums text-text-primary">
+                  {formatMoney(surchargeReference, currency)}
+                </span>
                 <BaseAmount amount={baseSurcharge} />
               </span>
             </div>
@@ -86,13 +98,17 @@ export function OrderSummaryPanel({ title = 'Resumen del pedido' }: Props) {
             <div className="flex items-center justify-between gap-4 text-text-secondary">
               <span>IGTF</span>
               <span className="flex flex-col items-end">
-                <span className="tabular-nums text-text-primary">{formatMoney(transactionTaxReference, currency)}</span>
+                <span className="tabular-nums text-text-primary">
+                  {formatMoney(transactionTaxReference, currency)}
+                </span>
                 <BaseAmount amount={baseTransactionTax} />
               </span>
             </div>
           )}
           <div className="flex items-center justify-between gap-4 border-t border-border pt-2">
-            <span className="font-semibold text-text-primary">{surcharge > 0 || transactionTax > 0 ? 'Total a pagar' : 'Total'}</span>
+            <span className="font-semibold text-text-primary">
+              {surcharge > 0 || transactionTax > 0 ? 'Total a pagar' : 'Total'}
+            </span>
             <span className="flex flex-col items-end">
               <span className="text-right text-xl font-bold tabular-nums text-accent">
                 {formatMoney(grandTotal, currency)}

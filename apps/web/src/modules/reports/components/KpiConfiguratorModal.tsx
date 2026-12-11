@@ -58,7 +58,9 @@ export function KpiConfiguratorModal({
     <Modal open={open} onClose={onClose} title={t('reports.dashboard.kpiConfigTitle')} size="md">
       <div className="space-y-4">
         <div className="flex items-start justify-between gap-3">
-          <p className="text-sm text-text-secondary">{t('reports.dashboard.kpiConfigDescription')}</p>
+          <p className="text-sm text-text-secondary">
+            {t('reports.dashboard.kpiConfigDescription')}
+          </p>
           <span
             aria-live="polite"
             className={`shrink-0 rounded-full border px-2.5 py-1 text-xs font-semibold tabular-nums ${
@@ -97,7 +99,9 @@ export function KpiConfiguratorModal({
                 <span className="shrink-0 rounded-lg bg-surface-hover p-1.5 text-text-secondary">
                   <Icon size={14} aria-hidden="true" />
                 </span>
-                <span className="min-w-0 flex-1 truncate text-sm font-medium text-text-primary">{label}</span>
+                <span className="min-w-0 flex-1 truncate text-sm font-medium text-text-primary">
+                  {label}
+                </span>
                 <span className="shrink-0 font-mono text-xs tabular-nums text-text-secondary">
                   {kpi.format === 'currency'
                     ? formatMoney(value, baseCurrency)

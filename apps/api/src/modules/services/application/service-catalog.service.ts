@@ -36,7 +36,12 @@ export class ServiceCatalogService {
     const currency = await this.resolveCurrency(tenantId, input.currency, input.branchId ?? null);
     await this.assertBranch(tenantId, input.branchId ?? null);
     await this.assertPartner(tenantId, input.partnerId ?? null);
-    const service = await this.repo.createService({ ...input, tenantId, name: input.name.trim(), currency });
+    const service = await this.repo.createService({
+      ...input,
+      tenantId,
+      name: input.name.trim(),
+      currency,
+    });
     return toServiceView(service, await this.branchName(tenantId, service.branchId));
   }
 
@@ -76,14 +81,19 @@ export class ServiceCatalogService {
 
   async createBill(tenantId: string, input: Omit<CreateBillInput, 'tenantId'>) {
     const service = await this.findById(input.serviceId, tenantId);
-    if (!service.isActive || service.deletedAt) throw new BadRequestException('Service is not active');
+    if (!service.isActive || service.deletedAt)
+      throw new BadRequestException('Service is not active');
     if (!input.period?.trim()) throw new BadRequestException('Service bill period is required');
     if (!Number.isFinite(input.amount) || input.amount <= 0) {
       throw new BadRequestException('Service bill amount must be greater than zero');
     }
     const branchId = input.branchId ?? service.branchId;
     const partnerId = input.partnerId ?? service.partnerId;
-    const currency = await this.resolveCurrency(tenantId, input.currency ?? service.currency, branchId);
+    const currency = await this.resolveCurrency(
+      tenantId,
+      input.currency ?? service.currency,
+      branchId,
+    );
     const bill = await this.repo.createBill({
       ...input,
       tenantId,
@@ -157,13 +167,19 @@ export class ServiceCatalogService {
 
   private async assertBranch(tenantId: string, branchId: string | null) {
     if (!branchId) return;
-    const branch = await this.prisma.branch.findFirst({ where: { id: branchId, tenantId }, select: { id: true } });
+    const branch = await this.prisma.branch.findFirst({
+      where: { id: branchId, tenantId },
+      select: { id: true },
+    });
     if (!branch) throw new NotFoundException('Branch not found');
   }
 
   private async assertPartner(tenantId: string, partnerId: string | null) {
     if (!partnerId) return;
-    const partner = await this.prisma.partner.findFirst({ where: { id: partnerId, tenantId }, select: { id: true } });
+    const partner = await this.prisma.partner.findFirst({
+      where: { id: partnerId, tenantId },
+      select: { id: true },
+    });
     if (!partner) throw new NotFoundException('Partner not found');
   }
 }

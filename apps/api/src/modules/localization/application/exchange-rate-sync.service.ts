@@ -1,4 +1,9 @@
-import { BadRequestException, Inject, Injectable, ServiceUnavailableException } from '@nestjs/common';
+import {
+  BadRequestException,
+  Inject,
+  Injectable,
+  ServiceUnavailableException,
+} from '@nestjs/common';
 import { LocalizationRepository } from '../domain/localization.repository.interface';
 import { ExchangeRateProvider, ExchangeRateQuote } from './exchange-rate-provider.interface';
 import { FrankfurterProvider } from './frankfurter-provider';
@@ -96,14 +101,18 @@ export class ExchangeRateSyncService {
     for (const provider of providers) {
       try {
         const quote = await provider.fetchQuote(from, to);
-        const date = new Date(Date.UTC(
-          quote.effectiveDate.getUTCFullYear(),
-          quote.effectiveDate.getUTCMonth(),
-          quote.effectiveDate.getUTCDate(),
-        ));
+        const date = new Date(
+          Date.UTC(
+            quote.effectiveDate.getUTCFullYear(),
+            quote.effectiveDate.getUTCMonth(),
+            quote.effectiveDate.getUTCDate(),
+          ),
+        );
         const ageDays = Math.round((today.getTime() - date.getTime()) / DAY_MS);
         if (ageDays > MAX_QUOTE_AGE_DAYS || ageDays < -1) {
-          errors.push(`${provider.id}: cotización del ${date.toISOString().slice(0, 10)} (${ageDays} días)`);
+          errors.push(
+            `${provider.id}: cotización del ${date.toISOString().slice(0, 10)} (${ageDays} días)`,
+          );
           continue;
         }
 
@@ -123,7 +132,9 @@ export class ExchangeRateSyncService {
           },
         };
       } catch (error) {
-        errors.push(`${provider.id}: ${error instanceof Error ? error.message : 'error desconocido'}`);
+        errors.push(
+          `${provider.id}: ${error instanceof Error ? error.message : 'error desconocido'}`,
+        );
       }
     }
 
@@ -133,21 +144,27 @@ export class ExchangeRateSyncService {
     });
   }
 
-  private async resolveProviders(tenantId: string, providerIds?: string[]): Promise<ExchangeRateProvider[]> {
+  private async resolveProviders(
+    tenantId: string,
+    providerIds?: string[],
+  ): Promise<ExchangeRateProvider[]> {
     const tenant = await this.prisma.tenant.findUnique({
       where: { id: tenantId },
       select: { settings: true },
     });
-    const settings = tenant?.settings && typeof tenant.settings === 'object'
-      ? tenant.settings as Record<string, unknown>
-      : {};
+    const settings =
+      tenant?.settings && typeof tenant.settings === 'object'
+        ? (tenant.settings as Record<string, unknown>)
+        : {};
     const customProviders = this.readCustomProviders(settings);
     let selectedIds = providerIds?.length ? providerIds : undefined;
 
     if (!selectedIds) {
       const configuredChain = settings.exchangeRateProviders;
       if (configuredChain === 'manual') {
-        throw new BadRequestException('La actualización automática está desactivada; registra la tasa manualmente');
+        throw new BadRequestException(
+          'La actualización automática está desactivada; registra la tasa manualmente',
+        );
       }
       if (configuredChain === 'open-er-api') {
         selectedIds = ['open-er-api', 'frankfurter'];
@@ -180,7 +197,10 @@ export class ExchangeRateSyncService {
     if (!Array.isArray(providers)) return [];
 
     return providers
-      .filter((provider): provider is Record<string, unknown> => Boolean(provider) && typeof provider === 'object')
+      .filter(
+        (provider): provider is Record<string, unknown> =>
+          Boolean(provider) && typeof provider === 'object',
+      )
       .filter((provider) => provider.enabled !== false)
       .flatMap((provider): ExchangeRateProvider[] => {
         const id = String(provider.id || '').trim();
@@ -188,15 +208,17 @@ export class ExchangeRateSyncService {
         const urlTemplate = String(provider.urlTemplate || '').trim();
         const ratePath = String(provider.ratePath || '').trim();
         if (!id || !name || !urlTemplate || !ratePath) return [];
-        return [new ConfigurableExchangeRateProvider({
-          id,
-          name,
-          urlTemplate,
-          ratePath,
-          datePath: provider.datePath ? String(provider.datePath) : undefined,
-          apiKeyHeader: provider.apiKeyHeader ? String(provider.apiKeyHeader) : undefined,
-          apiKey: provider.apiKey ? String(provider.apiKey) : undefined,
-        })];
+        return [
+          new ConfigurableExchangeRateProvider({
+            id,
+            name,
+            urlTemplate,
+            ratePath,
+            datePath: provider.datePath ? String(provider.datePath) : undefined,
+            apiKeyHeader: provider.apiKeyHeader ? String(provider.apiKeyHeader) : undefined,
+            apiKey: provider.apiKey ? String(provider.apiKey) : undefined,
+          }),
+        ];
       });
   }
 }

@@ -9,7 +9,9 @@ function makeSnapshot(): CustomerSnapshot {
   return new CustomerSnapshot('p1', 'Juan Pérez', 'J-123', 'Av 1', 'j@e.com', '0412');
 }
 
-function makeLine(overrides?: Partial<{ id: string; qty: number; price: number; name: string }>): OrderLine {
+function makeLine(
+  overrides?: Partial<{ id: string; qty: number; price: number; name: string }>,
+): OrderLine {
   return OrderLine.create({
     id: overrides?.id ?? 'line-1',
     productId: 'prod-1',
@@ -72,7 +74,11 @@ describe('SalesOrder (Aggregate)', () => {
     it('should remove a line', () => {
       const line1 = makeLine({ id: 'l1', qty: 2, price: 100 });
       const line2 = makeLine({ id: 'l2', qty: 1, price: 50 });
-      const sale = SalesOrder.draft({ tenantId: 't1', customerSnapshot: makeSnapshot(), lines: [line1, line2] });
+      const sale = SalesOrder.draft({
+        tenantId: 't1',
+        customerSnapshot: makeSnapshot(),
+        lines: [line1, line2],
+      });
       const withoutLine2 = sale.removeLine('l2');
       expect(withoutLine2.lines).toHaveLength(1);
       expect(withoutLine2.subtotal).toBe(200);
@@ -80,7 +86,11 @@ describe('SalesOrder (Aggregate)', () => {
 
     it('should update line quantity', () => {
       const line = makeLine({ id: 'l1', qty: 2, price: 100 });
-      const sale = SalesOrder.draft({ tenantId: 't1', customerSnapshot: makeSnapshot(), lines: [line] });
+      const sale = SalesOrder.draft({
+        tenantId: 't1',
+        customerSnapshot: makeSnapshot(),
+        lines: [line],
+      });
       const updated = sale.updateLineQuantity('l1', 5);
       expect(updated.lines[0].quantity).toBe(5);
       expect(updated.subtotal).toBe(500);
@@ -88,7 +98,11 @@ describe('SalesOrder (Aggregate)', () => {
 
     it('should replace all lines', () => {
       const line = makeLine({ id: 'l1', qty: 2, price: 100 });
-      const sale = SalesOrder.draft({ tenantId: 't1', customerSnapshot: makeSnapshot(), lines: [line] });
+      const sale = SalesOrder.draft({
+        tenantId: 't1',
+        customerSnapshot: makeSnapshot(),
+        lines: [line],
+      });
       const newLine = makeLine({ id: 'l2', qty: 1, price: 999 });
       const replaced = sale.replaceLines([newLine]);
       expect(replaced.lines).toHaveLength(1);

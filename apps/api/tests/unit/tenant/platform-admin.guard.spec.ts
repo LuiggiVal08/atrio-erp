@@ -18,7 +18,9 @@ describe('PlatformAdminGuard', () => {
 
   it('fails closed when no platform administrators are configured', () => {
     delete process.env.PLATFORM_ADMIN_EMAILS;
-    expect(() => guard.canActivate(context('admin@example.test'))).toThrow(ServiceUnavailableException);
+    expect(() => guard.canActivate(context('admin@example.test'))).toThrow(
+      ServiceUnavailableException,
+    );
   });
 
   it('allows an email in the comma-separated allowlist case-insensitively', () => {

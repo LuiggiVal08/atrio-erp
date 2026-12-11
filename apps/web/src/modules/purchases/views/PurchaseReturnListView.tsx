@@ -52,7 +52,10 @@ export function PurchaseReturnListView() {
       const amount = value.total ?? 0;
       const quantity = value.quantity ?? 0;
       if (!selectedReturnLine || selectedReturnLine.lineId !== value.purchaseOrderLineId) {
-        toastService.error('Devolución no creada', 'Selecciona una línea recibida con saldo disponible.');
+        toastService.error(
+          'Devolución no creada',
+          'Selecciona una línea recibida con saldo disponible.',
+        );
         return;
       }
       try {
@@ -114,7 +117,8 @@ export function PurchaseReturnListView() {
   }, [form, selectedOrderId]);
   const reservedByLine = new Map<string, number>();
   for (const ret of returns) {
-    if (ret.purchaseOrderId !== selectedOrderId || ['rejected', 'cancelled'].includes(ret.status)) continue;
+    if (ret.purchaseOrderId !== selectedOrderId || ['rejected', 'cancelled'].includes(ret.status))
+      continue;
     for (const line of ret.lines ?? []) {
       if (!line.purchaseOrderLineId) continue;
       reservedByLine.set(
@@ -129,22 +133,24 @@ export function PurchaseReturnListView() {
     const warehouseId = line.warehouseId;
     const available = Math.max(
       0,
-      (line.receivedQuantity ?? 0) - (line.damagedQuantity ?? 0) -
+      (line.receivedQuantity ?? 0) -
+        (line.damagedQuantity ?? 0) -
         (reservedByLine.get(line.lineId) ?? 0),
     );
     return available > 0 ? [{ ...line, productId, warehouseId, available }] : [];
   });
   const selectedReturnLine = returnableLines.find((line) => line.lineId === selectedLineId);
 
-  
   const [sortColumn, setSortColumn] = useState<string | null>(null);
   const [sortDirection, setSortDirection] = useState<'asc' | 'desc'>('asc');
   const sortedRows = useMemo(() => {
     if (!sortColumn) return returns ?? [];
     const dir = sortDirection === 'asc' ? 1 : -1;
-    return [...returns ?? []].sort((a: any, b: any) => dir * compareSortValues(a?.[sortColumn], b?.[sortColumn]));
+    return [...(returns ?? [])].sort(
+      (a: any, b: any) => dir * compareSortValues(a?.[sortColumn], b?.[sortColumn]),
+    );
   }, [returns ?? [], sortColumn, sortDirection]);
-const pagination = usePagination(sortedRows, { resetKey: `${sortColumn}|${sortDirection}` });
+  const pagination = usePagination(sortedRows, { resetKey: `${sortColumn}|${sortDirection}` });
 
   const columns: GridColumn<PurchaseReturn>[] = [
     { key: 'id', label: 'ID', width: 280 },
@@ -238,7 +244,13 @@ const pagination = usePagination(sortedRows, { resetKey: `${sortColumn}|${sortDi
       </div>
       <div className="flex-1 overflow-auto p-6">
         <VirtualGrid
-          data={pagination.pageItems} onSort={(col, dir) => { setSortColumn(String(col)); setSortDirection(dir); }} sortColumn={sortColumn ?? undefined} sortDirection={sortDirection}
+          data={pagination.pageItems}
+          onSort={(col, dir) => {
+            setSortColumn(String(col));
+            setSortDirection(dir);
+          }}
+          sortColumn={sortColumn ?? undefined}
+          sortDirection={sortDirection}
           columns={columns}
           loading={isLoading}
           emptyMessage={t('purchasing.returnsEmpty')}
@@ -288,7 +300,8 @@ const pagination = usePagination(sortedRows, { resetKey: `${sortColumn}|${sortDi
           />
           {selectedReturnLine && (
             <p className="text-xs text-text-secondary">
-              Disponible para devolver: {selectedReturnLine.available} {selectedReturnLine.unitOfMeasure ?? ''}
+              Disponible para devolver: {selectedReturnLine.available}{' '}
+              {selectedReturnLine.unitOfMeasure ?? ''}
             </p>
           )}
           <div className="grid grid-cols-2 gap-3">
@@ -304,24 +317,9 @@ const pagination = usePagination(sortedRows, { resetKey: `${sortColumn}|${sortDi
             />
           </div>
           <div className="grid grid-cols-3 gap-3">
-            <FormInput
-              form={form}
-              name="lotNumber"
-              label="Lote de origen"
-              placeholder="Opcional"
-            />
-            <FormInput
-              form={form}
-              name="serialNumber"
-              label="Serial"
-              placeholder="Opcional"
-            />
-            <FormInput
-              form={form}
-              name="expirationDate"
-              label="Vencimiento"
-              type="date"
-            />
+            <FormInput form={form} name="lotNumber" label="Lote de origen" placeholder="Opcional" />
+            <FormInput form={form} name="serialNumber" label="Serial" placeholder="Opcional" />
+            <FormInput form={form} name="expirationDate" label="Vencimiento" type="date" />
           </div>
           <FormSelect
             form={form}

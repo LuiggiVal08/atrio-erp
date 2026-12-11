@@ -3,7 +3,17 @@ import { useNavigate } from 'react-router-dom';
 import { useForm, useStore } from '@tanstack/react-form';
 import { Switch } from '@heroui/react';
 import { Cell, Pie, PieChart, ResponsiveContainer, Tooltip } from 'recharts';
-import { Building2, ChevronDown, ChevronUp, ChevronsUpDown, CreditCard, Download, Filter, MoreVertical, Wallet } from 'lucide-react';
+import {
+  Building2,
+  ChevronDown,
+  ChevronUp,
+  ChevronsUpDown,
+  CreditCard,
+  Download,
+  Filter,
+  MoreVertical,
+  Wallet,
+} from 'lucide-react';
 import { useTranslation } from '@/shared/hooks/useTranslation';
 import { getCurrencyOptions } from '@/shared/lib/currency';
 import { useVendors, useVendorsPage } from '@/shared/hooks/useVendors';
@@ -11,7 +21,10 @@ import { useClients, type Client } from '@/shared/hooks/useClients';
 import { useCategories } from '@/shared/hooks/useCategories';
 import { useBrands } from '@/modules/inventory/hooks/useBrands';
 import { useCreateVendor } from '@/modules/client-vendor/hooks/useCreateVendor';
-import { usePurchaseInvoices, type PurchaseInvoice } from '@/modules/purchases/hooks/usePurchaseInvoices';
+import {
+  usePurchaseInvoices,
+  type PurchaseInvoice,
+} from '@/modules/purchases/hooks/usePurchaseInvoices';
 import { formatMoney } from '@/shared/lib/format';
 import {
   Drawer,
@@ -133,7 +146,12 @@ export function VendorListView() {
   const [statusFilter, setStatusFilter] = useState<'all' | 'active' | 'inactive'>('all');
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(25);
-  const { data: vendorPage, isLoading, refetch, isFetching } = useVendorsPage(deferredSearch || undefined, page, pageSize);
+  const {
+    data: vendorPage,
+    isLoading,
+    refetch,
+    isFetching,
+  } = useVendorsPage(deferredSearch || undefined, page, pageSize);
   const { data: allVendors, isPending: metricsPending } = useVendors();
   const { data: allClients = [] } = useClients();
   const vendors = vendorPage?.data ?? [];
@@ -146,7 +164,10 @@ export function VendorListView() {
   }, [allVendors]);
   const activeRate = metrics.total > 0 ? Math.round((metrics.active / metrics.total) * 100) : 0;
   const inactiveRate = metrics.total > 0 ? 100 - activeRate : 0;
-  const paymentConditions = useMemo(() => summarizePaymentConditions(allVendors ?? []), [allVendors]);
+  const paymentConditions = useMemo(
+    () => summarizePaymentConditions(allVendors ?? []),
+    [allVendors],
+  );
   const purchaseInvoicesQuery = usePurchaseInvoices();
   const payableSummary = useMemo(
     () => summarizePayable(purchaseInvoicesQuery.data ?? []),
@@ -161,7 +182,8 @@ export function VendorListView() {
   );
   const hasMetrics = metrics.total > 0;
   const chartData = useMemo(
-    () => (hasMetrics ? distribution : [{ name: 'empty', value: 1, color: 'var(--bg-surface-hover)' }]),
+    () =>
+      hasMetrics ? distribution : [{ name: 'empty', value: 1, color: 'var(--bg-surface-hover)' }],
     [distribution, hasMetrics],
   );
   const { data: categories } = useCategories();
@@ -197,16 +219,16 @@ export function VendorListView() {
           contactIdentificationType: value.ownerIdentificationType || undefined,
           contactIdentificationNumber: value.ownerIdentificationNumber.trim() || undefined,
           address: value.address.addressLine.trim()
-              ? {
-                  country: value.address.country,
-                  state: value.address.state,
-                  city: value.address.city,
-                  stateCode: value.address.stateCode || undefined,
-                  cityId: value.address.cityId || undefined,
-                  addressLine: value.address.addressLine.trim(),
-                  reference: value.address.reference.trim() || undefined,
-                  postalCode: value.address.postalCode.trim() || undefined,
-                }
+            ? {
+                country: value.address.country,
+                state: value.address.state,
+                city: value.address.city,
+                stateCode: value.address.stateCode || undefined,
+                cityId: value.address.cityId || undefined,
+                addressLine: value.address.addressLine.trim(),
+                reference: value.address.reference.trim() || undefined,
+                postalCode: value.address.postalCode.trim() || undefined,
+              }
             : undefined,
           ownerIsPrimary: ownerIsEffectivePrimary || undefined,
           commercialName: value.commercialName.trim() || undefined,
@@ -246,12 +268,12 @@ export function VendorListView() {
   const hasOwnerData = useStore(form.store, (state) =>
     Boolean(
       state.values.firstName.trim() ||
-        state.values.middleName.trim() ||
-        state.values.lastName.trim() ||
-        state.values.secondLastName.trim() ||
-        state.values.email.trim() ||
-        state.values.phone ||
-        state.values.ownerIdentificationNumber.trim(),
+      state.values.middleName.trim() ||
+      state.values.lastName.trim() ||
+      state.values.secondLastName.trim() ||
+      state.values.email.trim() ||
+      state.values.phone ||
+      state.values.ownerIdentificationNumber.trim(),
     ),
   );
   const contactEmailInvalid = new Map(
@@ -327,23 +349,28 @@ export function VendorListView() {
     return [...base].sort((a, b) => dir * compareSortValues(a[sortColumn], b[sortColumn]));
   }, [vendors, purchaseInvoicesQuery.data, sortColumn, sortDirection]);
 
-  const filteredRows = statusFilter === 'all'
-    ? rows
-    : rows.filter((row) => row.isActive === (statusFilter === 'active'));
+  const filteredRows =
+    statusFilter === 'all'
+      ? rows
+      : rows.filter((row) => row.isActive === (statusFilter === 'active'));
 
   const toggleSort = (key: keyof VendorRow) => {
     if (sortColumn === key) setSortDirection((d) => (d === 'asc' ? 'desc' : 'asc'));
-    else { setSortColumn(key); setSortDirection('asc'); }
+    else {
+      setSortColumn(key);
+      setSortDirection('asc');
+    }
   };
 
   const SortIcon = ({ col }: { col: keyof VendorRow }) => {
-    if (sortColumn !== col) return <ChevronsUpDown size={12} className="text-text-secondary" aria-hidden="true" />;
-    return sortDirection === 'asc'
-      ? <ChevronUp size={12} className="text-accent" aria-hidden="true" />
-      : <ChevronDown size={12} className="text-accent" aria-hidden="true" />;
+    if (sortColumn !== col)
+      return <ChevronsUpDown size={12} className="text-text-secondary" aria-hidden="true" />;
+    return sortDirection === 'asc' ? (
+      <ChevronUp size={12} className="text-accent" aria-hidden="true" />
+    ) : (
+      <ChevronDown size={12} className="text-accent" aria-hidden="true" />
+    );
   };
-
-
 
   const vendorFields = (
     <div className="space-y-8">
@@ -414,12 +441,7 @@ export function VendorListView() {
               Opcional. Ej. ventas@proveedor.com
             </p>
           </div>
-          <FormPhoneInput
-            form={form}
-            name="phone"
-            label="Teléfono del dueño"
-            defaultCountry="VE"
-          />
+          <FormPhoneInput form={form} name="phone" label="Teléfono del dueño" defaultCountry="VE" />
           <div className="border-t border-border pt-3 sm:col-span-2">
             <Switch
               isSelected={ownerIsEffectivePrimary}
@@ -533,7 +555,14 @@ export function VendorListView() {
             type="url"
             placeholder="https://"
           />
-          <FormInput form={form} name="notes" label="Notas" multiline rows={2} className="sm:col-span-2" />
+          <FormInput
+            form={form}
+            name="notes"
+            label="Notas"
+            multiline
+            rows={2}
+            className="sm:col-span-2"
+          />
         </div>
       </section>
 
@@ -694,7 +723,10 @@ export function VendorListView() {
             total={total}
             totalPages={totalPages}
             onPageChange={setPage}
-            onPageSizeChange={(size) => { setPageSize(size); setPage(1); }}
+            onPageSizeChange={(size) => {
+              setPageSize(size);
+              setPage(1);
+            }}
           />
         }
         actions={
@@ -702,7 +734,10 @@ export function VendorListView() {
             <input
               type="text"
               value={search}
-              onChange={(e) => { setSearch(e.target.value); setPage(1); }}
+              onChange={(e) => {
+                setSearch(e.target.value);
+                setPage(1);
+              }}
               placeholder={t('vendors.searchPlaceholder')}
               aria-label={t('vendors.searchPlaceholder')}
               className="w-full rounded-lg border border-border bg-surface px-3 py-1.5 text-xs text-text-primary placeholder:text-text-secondary focus:border-accent focus:outline-none sm:w-56"
@@ -749,7 +784,10 @@ export function VendorListView() {
               >
                 <MoreVertical size={14} aria-hidden="true" />
               </DropdownTrigger>
-              <DropdownPopover placement="bottom end" className="border border-border bg-overlay text-text-primary">
+              <DropdownPopover
+                placement="bottom end"
+                className="border border-border bg-overlay text-text-primary"
+              >
                 <DropdownMenu
                   aria-label="Más opciones"
                   onAction={(key) => {
@@ -762,9 +800,19 @@ export function VendorListView() {
                     }
                   }}
                 >
-                  <DropdownItem id="refresh" key="refresh" textValue="Recargar">Recargar</DropdownItem>
-                  <DropdownItem id="export-csv" key="export-csv" textValue="Descargar CSV">Descargar CSV</DropdownItem>
-                  <DropdownItem id="create-vendor" key="create-vendor" textValue="Registrar proveedor">Registrar proveedor</DropdownItem>
+                  <DropdownItem id="refresh" key="refresh" textValue="Recargar">
+                    Recargar
+                  </DropdownItem>
+                  <DropdownItem id="export-csv" key="export-csv" textValue="Descargar CSV">
+                    Descargar CSV
+                  </DropdownItem>
+                  <DropdownItem
+                    id="create-vendor"
+                    key="create-vendor"
+                    textValue="Registrar proveedor"
+                  >
+                    Registrar proveedor
+                  </DropdownItem>
                 </DropdownMenu>
               </DropdownPopover>
             </Dropdown>
@@ -777,7 +825,9 @@ export function VendorListView() {
               Estado
               <select
                 value={statusFilter}
-                onChange={(event) => setStatusFilter(event.target.value as 'all' | 'active' | 'inactive')}
+                onChange={(event) =>
+                  setStatusFilter(event.target.value as 'all' | 'active' | 'inactive')
+                }
                 className="mt-1 w-full rounded-lg border border-border bg-canvas px-3 py-2 text-sm text-text-primary focus:border-accent focus:outline-none"
               >
                 <option value="all">Todos</option>
@@ -785,7 +835,13 @@ export function VendorListView() {
                 <option value="inactive">Inactivos</option>
               </select>
             </label>
-            <button type="button" onClick={() => setStatusFilter('all')} className="rounded-lg border border-border px-3 py-2 text-xs text-text-secondary hover:bg-surface-hover">Limpiar</button>
+            <button
+              type="button"
+              onClick={() => setStatusFilter('all')}
+              className="rounded-lg border border-border px-3 py-2 text-xs text-text-secondary hover:bg-surface-hover"
+            >
+              Limpiar
+            </button>
           </div>
         )}
         <div className="mb-[16px] grid shrink-0 grid-cols-1 gap-[16px] sm:grid-cols-2 xl:grid-cols-4">
@@ -845,7 +901,9 @@ export function VendorListView() {
                       </PieChart>
                     </ResponsiveContainer>
                     <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center">
-                      <span className="text-sm font-bold tabular-nums text-text-primary">{metrics.total}</span>
+                      <span className="text-sm font-bold tabular-nums text-text-primary">
+                        {metrics.total}
+                      </span>
                     </div>
                   </>
                 )}
@@ -854,21 +912,33 @@ export function VendorListView() {
                 <li>
                   <div className="flex min-w-0 items-center gap-1.5 text-text-secondary">
                     <span className="h-2 w-2 shrink-0 rounded-full bg-success" aria-hidden="true" />
-                    <span className="min-w-0 truncate" title={t('vendors.metricsActive')}>{t('vendors.metricsActive')}</span>
+                    <span className="min-w-0 truncate" title={t('vendors.metricsActive')}>
+                      {t('vendors.metricsActive')}
+                    </span>
                     <span className="ml-auto tabular-nums text-text-primary">{metrics.active}</span>
                   </div>
                   <div className="mt-1 h-[4px] w-full overflow-hidden rounded-full bg-surface-hover">
-                    <div className="h-full rounded-full bg-success" style={{ width: `${activeRate}%` }} />
+                    <div
+                      className="h-full rounded-full bg-success"
+                      style={{ width: `${activeRate}%` }}
+                    />
                   </div>
                 </li>
                 <li>
                   <div className="flex min-w-0 items-center gap-1.5 text-text-secondary">
                     <span className="h-2 w-2 shrink-0 rounded-full bg-error" aria-hidden="true" />
-                    <span className="min-w-0 truncate" title={t('vendors.metricsInactive')}>{t('vendors.metricsInactive')}</span>
-                    <span className="ml-auto tabular-nums text-text-primary">{metrics.inactive}</span>
+                    <span className="min-w-0 truncate" title={t('vendors.metricsInactive')}>
+                      {t('vendors.metricsInactive')}
+                    </span>
+                    <span className="ml-auto tabular-nums text-text-primary">
+                      {metrics.inactive}
+                    </span>
                   </div>
                   <div className="mt-1 h-[4px] w-full overflow-hidden rounded-full bg-surface-hover">
-                    <div className="h-full rounded-full bg-error" style={{ width: `${inactiveRate}%` }} />
+                    <div
+                      className="h-full rounded-full bg-error"
+                      style={{ width: `${inactiveRate}%` }}
+                    />
                   </div>
                 </li>
               </ul>
@@ -897,34 +967,118 @@ export function VendorListView() {
           <table className="w-full min-w-[1100px] text-left text-sm">
             <thead>
               <tr className="border-b border-border text-xs font-semibold text-text-secondary">
-                <th className="px-4 py-3" aria-sort={sortColumn==='legalName' ? (sortDirection==='asc'?'ascending':'descending') : 'none'}>
-                  <button type="button" onClick={() => toggleSort('legalName')} className="inline-flex items-center gap-1 hover:text-text-primary">
-                    <span>Proveedor</span><SortIcon col="legalName" />
+                <th
+                  className="px-4 py-3"
+                  aria-sort={
+                    sortColumn === 'legalName'
+                      ? sortDirection === 'asc'
+                        ? 'ascending'
+                        : 'descending'
+                      : 'none'
+                  }
+                >
+                  <button
+                    type="button"
+                    onClick={() => toggleSort('legalName')}
+                    className="inline-flex items-center gap-1 hover:text-text-primary"
+                  >
+                    <span>Proveedor</span>
+                    <SortIcon col="legalName" />
                   </button>
                 </th>
-                <th className="px-4 py-3" aria-sort={sortColumn==='documentId' ? (sortDirection==='asc'?'ascending':'descending') : 'none'}>
-                  <button type="button" onClick={() => toggleSort('documentId')} className="inline-flex items-center gap-1 hover:text-text-primary">
-                    <span>{t('vendors.documentId')}</span><SortIcon col="documentId" />
+                <th
+                  className="px-4 py-3"
+                  aria-sort={
+                    sortColumn === 'documentId'
+                      ? sortDirection === 'asc'
+                        ? 'ascending'
+                        : 'descending'
+                      : 'none'
+                  }
+                >
+                  <button
+                    type="button"
+                    onClick={() => toggleSort('documentId')}
+                    className="inline-flex items-center gap-1 hover:text-text-primary"
+                  >
+                    <span>{t('vendors.documentId')}</span>
+                    <SortIcon col="documentId" />
                   </button>
                 </th>
-                <th className="px-4 py-3" aria-sort={sortColumn==='email' ? (sortDirection==='asc'?'ascending':'descending') : 'none'}>
-                  <button type="button" onClick={() => toggleSort('email')} className="inline-flex items-center gap-1 hover:text-text-primary">
-                    <span>Contacto</span><SortIcon col="email" />
+                <th
+                  className="px-4 py-3"
+                  aria-sort={
+                    sortColumn === 'email'
+                      ? sortDirection === 'asc'
+                        ? 'ascending'
+                        : 'descending'
+                      : 'none'
+                  }
+                >
+                  <button
+                    type="button"
+                    onClick={() => toggleSort('email')}
+                    className="inline-flex items-center gap-1 hover:text-text-primary"
+                  >
+                    <span>Contacto</span>
+                    <SortIcon col="email" />
                   </button>
                 </th>
-                <th className="px-4 py-3" aria-sort={sortColumn==='conditions' ? (sortDirection==='asc'?'ascending':'descending') : 'none'}>
-                  <button type="button" onClick={() => toggleSort('conditions')} className="inline-flex items-center gap-1 hover:text-text-primary">
-                    <span>Condiciones / Plazo</span><SortIcon col="conditions" />
+                <th
+                  className="px-4 py-3"
+                  aria-sort={
+                    sortColumn === 'conditions'
+                      ? sortDirection === 'asc'
+                        ? 'ascending'
+                        : 'descending'
+                      : 'none'
+                  }
+                >
+                  <button
+                    type="button"
+                    onClick={() => toggleSort('conditions')}
+                    className="inline-flex items-center gap-1 hover:text-text-primary"
+                  >
+                    <span>Condiciones / Plazo</span>
+                    <SortIcon col="conditions" />
                   </button>
                 </th>
-                <th className="px-4 py-3" aria-sort={sortColumn==='orderCount' ? (sortDirection==='asc'?'ascending':'descending') : 'none'}>
-                  <button type="button" onClick={() => toggleSort('orderCount')} className="inline-flex items-center gap-1 hover:text-text-primary">
-                    <span>Órdenes / Deuda</span><SortIcon col="orderCount" />
+                <th
+                  className="px-4 py-3"
+                  aria-sort={
+                    sortColumn === 'orderCount'
+                      ? sortDirection === 'asc'
+                        ? 'ascending'
+                        : 'descending'
+                      : 'none'
+                  }
+                >
+                  <button
+                    type="button"
+                    onClick={() => toggleSort('orderCount')}
+                    className="inline-flex items-center gap-1 hover:text-text-primary"
+                  >
+                    <span>Órdenes / Deuda</span>
+                    <SortIcon col="orderCount" />
                   </button>
                 </th>
-                <th className="px-4 py-3" aria-sort={sortColumn==='isActive' ? (sortDirection==='asc'?'ascending':'descending') : 'none'}>
-                  <button type="button" onClick={() => toggleSort('isActive')} className="inline-flex items-center gap-1 hover:text-text-primary">
-                    <span>Estado</span><SortIcon col="isActive" />
+                <th
+                  className="px-4 py-3"
+                  aria-sort={
+                    sortColumn === 'isActive'
+                      ? sortDirection === 'asc'
+                        ? 'ascending'
+                        : 'descending'
+                      : 'none'
+                  }
+                >
+                  <button
+                    type="button"
+                    onClick={() => toggleSort('isActive')}
+                    className="inline-flex items-center gap-1 hover:text-text-primary"
+                  >
+                    <span>Estado</span>
+                    <SortIcon col="isActive" />
                   </button>
                 </th>
               </tr>
@@ -934,37 +1088,72 @@ export function VendorListView() {
                 Array.from({ length: 6 }).map((_, i) => (
                   <tr key={i} className="border-b border-border last:border-b-0">
                     {Array.from({ length: 6 }).map((__, j) => (
-                      <td key={j} className="px-4 py-3"><div className="h-4 animate-pulse rounded bg-surface-hover" /></td>
+                      <td key={j} className="px-4 py-3">
+                        <div className="h-4 animate-pulse rounded bg-surface-hover" />
+                      </td>
                     ))}
                   </tr>
                 ))
               ) : filteredRows.length === 0 ? (
                 <tr>
-                  <td colSpan={6} className="px-4 py-8 text-center text-text-secondary">{t('common.noResults')}</td>
+                  <td colSpan={6} className="px-4 py-8 text-center text-text-secondary">
+                    {t('common.noResults')}
+                  </td>
                 </tr>
               ) : (
                 filteredRows.map((row) => (
-                  <tr key={row.id} className="cursor-pointer border-b border-border last:border-b-0 hover:bg-surface-hover" onClick={() => navigate(`/vendors/${row.id}`)}>
+                  <tr
+                    key={row.id}
+                    className="cursor-pointer border-b border-border last:border-b-0 hover:bg-surface-hover"
+                    onClick={() => navigate(`/vendors/${row.id}`)}
+                  >
                     <td className="max-w-[18rem] px-4 py-3">
                       <div className="flex min-w-0 items-center gap-2">
-                        <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-accent/10 text-xs font-bold text-accent">{(row.legalName || '?').charAt(0).toUpperCase()}</div>
+                        <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-accent/10 text-xs font-bold text-accent">
+                          {(row.legalName || '?').charAt(0).toUpperCase()}
+                        </div>
                         <span className="min-w-0">
-                          <span className="block truncate text-text-primary" title={row.legalName}>{row.legalName}</span>
-                          {row.commercialName && <span className="block truncate text-xs text-text-secondary" title={row.commercialName}>{row.commercialName}</span>}
+                          <span className="block truncate text-text-primary" title={row.legalName}>
+                            {row.legalName}
+                          </span>
+                          {row.commercialName && (
+                            <span
+                              className="block truncate text-xs text-text-secondary"
+                              title={row.commercialName}
+                            >
+                              {row.commercialName}
+                            </span>
+                          )}
                         </span>
                       </div>
                     </td>
-                    <td className="max-w-[10rem] px-4 py-3 font-mono text-xs text-text-secondary"><span className="block truncate" title={row.documentId}>{row.documentId || '—'}</span></td>
+                    <td className="max-w-[10rem] px-4 py-3 font-mono text-xs text-text-secondary">
+                      <span className="block truncate" title={row.documentId}>
+                        {row.documentId || '—'}
+                      </span>
+                    </td>
                     <td className="max-w-[14rem] px-4 py-3 text-text-secondary">
-                      <span className="block truncate text-xs" title={row.email}>{row.email || '—'}</span>
-                      <span className="block truncate text-xs tabular-nums" title={row.phone}>{row.phone || '—'}</span>
+                      <span className="block truncate text-xs" title={row.email}>
+                        {row.email || '—'}
+                      </span>
+                      <span className="block truncate text-xs tabular-nums" title={row.phone}>
+                        {row.phone || '—'}
+                      </span>
                     </td>
                     <td className="px-4 py-3 text-text-secondary">{row.conditions}</td>
                     <td className="px-4 py-3 text-text-secondary">
-                      <span className="block text-text-primary">{row.orderCount} {row.orderCount === 1 ? 'orden' : 'órdenes'}</span>
-                      <span className="block text-xs tabular-nums">{formatMoney(row.debt, row.debtCurrency)}</span>
+                      <span className="block text-text-primary">
+                        {row.orderCount} {row.orderCount === 1 ? 'orden' : 'órdenes'}
+                      </span>
+                      <span className="block text-xs tabular-nums">
+                        {formatMoney(row.debt, row.debtCurrency)}
+                      </span>
                     </td>
-                    <td className="px-4 py-3"><StatusPill tone={row.isActive ? 'success' : 'neutral'} dot>{row.isActive ? t('vendors.metricsActive') : t('vendors.metricsInactive')}</StatusPill></td>
+                    <td className="px-4 py-3">
+                      <StatusPill tone={row.isActive ? 'success' : 'neutral'} dot>
+                        {row.isActive ? t('vendors.metricsActive') : t('vendors.metricsInactive')}
+                      </StatusPill>
+                    </td>
                   </tr>
                 ))
               )}
@@ -1021,18 +1210,33 @@ function triggerCsvDownload(content: string, filename: string): void {
 
 export function buildClientsCsv(rows: Client[]): string {
   const headers = ['Cliente', 'RIF / CI', 'Email', 'Teléfono', 'ID'];
-  const records = rows.map((row) => [row.legalName, row.documentId ?? row.taxId, row.email, row.phone, row.id]);
+  const records = rows.map((row) => [
+    row.legalName,
+    row.documentId ?? row.taxId,
+    row.email,
+    row.phone,
+    row.id,
+  ]);
   return `\uFEFF${[headers, ...records].map((record) => record.map(csvCell).join(',')).join('\r\n')}`;
 }
 
 function downloadClientsCsv(rows: Client[]): void {
-  triggerCsvDownload(buildClientsCsv(rows), `clientes-${new Date().toISOString().slice(0, 10)}.csv`);
+  triggerCsvDownload(
+    buildClientsCsv(rows),
+    `clientes-${new Date().toISOString().slice(0, 10)}.csv`,
+  );
 }
 
 function paymentTermDays(value?: string | null): number | null {
   const normalized = value?.trim().toLowerCase() ?? '';
   if (!normalized) return null;
-  if (normalized === 'contado' || normalized === 'cash' || normalized === '0' || normalized.includes('contado')) return 0;
+  if (
+    normalized === 'contado' ||
+    normalized === 'cash' ||
+    normalized === '0' ||
+    normalized.includes('contado')
+  )
+    return 0;
 
   const match =
     normalized.match(/(?:credito|crédito|credit)[-_\s]*(\d+)/) ??
@@ -1042,7 +1246,9 @@ function paymentTermDays(value?: string | null): number | null {
 }
 
 function summarizePaymentConditions(vendors: Array<{ paymentTerms?: string | null }>) {
-  const terms = vendors.map((vendor) => vendor.paymentTerms?.trim()).filter((value): value is string => Boolean(value));
+  const terms = vendors
+    .map((vendor) => vendor.paymentTerms?.trim())
+    .filter((value): value is string => Boolean(value));
   const days = vendors
     .map((vendor) => paymentTermDays(vendor.paymentTerms))
     .filter((value): value is number => value !== null);
@@ -1079,16 +1285,24 @@ function roundMoney(value: number): number {
 }
 
 function invoiceOutstanding(invoice: PurchaseInvoice): number {
-  return Math.max(0, Number(invoice.total ?? 0) - Number(invoice.paidAmount ?? 0) - Number(invoice.creditedAmount ?? 0));
+  return Math.max(
+    0,
+    Number(invoice.total ?? 0) -
+      Number(invoice.paidAmount ?? 0) -
+      Number(invoice.creditedAmount ?? 0),
+  );
 }
 
 function summarizePayable(invoices: PurchaseInvoice[]) {
-  const relevant = invoices.filter((invoice) => invoice.status !== 'cancelled' && invoice.status !== 'draft');
+  const relevant = invoices.filter(
+    (invoice) => invoice.status !== 'cancelled' && invoice.status !== 'draft',
+  );
   const payable = relevant
     .map((invoice) => {
       const outstanding = invoiceOutstanding(invoice);
       const exchangeRate = Number(invoice.exchangeRate ?? 1);
-      const baseOutstanding = outstanding * (Number.isFinite(exchangeRate) && exchangeRate > 0 ? exchangeRate : 1);
+      const baseOutstanding =
+        outstanding * (Number.isFinite(exchangeRate) && exchangeRate > 0 ? exchangeRate : 1);
       return { invoice, outstanding, baseOutstanding };
     })
     .filter((entry) => entry.outstanding > 0);
@@ -1119,10 +1333,18 @@ function summarizePayable(invoices: PurchaseInvoice[]) {
 type MetricTone = 'secondary' | 'success' | 'error' | 'neutral';
 
 const metricToneStyles: Record<MetricTone, { icon: string; chip: string; ring: string }> = {
-  secondary: { icon: 'bg-accent-secondary-alpha text-accent-secondary', chip: 'text-accent-secondary', ring: 'ring-accent-secondary/10' },
+  secondary: {
+    icon: 'bg-accent-secondary-alpha text-accent-secondary',
+    chip: 'text-accent-secondary',
+    ring: 'ring-accent-secondary/10',
+  },
   success: { icon: 'bg-success/10 text-success', chip: 'text-success', ring: 'ring-success/10' },
   error: { icon: 'bg-error/10 text-error', chip: 'text-error', ring: 'ring-error/10' },
-  neutral: { icon: 'bg-surface-hover text-text-secondary', chip: 'text-text-secondary', ring: 'ring-border' },
+  neutral: {
+    icon: 'bg-surface-hover text-text-secondary',
+    chip: 'text-text-secondary',
+    ring: 'ring-border',
+  },
 };
 
 function MetricCard({
@@ -1138,25 +1360,45 @@ function MetricCard({
   subtitle?: string;
   value: React.ReactNode;
   loading: boolean;
-  icon: React.ComponentType<{ size?: number; className?: string; 'aria-hidden'?: boolean | 'true' | 'false' }>;
+  icon: React.ComponentType<{
+    size?: number;
+    className?: string;
+    'aria-hidden'?: boolean | 'true' | 'false';
+  }>;
   tone?: MetricTone;
   featuredHint?: string;
 }) {
   const toneStyle = metricToneStyles[tone];
   return (
-    <div className={`flex min-h-[132px] flex-col rounded-[12px] border border-border bg-surface p-[16px] ring-1 ${toneStyle.ring}`}>
+    <div
+      className={`flex min-h-[132px] flex-col rounded-[12px] border border-border bg-surface p-[16px] ring-1 ${toneStyle.ring}`}
+    >
       <div className="flex items-start justify-between gap-[12px]">
         <div className="min-w-0">
-          <p className="truncate text-[13px] font-semibold text-text-primary" title={label}>{label}</p>
-          {subtitle && <p className="mt-0.5 truncate text-[11px] font-normal text-text-secondary" title={subtitle}>{subtitle}</p>}
+          <p className="truncate text-[13px] font-semibold text-text-primary" title={label}>
+            {label}
+          </p>
+          {subtitle && (
+            <p
+              className="mt-0.5 truncate text-[11px] font-normal text-text-secondary"
+              title={subtitle}
+            >
+              {subtitle}
+            </p>
+          )}
         </div>
         <span className={`shrink-0 rounded-lg p-1.5 ${toneStyle.icon}`}>
           <Icon size={14} aria-hidden={true} />
         </span>
       </div>
-      <p className="mt-auto pt-[12px] text-[24px] font-bold tabular-nums text-text-primary">{loading ? '—' : value}</p>
+      <p className="mt-auto pt-[12px] text-[24px] font-bold tabular-nums text-text-primary">
+        {loading ? '—' : value}
+      </p>
       {featuredHint && (
-        <p className={`mt-[8px] truncate text-[11px] tabular-nums ${toneStyle.chip}`} title={featuredHint}>
+        <p
+          className={`mt-[8px] truncate text-[11px] tabular-nums ${toneStyle.chip}`}
+          title={featuredHint}
+        >
           {featuredHint}
         </p>
       )}

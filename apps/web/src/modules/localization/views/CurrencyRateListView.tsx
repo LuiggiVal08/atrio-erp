@@ -24,12 +24,7 @@ import { ListPagination } from '@/core/components/ListPagination';
 import { usePagination } from '@/shared/hooks/usePagination';
 import { compareSortValues } from '@/shared/hooks/useTableSort';
 import { RotateCw } from 'lucide-react';
-import {
-  applyServerErrors,
-  FormInput,
-  FormSelect,
-  resolveServerErrorMessage,
-} from '@/shared/form';
+import { applyServerErrors, FormInput, FormSelect, resolveServerErrorMessage } from '@/shared/form';
 import {
   currencyRateFormSchema,
   type CurrencyRateFormValues,
@@ -58,7 +53,9 @@ export function CurrencyRateListView() {
   const formatRate = (value: number) =>
     new Intl.NumberFormat(locale || 'es', { maximumFractionDigits: 6 }).format(value);
   const formatDate = (value: string) =>
-    new Intl.DateTimeFormat(locale || 'es', { dateStyle: 'medium', timeZone: 'UTC' }).format(new Date(value));
+    new Intl.DateTimeFormat(locale || 'es', { dateStyle: 'medium', timeZone: 'UTC' }).format(
+      new Date(value),
+    );
 
   const tenantId = useTenantStore((state) => state.activeTenantId);
   const { data: tenant } = useTenant(tenantId);
@@ -79,12 +76,15 @@ export function CurrencyRateListView() {
   const initializedForRef = useRef<string | null>(null);
 
   const settings = tenant?.settings;
-  const settingString = (key: string) => typeof settings?.[key] === 'string' ? String(settings[key]) : '';
+  const settingString = (key: string) =>
+    typeof settings?.[key] === 'string' ? String(settings[key]) : '';
   const configuredForeignCurrency = settingString('foreignCurrency');
   const configuredProvider = settingString('exchangeRateProviders');
-  const baseCurrency = tenantCurrencies.find((currency) => currency.isBase)?.currency ?? fallbackBaseCurrency;
+  const baseCurrency =
+    tenantCurrencies.find((currency) => currency.isBase)?.currency ?? fallbackBaseCurrency;
   const referenceCurrencies = useMemo(
-    () => currencyOptions.map((option) => option.value).filter((currency) => currency !== baseCurrency),
+    () =>
+      currencyOptions.map((option) => option.value).filter((currency) => currency !== baseCurrency),
     [baseCurrency, currencyOptions],
   );
 
@@ -141,8 +141,19 @@ export function CurrencyRateListView() {
       { keepDefaultValues: true },
     );
     const allowedProviders = ['automatic', 'open-er-api', 'frankfurter', 'manual'];
-    setProviderChain(allowedProviders.includes(configuredProvider) ? configuredProvider : 'automatic');
-  }, [tenantId, tenant, tenantCurrencies, currencyOptions, configuredForeignCurrency, configuredProvider, baseCurrency, form]);
+    setProviderChain(
+      allowedProviders.includes(configuredProvider) ? configuredProvider : 'automatic',
+    );
+  }, [
+    tenantId,
+    tenant,
+    tenantCurrencies,
+    currencyOptions,
+    configuredForeignCurrency,
+    configuredProvider,
+    baseCurrency,
+    form,
+  ]);
 
   const fromCurrency = useStore(form.store, (state) => state.values.fromCurrency);
   const toCurrency = useStore(form.store, (state) => state.values.toCurrency);
@@ -158,12 +169,14 @@ export function CurrencyRateListView() {
   }, [syncRate.isSuccess]);
 
   const latestRate = useMemo(
-    () => rates
-      .filter((item) => item.fromCurrency === fromCurrency && item.toCurrency === toCurrency)
-      .reduce<CurrencyRate | undefined>(
-        (latest, item) => !latest || Date.parse(item.date) > Date.parse(latest.date) ? item : latest,
-        undefined,
-      ),
+    () =>
+      rates
+        .filter((item) => item.fromCurrency === fromCurrency && item.toCurrency === toCurrency)
+        .reduce<CurrencyRate | undefined>(
+          (latest, item) =>
+            !latest || Date.parse(item.date) > Date.parse(latest.date) ? item : latest,
+          undefined,
+        ),
     [rates, fromCurrency, toCurrency],
   );
 
@@ -179,7 +192,10 @@ export function CurrencyRateListView() {
       setPreview(result);
     } catch (error) {
       const result = applyServerErrors(form, error);
-      const message = resolveServerErrorMessage(result, 'No se pudo consultar a los proveedores. Intenta de nuevo.');
+      const message = resolveServerErrorMessage(
+        result,
+        'No se pudo consultar a los proveedores. Intenta de nuevo.',
+      );
       const attempts = extractRateAttempts(error);
       setServerError(attempts.length ? `${message} · ${attempts.join(' | ')}` : message);
     }
@@ -194,7 +210,6 @@ export function CurrencyRateListView() {
     });
   };
 
-  
   const [currencyFilter, setCurrencyFilter] = useState('all');
   const [sortColumn, setSortColumn] = useState<string | null>(null);
   const [sortDirection, setSortDirection] = useState<'asc' | 'desc'>('asc');
@@ -210,17 +225,24 @@ export function CurrencyRateListView() {
     }));
   }, [currencyOptions, locale, rates]);
   const filteredRows = useMemo(
-    () => currencyFilter === 'all'
-      ? rates
-      : rates.filter((rate) => rate.fromCurrency === currencyFilter || rate.toCurrency === currencyFilter),
+    () =>
+      currencyFilter === 'all'
+        ? rates
+        : rates.filter(
+            (rate) => rate.fromCurrency === currencyFilter || rate.toCurrency === currencyFilter,
+          ),
     [currencyFilter, rates],
   );
   const sortedRows = useMemo(() => {
     if (!sortColumn) return filteredRows;
     const dir = sortDirection === 'asc' ? 1 : -1;
-    return [...filteredRows].sort((a: any, b: any) => dir * compareSortValues(a?.[sortColumn], b?.[sortColumn]));
+    return [...filteredRows].sort(
+      (a: any, b: any) => dir * compareSortValues(a?.[sortColumn], b?.[sortColumn]),
+    );
   }, [filteredRows, sortColumn, sortDirection]);
-  const pagination = usePagination(sortedRows, { resetKey: `${currencyFilter}|${sortColumn}|${sortDirection}` });
+  const pagination = usePagination(sortedRows, {
+    resetKey: `${currencyFilter}|${sortColumn}|${sortDirection}`,
+  });
 
   const columns: GridColumn<CurrencyRate>[] = [
     {
@@ -255,7 +277,11 @@ export function CurrencyRateListView() {
     return <ModuleSkeleton moduleName={t('localization.currencyRates')} />;
   }
   if (isError && rates.length === 0) {
-    return <div className="p-6"><ReadErrorAlert error={error} onRetry={() => void refetch()} retrying={isFetching} /></div>;
+    return (
+      <div className="p-6">
+        <ReadErrorAlert error={error} onRetry={() => void refetch()} retrying={isFetching} />
+      </div>
+    );
   }
 
   const syncAttempts = extractRateAttempts(syncRate.error);
@@ -285,7 +311,10 @@ export function CurrencyRateListView() {
 
       <div className="flex-1 overflow-auto space-y-6 p-6">
         {currencyOptions.length === 0 && (
-          <p role="alert" className="rounded-lg border border-warning/40 bg-warning/10 p-3 text-sm text-warning">
+          <p
+            role="alert"
+            className="rounded-lg border border-warning/40 bg-warning/10 p-3 text-sm text-warning"
+          >
             {t('settings.currencies.noActiveCurrencies')}
           </p>
         )}
@@ -316,170 +345,193 @@ export function CurrencyRateListView() {
           onClose={() => setRateDrawerOpen(false)}
           title={t('localization.currencyRate.manageRatesTitle')}
         >
-          <form onSubmit={(event) => { event.preventDefault(); void form.handleSubmit(); }} className="space-y-4">
-          <section className="rounded-lg border border-border bg-surface p-6">
-            <h2 className="mb-4 text-sm font-bold text-text-primary">
-              {t('localization.currencyRate.autoTitle')}
-            </h2>
-            <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
-              <FormSelect
-                form={form}
-                name="fromCurrency"
-                label={t('localization.currencyRate.from')}
-                options={currencyOptions}
-              />
-              <FormSelect
-                form={form}
-                name="toCurrency"
-                label={t('localization.currencyRate.to')}
-                options={currencyOptions}
-              />
-              <label className="w-full space-y-1 text-xs font-medium text-text-secondary">
-                <span>{t('localization.currencyRate.providerChain')}</span>
-                <select
-                  value={providerChain}
-                  onChange={(event) => setProviderChain(event.target.value)}
-                  className="w-full rounded-lg border border-border bg-canvas px-3 py-2 text-sm text-text-primary focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/40"
-                >
-                  <option value="automatic">{t('localization.currencyRate.automatic')}</option>
-                  <option value="open-er-api">{t('localization.currencyRate.openErFirst')}</option>
-                  <option value="frankfurter">{t('localization.currencyRate.frankfurterFirst')}</option>
-                  <option value="manual">{t('localization.currencyRate.manualOnly')}</option>
-                </select>
-              </label>
-              <button
-                type="button"
-                onClick={() => void handlePreview()}
-                disabled={previewRate.isPending || fromCurrency === toCurrency || providerChain === 'manual'}
-                className="mt-auto h-[38px] rounded-lg border border-accent px-4 text-sm font-medium text-accent transition-colors hover:bg-accent-alpha disabled:cursor-not-allowed disabled:opacity-50"
-              >
-                {previewRate.isPending
-                  ? t('common.loading')
-                  : t('localization.currencyRate.previewAction')}
-              </button>
-            </div>
-
-            {providerChain === 'manual' && (
-              <p className="mt-3 text-sm text-text-secondary">
-                {t('localization.currencyRate.manualOnlyHint')}
-              </p>
-            )}
-            {fromCurrency === toCurrency && (
-              <p role="alert" className="mt-3 text-sm text-error">
-                Selecciona dos monedas diferentes.
-              </p>
-            )}
-
-            {preview && (
-              <div className="mt-4 rounded-lg border border-accent/30 bg-accent-alpha/40 p-4">
-                <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-                  <div className="min-w-0">
-                    <p className="text-xs font-semibold uppercase tracking-wide text-accent">
-                      {t('localization.currencyRate.previewTitle')}
-                    </p>
-                    <p className="mt-1 text-xl font-bold text-text-primary">
-                      <span className="mr-2 text-sm font-medium text-text-secondary">
-                        {t('localization.currencyRate.previewRate')}:
-                      </span>
-                      <span>{`1 ${preview.fromCurrency} = ${formatRate(preview.rate)} ${preview.toCurrency}`}</span>
-                    </p>
-                    <p className="mt-1 text-sm text-text-secondary">
-                      {t('localization.currencyRate.previewPair')}: {getCurrencyLabel(preview.fromCurrency, locale || 'es')} →{' '}
-                      {getCurrencyLabel(preview.toCurrency, locale || 'es')}
-                    </p>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={handleSyncConfirm}
-                    disabled={syncRate.isPending}
-                    className="shrink-0 rounded-lg bg-accent px-4 py-2 text-sm font-medium text-on-accent hover:bg-accent-hover disabled:cursor-not-allowed disabled:opacity-50"
+          <form
+            onSubmit={(event) => {
+              event.preventDefault();
+              void form.handleSubmit();
+            }}
+            className="space-y-4"
+          >
+            <section className="rounded-lg border border-border bg-surface p-6">
+              <h2 className="mb-4 text-sm font-bold text-text-primary">
+                {t('localization.currencyRate.autoTitle')}
+              </h2>
+              <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
+                <FormSelect
+                  form={form}
+                  name="fromCurrency"
+                  label={t('localization.currencyRate.from')}
+                  options={currencyOptions}
+                />
+                <FormSelect
+                  form={form}
+                  name="toCurrency"
+                  label={t('localization.currencyRate.to')}
+                  options={currencyOptions}
+                />
+                <label className="w-full space-y-1 text-xs font-medium text-text-secondary">
+                  <span>{t('localization.currencyRate.providerChain')}</span>
+                  <select
+                    value={providerChain}
+                    onChange={(event) => setProviderChain(event.target.value)}
+                    className="w-full rounded-lg border border-border bg-canvas px-3 py-2 text-sm text-text-primary focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/40"
                   >
-                    {t('localization.currencyRate.confirmSync')}
-                  </button>
-                </div>
-
-                <dl className="mt-4 grid gap-3 border-t border-border pt-3 text-sm sm:grid-cols-3">
-                  <div>
-                    <dt className="text-xs text-text-secondary">
-                      {t('localization.currencyRate.previewProvider')}
-                    </dt>
-                    <dd className="font-medium text-text-primary">{preview.providerName}</dd>
-                  </div>
-                  <div>
-                    <dt className="text-xs text-text-secondary">
-                      {t('localization.currencyRate.previewDate')}
-                    </dt>
-                    <dd className="font-medium text-text-primary">{formatDate(preview.date)}</dd>
-                  </div>
-                  <div>
-                    <dt className="text-xs text-text-secondary">
-                      {t('localization.currencyRate.previewAge')}
-                    </dt>
-                    <dd className="font-medium text-text-primary">{ageLabel}</dd>
-                  </div>
-                </dl>
-                {preview.attempts.length > 0 && (
-                  <div className="mt-3 rounded-lg border border-warning/30 bg-warning/10 p-3 text-xs text-warning">
-                    <p className="font-semibold">{t('localization.currencyRate.fallbackTitle')}</p>
-                    <p className="mt-1">{t('localization.currencyRate.fallbackHint')}</p>
-                    <ul className="mt-1 list-disc space-y-1 pl-4">
-                      {preview.attempts.map((attempt) => <li key={attempt}>{attempt}</li>)}
-                    </ul>
-                  </div>
-                )}
-                <p className="mt-3 text-xs text-text-secondary">
-                  {translate('localization.currencyRate.maxAge', { days: preview.maxAgeDays })} ·{' '}
-                  {t('localization.currencyRate.refreshWarning')}
-                </p>
+                    <option value="automatic">{t('localization.currencyRate.automatic')}</option>
+                    <option value="open-er-api">
+                      {t('localization.currencyRate.openErFirst')}
+                    </option>
+                    <option value="frankfurter">
+                      {t('localization.currencyRate.frankfurterFirst')}
+                    </option>
+                    <option value="manual">{t('localization.currencyRate.manualOnly')}</option>
+                  </select>
+                </label>
+                <button
+                  type="button"
+                  onClick={() => void handlePreview()}
+                  disabled={
+                    previewRate.isPending ||
+                    fromCurrency === toCurrency ||
+                    providerChain === 'manual'
+                  }
+                  className="mt-auto h-[38px] rounded-lg border border-accent px-4 text-sm font-medium text-accent transition-colors hover:bg-accent-alpha disabled:cursor-not-allowed disabled:opacity-50"
+                >
+                  {previewRate.isPending
+                    ? t('common.loading')
+                    : t('localization.currencyRate.previewAction')}
+                </button>
               </div>
-            )}
 
-            {syncRate.isSuccess && syncRate.data && (
-              <p className="mt-3 text-sm text-success">
-                {t('localization.currencyRate.saved')}: 1 {syncRate.data.fromCurrency} = {formatRate(syncRate.data.rate)}{' '}
-                {syncRate.data.toCurrency} · {syncRate.data.providerName}
-              </p>
-            )}
-            {syncRate.isError && (
-              <p className="mt-3 text-sm text-error">
-                Ningún proveedor respondió con una tasa vigente. Puedes registrar la tasa manualmente o probar otro proveedor.
-                {syncAttempts.length > 0 && ` · ${syncAttempts.join(' | ')}`}
-              </p>
-            )}
-          </section>
+              {providerChain === 'manual' && (
+                <p className="mt-3 text-sm text-text-secondary">
+                  {t('localization.currencyRate.manualOnlyHint')}
+                </p>
+              )}
+              {fromCurrency === toCurrency && (
+                <p role="alert" className="mt-3 text-sm text-error">
+                  Selecciona dos monedas diferentes.
+                </p>
+              )}
 
-          <section className="rounded-lg border border-border bg-surface p-6">
-            <h2 className="mb-4 text-sm font-bold text-text-primary">
-              {t('localization.currencyRate.manualTitle')}
-            </h2>
-            <div className="grid gap-4 md:grid-cols-3">
-              <FormInput
-                form={form}
-                name="rate"
-                type="number"
-                min="0.000001"
-                step="0.000001"
-                label={t('localization.currencyRate.rate')}
-                placeholder={t('localization.currencyRate.rate')}
-              />
-              <FormInput
-                form={form}
-                name="date"
-                type="date"
-                label={t('localization.currencyRate.date')}
-              />
-              <button
-                type="submit"
-                disabled={createRate.isPending || !rate || !date || fromCurrency === toCurrency}
-                className="mt-auto h-[38px] rounded-lg bg-accent px-4 text-sm font-medium text-on-accent hover:bg-accent-hover disabled:cursor-not-allowed disabled:opacity-50"
-              >
-                {t('common.create')}
-              </button>
-            </div>
-            {serverError && (
-              <p role="alert" className="mt-3 text-sm text-error">{serverError}</p>
-            )}
-          </section>
+              {preview && (
+                <div className="mt-4 rounded-lg border border-accent/30 bg-accent-alpha/40 p-4">
+                  <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+                    <div className="min-w-0">
+                      <p className="text-xs font-semibold uppercase tracking-wide text-accent">
+                        {t('localization.currencyRate.previewTitle')}
+                      </p>
+                      <p className="mt-1 text-xl font-bold text-text-primary">
+                        <span className="mr-2 text-sm font-medium text-text-secondary">
+                          {t('localization.currencyRate.previewRate')}:
+                        </span>
+                        <span>{`1 ${preview.fromCurrency} = ${formatRate(preview.rate)} ${preview.toCurrency}`}</span>
+                      </p>
+                      <p className="mt-1 text-sm text-text-secondary">
+                        {t('localization.currencyRate.previewPair')}:{' '}
+                        {getCurrencyLabel(preview.fromCurrency, locale || 'es')} →{' '}
+                        {getCurrencyLabel(preview.toCurrency, locale || 'es')}
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={handleSyncConfirm}
+                      disabled={syncRate.isPending}
+                      className="shrink-0 rounded-lg bg-accent px-4 py-2 text-sm font-medium text-on-accent hover:bg-accent-hover disabled:cursor-not-allowed disabled:opacity-50"
+                    >
+                      {t('localization.currencyRate.confirmSync')}
+                    </button>
+                  </div>
+
+                  <dl className="mt-4 grid gap-3 border-t border-border pt-3 text-sm sm:grid-cols-3">
+                    <div>
+                      <dt className="text-xs text-text-secondary">
+                        {t('localization.currencyRate.previewProvider')}
+                      </dt>
+                      <dd className="font-medium text-text-primary">{preview.providerName}</dd>
+                    </div>
+                    <div>
+                      <dt className="text-xs text-text-secondary">
+                        {t('localization.currencyRate.previewDate')}
+                      </dt>
+                      <dd className="font-medium text-text-primary">{formatDate(preview.date)}</dd>
+                    </div>
+                    <div>
+                      <dt className="text-xs text-text-secondary">
+                        {t('localization.currencyRate.previewAge')}
+                      </dt>
+                      <dd className="font-medium text-text-primary">{ageLabel}</dd>
+                    </div>
+                  </dl>
+                  {preview.attempts.length > 0 && (
+                    <div className="mt-3 rounded-lg border border-warning/30 bg-warning/10 p-3 text-xs text-warning">
+                      <p className="font-semibold">
+                        {t('localization.currencyRate.fallbackTitle')}
+                      </p>
+                      <p className="mt-1">{t('localization.currencyRate.fallbackHint')}</p>
+                      <ul className="mt-1 list-disc space-y-1 pl-4">
+                        {preview.attempts.map((attempt) => (
+                          <li key={attempt}>{attempt}</li>
+                        ))}
+                      </ul>
+                    </div>
+                  )}
+                  <p className="mt-3 text-xs text-text-secondary">
+                    {translate('localization.currencyRate.maxAge', { days: preview.maxAgeDays })} ·{' '}
+                    {t('localization.currencyRate.refreshWarning')}
+                  </p>
+                </div>
+              )}
+
+              {syncRate.isSuccess && syncRate.data && (
+                <p className="mt-3 text-sm text-success">
+                  {t('localization.currencyRate.saved')}: 1 {syncRate.data.fromCurrency} ={' '}
+                  {formatRate(syncRate.data.rate)} {syncRate.data.toCurrency} ·{' '}
+                  {syncRate.data.providerName}
+                </p>
+              )}
+              {syncRate.isError && (
+                <p className="mt-3 text-sm text-error">
+                  Ningún proveedor respondió con una tasa vigente. Puedes registrar la tasa
+                  manualmente o probar otro proveedor.
+                  {syncAttempts.length > 0 && ` · ${syncAttempts.join(' | ')}`}
+                </p>
+              )}
+            </section>
+
+            <section className="rounded-lg border border-border bg-surface p-6">
+              <h2 className="mb-4 text-sm font-bold text-text-primary">
+                {t('localization.currencyRate.manualTitle')}
+              </h2>
+              <div className="grid gap-4 md:grid-cols-3">
+                <FormInput
+                  form={form}
+                  name="rate"
+                  type="number"
+                  min="0.000001"
+                  step="0.000001"
+                  label={t('localization.currencyRate.rate')}
+                  placeholder={t('localization.currencyRate.rate')}
+                />
+                <FormInput
+                  form={form}
+                  name="date"
+                  type="date"
+                  label={t('localization.currencyRate.date')}
+                />
+                <button
+                  type="submit"
+                  disabled={createRate.isPending || !rate || !date || fromCurrency === toCurrency}
+                  className="mt-auto h-[38px] rounded-lg bg-accent px-4 text-sm font-medium text-on-accent hover:bg-accent-hover disabled:cursor-not-allowed disabled:opacity-50"
+                >
+                  {t('common.create')}
+                </button>
+              </div>
+              {serverError && (
+                <p role="alert" className="mt-3 text-sm text-error">
+                  {serverError}
+                </p>
+              )}
+            </section>
           </form>
         </Drawer>
 
@@ -493,7 +545,8 @@ export function CurrencyRateListView() {
               {formatDate(latestRate.date)}
             </p>
             <p className="mt-1 text-xs text-text-secondary">
-              {t('localization.currencyRate.source')}: {latestRate.provider ?? t('localization.currencyRate.manual')}
+              {t('localization.currencyRate.source')}:{' '}
+              {latestRate.provider ?? t('localization.currencyRate.manual')}
             </p>
           </div>
         )}
@@ -521,13 +574,21 @@ export function CurrencyRateListView() {
             >
               <option value="all">{t('localization.currencyRate.historyAllCurrencies')}</option>
               {rateCurrencyOptions.map((option) => (
-                <option key={option.value} value={option.value}>{option.label}</option>
+                <option key={option.value} value={option.value}>
+                  {option.label}
+                </option>
               ))}
             </select>
           </label>
           <VirtualGrid
             columns={columns}
-            data={pagination.pageItems} onSort={(col, dir) => { setSortColumn(String(col)); setSortDirection(dir); }} sortColumn={sortColumn ?? undefined} sortDirection={sortDirection}
+            data={pagination.pageItems}
+            onSort={(col, dir) => {
+              setSortColumn(String(col));
+              setSortDirection(dir);
+            }}
+            sortColumn={sortColumn ?? undefined}
+            sortDirection={sortDirection}
             loading={isLoading}
             emptyMessage={t('common.noResults')}
           />

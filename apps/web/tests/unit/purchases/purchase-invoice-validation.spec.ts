@@ -49,55 +49,67 @@ describe('purchase invoice validation', () => {
   });
 
   it('requires a cash register, reference and payment method for payments', () => {
-    expect(purchaseInvoicePaymentSchema.safeParse({
-      cashRegisterId: '',
-      amount: 10,
-      currency: 'VES',
-      paymentReference: '',
-      paymentMethod: 'cash',
-    }).success).toBe(false);
-    expect(purchaseInvoicePaymentSchema.safeParse({
-      cashRegisterId: 'register-1',
-      amount: 10,
-      currency: 'VES',
-      paymentReference: 'PAGO-1',
-    }).success).toBe(false);
-    expect(purchaseInvoicePaymentSchema.safeParse({
-      cashRegisterId: 'register-1',
-      amount: 10,
-      currency: 'VES',
-      paymentReference: 'PAGO-1',
-      paymentMethod: 'transfer',
-    }).success).toBe(true);
+    expect(
+      purchaseInvoicePaymentSchema.safeParse({
+        cashRegisterId: '',
+        amount: 10,
+        currency: 'VES',
+        paymentReference: '',
+        paymentMethod: 'cash',
+      }).success,
+    ).toBe(false);
+    expect(
+      purchaseInvoicePaymentSchema.safeParse({
+        cashRegisterId: 'register-1',
+        amount: 10,
+        currency: 'VES',
+        paymentReference: 'PAGO-1',
+      }).success,
+    ).toBe(false);
+    expect(
+      purchaseInvoicePaymentSchema.safeParse({
+        cashRegisterId: 'register-1',
+        amount: 10,
+        currency: 'VES',
+        paymentReference: 'PAGO-1',
+        paymentMethod: 'transfer',
+      }).success,
+    ).toBe(true);
   });
 
   it('accepts a bank account instead of a cash register', () => {
-    expect(purchaseInvoicePaymentSchema.safeParse({
-      cashRegisterId: '',
-      bankAccountId: 'bank-1',
-      amount: 10,
-      currency: 'VES',
-      paymentReference: 'PAGO-1',
-      paymentMethod: 'transfer',
-    }).success).toBe(true);
-    expect(purchaseInvoicePaymentSchema.safeParse({
-      cashRegisterId: '',
-      bankAccountId: '',
-      amount: 10,
-      currency: 'VES',
-      paymentReference: 'PAGO-1',
-      paymentMethod: 'transfer',
-    }).success).toBe(false);
+    expect(
+      purchaseInvoicePaymentSchema.safeParse({
+        cashRegisterId: '',
+        bankAccountId: 'bank-1',
+        amount: 10,
+        currency: 'VES',
+        paymentReference: 'PAGO-1',
+        paymentMethod: 'transfer',
+      }).success,
+    ).toBe(true);
+    expect(
+      purchaseInvoicePaymentSchema.safeParse({
+        cashRegisterId: '',
+        bankAccountId: '',
+        amount: 10,
+        currency: 'VES',
+        paymentReference: 'PAGO-1',
+        paymentMethod: 'transfer',
+      }).success,
+    ).toBe(false);
   });
 
   it('rejects unsupported payment methods', () => {
-    expect(purchaseInvoicePaymentSchema.safeParse({
-      cashRegisterId: 'register-1',
-      amount: 10,
-      currency: 'VES',
-      paymentReference: 'PAGO-1',
-      paymentMethod: 'UNKNOWN',
-    }).success).toBe(false);
+    expect(
+      purchaseInvoicePaymentSchema.safeParse({
+        cashRegisterId: 'register-1',
+        amount: 10,
+        currency: 'VES',
+        paymentReference: 'PAGO-1',
+        paymentMethod: 'UNKNOWN',
+      }).success,
+    ).toBe(false);
   });
 
   it('requires a reason for credits and cancellations', () => {

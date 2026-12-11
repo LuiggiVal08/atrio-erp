@@ -31,7 +31,12 @@ export function useCurrencyRates(from?: string, to?: string) {
 export function useCreateCurrencyRate() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: async (data: { fromCurrency: string; toCurrency: string; rate: number; date: string }) => {
+    mutationFn: async (data: {
+      fromCurrency: string;
+      toCurrency: string;
+      rate: number;
+      date: string;
+    }) => {
       const res = await api.post('/localization/currency-rates', data);
       return res.data;
     },
@@ -53,7 +58,11 @@ export interface CurrencyRatePreview {
 
 export function usePreviewCurrencyRate() {
   return useMutation({
-    mutationFn: async (data: { fromCurrency: string; toCurrency: string; providerIds?: string[] }) => {
+    mutationFn: async (data: {
+      fromCurrency: string;
+      toCurrency: string;
+      providerIds?: string[];
+    }) => {
       const res = await api.post('/localization/currency-rates/preview', data);
       return res.data as CurrencyRatePreview;
     },
@@ -63,7 +72,11 @@ export function usePreviewCurrencyRate() {
 export function useSyncCurrencyRate() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: async (data: { fromCurrency: string; toCurrency: string; providerIds?: string[] }) => {
+    mutationFn: async (data: {
+      fromCurrency: string;
+      toCurrency: string;
+      providerIds?: string[];
+    }) => {
       const res = await api.post('/localization/currency-rates/sync', data);
       return res.data as CurrencyRatePreview;
     },

@@ -14,9 +14,17 @@ import { PaymentLineService } from '@/modules/cash-payments/application/payment-
 import { PaymentRateService } from '@/modules/cash-payments/application/payment-rate.service';
 import { CurrencyConfigService } from '@/modules/localization/application/currency-config.service';
 import { roundMoney, type ServiceBillStatus } from '../domain/service.entity';
-import { SERVICES_REPOSITORY, type ServicesRepository } from '../domain/services.repository.interface';
+import {
+  SERVICES_REPOSITORY,
+  type ServicesRepository,
+} from '../domain/services.repository.interface';
 
-export const SERVICE_PAYMENT_DESTINATIONS = ['CASH_DRAWER', 'BANK_ACCOUNT', 'WALLET', 'EXTERNAL'] as const;
+export const SERVICE_PAYMENT_DESTINATIONS = [
+  'CASH_DRAWER',
+  'BANK_ACCOUNT',
+  'WALLET',
+  'EXTERNAL',
+] as const;
 export type ServicePaymentDestination = (typeof SERVICE_PAYMENT_DESTINATIONS)[number];
 
 export interface ServicePaymentInput {
@@ -70,11 +78,16 @@ export class ServicePaymentService {
     }
     const currency = normalizeCurrency(input.currency);
     const target = await this.resolveTarget(input);
-    const branchId = bill.branchId ??
+    const branchId =
+      bill.branchId ??
       (target.cashRegisterId
         ? await this.registerBranch(input.tenantId, target.cashRegisterId)
         : null);
-    const effectiveCurrency = await this.currencies.assertCurrencyEnabled(input.tenantId, currency, branchId);
+    const effectiveCurrency = await this.currencies.assertCurrencyEnabled(
+      input.tenantId,
+      currency,
+      branchId,
+    );
 
     const igtfProbe = await this.rates.resolve({
       tenantId: input.tenantId,
@@ -85,9 +98,7 @@ export class ServicePaymentService {
       paymentMethodId: input.paymentMethodId ?? null,
     });
     const igtfRate = igtfProbe.igtfRate;
-    const amount = igtfRate > 0
-      ? roundMoney(grossAmount / (1 + igtfRate))
-      : grossAmount;
+    const amount = igtfRate > 0 ? roundMoney(grossAmount / (1 + igtfRate)) : grossAmount;
 
     const rate = await this.rates.resolve({
       tenantId: input.tenantId,
@@ -100,121 +111,133 @@ export class ServicePaymentService {
       rateReason: input.rateReason,
       paymentMethodId: input.paymentMethodId ?? null,
     });
-    const grossInDocument = effectiveCurrency === bill.currency
-      ? grossAmount
-      : (await this.rates.convert({
-        tenantId: input.tenantId,
-        amount: grossAmount,
-        fromCurrency: effectiveCurrency,
-        toCurrency: bill.currency,
-      })).amount;
+    const grossInDocument =
+      effectiveCurrency === bill.currency
+        ? grossAmount
+        : (
+            await this.rates.convert({
+              tenantId: input.tenantId,
+              amount: grossAmount,
+              fromCurrency: effectiveCurrency,
+              toCurrency: bill.currency,
+            })
+          ).amount;
     const applied = roundMoney(Math.min(rate.appliedDocumentAmount, outstanding));
     if (applied <= 0) {
       throw new BadRequestException('El pago no cubre ningún monto del recibo');
     }
-    const igtfInDocument = rate.igtfDocumentAmount
-      ?? roundMoney(Math.max(0, grossInDocument - rate.appliedDocumentAmount));
+    const igtfInDocument =
+      rate.igtfDocumentAmount ??
+      roundMoney(Math.max(0, grossInDocument - rate.appliedDocumentAmount));
     const grossBaseAmount = roundMoney(grossAmount * rate.exchangeRate);
 
     const reference = input.paymentReference?.trim() || `Pago servicio ${bill.period}`;
     const idempotencyKey = `service-bill-payment:${bill.id}:${reference}:${effectiveCurrency}:${grossAmount}`;
 
-    return this.prisma.$transaction(async (tx) => {
-      await tx.$queryRaw`SELECT id FROM service_bills WHERE id = ${bill.id}::uuid AND tenant_id = ${input.tenantId}::uuid FOR UPDATE`;
-      const current = await this.repo.findBill(bill.id, input.tenantId, tx);
-      if (!current || current.status === 'PAID') {
-        throw new ConflictException('Service bill status changed; reload and retry');
-      }
-      const duplicate = await tx.paymentLine.findUnique({ where: { idempotencyKey } });
-      if (duplicate) throw new ConflictException('Este pago ya fue registrado');
+    return this.prisma.$transaction(
+      async (tx) => {
+        await tx.$queryRaw`SELECT id FROM service_bills WHERE id = ${bill.id}::uuid AND tenant_id = ${input.tenantId}::uuid FOR UPDATE`;
+        const current = await this.repo.findBill(bill.id, input.tenantId, tx);
+        if (!current || current.status === 'PAID') {
+          throw new ConflictException('Service bill status changed; reload and retry');
+        }
+        const duplicate = await tx.paymentLine.findUnique({ where: { idempotencyKey } });
+        if (duplicate) throw new ConflictException('Este pago ya fue registrado');
 
-      const remaining = roundMoney(Math.max(0, current.amount - current.paidAmount));
-      const appliedToBill = roundMoney(Math.min(applied, remaining));
-      const paidAmount = roundMoney(current.paidAmount + appliedToBill);
-      const settled = paidAmount >= current.amount - 0.01;
-      const status: ServiceBillStatus = settled ? 'PAID' : 'PENDING';
-      const updated = await this.repo.updateBill(
-        bill.id,
-        input.tenantId,
-        current.status,
-        {
-          paidAmount: Math.min(paidAmount, current.amount),
-          igtfAmount: roundMoney(current.igtfAmount + igtfInDocument),
-          status,
-          paidAt: settled ? new Date() : null,
-          updatedById: input.userId,
-        },
-        tx,
-      );
-      if (!updated) throw new ConflictException('Service bill status changed; reload and retry');
-
-      await this.paymentLines.record({
-        tenantId: input.tenantId,
-        documentType: 'service_bill',
-        documentId: bill.id,
-        cashSessionId: target.sessionId,
-        cashRegisterId: target.cashRegisterId,
-        tx,
-        lines: [
+        const remaining = roundMoney(Math.max(0, current.amount - current.paidAmount));
+        const appliedToBill = roundMoney(Math.min(applied, remaining));
+        const paidAmount = roundMoney(current.paidAmount + appliedToBill);
+        const settled = paidAmount >= current.amount - 0.01;
+        const status: ServiceBillStatus = settled ? 'PAID' : 'PENDING';
+        const updated = await this.repo.updateBill(
+          bill.id,
+          input.tenantId,
+          current.status,
           {
-            method: input.paymentMethod,
-            destinationType: target.destinationType,
-            destinationId: target.destinationId,
-            currency: effectiveCurrency,
-            amount: grossAmount,
-            exchangeRate: rate.exchangeRate,
-            baseAmount: grossBaseAmount,
-            appliedDocumentAmount: appliedToBill,
-            currencyRateId: rate.currencyRateId,
-            rateReason: rate.rateReason,
-            igtfAmount: rate.igtfAmount,
-            igtfBaseAmount: rate.igtfBaseAmount,
-            paymentReference: reference,
-            idempotencyKey,
+            paidAmount: Math.min(paidAmount, current.amount),
+            igtfAmount: roundMoney(current.igtfAmount + igtfInDocument),
+            status,
+            paidAt: settled ? new Date() : null,
+            updatedById: input.userId,
           },
-        ],
-      });
+          tx,
+        );
+        if (!updated) throw new ConflictException('Service bill status changed; reload and retry');
 
-      await this.applyBalanceEffect({
-        input,
-        target,
-        amount: grossAmount,
-        baseAmount: grossBaseAmount,
-        exchangeRate: rate.exchangeRate,
-        currencyRateId: rate.currencyRateId,
-        rateReason: rate.rateReason,
-        appliedToBill,
-        igtfAmount: rate.igtfAmount,
-        igtfBaseAmount: rate.igtfBaseAmount,
-        reference,
-        idempotencyKey,
-        tx,
-      });
+        await this.paymentLines.record({
+          tenantId: input.tenantId,
+          documentType: 'service_bill',
+          documentId: bill.id,
+          cashSessionId: target.sessionId,
+          cashRegisterId: target.cashRegisterId,
+          tx,
+          lines: [
+            {
+              method: input.paymentMethod,
+              destinationType: target.destinationType,
+              destinationId: target.destinationId,
+              currency: effectiveCurrency,
+              amount: grossAmount,
+              exchangeRate: rate.exchangeRate,
+              baseAmount: grossBaseAmount,
+              appliedDocumentAmount: appliedToBill,
+              currencyRateId: rate.currencyRateId,
+              rateReason: rate.rateReason,
+              igtfAmount: rate.igtfAmount,
+              igtfBaseAmount: rate.igtfBaseAmount,
+              paymentReference: reference,
+              idempotencyKey,
+            },
+          ],
+        });
 
-      await this.audit.log({
-        tenantId: input.tenantId,
-        userId: input.userId,
-        action: 'SERVICE_BILL_PAYMENT',
-        entityType: 'ServiceBill',
-        entityId: bill.id,
-        resource: 'services/bills',
-        before: { paidAmount: current.paidAmount, status: current.status },
-        after: {
-          paidAmount: updated.paidAmount,
-          status,
+        await this.applyBalanceEffect({
+          input,
+          target,
           amount: grossAmount,
-          currency: effectiveCurrency,
+          baseAmount: grossBaseAmount,
           exchangeRate: rate.exchangeRate,
-          appliedDocumentAmount: appliedToBill,
+          currencyRateId: rate.currencyRateId,
+          rateReason: rate.rateReason,
+          appliedToBill,
+          igtfAmount: rate.igtfAmount,
+          igtfBaseAmount: rate.igtfBaseAmount,
+          reference,
+          idempotencyKey,
+          tx,
+        });
+
+        await this.audit.log({
+          tenantId: input.tenantId,
+          userId: input.userId,
+          action: 'SERVICE_BILL_PAYMENT',
+          entityType: 'ServiceBill',
+          entityId: bill.id,
+          resource: 'services/bills',
+          before: { paidAmount: current.paidAmount, status: current.status },
+          after: {
+            paidAmount: updated.paidAmount,
+            status,
+            amount: grossAmount,
+            currency: effectiveCurrency,
+            exchangeRate: rate.exchangeRate,
+            appliedDocumentAmount: appliedToBill,
+            igtfAmount: igtfInDocument,
+            destinationType: target.destinationType,
+            paymentReference: reference,
+          },
+          tx,
+        });
+
+        return {
+          bill: updated,
+          appliedAmount: appliedToBill,
           igtfAmount: igtfInDocument,
           destinationType: target.destinationType,
-          paymentReference: reference,
-        },
-        tx,
-      });
-
-      return { bill: updated, appliedAmount: appliedToBill, igtfAmount: igtfInDocument, destinationType: target.destinationType };
-    }, { isolationLevel: 'Serializable' });
+        };
+      },
+      { isolationLevel: 'Serializable' },
+    );
   }
 
   private async resolveTarget(input: ServicePaymentInput): Promise<ResolvedPaymentTarget> {
@@ -228,7 +251,8 @@ export class ServicePaymentService {
     }
 
     if (input.destinationType === 'CASH_DRAWER') {
-      if (!input.cashRegisterId) throw new BadRequestException('Selecciona la caja para el pago en efectivo');
+      if (!input.cashRegisterId)
+        throw new BadRequestException('Selecciona la caja para el pago en efectivo');
       const register = await this.prisma.cashRegister.findFirst({
         where: { id: input.cashRegisterId, tenantId: input.tenantId, isActive: true },
         select: { id: true },
@@ -236,19 +260,24 @@ export class ServicePaymentService {
       if (!register) throw new BadRequestException('La caja seleccionada no está activa');
       const session = input.cashSessionId
         ? await this.prisma.posSession.findFirst({
-          where: {
-            id: input.cashSessionId,
-            tenantId: input.tenantId,
-            cashRegisterId: register.id,
-            status: 'open',
-          },
-          select: { id: true },
-        })
+            where: {
+              id: input.cashSessionId,
+              tenantId: input.tenantId,
+              cashRegisterId: register.id,
+              status: 'open',
+            },
+            select: { id: true },
+          })
         : await this.prisma.posSession.findFirst({
-          where: { tenantId: input.tenantId, cashRegisterId: register.id, userId: input.userId, status: 'open' },
-          orderBy: { openedAt: 'desc' },
-          select: { id: true },
-        });
+            where: {
+              tenantId: input.tenantId,
+              cashRegisterId: register.id,
+              userId: input.userId,
+              status: 'open',
+            },
+            orderBy: { openedAt: 'desc' },
+            select: { id: true },
+          });
       if (!session) throw new BadRequestException('Abra una sesión de caja para pagar en efectivo');
       const destination = await this.destinations.resolve({
         tenantId: input.tenantId,
@@ -351,10 +380,16 @@ export class ServicePaymentService {
 
     if (target.destinationType === 'BANK_ACCOUNT') {
       const debited = await tx.bankAccount.updateMany({
-        where: { id: target.destinationId, tenantId: input.tenantId, isActive: true, balance: { gte: data.amount } },
+        where: {
+          id: target.destinationId,
+          tenantId: input.tenantId,
+          isActive: true,
+          balance: { gte: data.amount },
+        },
         data: { balance: { decrement: data.amount } },
       });
-      if (debited.count !== 1) throw new BadRequestException('Saldo de cuenta bancaria insuficiente');
+      if (debited.count !== 1)
+        throw new BadRequestException('Saldo de cuenta bancaria insuficiente');
       await tx.bankMovement.create({
         data: {
           tenantId: input.tenantId,
@@ -376,7 +411,12 @@ export class ServicePaymentService {
     }
 
     const debited = await tx.wallet.updateMany({
-      where: { id: target.destinationId, tenantId: input.tenantId, isActive: true, balance: { gte: data.amount } },
+      where: {
+        id: target.destinationId,
+        tenantId: input.tenantId,
+        isActive: true,
+        balance: { gte: data.amount },
+      },
       data: { balance: { decrement: data.amount } },
     });
     if (debited.count !== 1) throw new BadRequestException('Saldo de billetera insuficiente');

@@ -70,7 +70,12 @@ export interface PriceListRepository {
   create(data: CreatePriceListData): Promise<PriceList>;
   findAll(tenantId: string, filters?: PriceListFilter): Promise<PriceList[]>;
   findById(tenantId: string, id: string): Promise<PriceList | null>;
-  findActiveForVendor(tenantId: string, vendorId: string, currency: string, date: Date): Promise<PriceList | null>;
+  findActiveForVendor(
+    tenantId: string,
+    vendorId: string,
+    currency: string,
+    date: Date,
+  ): Promise<PriceList | null>;
   update(tenantId: string, id: string, data: UpdatePriceListData): Promise<PriceList>;
   delete(tenantId: string, id: string, createdById?: string): Promise<void>;
   addItem(tenantId: string, data: AddPriceListItemData): Promise<PriceListItem>;
@@ -78,5 +83,11 @@ export interface PriceListRepository {
   removeItem(tenantId: string, data: RemovePriceListItemData): Promise<void>;
   findItems(tenantId: string, priceListId: string): Promise<PriceListItem[]>;
   findRevisions(tenantId: string, priceListId: string): Promise<PriceListRevision[]>;
-  resolvePrices(tenantId: string, vendorId: string, productIds: string[], currency: string, date: Date): Promise<ResolvedSupplierPrice[]>;
+  resolvePrices(
+    tenantId: string,
+    vendorId: string,
+    productIds: string[],
+    currency: string,
+    date: Date,
+  ): Promise<ResolvedSupplierPrice[]>;
 }

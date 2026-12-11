@@ -11,12 +11,21 @@ vi.mock('@/core/tenant/store', () => ({ useTenantStore: () => null }));
 vi.mock('@/modules/settings/hooks/useTenant', () => ({
   useTenant: () => ({ data: { baseCurrency: 'VES' } }),
 }));
-vi.mock('@/modules/cash/store/cash-audit-store', () => ({ useCashAuditStore: () => ({ audit: null }) }));
+vi.mock('@/modules/cash/store/cash-audit-store', () => ({
+  useCashAuditStore: () => ({ audit: null }),
+}));
 
 afterEach(() => cleanup());
 
 const detail: CashRegisterDetail = {
-  register: { id: 'reg-1', name: 'Caja 1', location: 'Sede', currency: 'VES', balance: 500, isActive: true },
+  register: {
+    id: 'reg-1',
+    name: 'Caja 1',
+    location: 'Sede',
+    currency: 'VES',
+    balance: 500,
+    isActive: true,
+  },
   session: null,
   previousClosing: null,
   totals: {

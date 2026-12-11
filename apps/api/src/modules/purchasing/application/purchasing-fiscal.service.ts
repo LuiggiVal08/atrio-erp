@@ -74,7 +74,8 @@ const ZERO = new DECIMAL(0);
 
 function decimal(value: number | undefined, field: string): Prisma.Decimal {
   if (value == null) return ZERO;
-  if (!Number.isFinite(value) || value < 0) throw new BadRequestException(`${field} must be a non-negative number`);
+  if (!Number.isFinite(value) || value < 0)
+    throw new BadRequestException(`${field} must be a non-negative number`);
   return new DECIMAL(value);
 }
 
@@ -124,44 +125,53 @@ export class PurchasingFiscalService {
         orderBy: { createdAt: 'desc' },
       });
       const configured = Number(igftTax?.rate);
-      resolvedWithholdingRates.IGTF = Number.isFinite(configured) && configured > 0
-        ? (configured > 1 ? configured : configured * 100)
-        : 0;
+      resolvedWithholdingRates.IGTF =
+        Number.isFinite(configured) && configured > 0
+          ? configured > 1
+            ? configured
+            : configured * 100
+          : 0;
     }
     const supplierContributorType = input.supplierTaxRegime
       ? input.supplierTaxRegime.toLowerCase()
       : input.supplierContributorType;
 
-    const lines = input.lines.map((line, lineIndex) => this.calculateLine({
-      line,
-      lineIndex,
-      country,
-      currency: input.currency,
-      defaultVatRate: vatRate,
-      withholdingRates: resolvedWithholdingRates,
-      withholdingsEnabled: input.withholdingsEnabled,
-      supplierContributorType,
-    }));
-
-    const sum = (pick: (line: PurchasingFiscalLineResult) => number) => round2(
-      lines.reduce((total, line) => total.add(pick(line)), ZERO),
+    const lines = input.lines.map((line, lineIndex) =>
+      this.calculateLine({
+        line,
+        lineIndex,
+        country,
+        currency: input.currency,
+        defaultVatRate: vatRate,
+        withholdingRates: resolvedWithholdingRates,
+        withholdingsEnabled: input.withholdingsEnabled,
+        supplierContributorType,
+      }),
     );
-    const lineDiscountAmount = sum(line => line.discountAmount);
+
+    const sum = (pick: (line: PurchasingFiscalLineResult) => number) =>
+      round2(lines.reduce((total, line) => total.add(pick(line)), ZERO));
+    const lineDiscountAmount = sum((line) => line.discountAmount);
     const netBase = round2Decimal(
       lines.reduce((total, line) => total.add(line.subtotal).minus(line.discountAmount), ZERO),
     );
     const globalDiscountRate = decimal(input.globalDiscountRate, 'globalDiscountRate');
-    if (globalDiscountRate.gt(100)) throw new BadRequestException('globalDiscountRate must be between 0 and 100');
+    if (globalDiscountRate.gt(100))
+      throw new BadRequestException('globalDiscountRate must be between 0 and 100');
     const globalDiscountAmount = round2(netBase.mul(globalDiscountRate).div(100));
     const reductionRatio = netBase.isZero() ? ZERO : new DECIMAL(globalDiscountAmount).div(netBase);
     const taxFactor = new DECIMAL(1).minus(reductionRatio);
-    const taxAmount = round2(new DECIMAL(sum(line => line.taxAmount)).mul(taxFactor));
-    const withholdingAmount = round2(new DECIMAL(sum(line => line.withholdingAmount)).mul(taxFactor));
-    const total = round2(netBase.minus(globalDiscountAmount).add(taxAmount).minus(withholdingAmount));
+    const taxAmount = round2(new DECIMAL(sum((line) => line.taxAmount)).mul(taxFactor));
+    const withholdingAmount = round2(
+      new DECIMAL(sum((line) => line.withholdingAmount)).mul(taxFactor),
+    );
+    const total = round2(
+      netBase.minus(globalDiscountAmount).add(taxAmount).minus(withholdingAmount),
+    );
 
     return {
       country,
-      subtotal: sum(line => line.subtotal),
+      subtotal: sum((line) => line.subtotal),
       discountAmount: round2(new DECIMAL(lineDiscountAmount).add(globalDiscountAmount)),
       globalDiscountAmount,
       taxAmount,
@@ -195,27 +205,27 @@ export class PurchasingFiscalService {
       : [{ taxType: 'IVA_DEBIT', percentage: line.taxRate ?? args.defaultVatRate }];
 
     if (!explicitTaxes) {
-      taxes.push(...this.defaultWithholdings({
-        country,
-        currency,
-        vatPercentage: line.taxRate ?? args.defaultVatRate,
-        withholdingRates: args.withholdingRates,
-        withholdingsEnabled: args.withholdingsEnabled,
-        supplierContributorType: args.supplierContributorType,
-      }));
+      taxes.push(
+        ...this.defaultWithholdings({
+          country,
+          currency,
+          vatPercentage: line.taxRate ?? args.defaultVatRate,
+          withholdingRates: args.withholdingRates,
+          withholdingsEnabled: args.withholdingsEnabled,
+          supplierContributorType: args.supplierContributorType,
+        }),
+      );
     }
 
     for (const tax of taxes) {
       const percentage = decimal(tax.percentage, 'tax percentage');
-      if (percentage.gt(100)) throw new BadRequestException('tax percentage must be between 0 and 100');
+      if (percentage.gt(100))
+        throw new BadRequestException('tax percentage must be between 0 and 100');
     }
 
     const ivaAmount = taxes
-      .filter(tax => tax.taxType === 'IVA_DEBIT' && !tax.isWithholding)
-      .reduce(
-        (total, tax) => total.add(round4(taxableBase.mul(tax.percentage).div(100))),
-        ZERO,
-      );
+      .filter((tax) => tax.taxType === 'IVA_DEBIT' && !tax.isWithholding)
+      .reduce((total, tax) => total.add(round4(taxableBase.mul(tax.percentage).div(100))), ZERO);
 
     const details = taxes.map<PurchasingTaxDetail>((tax) => {
       const isWithholding = tax.isWithholding ?? false;
@@ -231,10 +241,10 @@ export class PurchasingFiscalService {
     });
 
     const taxAmount = details
-      .filter(tax => !tax.isWithholding)
+      .filter((tax) => !tax.isWithholding)
       .reduce((total, tax) => total.add(tax.amount), ZERO);
     const withholdingAmount = details
-      .filter(tax => tax.isWithholding)
+      .filter((tax) => tax.isWithholding)
       .reduce((total, tax) => total.add(tax.amount), ZERO);
 
     return {
@@ -292,7 +302,12 @@ export class PurchasingFiscalService {
       case 'CO':
         if (!args.withholdingsEnabled) return [];
         return [
-          { taxType: 'RETE_IVA', percentage: override('RETE_IVA', 15), isWithholding: true, base: 'IVA' },
+          {
+            taxType: 'RETE_IVA',
+            percentage: override('RETE_IVA', 15),
+            isWithholding: true,
+            base: 'IVA',
+          },
           { taxType: 'RETE_FUENTE', percentage: override('RETE_FUENTE', 2.5), isWithholding: true },
           { taxType: 'RETE_ICA', percentage: override('RETE_ICA', 0.66), isWithholding: true },
         ];
@@ -304,10 +319,14 @@ export class PurchasingFiscalService {
         return [{ taxType: 'ISR', percentage: override('ISR', 10), isWithholding: true }];
       case 'AR':
         if (!args.withholdingsEnabled) return [];
-        return [{ taxType: 'GANANCIAS', percentage: override('GANANCIAS', 6), isWithholding: true }];
+        return [
+          { taxType: 'GANANCIAS', percentage: override('GANANCIAS', 6), isWithholding: true },
+        ];
       case 'CL':
         if (!args.withholdingsEnabled) return [];
-        return [{ taxType: 'RETENCION', percentage: override('RETENCION', 10), isWithholding: true }];
+        return [
+          { taxType: 'RETENCION', percentage: override('RETENCION', 10), isWithholding: true },
+        ];
       default:
         return [];
     }

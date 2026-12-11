@@ -17,7 +17,9 @@ describe('SupplierPaymentPolicyService', () => {
       tenant: { findUnique: jest.fn().mockResolvedValue({ baseCurrency: 'VES' }) },
     };
     currencies = {
-      assertCurrencyEnabled: jest.fn().mockImplementation((_tenantId, currency) => Promise.resolve(currency)),
+      assertCurrencyEnabled: jest
+        .fn()
+        .mockImplementation((_tenantId, currency) => Promise.resolve(currency)),
     };
     service = new SupplierPaymentPolicyService(prisma, currencies);
   });
@@ -34,9 +36,7 @@ describe('SupplierPaymentPolicyService', () => {
   });
 
   it('resolves the default policy for a foreign currency', async () => {
-    await expect(
-      service.resolve('tenant-1', 'partner-1', 'USD'),
-    ).resolves.toEqual({
+    await expect(service.resolve('tenant-1', 'partner-1', 'USD')).resolves.toEqual({
       currency: 'USD',
       settlementCurrency: 'USD',
       settlementMode: 'SAME_AS_INVOICE',

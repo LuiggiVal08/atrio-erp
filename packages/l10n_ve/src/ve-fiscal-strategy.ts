@@ -92,11 +92,13 @@ export class VeFiscalStrategy implements FiscalStrategy {
         })),
         subtotal: invoice.subtotal,
         taxAmount: 0,
-        total: invoice.subtotal + invoice.lines.reduce((s, l) => {
-          const base = l.quantity * l.unitPrice;
-          const discount = l.discountRate ? base * (l.discountRate / 100) : 0;
-          return s + (base - discount) * l.taxRate;
-        }, 0),
+        total:
+          invoice.subtotal +
+          invoice.lines.reduce((s, l) => {
+            const base = l.quantity * l.unitPrice;
+            const discount = l.discountRate ? base * (l.discountRate / 100) : 0;
+            return s + (base - discount) * l.taxRate;
+          }, 0),
         paymentMethod: 'multiple',
       });
 
@@ -109,7 +111,10 @@ export class VeFiscalStrategy implements FiscalStrategy {
     }
   }
 
-  async voidFiscalDocument(originalFiscalNumber: string, reason: string): Promise<FiscalRegistryResult> {
+  async voidFiscalDocument(
+    originalFiscalNumber: string,
+    reason: string,
+  ): Promise<FiscalRegistryResult> {
     if (!this.fiscalAgent) {
       return {
         success: false,

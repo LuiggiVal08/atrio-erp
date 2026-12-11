@@ -11,10 +11,7 @@ export const payrollLoanFormSchema = z.object({
     .int('El número de cuotas debe ser un entero')
     .min(1, 'El mínimo es 1 cuota')
     .max(1000, 'El máximo es 1000 cuotas'),
-  currency: z
-    .string()
-    .trim()
-    .length(3, 'La moneda debe tener 3 caracteres'),
+  currency: z.string().trim().length(3, 'La moneda debe tener 3 caracteres'),
   reason: z
     .string()
     .trim()

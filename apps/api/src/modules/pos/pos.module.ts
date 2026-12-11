@@ -15,7 +15,14 @@ import { QuickSaleService } from './application/quick-sale.service';
 import { PosSaleService } from './application/pos-sale.service';
 
 @Module({
-  imports: [DocumentModule, MetricsModule, AuditModule, CashPaymentsModule, LocalizationModule, SalesModule],
+  imports: [
+    DocumentModule,
+    MetricsModule,
+    AuditModule,
+    CashPaymentsModule,
+    LocalizationModule,
+    SalesModule,
+  ],
   controllers: [PosController, PosSaleController],
   providers: [
     PosSessionService,

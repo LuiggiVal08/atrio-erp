@@ -23,9 +23,11 @@ export class PurchasingOutboxProcessor extends WorkerHost {
     await this.processPending(job.data?.limit ?? 50);
   }
 
-  async processPending(limit = 50): Promise<{ processed: number; retried: number; failed: number }> {
+  async processPending(
+    limit = 50,
+  ): Promise<{ processed: number; retried: number; failed: number }> {
     const now = new Date();
-    const claimed = await this.prisma.$transaction(async tx => {
+    const claimed = await this.prisma.$transaction(async (tx) => {
       await tx.outboxEvent.updateMany({
         where: { status: 'processing', availableAt: { lt: new Date(now.getTime() - 60_000) } },
         data: { status: 'pending', availableAt: now },
@@ -37,10 +39,12 @@ export class PurchasingOutboxProcessor extends WorkerHost {
       });
       if (!rows.length) return [];
       await tx.outboxEvent.updateMany({
-        where: { id: { in: rows.map(row => row.id) }, status: 'pending' },
+        where: { id: { in: rows.map((row) => row.id) }, status: 'pending' },
         data: { status: 'processing', attempts: { increment: 1 } },
       });
-      return tx.outboxEvent.findMany({ where: { id: { in: rows.map(row => row.id) }, status: 'processing' } });
+      return tx.outboxEvent.findMany({
+        where: { id: { in: rows.map((row) => row.id) }, status: 'processing' },
+      });
     });
 
     let processed = 0;
@@ -50,7 +54,10 @@ export class PurchasingOutboxProcessor extends WorkerHost {
       const payload = (event.payload as Prisma.JsonObject)?.event ?? event.payload;
       try {
         await this.eventEmitter.emitAsync(event.eventType, payload);
-        await this.prisma.outboxEvent.update({ where: { id: event.id }, data: { status: 'processed', processedAt: new Date(), lastError: null } });
+        await this.prisma.outboxEvent.update({
+          where: { id: event.id },
+          data: { status: 'processed', processedAt: new Date(), lastError: null },
+        });
         processed += 1;
       } catch (error) {
         const message = error instanceof Error ? error.message : String(error);
@@ -60,13 +67,17 @@ export class PurchasingOutboxProcessor extends WorkerHost {
           where: { id: event.id },
           data: {
             status: exhausted ? 'failed' : 'pending',
-            availableAt: exhausted ? event.availableAt : new Date(now.getTime() + 2 ** attempts * 1000),
+            availableAt: exhausted
+              ? event.availableAt
+              : new Date(now.getTime() + 2 ** attempts * 1000),
             lastError: message,
           },
         });
         if (exhausted) failed += 1;
         else retried += 1;
-        this.logger.warn(`Outbox event ${event.id} publish failed (attempt ${attempts}): ${message}`);
+        this.logger.warn(
+          `Outbox event ${event.id} publish failed (attempt ${attempts}): ${message}`,
+        );
       }
     }
     return { processed, retried, failed };

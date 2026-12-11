@@ -28,7 +28,13 @@ export class OrderLine {
     if (!unitPrice.currency) throw new Error('Currency is required on unitPrice');
   }
 
-  static create(props: Omit<OrderLineProps, 'id' | 'lineNumber' | 'createdAt' | 'lineTotal'> & { id?: string; lineNumber?: number; createdAt?: Date }): OrderLine {
+  static create(
+    props: Omit<OrderLineProps, 'id' | 'lineNumber' | 'createdAt' | 'lineTotal'> & {
+      id?: string;
+      lineNumber?: number;
+      createdAt?: Date;
+    },
+  ): OrderLine {
     const lineTotal = props.unitPrice.multiply(props.quantity);
     return new OrderLine(
       props.id ?? crypto.randomUUID(),

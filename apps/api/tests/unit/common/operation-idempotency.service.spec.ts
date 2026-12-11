@@ -25,7 +25,9 @@ describe('OperationIdempotencyService.claim', () => {
   it('rejects reuse of the same operationId with a different payload', async () => {
     const prisma = {
       operationIdempotency: {
-        findUnique: jest.fn().mockResolvedValue({ ...key, payloadHash: 'different', resultRef: 'doc-1' }),
+        findUnique: jest
+          .fn()
+          .mockResolvedValue({ ...key, payloadHash: 'different', resultRef: 'doc-1' }),
         create: jest.fn(),
       },
     } as any;

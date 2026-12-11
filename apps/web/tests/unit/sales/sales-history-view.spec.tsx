@@ -49,7 +49,12 @@ const invoices = vi.hoisted(() => [
 ]);
 
 vi.mock('@/modules/sales/hooks/useSalesInvoices', () => ({
-  useSalesInvoices: () => ({ data: invoices, isLoading: false, refetch: vi.fn(), isFetching: false }),
+  useSalesInvoices: () => ({
+    data: invoices,
+    isLoading: false,
+    refetch: vi.fn(),
+    isFetching: false,
+  }),
 }));
 
 vi.mock('@/shared/hooks/useClients', () => ({

@@ -1,7 +1,12 @@
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '@/infrastructure/database/prisma.service';
 import { ContractRepository } from '../domain/contract.repository.interface';
-import { Contract, CreateContractData, TerminateContractData, computeContractStatus } from '../domain/contract.entity';
+import {
+  Contract,
+  CreateContractData,
+  TerminateContractData,
+  computeContractStatus,
+} from '../domain/contract.entity';
 
 @Injectable()
 export class PrismaContractRepository implements ContractRepository {
@@ -32,10 +37,7 @@ export class PrismaContractRepository implements ContractRepository {
         relationshipId,
         status: 'ACTIVE',
         startDate: { lte: ref },
-        OR: [
-          { endDate: null },
-          { endDate: { gte: ref } },
-        ],
+        OR: [{ endDate: null }, { endDate: { gte: ref } }],
       },
       orderBy: { startDate: 'desc' },
     })) as any;
@@ -49,16 +51,16 @@ export class PrismaContractRepository implements ContractRepository {
   }
 
   async findOverlapping(
-    relationshipId: string, startDate: Date, endDate: Date | null, excludeContractId?: string,
+    relationshipId: string,
+    startDate: Date,
+    endDate: Date | null,
+    excludeContractId?: string,
   ): Promise<Contract[]> {
     const where: any = {
       relationshipId,
       status: { notIn: ['TERMINATED', 'CANCELLED', 'EXPIRED'] },
       startDate: { lt: endDate ?? new Date('9999-12-31') },
-      OR: [
-        { endDate: null },
-        { endDate: { gt: startDate } },
-      ],
+      OR: [{ endDate: null }, { endDate: { gt: startDate } }],
     };
     if (excludeContractId) where.id = { not: excludeContractId };
     return (await this.prisma.contract.findMany({ where })) as any;

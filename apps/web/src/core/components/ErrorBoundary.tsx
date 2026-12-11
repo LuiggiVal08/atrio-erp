@@ -23,7 +23,11 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
   }
 
   componentDidCatch(error: Error, errorInfo: ErrorInfo) {
-    console.error(`[ErrorBoundary${this.props.moduleName ? `:${this.props.moduleName}` : ''}]`, error, errorInfo);
+    console.error(
+      `[ErrorBoundary${this.props.moduleName ? `:${this.props.moduleName}` : ''}]`,
+      error,
+      errorInfo,
+    );
   }
 
   handleRetry = () => {

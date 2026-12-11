@@ -3,7 +3,7 @@ import api from '@/shared/lib/api/client';
 import { useTenantStore } from '@/core/tenant/store';
 
 function useTenantId() {
-  return useTenantStore(state => state.activeTenantId);
+  return useTenantStore((state) => state.activeTenantId);
 }
 
 export interface Department {
@@ -99,9 +99,10 @@ export function useSaveEmployeePaymentDetails(employeeId: string) {
       accountNumber?: string;
       mobilePaymentPhone?: string;
     }) => (await api.put(`/employees/${employeeId}/payment-details`, data)).data,
-    onSuccess: () => queryClient.invalidateQueries({
-      queryKey: ['employee-payment-details', employeeId],
-    }),
+    onSuccess: () =>
+      queryClient.invalidateQueries({
+        queryKey: ['employee-payment-details', employeeId],
+      }),
   });
 }
 
@@ -109,9 +110,10 @@ export function useClearEmployeePaymentDetails(employeeId: string) {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: async () => api.delete(`/employees/${employeeId}/payment-details`),
-    onSuccess: () => queryClient.invalidateQueries({
-      queryKey: ['employee-payment-details', employeeId],
-    }),
+    onSuccess: () =>
+      queryClient.invalidateQueries({
+        queryKey: ['employee-payment-details', employeeId],
+      }),
   });
 }
 
@@ -196,11 +198,24 @@ export function useCreateEmployee() {
   const tenantId = useTenantId();
   return useMutation({
     mutationFn: async (data: {
-      firstName: string; middleName?: string; lastName: string;
-      secondLastName?: string; identityDoc: string; identificationType?: string;
-      taxIdentifier?: string; phone?: string; email?: string; address?: string; addressInput?: EmployeeAddressInput;
-      emergencyContactName?: string; emergencyContactPhone?: string; hireDate: string;
-      department: string; departmentId?: string; position: string; baseSalary: number;
+      firstName: string;
+      middleName?: string;
+      lastName: string;
+      secondLastName?: string;
+      identityDoc: string;
+      identificationType?: string;
+      taxIdentifier?: string;
+      phone?: string;
+      email?: string;
+      address?: string;
+      addressInput?: EmployeeAddressInput;
+      emergencyContactName?: string;
+      emergencyContactPhone?: string;
+      hireDate: string;
+      department: string;
+      departmentId?: string;
+      position: string;
+      baseSalary: number;
     }) => {
       const res = await api.post(`/tenants/${tenantId}/employees`, data);
       return res.data;
@@ -214,13 +229,27 @@ export function useCreateEmployee() {
 export function useUpdateEmployee() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: async ({ id, ...data }: {
+    mutationFn: async ({
+      id,
+      ...data
+    }: {
       id: string;
-      firstName?: string; middleName?: string; lastName?: string;
-      secondLastName?: string; identityDoc?: string; identificationType?: string;
-      taxIdentifier?: string; phone?: string; email?: string; address?: string; addressInput?: EmployeeAddressInput;
-      emergencyContactName?: string; emergencyContactPhone?: string; hireDate?: string;
-      department?: string; position?: string;
+      firstName?: string;
+      middleName?: string;
+      lastName?: string;
+      secondLastName?: string;
+      identityDoc?: string;
+      identificationType?: string;
+      taxIdentifier?: string;
+      phone?: string;
+      email?: string;
+      address?: string;
+      addressInput?: EmployeeAddressInput;
+      emergencyContactName?: string;
+      emergencyContactPhone?: string;
+      hireDate?: string;
+      department?: string;
+      position?: string;
     }) => {
       const res = await api.patch(`/employees/${id}`, data);
       return res.data;
@@ -274,7 +303,10 @@ export function useAdjustCompensation(relationshipId?: string) {
   const queryClient = useQueryClient();
   const tenantId = useTenantId();
   return useMutation({
-    mutationFn: async ({ agreementId, ...data }: {
+    mutationFn: async ({
+      agreementId,
+      ...data
+    }: {
       agreementId: string;
       effectiveDate: string;
       currency?: string;
@@ -289,7 +321,9 @@ export function useAdjustCompensation(relationshipId?: string) {
       return res.data;
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['current-compensation', relationshipId, tenantId] });
+      queryClient.invalidateQueries({
+        queryKey: ['current-compensation', relationshipId, tenantId],
+      });
       queryClient.invalidateQueries({ queryKey: ['employees', tenantId] });
       queryClient.invalidateQueries({ queryKey: ['departments', tenantId] });
       queryClient.invalidateQueries({ queryKey: ['inventory', 'summary', tenantId] });
@@ -317,16 +351,27 @@ export interface SetupEmployeeData {
   position?: { name: string; code?: string };
   employee: {
     id: string;
-    firstName: string; middleName?: string; lastName: string;
-    secondLastName?: string; identityDoc: string; identificationType?: string;
-    taxIdentifier?: string; phone?: string; email?: string; address?: string; addressInput?: EmployeeAddressInput;
-    emergencyContactName?: string; emergencyContactPhone?: string; hireDate: string;
+    firstName: string;
+    middleName?: string;
+    lastName: string;
+    secondLastName?: string;
+    identityDoc: string;
+    identificationType?: string;
+    taxIdentifier?: string;
+    phone?: string;
+    email?: string;
+    address?: string;
+    addressInput?: EmployeeAddressInput;
+    emergencyContactName?: string;
+    emergencyContactPhone?: string;
+    hireDate: string;
     baseSalary: number;
   };
   employment: { startDate: string; reason: string };
   contract: { contractType: string; startDate: string; endDate?: string; reason?: string };
   compensation: {
-    effectiveDate: string; currency?: string;
+    effectiveDate: string;
+    currency?: string;
     components: { type: string; amount: number }[];
   };
 }

@@ -94,7 +94,12 @@ export class ActivityFeedService {
         description: row.resource ?? row.entityId ?? '',
         actor: row.userId,
         severity: null,
-        metadata: { before: row.before, after: row.after, entityType: row.entityType, entityId: row.entityId },
+        metadata: {
+          before: row.before,
+          after: row.after,
+          entityType: row.entityType,
+          entityId: row.entityId,
+        },
         createdAt: row.createdAt,
       }))
       .filter((item) => matchesSearch(`${item.title} ${item.description}`));
@@ -109,7 +114,11 @@ export class ActivityFeedService {
         description: row.email,
         actor: row.userId ?? row.email,
         severity: row.status === 'SUCCESS' ? 'INFO' : 'WARN',
-        metadata: { failureReason: row.failureReason, ipAddress: row.ipAddress, userAgent: row.userAgent },
+        metadata: {
+          failureReason: row.failureReason,
+          ipAddress: row.ipAddress,
+          userAgent: row.userAgent,
+        },
         createdAt: row.createdAt,
       }))
       .filter((item) => matchesSearch(`${item.title} ${item.description}`));

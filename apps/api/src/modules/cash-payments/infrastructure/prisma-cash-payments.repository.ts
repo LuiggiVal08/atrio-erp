@@ -16,7 +16,14 @@ import { BankAccount } from '../domain/bank-account.entity';
 export class PrismaCashPaymentsRepository implements CashPaymentsRepository {
   constructor(private readonly prisma: PrismaService) {}
 
-  async createRegister(data: { tenantId: string; name: string; location?: string; currency: string; branchId?: string; code?: string }): Promise<CashRegister> {
+  async createRegister(data: {
+    tenantId: string;
+    name: string;
+    location?: string;
+    currency: string;
+    branchId?: string;
+    code?: string;
+  }): Promise<CashRegister> {
     const r = await this.prisma.cashRegister.create({
       data: {
         tenantId: data.tenantId,
@@ -28,7 +35,20 @@ export class PrismaCashPaymentsRepository implements CashPaymentsRepository {
       },
       include: { branch: true },
     });
-    return new CashRegister(r.id, r.tenantId, r.name, r.location, Number(r.balance), r.currency, r.isActive, r.createdAt, r.updatedAt, r.branchId, r.code, r.branch?.name);
+    return new CashRegister(
+      r.id,
+      r.tenantId,
+      r.name,
+      r.location,
+      Number(r.balance),
+      r.currency,
+      r.isActive,
+      r.createdAt,
+      r.updatedAt,
+      r.branchId,
+      r.code,
+      r.branch?.name,
+    );
   }
 
   async findAllRegisters(tenantId: string): Promise<CashRegister[]> {
@@ -37,13 +57,45 @@ export class PrismaCashPaymentsRepository implements CashPaymentsRepository {
       include: { branch: true },
       orderBy: [{ branch: { name: 'asc' } }, { code: 'asc' }],
     });
-    return records.map(r => new CashRegister(r.id, r.tenantId, r.name, r.location, Number(r.balance), r.currency, r.isActive, r.createdAt, r.updatedAt, r.branchId, r.code, r.branch?.name));
+    return records.map(
+      (r) =>
+        new CashRegister(
+          r.id,
+          r.tenantId,
+          r.name,
+          r.location,
+          Number(r.balance),
+          r.currency,
+          r.isActive,
+          r.createdAt,
+          r.updatedAt,
+          r.branchId,
+          r.code,
+          r.branch?.name,
+        ),
+    );
   }
 
   async findRegisterById(id: string): Promise<CashRegister | null> {
-    const r = await this.prisma.cashRegister.findUnique({ where: { id }, include: { branch: true } });
+    const r = await this.prisma.cashRegister.findUnique({
+      where: { id },
+      include: { branch: true },
+    });
     if (!r) return null;
-    return new CashRegister(r.id, r.tenantId, r.name, r.location, Number(r.balance), r.currency, r.isActive, r.createdAt, r.updatedAt, r.branchId, r.code, r.branch?.name);
+    return new CashRegister(
+      r.id,
+      r.tenantId,
+      r.name,
+      r.location,
+      Number(r.balance),
+      r.currency,
+      r.isActive,
+      r.createdAt,
+      r.updatedAt,
+      r.branchId,
+      r.code,
+      r.branch?.name,
+    );
   }
 
   async updateRegisterBalance(id: string, delta: number): Promise<CashRegister> {
@@ -52,7 +104,20 @@ export class PrismaCashPaymentsRepository implements CashPaymentsRepository {
       data: { balance: { increment: delta } },
       include: { branch: true },
     });
-    return new CashRegister(r.id, r.tenantId, r.name, r.location, Number(r.balance), r.currency, r.isActive, r.createdAt, r.updatedAt, r.branchId, r.code, r.branch?.name);
+    return new CashRegister(
+      r.id,
+      r.tenantId,
+      r.name,
+      r.location,
+      Number(r.balance),
+      r.currency,
+      r.isActive,
+      r.createdAt,
+      r.updatedAt,
+      r.branchId,
+      r.code,
+      r.branch?.name,
+    );
   }
 
   async softDeleteRegister(id: string): Promise<void> {
@@ -96,18 +161,20 @@ export class PrismaCashPaymentsRepository implements CashPaymentsRepository {
     applyTransactionTax?: boolean;
     transactionTaxId?: string | null;
   }): Promise<PaymentMethod> {
-    const r = await this.prisma.paymentMethod.create({ data: {
-      tenantId: data.tenantId,
-      name: data.name,
-      type: normalizePaymentMethodType(data.type) ?? 'OTHER',
-      currency: '',
-      destinationType: this.destinationFor(data.type, data.destinationType),
-      commissionRate: data.commissionRate,
-      defaultAccountId: data.defaultAccountId ?? null,
-      defaultWalletId: data.defaultWalletId ?? null,
-      applyTransactionTax: data.applyTransactionTax ?? false,
-      transactionTaxId: data.transactionTaxId ?? null,
-    } as any });
+    const r = await this.prisma.paymentMethod.create({
+      data: {
+        tenantId: data.tenantId,
+        name: data.name,
+        type: normalizePaymentMethodType(data.type) ?? 'OTHER',
+        currency: '',
+        destinationType: this.destinationFor(data.type, data.destinationType),
+        commissionRate: data.commissionRate,
+        defaultAccountId: data.defaultAccountId ?? null,
+        defaultWalletId: data.defaultWalletId ?? null,
+        applyTransactionTax: data.applyTransactionTax ?? false,
+        transactionTaxId: data.transactionTaxId ?? null,
+      } as any,
+    });
     return this.toPaymentMethod(r);
   }
 
@@ -153,14 +220,20 @@ export class PrismaCashPaymentsRepository implements CashPaymentsRepository {
     await this.prisma.paymentMethod.delete({ where: { id } });
   }
 
-  async findActivePaymentMethodsByDefaultAccount(accountId: string, tenantId: string): Promise<PaymentMethod[]> {
+  async findActivePaymentMethodsByDefaultAccount(
+    accountId: string,
+    tenantId: string,
+  ): Promise<PaymentMethod[]> {
     const records = await this.prisma.paymentMethod.findMany({
       where: { tenantId, defaultAccountId: accountId, isActive: true },
     });
     return records.map((r) => this.toPaymentMethod(r));
   }
 
-  async findActivePaymentMethodsByDefaultWallet(walletId: string, tenantId: string): Promise<PaymentMethod[]> {
+  async findActivePaymentMethodsByDefaultWallet(
+    walletId: string,
+    tenantId: string,
+  ): Promise<PaymentMethod[]> {
     const records = await this.prisma.paymentMethod.findMany({
       where: { tenantId, defaultWalletId: walletId, isActive: true },
     });
@@ -175,63 +248,192 @@ export class PrismaCashPaymentsRepository implements CashPaymentsRepository {
     });
   }
 
-  async createMovement(data: { cashRegisterId: string; type: 'in' | 'out'; amount: number; currency?: string; exchangeRate?: number; baseAmount?: number; currencyRateId?: string | null; rateReason?: string; appliedDocumentAmount?: number; paymentMethod?: string; sessionId?: string; referenceType?: string; referenceId?: string; description?: string; userId: string; category?: string; receiptName?: string }): Promise<CashMovement> {
+  async createMovement(data: {
+    cashRegisterId: string;
+    type: 'in' | 'out';
+    amount: number;
+    currency?: string;
+    exchangeRate?: number;
+    baseAmount?: number;
+    currencyRateId?: string | null;
+    rateReason?: string;
+    appliedDocumentAmount?: number;
+    paymentMethod?: string;
+    sessionId?: string;
+    referenceType?: string;
+    referenceId?: string;
+    description?: string;
+    userId: string;
+    category?: string;
+    receiptName?: string;
+  }): Promise<CashMovement> {
     const r = await this.prisma.cashMovement.create({
       data: {
-        registerId: data.cashRegisterId, type: data.type, amount: data.amount,
+        registerId: data.cashRegisterId,
+        type: data.type,
+        amount: data.amount,
         currency: normalizeCurrency(data.currency),
         exchangeRate: data.exchangeRate ?? 1,
         baseAmount: data.baseAmount ?? data.amount,
         currencyRateId: data.currencyRateId ?? null,
         rateReason: data.rateReason ?? null,
         appliedDocumentAmount: data.appliedDocumentAmount ?? data.amount,
-        paymentMethod: data.paymentMethod ?? 'cash', sessionId: data.sessionId ?? null,
-        referenceType: data.referenceType ?? null, referenceId: data.referenceId ?? null,
-        description: data.description ?? null, userId: data.userId,
-        category: data.category ?? null, receiptName: data.receiptName ?? null,
+        paymentMethod: data.paymentMethod ?? 'cash',
+        sessionId: data.sessionId ?? null,
+        referenceType: data.referenceType ?? null,
+        referenceId: data.referenceId ?? null,
+        description: data.description ?? null,
+        userId: data.userId,
+        category: data.category ?? null,
+        receiptName: data.receiptName ?? null,
       },
     });
-    return new CashMovement(r.id, r.registerId, r.type as any, Number(r.amount), r.referenceType, r.referenceId, r.description, r.createdAt, r.userId, r.currency, r.exchangeRate, Number(r.baseAmount), r.paymentMethod, r.category, r.receiptName);
+    return new CashMovement(
+      r.id,
+      r.registerId,
+      r.type as any,
+      Number(r.amount),
+      r.referenceType,
+      r.referenceId,
+      r.description,
+      r.createdAt,
+      r.userId,
+      r.currency,
+      r.exchangeRate,
+      Number(r.baseAmount),
+      r.paymentMethod,
+      r.category,
+      r.receiptName,
+    );
   }
 
   async findMovements(registerId: string): Promise<CashMovement[]> {
-    const records = await this.prisma.cashMovement.findMany({ where: { registerId }, orderBy: { createdAt: 'desc' } });
-    return records.map(r => new CashMovement(r.id, r.registerId, r.type as any, Number(r.amount), r.referenceType, r.referenceId, r.description, r.createdAt, r.userId, r.currency, r.exchangeRate, Number(r.baseAmount), r.paymentMethod, r.category, r.receiptName));
+    const records = await this.prisma.cashMovement.findMany({
+      where: { registerId },
+      orderBy: { createdAt: 'desc' },
+    });
+    return records.map(
+      (r) =>
+        new CashMovement(
+          r.id,
+          r.registerId,
+          r.type as any,
+          Number(r.amount),
+          r.referenceType,
+          r.referenceId,
+          r.description,
+          r.createdAt,
+          r.userId,
+          r.currency,
+          r.exchangeRate,
+          Number(r.baseAmount),
+          r.paymentMethod,
+          r.category,
+          r.receiptName,
+        ),
+    );
   }
 
   // Bank Accounts
   async createBankAccount(data: {
-    tenantId: string; name: string; accountNumber: string; bankName: string;
-    accountType: string; currency?: string; isActive?: boolean;
+    tenantId: string;
+    name: string;
+    accountNumber: string;
+    bankName: string;
+    accountType: string;
+    currency?: string;
+    isActive?: boolean;
   }): Promise<BankAccount> {
     const r = await this.prisma.bankAccount.create({
       data: { ...data, currency: normalizeCurrency(data.currency) },
     });
-    return new BankAccount(r.id, r.tenantId, r.name, r.accountNumber, r.bankName, r.accountType, r.currency, Number(r.balance), r.isActive, r.createdAt, r.updatedAt);
+    return new BankAccount(
+      r.id,
+      r.tenantId,
+      r.name,
+      r.accountNumber,
+      r.bankName,
+      r.accountType,
+      r.currency,
+      Number(r.balance),
+      r.isActive,
+      r.createdAt,
+      r.updatedAt,
+    );
   }
 
-  async findAllBankAccounts(tenantId: string, options?: { includeInactive?: boolean }): Promise<BankAccount[]> {
+  async findAllBankAccounts(
+    tenantId: string,
+    options?: { includeInactive?: boolean },
+  ): Promise<BankAccount[]> {
     const records = await this.prisma.bankAccount.findMany({
       where: options?.includeInactive ? { tenantId } : { tenantId, isActive: true },
     });
-    return records.map(r => new BankAccount(r.id, r.tenantId, r.name, r.accountNumber, r.bankName, r.accountType, r.currency, Number(r.balance), r.isActive, r.createdAt, r.updatedAt));
+    return records.map(
+      (r) =>
+        new BankAccount(
+          r.id,
+          r.tenantId,
+          r.name,
+          r.accountNumber,
+          r.bankName,
+          r.accountType,
+          r.currency,
+          Number(r.balance),
+          r.isActive,
+          r.createdAt,
+          r.updatedAt,
+        ),
+    );
   }
 
   async findBankAccountById(id: string): Promise<BankAccount | null> {
     const r = await this.prisma.bankAccount.findUnique({ where: { id } });
     if (!r) return null;
-    return new BankAccount(r.id, r.tenantId, r.name, r.accountNumber, r.bankName, r.accountType, r.currency, Number(r.balance), r.isActive, r.createdAt, r.updatedAt);
+    return new BankAccount(
+      r.id,
+      r.tenantId,
+      r.name,
+      r.accountNumber,
+      r.bankName,
+      r.accountType,
+      r.currency,
+      Number(r.balance),
+      r.isActive,
+      r.createdAt,
+      r.updatedAt,
+    );
   }
 
-  async updateBankAccount(id: string, data: Partial<{
-    name: string; accountNumber: string; bankName: string; accountType: string;
-    currency: string; isActive: boolean; balance: number;
-  }>): Promise<BankAccount> {
+  async updateBankAccount(
+    id: string,
+    data: Partial<{
+      name: string;
+      accountNumber: string;
+      bankName: string;
+      accountType: string;
+      currency: string;
+      isActive: boolean;
+      balance: number;
+    }>,
+  ): Promise<BankAccount> {
     const r = await this.prisma.bankAccount.update({
       where: { id },
       data: { ...data, ...(data.currency ? { currency: normalizeCurrency(data.currency) } : {}) },
     });
-    return new BankAccount(r.id, r.tenantId, r.name, r.accountNumber, r.bankName, r.accountType, r.currency, Number(r.balance), r.isActive, r.createdAt, r.updatedAt);
+    return new BankAccount(
+      r.id,
+      r.tenantId,
+      r.name,
+      r.accountNumber,
+      r.bankName,
+      r.accountType,
+      r.currency,
+      Number(r.balance),
+      r.isActive,
+      r.createdAt,
+      r.updatedAt,
+    );
   }
 
   async deleteBankAccount(id: string): Promise<void> {

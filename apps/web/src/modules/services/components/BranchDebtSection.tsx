@@ -27,10 +27,12 @@ export function BranchDebtSection({
         minWidth: 220,
         render: (_value, row) => (
           <div className="min-w-0">
-            <p className="truncate text-[13px] font-semibold text-text-primary">{row.serviceName}</p>
+            <p className="truncate text-[13px] font-semibold text-text-primary">
+              {row.serviceName}
+            </p>
             <p className="text-[11px] text-text-secondary">
-              {row.periodicity ? t(`services.periodicityValues.${row.periodicity}`) : '-'} · {row.billCount}{' '}
-              {t('services.billCount')}
+              {row.periodicity ? t(`services.periodicityValues.${row.periodicity}`) : '-'} ·{' '}
+              {row.billCount} {t('services.billCount')}
             </p>
           </div>
         ),
@@ -42,7 +44,9 @@ export function BranchDebtSection({
         render: (_value, row) => (
           <div>
             <p className="text-[13px] text-text-primary">{row.nextDueDate?.slice(0, 10) ?? '-'}</p>
-            <p className="text-[11px] text-text-secondary">{serviceDueLabel(row.daysUntilDue, t)}</p>
+            <p className="text-[11px] text-text-secondary">
+              {serviceDueLabel(row.daysUntilDue, t)}
+            </p>
           </div>
         ),
       },

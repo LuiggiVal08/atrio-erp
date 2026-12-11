@@ -1,6 +1,15 @@
 import { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { AlertTriangle, ArrowDown, ArrowUp, ArrowUpDown, ChevronRight, PackageCheck, Tags, Truck } from 'lucide-react';
+import {
+  AlertTriangle,
+  ArrowDown,
+  ArrowUp,
+  ArrowUpDown,
+  ChevronRight,
+  PackageCheck,
+  Tags,
+  Truck,
+} from 'lucide-react';
 import { Drawer } from '@heroui/react';
 import { useTranslation } from '@/shared/hooks/useTranslation';
 import { useBaseCurrency } from '@/shared/hooks/useBaseCurrency';
@@ -15,7 +24,8 @@ import {
   type DeliveryTiming,
 } from '../hooks/usePurchasingMetrics';
 
-const inputClass = 'rounded-lg border border-border bg-canvas px-3 py-1.5 text-xs text-text-primary focus:border-accent focus:outline-none';
+const inputClass =
+  'rounded-lg border border-border bg-canvas px-3 py-1.5 text-xs text-text-primary focus:border-accent focus:outline-none';
 
 type TimingFilter = 'all' | 'early' | 'onTime' | 'late';
 type SortKey = 'orders' | 'compliance' | 'delay' | 'spend' | 'last';
@@ -56,7 +66,13 @@ export function PurchasingMetricsView() {
 
   const numberFmt = new Intl.NumberFormat(locale);
   const formatDate = (value: string | null | undefined) =>
-    value ? new Date(value).toLocaleDateString(locale, { day: '2-digit', month: 'short', year: 'numeric' }) : '—';
+    value
+      ? new Date(value).toLocaleDateString(locale, {
+          day: '2-digit',
+          month: 'short',
+          year: 'numeric',
+        })
+      : '—';
   const formatShortDate = (value: string | null | undefined) =>
     value ? new Date(value).toLocaleDateString(locale, { day: '2-digit', month: 'short' }) : '—';
 
@@ -97,12 +113,22 @@ export function PurchasingMetricsView() {
   const spendOrders = spendRows.reduce((sum, row) => sum + row.orders, 0);
   const totalSpend = spendRows.reduce((sum, row) => sum + row.totalSpend, 0);
   const pendingOrders = pendingRows.length;
-  const overdueOrders = pendingRows.filter((row) => row.daysUntilDue != null && row.daysUntilDue < 0).length;
+  const overdueOrders = pendingRows.filter(
+    (row) => row.daysUntilDue != null && row.daysUntilDue < 0,
+  ).length;
 
   const filterOptions: { key: TimingFilter; label: string; count: number }[] = [
     { key: 'all', label: 'Todos', count: deliveryRows.length },
-    { key: 'early', label: 'Anticipadas', count: deliveryRows.filter((row) => row.early > 0).length },
-    { key: 'onTime', label: 'A tiempo', count: deliveryRows.filter((row) => row.onTime > 0).length },
+    {
+      key: 'early',
+      label: 'Anticipadas',
+      count: deliveryRows.filter((row) => row.early > 0).length,
+    },
+    {
+      key: 'onTime',
+      label: 'A tiempo',
+      count: deliveryRows.filter((row) => row.onTime > 0).length,
+    },
     { key: 'late', label: 'Con demora', count: deliveryRows.filter((row) => row.late > 0).length },
   ];
 
@@ -118,7 +144,8 @@ export function PurchasingMetricsView() {
     const dir = sort.dir === 'asc' ? 1 : -1;
     rows.sort((a, b) => {
       if (sort.key === 'orders') return (a.orders - b.orders) * dir;
-      if (sort.key === 'compliance') return ((complianceRate(a) ?? -1) - (complianceRate(b) ?? -1)) * dir;
+      if (sort.key === 'compliance')
+        return ((complianceRate(a) ?? -1) - (complianceRate(b) ?? -1)) * dir;
       if (sort.key === 'delay') return ((a.avgDelayDays ?? 0) - (b.avgDelayDays ?? 0)) * dir;
       if (sort.key === 'spend') return (a.totalSpend - b.totalSpend) * dir;
       const at = a.lastReceivedAt ? new Date(a.lastReceivedAt).getTime() : 0;
@@ -129,12 +156,17 @@ export function PurchasingMetricsView() {
   }, [filteredRows, sort]);
 
   const pendingFiltered = useMemo(
-    () => (pendingOnlyOverdue ? pendingRows.filter((row) => row.daysUntilDue != null && row.daysUntilDue < 0) : pendingRows),
+    () =>
+      pendingOnlyOverdue
+        ? pendingRows.filter((row) => row.daysUntilDue != null && row.daysUntilDue < 0)
+        : pendingRows,
     [pendingRows, pendingOnlyOverdue],
   );
 
   const toggleSort = (key: SortKey) => {
-    setSort((prev) => (prev.key === key ? { key, dir: prev.dir === 'asc' ? 'desc' : 'asc' } : { key, dir: 'desc' }));
+    setSort((prev) =>
+      prev.key === key ? { key, dir: prev.dir === 'asc' ? 'desc' : 'asc' } : { key, dir: 'desc' },
+    );
   };
 
   const deliveryReady = !delivery.isLoading && !delivery.isError;
@@ -152,17 +184,32 @@ export function PurchasingMetricsView() {
         <div className="flex flex-wrap items-end gap-2 rounded-lg border border-border bg-surface px-3 py-2">
           <label className="flex items-center gap-2 text-xs text-text-secondary">
             <span>Desde</span>
-            <input type="date" value={from} onChange={(e) => setFrom(e.target.value)} className={inputClass} />
+            <input
+              type="date"
+              value={from}
+              onChange={(e) => setFrom(e.target.value)}
+              className={inputClass}
+            />
           </label>
-          <span aria-hidden="true" className="text-text-secondary">–</span>
+          <span aria-hidden="true" className="text-text-secondary">
+            –
+          </span>
           <label className="flex items-center gap-2 text-xs text-text-secondary">
             <span>Hasta</span>
-            <input type="date" value={to} onChange={(e) => setTo(e.target.value)} className={inputClass} />
+            <input
+              type="date"
+              value={to}
+              onChange={(e) => setTo(e.target.value)}
+              className={inputClass}
+            />
           </label>
           {(from || to) && (
             <button
               type="button"
-              onClick={() => { setFrom(''); setTo(''); }}
+              onClick={() => {
+                setFrom('');
+                setTo('');
+              }}
               className="rounded-md px-2 py-1 text-xs font-medium text-text-secondary hover:bg-surface-hover hover:text-text-primary"
             >
               Limpiar
@@ -175,29 +222,59 @@ export function PurchasingMetricsView() {
         <Stat
           label="Órdenes recibidas"
           value={deliveryReady ? numberFmt.format(totals.orders) : '—'}
-          hint={deliveryReady && totals.classified ? `${numberFmt.format(totals.classified)} clasificadas` : undefined}
+          hint={
+            deliveryReady && totals.classified
+              ? `${numberFmt.format(totals.classified)} clasificadas`
+              : undefined
+          }
         />
         <Stat
           label="Cumplimiento"
-          value={deliveryReady && totals.compliance != null ? `${Math.round(totals.compliance * 100)}%` : '—'}
+          value={
+            deliveryReady && totals.compliance != null
+              ? `${Math.round(totals.compliance * 100)}%`
+              : '—'
+          }
           hint={
             deliveryReady && totals.classified
               ? `${numberFmt.format(totals.early + totals.onTime)} de ${numberFmt.format(totals.classified)} a tiempo o antes`
               : undefined
           }
-          tone={deliveryReady && totals.compliance != null ? (totals.compliance >= 0.8 ? 'success' : 'error') : undefined}
-          progress={deliveryReady && totals.compliance != null ? totals.compliance * 100 : undefined}
+          tone={
+            deliveryReady && totals.compliance != null
+              ? totals.compliance >= 0.8
+                ? 'success'
+                : 'error'
+              : undefined
+          }
+          progress={
+            deliveryReady && totals.compliance != null ? totals.compliance * 100 : undefined
+          }
         />
         <Stat
           label="Desvío promedio"
-          value={deliveryReady && totals.avgDelay != null ? `${totals.avgDelay > 0 ? '+' : ''}${totals.avgDelay.toFixed(1)} d` : '—'}
+          value={
+            deliveryReady && totals.avgDelay != null
+              ? `${totals.avgDelay > 0 ? '+' : ''}${totals.avgDelay.toFixed(1)} d`
+              : '—'
+          }
           hint="Negativo = entrega anticipada"
-          tone={deliveryReady && totals.avgDelay != null ? (totals.avgDelay > 0 ? 'error' : 'success') : undefined}
+          tone={
+            deliveryReady && totals.avgDelay != null
+              ? totals.avgDelay > 0
+                ? 'error'
+                : 'success'
+              : undefined
+          }
         />
         <Stat
           label="Gasto total"
           value={spendReady ? formatMoney(totalSpend, currency) : '—'}
-          hint={spendReady ? `${numberFmt.format(spendOrders)} órdenes · ${numberFmt.format(pendingOrders)} pendientes` : undefined}
+          hint={
+            spendReady
+              ? `${numberFmt.format(spendOrders)} órdenes · ${numberFmt.format(pendingOrders)} pendientes`
+              : undefined
+          }
         />
       </div>
 
@@ -206,22 +283,57 @@ export function PurchasingMetricsView() {
           <div className="flex flex-wrap items-end justify-between gap-3">
             <div>
               <h2 className="text-sm font-semibold text-text-primary">Salud de entregas</h2>
-              <p className="mt-0.5 text-xs text-text-secondary">Clasificación de las órdenes recibidas en el período.</p>
+              <p className="mt-0.5 text-xs text-text-secondary">
+                Clasificación de las órdenes recibidas en el período.
+              </p>
             </div>
             <span className="text-xs text-text-secondary">
               {numberFmt.format(totals.classified)} clasificadas
               {totals.unknown > 0 ? ` · ${numberFmt.format(totals.unknown)} sin referencia` : ''}
             </span>
           </div>
-          <div className="mt-4 flex h-2.5 overflow-hidden rounded-full bg-surface-hover" aria-hidden="true">
-            <div className="bg-info" style={{ width: `${totals.classified ? (totals.early / totals.classified) * 100 : 0}%` }} />
-            <div className="bg-success" style={{ width: `${totals.classified ? (totals.onTime / totals.classified) * 100 : 0}%` }} />
-            <div className="bg-error" style={{ width: `${totals.classified ? (totals.late / totals.classified) * 100 : 0}%` }} />
+          <div
+            className="mt-4 flex h-2.5 overflow-hidden rounded-full bg-surface-hover"
+            aria-hidden="true"
+          >
+            <div
+              className="bg-info"
+              style={{
+                width: `${totals.classified ? (totals.early / totals.classified) * 100 : 0}%`,
+              }}
+            />
+            <div
+              className="bg-success"
+              style={{
+                width: `${totals.classified ? (totals.onTime / totals.classified) * 100 : 0}%`,
+              }}
+            />
+            <div
+              className="bg-error"
+              style={{
+                width: `${totals.classified ? (totals.late / totals.classified) * 100 : 0}%`,
+              }}
+            />
           </div>
           <div className="mt-3 flex flex-wrap gap-x-6 gap-y-2 text-xs text-text-secondary">
-            <Legend color="bg-info" label="Anticipadas" count={totals.early} total={totals.classified} />
-            <Legend color="bg-success" label="A tiempo" count={totals.onTime} total={totals.classified} />
-            <Legend color="bg-error" label="Con demora" count={totals.late} total={totals.classified} />
+            <Legend
+              color="bg-info"
+              label="Anticipadas"
+              count={totals.early}
+              total={totals.classified}
+            />
+            <Legend
+              color="bg-success"
+              label="A tiempo"
+              count={totals.onTime}
+              total={totals.classified}
+            />
+            <Legend
+              color="bg-error"
+              label="Con demora"
+              count={totals.late}
+              total={totals.classified}
+            />
           </div>
         </section>
       )}
@@ -230,9 +342,15 @@ export function PurchasingMetricsView() {
         <header className="flex flex-wrap items-center justify-between gap-3 border-b border-border px-4 py-3">
           <div>
             <h2 className="text-sm font-semibold text-text-primary">Puntualidad por proveedor</h2>
-            <p className="mt-0.5 text-xs text-text-secondary">Haz clic en un proveedor para ver su historial de entregas.</p>
+            <p className="mt-0.5 text-xs text-text-secondary">
+              Haz clic en un proveedor para ver su historial de entregas.
+            </p>
           </div>
-          <div className="flex flex-wrap items-center gap-1" role="group" aria-label="Filtrar proveedores por tipo de entrega">
+          <div
+            className="flex flex-wrap items-center gap-1"
+            role="group"
+            aria-label="Filtrar proveedores por tipo de entrega"
+          >
             {filterOptions.map((option) => (
               <button
                 key={option.key}
@@ -246,7 +364,9 @@ export function PurchasingMetricsView() {
                 }`}
               >
                 {option.label}
-                <span className="font-mono text-[10px] tabular-nums opacity-80">{option.count}</span>
+                <span className="font-mono text-[10px] tabular-nums opacity-80">
+                  {option.count}
+                </span>
               </button>
             ))}
           </div>
@@ -264,7 +384,9 @@ export function PurchasingMetricsView() {
           </div>
         ) : !sortedRows.length ? (
           <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-6">
-            <p className="text-sm text-text-secondary">No hay proveedores con ese tipo de entrega en el período.</p>
+            <p className="text-sm text-text-secondary">
+              No hay proveedores con ese tipo de entrega en el período.
+            </p>
             <button
               type="button"
               onClick={() => setTimingFilter('all')}
@@ -283,11 +405,21 @@ export function PurchasingMetricsView() {
                   <th className="px-4 py-2.5 text-right font-medium">Anticipadas</th>
                   <th className="px-4 py-2.5 text-right font-medium">A tiempo</th>
                   <th className="px-4 py-2.5 text-right font-medium">Con demora</th>
-                  <SortHeader label="Cumplimiento" sortKey="compliance" sort={sort} onSort={toggleSort} />
+                  <SortHeader
+                    label="Cumplimiento"
+                    sortKey="compliance"
+                    sort={sort}
+                    onSort={toggleSort}
+                  />
                   <SortHeader label="Desvío" sortKey="delay" sort={sort} onSort={toggleSort} />
                   <th className="px-4 py-2.5 text-right font-medium">Pendientes</th>
                   <SortHeader label="Gasto" sortKey="spend" sort={sort} onSort={toggleSort} />
-                  <SortHeader label="Última entrega" sortKey="last" sort={sort} onSort={toggleSort} />
+                  <SortHeader
+                    label="Última entrega"
+                    sortKey="last"
+                    sort={sort}
+                    onSort={toggleSort}
+                  />
                 </tr>
               </thead>
               <tbody>
@@ -295,7 +427,10 @@ export function PurchasingMetricsView() {
                   const classified = row.early + row.onTime + row.late;
                   const compliance = complianceRate(row);
                   return (
-                    <tr key={row.vendorId} className="border-b border-border/60 last:border-0 hover:bg-surface-hover">
+                    <tr
+                      key={row.vendorId}
+                      className="border-b border-border/60 last:border-0 hover:bg-surface-hover"
+                    >
                       <td className="px-4 py-3">
                         <button
                           type="button"
@@ -303,11 +438,34 @@ export function PurchasingMetricsView() {
                           className="group flex w-full items-center gap-2 text-left"
                         >
                           <span className="min-w-0">
-                            <span className="block truncate text-text-primary group-hover:text-accent" title={row.vendorName}>{row.vendorName}</span>
-                            <span className="mt-1 flex h-1.5 w-28 overflow-hidden rounded-full bg-surface-hover" aria-hidden="true">
-                              <span className="bg-info" style={{ width: `${classified ? (row.early / classified) * 100 : 0}%` }} />
-                              <span className="bg-success" style={{ width: `${classified ? (row.onTime / classified) * 100 : 0}%` }} />
-                              <span className="bg-error" style={{ width: `${classified ? (row.late / classified) * 100 : 0}%` }} />
+                            <span
+                              className="block truncate text-text-primary group-hover:text-accent"
+                              title={row.vendorName}
+                            >
+                              {row.vendorName}
+                            </span>
+                            <span
+                              className="mt-1 flex h-1.5 w-28 overflow-hidden rounded-full bg-surface-hover"
+                              aria-hidden="true"
+                            >
+                              <span
+                                className="bg-info"
+                                style={{
+                                  width: `${classified ? (row.early / classified) * 100 : 0}%`,
+                                }}
+                              />
+                              <span
+                                className="bg-success"
+                                style={{
+                                  width: `${classified ? (row.onTime / classified) * 100 : 0}%`,
+                                }}
+                              />
+                              <span
+                                className="bg-error"
+                                style={{
+                                  width: `${classified ? (row.late / classified) * 100 : 0}%`,
+                                }}
+                              />
                             </span>
                           </span>
                           <ChevronRight
@@ -316,15 +474,26 @@ export function PurchasingMetricsView() {
                           />
                         </button>
                       </td>
-                      <td className="px-4 py-3 text-right font-mono text-[12px] tabular-nums text-text-secondary">{row.orders}</td>
-                      <td className="px-4 py-3 text-right font-mono text-[12px] tabular-nums text-info">{row.early}</td>
-                      <td className="px-4 py-3 text-right font-mono text-[12px] tabular-nums text-success">{row.onTime}</td>
-                      <td className={`px-4 py-3 text-right font-mono text-[12px] tabular-nums ${row.late ? 'text-error' : 'text-text-secondary'}`}>
+                      <td className="px-4 py-3 text-right font-mono text-[12px] tabular-nums text-text-secondary">
+                        {row.orders}
+                      </td>
+                      <td className="px-4 py-3 text-right font-mono text-[12px] tabular-nums text-info">
+                        {row.early}
+                      </td>
+                      <td className="px-4 py-3 text-right font-mono text-[12px] tabular-nums text-success">
+                        {row.onTime}
+                      </td>
+                      <td
+                        className={`px-4 py-3 text-right font-mono text-[12px] tabular-nums ${row.late ? 'text-error' : 'text-text-secondary'}`}
+                      >
                         {row.late}
                       </td>
                       <td className="px-4 py-3 text-right">
                         <span className="inline-flex items-center justify-end gap-2">
-                          <span className="h-1.5 w-16 overflow-hidden rounded-full bg-surface-hover" aria-hidden="true">
+                          <span
+                            className="h-1.5 w-16 overflow-hidden rounded-full bg-surface-hover"
+                            aria-hidden="true"
+                          >
                             <span
                               className={`block h-full ${compliance != null && compliance >= 0.8 ? 'bg-success' : 'bg-error'}`}
                               style={{ width: `${compliance != null ? compliance * 100 : 0}%` }}
@@ -337,14 +506,22 @@ export function PurchasingMetricsView() {
                       </td>
                       <td
                         className={`px-4 py-3 text-right font-mono text-[12px] font-medium tabular-nums ${
-                          row.avgDelayDays != null && row.avgDelayDays > 0 ? 'text-error' : 'text-success'
+                          row.avgDelayDays != null && row.avgDelayDays > 0
+                            ? 'text-error'
+                            : 'text-success'
                         }`}
                       >
                         {formatDelay(row.avgDelayDays)}
                       </td>
                       <td className="px-4 py-3 text-right font-mono text-[12px] tabular-nums">
-                        <span className={row.overdueOrders ? 'text-error' : 'text-text-secondary'}>{row.pendingOrders}</span>
-                        {row.overdueOrders > 0 && <span className="ml-1 text-[10px] text-error">({row.overdueOrders} atras.)</span>}
+                        <span className={row.overdueOrders ? 'text-error' : 'text-text-secondary'}>
+                          {row.pendingOrders}
+                        </span>
+                        {row.overdueOrders > 0 && (
+                          <span className="ml-1 text-[10px] text-error">
+                            ({row.overdueOrders} atras.)
+                          </span>
+                        )}
                       </td>
                       <td className="px-4 py-3 text-right font-mono text-[12px] font-medium tabular-nums text-text-primary">
                         {formatMoney(row.totalSpend, currency)}
@@ -352,7 +529,9 @@ export function PurchasingMetricsView() {
                       <td className="px-4 py-3 text-right">
                         {row.lastReceivedAt ? (
                           <span className="inline-flex flex-col items-end gap-0.5">
-                            <span className="text-xs text-text-secondary">{formatShortDate(row.lastReceivedAt)}</span>
+                            <span className="text-xs text-text-secondary">
+                              {formatShortDate(row.lastReceivedAt)}
+                            </span>
                             {row.lastTiming && <TimingBadge timing={row.lastTiming} />}
                           </span>
                         ) : (
@@ -372,7 +551,9 @@ export function PurchasingMetricsView() {
         <header className="flex flex-wrap items-center justify-between gap-3 border-b border-border px-4 py-3">
           <div>
             <h2 className="text-sm font-semibold text-text-primary">Entregas pendientes</h2>
-            <p className="mt-0.5 text-xs text-text-secondary">Órdenes abiertas con fecha esperada. Las atrasadas aparecen primero.</p>
+            <p className="mt-0.5 text-xs text-text-secondary">
+              Órdenes abiertas con fecha esperada. Las atrasadas aparecen primero.
+            </p>
           </div>
           <div className="flex flex-wrap items-center gap-2">
             {overdueOrders > 0 && (
@@ -381,7 +562,9 @@ export function PurchasingMetricsView() {
                 {numberFmt.format(overdueOrders)} atrasadas
               </span>
             )}
-            <span className="text-xs text-text-secondary">{numberFmt.format(pendingOrders)} pendientes</span>
+            <span className="text-xs text-text-secondary">
+              {numberFmt.format(pendingOrders)} pendientes
+            </span>
             <button
               type="button"
               onClick={() => setPendingOnlyOverdue((value) => !value)}
@@ -432,9 +615,17 @@ export function PurchasingMetricsView() {
               </thead>
               <tbody>
                 {pendingFiltered.map((row) => (
-                  <tr key={row.id} className="border-b border-border/60 last:border-0 hover:bg-surface-hover">
+                  <tr
+                    key={row.id}
+                    className="border-b border-border/60 last:border-0 hover:bg-surface-hover"
+                  >
                     <td className="max-w-[16rem] px-4 py-2.5">
-                      <span className="block min-w-0 truncate text-text-primary" title={row.vendorName}>{row.vendorName}</span>
+                      <span
+                        className="block min-w-0 truncate text-text-primary"
+                        title={row.vendorName}
+                      >
+                        {row.vendorName}
+                      </span>
                     </td>
                     <td className="px-4 py-2.5">
                       <button
@@ -466,8 +657,12 @@ export function PurchasingMetricsView() {
       <section className="rounded-xl border border-border bg-surface">
         <header className="flex flex-wrap items-center justify-between gap-3 border-b border-border px-4 py-3">
           <div>
-            <h2 className="text-sm font-semibold text-text-primary">Gasto por categoría de proveedor</h2>
-            <p className="mt-0.5 text-xs text-text-secondary">Compras acumuladas por categoría en el período.</p>
+            <h2 className="text-sm font-semibold text-text-primary">
+              Gasto por categoría de proveedor
+            </h2>
+            <p className="mt-0.5 text-xs text-text-secondary">
+              Compras acumuladas por categoría en el período.
+            </p>
           </div>
           {spendReady && (
             <span className="text-xs text-text-secondary">
@@ -498,12 +693,24 @@ export function PurchasingMetricsView() {
               </thead>
               <tbody>
                 {spendRows.map((row) => (
-                  <tr key={row.categoryId ?? 'uncategorized'} className="border-b border-border/60 last:border-0 hover:bg-surface-hover">
+                  <tr
+                    key={row.categoryId ?? 'uncategorized'}
+                    className="border-b border-border/60 last:border-0 hover:bg-surface-hover"
+                  >
                     <td className="max-w-[16rem] px-4 py-2.5">
-                      <span className="block min-w-0 truncate text-text-primary" title={row.categoryName}>{row.categoryName}</span>
+                      <span
+                        className="block min-w-0 truncate text-text-primary"
+                        title={row.categoryName}
+                      >
+                        {row.categoryName}
+                      </span>
                     </td>
-                    <td className="px-4 py-2.5 text-right font-mono text-[12px] tabular-nums text-text-secondary">{row.orders}</td>
-                    <td className="px-4 py-2.5 text-right font-mono text-[12px] font-medium tabular-nums text-text-primary">{formatMoney(row.totalSpend, currency)}</td>
+                    <td className="px-4 py-2.5 text-right font-mono text-[12px] tabular-nums text-text-secondary">
+                      {row.orders}
+                    </td>
+                    <td className="px-4 py-2.5 text-right font-mono text-[12px] font-medium tabular-nums text-text-primary">
+                      {formatMoney(row.totalSpend, currency)}
+                    </td>
                   </tr>
                 ))}
               </tbody>
@@ -512,7 +719,12 @@ export function PurchasingMetricsView() {
         )}
       </section>
 
-      <Drawer.Root isOpen={Boolean(selectedVendor)} onOpenChange={(open) => { if (!open) setSelectedVendor(null); }}>
+      <Drawer.Root
+        isOpen={Boolean(selectedVendor)}
+        onOpenChange={(open) => {
+          if (!open) setSelectedVendor(null);
+        }}
+      >
         <Drawer.Backdrop isDismissable>
           <Drawer.Content placement="right">
             <Drawer.Dialog className="flex h-full w-full max-w-full flex-col bg-overlay p-0 sm:w-[640px]">
@@ -534,7 +746,10 @@ export function PurchasingMetricsView() {
                 {selectedVendor && (
                   <div className="space-y-6">
                     <div className="grid grid-cols-2 gap-4">
-                      <DetailStat label="Órdenes recibidas" value={numberFmt.format(selectedVendor.orders)} />
+                      <DetailStat
+                        label="Órdenes recibidas"
+                        value={numberFmt.format(selectedVendor.orders)}
+                      />
                       <DetailStat
                         label="Cumplimiento"
                         value={
@@ -550,8 +765,16 @@ export function PurchasingMetricsView() {
                               : 'error'
                         }
                       />
-                      <DetailStat label="Anticipadas" value={numberFmt.format(selectedVendor.early)} tone="info" />
-                      <DetailStat label="A tiempo" value={numberFmt.format(selectedVendor.onTime)} tone="success" />
+                      <DetailStat
+                        label="Anticipadas"
+                        value={numberFmt.format(selectedVendor.early)}
+                        tone="info"
+                      />
+                      <DetailStat
+                        label="A tiempo"
+                        value={numberFmt.format(selectedVendor.onTime)}
+                        tone="success"
+                      />
                       <DetailStat
                         label="Con demora"
                         value={numberFmt.format(selectedVendor.late)}
@@ -560,19 +783,34 @@ export function PurchasingMetricsView() {
                       <DetailStat
                         label="Desvío promedio"
                         value={formatDelay(selectedVendor.avgDelayDays)}
-                        tone={selectedVendor.avgDelayDays != null && selectedVendor.avgDelayDays > 0 ? 'error' : 'success'}
+                        tone={
+                          selectedVendor.avgDelayDays != null && selectedVendor.avgDelayDays > 0
+                            ? 'error'
+                            : 'success'
+                        }
                       />
                       <DetailStat
                         label="Anticipación prom."
-                        value={selectedVendor.avgEarlyDays != null ? `${selectedVendor.avgEarlyDays} d` : '—'}
+                        value={
+                          selectedVendor.avgEarlyDays != null
+                            ? `${selectedVendor.avgEarlyDays} d`
+                            : '—'
+                        }
                         tone="info"
                       />
                       <DetailStat
                         label="Demora prom."
-                        value={selectedVendor.avgLateDays != null ? `${selectedVendor.avgLateDays} d` : '—'}
+                        value={
+                          selectedVendor.avgLateDays != null
+                            ? `${selectedVendor.avgLateDays} d`
+                            : '—'
+                        }
                         tone={selectedVendor.avgLateDays != null ? 'error' : undefined}
                       />
-                      <DetailStat label="Pendientes" value={numberFmt.format(selectedVendor.pendingOrders)} />
+                      <DetailStat
+                        label="Pendientes"
+                        value={numberFmt.format(selectedVendor.pendingOrders)}
+                      />
                       <DetailStat
                         label="Atrasadas"
                         value={numberFmt.format(selectedVendor.overdueOrders)}
@@ -583,8 +821,12 @@ export function PurchasingMetricsView() {
                     <div>
                       <div className="flex flex-wrap items-end justify-between gap-2">
                         <div>
-                          <h3 className="text-sm font-semibold text-text-primary">Historial reciente</h3>
-                          <p className="mt-0.5 text-xs text-text-secondary">Últimas órdenes del proveedor en el período.</p>
+                          <h3 className="text-sm font-semibold text-text-primary">
+                            Historial reciente
+                          </h3>
+                          <p className="mt-0.5 text-xs text-text-secondary">
+                            Últimas órdenes del proveedor en el período.
+                          </p>
                         </div>
                         {!history.isLoading && !history.isError && (
                           <span className="text-xs text-text-secondary">
@@ -597,7 +839,9 @@ export function PurchasingMetricsView() {
                       ) : history.isError ? (
                         <PanelError onRetry={() => history.refetch()} />
                       ) : !historyRows.length ? (
-                        <p className="mt-4 text-sm text-text-secondary">Sin órdenes en el período.</p>
+                        <p className="mt-4 text-sm text-text-secondary">
+                          Sin órdenes en el período.
+                        </p>
                       ) : (
                         <div className="mt-3 overflow-x-auto">
                           <table className="w-full min-w-[560px] text-left text-sm">
@@ -613,9 +857,17 @@ export function PurchasingMetricsView() {
                             </thead>
                             <tbody>
                               {historyRows.map((order) => (
-                                <tr key={order.id} className="border-b border-border/60 last:border-0">
+                                <tr
+                                  key={order.id}
+                                  className="border-b border-border/60 last:border-0"
+                                >
                                   <td className="max-w-[10rem] px-3 py-2">
-                                    <span className="block truncate font-mono text-[11px] text-text-primary" title={order.documentId}>{order.documentId}</span>
+                                    <span
+                                      className="block truncate font-mono text-[11px] text-text-primary"
+                                      title={order.documentId}
+                                    >
+                                      {order.documentId}
+                                    </span>
                                   </td>
                                   <td className="px-3 py-2 text-right font-mono text-[11px] tabular-nums text-text-secondary">
                                     {formatShortDate(order.expectedDate)}
@@ -665,20 +917,33 @@ export function PurchasingMetricsView() {
   );
 }
 
-function Stat({ label, value, hint, tone, progress }: {
+function Stat({
+  label,
+  value,
+  hint,
+  tone,
+  progress,
+}: {
   label: string;
   value: string;
   hint?: string;
   tone?: 'error' | 'success';
   progress?: number;
 }) {
-  const toneClass = tone === 'error' ? 'text-error' : tone === 'success' ? 'text-success' : 'text-text-primary';
-  const ringClass = tone === 'error' ? 'text-error' : tone === 'success' ? 'text-success' : 'text-accent';
+  const toneClass =
+    tone === 'error' ? 'text-error' : tone === 'success' ? 'text-success' : 'text-text-primary';
+  const ringClass =
+    tone === 'error' ? 'text-error' : tone === 'success' ? 'text-success' : 'text-accent';
   return (
     <div className="min-w-0">
       <p className="text-xs text-text-secondary">{label}</p>
       <div className="mt-1 flex items-center justify-between gap-2">
-        <p title={value} className={`min-w-0 truncate font-mono text-lg font-semibold tabular-nums ${toneClass}`}>{value}</p>
+        <p
+          title={value}
+          className={`min-w-0 truncate font-mono text-lg font-semibold tabular-nums ${toneClass}`}
+        >
+          {value}
+        </p>
         {progress !== undefined && <SmallRing value={progress} className={ringClass} />}
       </div>
       {hint && <p className="mt-0.5 line-clamp-2 text-[11px] text-text-secondary">{hint}</p>}
@@ -700,7 +965,15 @@ function SmallRing({ value, className }: { value: number; className: string }) {
       viewBox={`0 0 ${size} ${size}`}
       className={`shrink-0 ${className}`}
     >
-      <circle cx={size / 2} cy={size / 2} r={radius} fill="none" stroke="currentColor" strokeOpacity={0.15} strokeWidth={stroke} />
+      <circle
+        cx={size / 2}
+        cy={size / 2}
+        r={radius}
+        fill="none"
+        stroke="currentColor"
+        strokeOpacity={0.15}
+        strokeWidth={stroke}
+      />
       <circle
         cx={size / 2}
         cy={size / 2}
@@ -716,13 +989,23 @@ function SmallRing({ value, className }: { value: number; className: string }) {
   );
 }
 
-function DetailStat({ label, value, tone }: {
+function DetailStat({
+  label,
+  value,
+  tone,
+}: {
   label: string;
   value: string;
   tone?: 'error' | 'success' | 'info';
 }) {
   const toneClass =
-    tone === 'error' ? 'text-error' : tone === 'success' ? 'text-success' : tone === 'info' ? 'text-info' : 'text-text-primary';
+    tone === 'error'
+      ? 'text-error'
+      : tone === 'success'
+        ? 'text-success'
+        : tone === 'info'
+          ? 'text-info'
+          : 'text-text-primary';
   return (
     <div className="rounded-lg border border-border bg-canvas px-3 py-2">
       <p className="text-[11px] text-text-secondary">{label}</p>
@@ -731,7 +1014,12 @@ function DetailStat({ label, value, tone }: {
   );
 }
 
-function Legend({ color, label, count, total }: {
+function Legend({
+  color,
+  label,
+  count,
+  total,
+}: {
   color: string;
   label: string;
   count: number;
@@ -755,7 +1043,9 @@ function TimingBadge({ timing }: { timing: DeliveryTiming }) {
     UNKNOWN: { label: 'Sin referencia', className: 'bg-surface-hover text-text-secondary' },
   }[timing];
   return (
-    <span className={`inline-flex rounded-full px-2 py-0.5 text-[10px] font-semibold ${config.className}`}>
+    <span
+      className={`inline-flex rounded-full px-2 py-0.5 text-[10px] font-semibold ${config.className}`}
+    >
       {config.label}
     </span>
   );
@@ -786,7 +1076,12 @@ function PendingBadge({ days }: { days: number | null }) {
   );
 }
 
-function SortHeader({ label, sortKey, sort, onSort }: {
+function SortHeader({
+  label,
+  sortKey,
+  sort,
+  onSort,
+}: {
   label: string;
   sortKey: SortKey;
   sort: SortState;
@@ -823,7 +1118,11 @@ function TableSkeleton({ columns, rows = 4 }: { columns: number; rows?: number }
     <div className="p-4" role="status" aria-label="Cargando métricas">
       <div className="space-y-2">
         {Array.from({ length: rows }).map((_, i) => (
-          <div key={i} className="grid gap-3" style={{ gridTemplateColumns: `repeat(${columns}, minmax(0, 1fr))` }}>
+          <div
+            key={i}
+            className="grid gap-3"
+            style={{ gridTemplateColumns: `repeat(${columns}, minmax(0, 1fr))` }}
+          >
             {Array.from({ length: columns }).map((_, j) => (
               <div key={j} className="h-3 animate-pulse rounded bg-surface-hover" />
             ))}

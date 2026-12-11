@@ -12,11 +12,7 @@ import {
   toggleDashboardSection,
 } from '../lib/dashboard-layout';
 import type { DashboardLayout, DashboardSection } from '../lib/dashboard-layout';
-import {
-  DEFAULT_DASHBOARD_KPIS,
-  normalizeDashboardKpis,
-  type KpiId,
-} from '../lib/dashboard-kpis';
+import { DEFAULT_DASHBOARD_KPIS, normalizeDashboardKpis, type KpiId } from '../lib/dashboard-kpis';
 
 export {
   DASHBOARD_COLS,
@@ -55,7 +51,12 @@ interface ReportsState {
   setDashboardKpis: (scopeKey: string, kpis: KpiId[]) => void;
   resetDashboardKpis: (scopeKey: string) => void;
   moveDashboardSection: (scopeKey: string, section: DashboardSection, x: number, y: number) => void;
-  resizeDashboardSection: (scopeKey: string, section: DashboardSection, w: number, h: number) => void;
+  resizeDashboardSection: (
+    scopeKey: string,
+    section: DashboardSection,
+    w: number,
+    h: number,
+  ) => void;
   cycleDashboardSectionWidth: (scopeKey: string, section: DashboardSection) => void;
   setDashboardSectionWidth: (scopeKey: string, section: DashboardSection, width: number) => void;
   reorderDashboardSection: (scopeKey: string, from: number, to: number) => void;
@@ -85,7 +86,11 @@ function getPresetRange(preset: DateRange['preset']): DateRange {
       return { from: fmt(start), to: fmt(end), preset };
     }
     default:
-      return { from: fmt(new Date(now.getFullYear(), now.getMonth(), 1)), to: fmt(now), preset: 'thisMonth' };
+      return {
+        from: fmt(new Date(now.getFullYear(), now.getMonth(), 1)),
+        to: fmt(now),
+        preset: 'thisMonth',
+      };
   }
 }
 
@@ -233,10 +238,7 @@ export const useReportsStore = create<ReportsState>()(
           dashboardLayouts: Object.fromEntries(
             Object.entries(savedLayouts).map(([scopeKey, layout]) => {
               const next = withNewSections(layout, sections);
-              return [
-                scopeKey,
-                fromVersion < 4 ? withDestinationMixHeight(next, 9) : next,
-              ];
+              return [scopeKey, fromVersion < 4 ? withDestinationMixHeight(next, 9) : next];
             }),
           ),
         } as ReportsState;

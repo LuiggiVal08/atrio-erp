@@ -1,7 +1,14 @@
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '@/infrastructure/database/prisma.service';
-import { EmploymentRepository, CreateRelationshipData } from '../domain/employment.repository.interface';
-import { EmploymentRelationship, EmploymentChange, type EmploymentStatus } from '../domain/employment-relationship.entity';
+import {
+  EmploymentRepository,
+  CreateRelationshipData,
+} from '../domain/employment.repository.interface';
+import {
+  EmploymentRelationship,
+  EmploymentChange,
+  type EmploymentStatus,
+} from '../domain/employment-relationship.entity';
 
 @Injectable()
 export class PrismaEmploymentRepository implements EmploymentRepository {
@@ -22,7 +29,10 @@ export class PrismaEmploymentRepository implements EmploymentRepository {
     return (await this.prisma.employmentRelationship.findUnique({ where: { id } })) as any;
   }
 
-  async findByTenant(tenantId: string, status?: EmploymentStatus): Promise<EmploymentRelationship[]> {
+  async findByTenant(
+    tenantId: string,
+    status?: EmploymentStatus,
+  ): Promise<EmploymentRelationship[]> {
     const where: any = { tenantId };
     if (status) where.status = status;
     return (await this.prisma.employmentRelationship.findMany({
@@ -38,7 +48,11 @@ export class PrismaEmploymentRepository implements EmploymentRepository {
     })) as any;
   }
 
-  async updateStatus(relationshipId: string, newStatus: EmploymentStatus, endDate?: Date): Promise<EmploymentRelationship> {
+  async updateStatus(
+    relationshipId: string,
+    newStatus: EmploymentStatus,
+    endDate?: Date,
+  ): Promise<EmploymentRelationship> {
     return (await this.prisma.employmentRelationship.update({
       where: { id: relationshipId },
       data: { status: newStatus as any, endDate: endDate ?? null },
@@ -46,8 +60,12 @@ export class PrismaEmploymentRepository implements EmploymentRepository {
   }
 
   async addChange(data: {
-    relationshipId: string; changeType: any; reason: any;
-    previousValue?: any; newValue?: any; changedBy: string;
+    relationshipId: string;
+    changeType: any;
+    reason: any;
+    previousValue?: any;
+    newValue?: any;
+    changedBy: string;
   }): Promise<EmploymentChange> {
     return (await this.prisma.employmentChange.create({
       data: {

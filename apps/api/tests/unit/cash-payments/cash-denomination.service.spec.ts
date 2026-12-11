@@ -74,7 +74,9 @@ describe('CashDenominationService', () => {
 
   it('rechaza conteos en una sesión cerrada o inexistente', async () => {
     prisma.posSession.findFirst.mockResolvedValueOnce({
-      id: 'session-1', tenantId: 'tenant-1', status: 'closed',
+      id: 'session-1',
+      tenantId: 'tenant-1',
+      status: 'closed',
     });
     await expect(submit()).rejects.toThrow(BadRequestException);
 
@@ -103,10 +105,16 @@ describe('CashDenominationService', () => {
   it('hereda el conteo de cierre anterior cuando la sesión no tiene apertura', async () => {
     prisma.posSession.findFirst
       .mockResolvedValueOnce({
-        id: 'session-2', tenantId: 'tenant-1', cashRegisterId: 'register-1', status: 'open',
+        id: 'session-2',
+        tenantId: 'tenant-1',
+        cashRegisterId: 'register-1',
+        status: 'open',
       })
       .mockResolvedValueOnce({
-        id: 'session-1', tenantId: 'tenant-1', cashRegisterId: 'register-1', status: 'closed',
+        id: 'session-1',
+        tenantId: 'tenant-1',
+        cashRegisterId: 'register-1',
+        status: 'closed',
       });
     prisma.cashDenominationCount.findMany
       .mockResolvedValueOnce([])
@@ -114,12 +122,17 @@ describe('CashDenominationService', () => {
 
     const result = await service.listAvailableForSession('tenant-1', 'session-2');
 
-    expect(result).toEqual(expect.arrayContaining([
-      expect.objectContaining({ currency: 'USD', denomValue: 20, available: 11 }),
-    ]));
-    expect(prisma.cashDenominationCount.findMany).toHaveBeenNthCalledWith(2, expect.objectContaining({
-      where: expect.objectContaining({ sessionId: 'session-1', countType: 'CLOSING' }),
-    }));
+    expect(result).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ currency: 'USD', denomValue: 20, available: 11 }),
+      ]),
+    );
+    expect(prisma.cashDenominationCount.findMany).toHaveBeenNthCalledWith(
+      2,
+      expect.objectContaining({
+        where: expect.objectContaining({ sessionId: 'session-1', countType: 'CLOSING' }),
+      }),
+    );
   });
 
   it('marca el conteo de cierre como enviado', async () => {

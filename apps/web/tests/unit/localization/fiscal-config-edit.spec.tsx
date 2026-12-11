@@ -33,19 +33,34 @@ const sampleTaxes: Tax[] = [
 
 vi.mock('@/modules/localization/hooks/useTaxes', () => ({
   TAX_TYPES: ['VAT', 'TRANSACTION_TAX', 'CONSUMPTION_TAX', 'RETENTION', 'OTHER'],
-  useTaxes: () => ({ data: sampleTaxes, isLoading: false, isError: false, error: null, refetch: vi.fn(), isFetching: false }),
+  useTaxes: () => ({
+    data: sampleTaxes,
+    isLoading: false,
+    isError: false,
+    error: null,
+    refetch: vi.fn(),
+    isFetching: false,
+  }),
   useCreateTax: () => ({ mutate: vi.fn(), mutateAsync: createMutateAsync, isPending: false }),
   useUpdateTax: () => ({ mutate: vi.fn(), mutateAsync: updateMutateAsync, isPending: false }),
 }));
 
 vi.mock('@/core/components/VirtualGrid', () => ({
-  VirtualGrid: ({ data, columns }: { data: Tax[]; columns: Array<{ key: string; render?: (v: unknown, row: Tax) => unknown }> }) => (
+  VirtualGrid: ({
+    data,
+    columns,
+  }: {
+    data: Tax[];
+    columns: Array<{ key: string; render?: (v: unknown, row: Tax) => unknown }>;
+  }) => (
     <div data-testid="tax-grid">
       {data.map((row) => (
         <div key={row.id} data-testid={`tax-row-${row.id}`}>
           {columns.map((col) => (
             <span key={col.key}>
-              {col.render ? col.render((row as unknown as Record<string, unknown>)[col.key], row) : String((row as unknown as Record<string, unknown>)[col.key] ?? '')}
+              {col.render
+                ? col.render((row as unknown as Record<string, unknown>)[col.key], row)
+                : String((row as unknown as Record<string, unknown>)[col.key] ?? '')}
             </span>
           ))}
         </div>
@@ -84,16 +99,18 @@ describe('FiscalConfigView tax editing', () => {
     fireEvent.click(activeCheckbox);
     fireEvent.click(screen.getByRole('button', { name: 'Guardar' }));
 
-    await waitFor(() => expect(updateMutateAsync).toHaveBeenCalledWith({
-      id: 'tax-1',
-      name: 'IVA Reducido',
-      rate: 8,
-      type: 'VAT',
-      country: 'VE',
-      code: 'VE_IVA_16',
-      localCode: null,
-      isActive: false,
-    }));
+    await waitFor(() =>
+      expect(updateMutateAsync).toHaveBeenCalledWith({
+        id: 'tax-1',
+        name: 'IVA Reducido',
+        rate: 8,
+        type: 'VAT',
+        country: 'VE',
+        code: 'VE_IVA_16',
+        localCode: null,
+        isActive: false,
+      }),
+    );
     expect(createMutateAsync).not.toHaveBeenCalled();
 
     await waitFor(() => expect(screen.queryByLabelText('Nombre')).toBeNull());

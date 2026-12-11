@@ -3,9 +3,7 @@ import { useForm, useStore } from '@tanstack/react-form';
 import { ArrowLeft } from 'lucide-react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { Skeleton } from '@/core/components/Skeleton';
-import {
-  useCreatePurchaseInvoice,
-} from '@/modules/purchases/hooks/usePurchaseInvoices';
+import { useCreatePurchaseInvoice } from '@/modules/purchases/hooks/usePurchaseInvoices';
 import {
   usePurchaseOrder,
   usePurchaseOrders,
@@ -29,68 +27,91 @@ function netReceivedQuantity(line: PurchaseOrderLine): number {
 }
 
 function vatRate(line: PurchaseOrderLine): number {
-  const tax = line.taxes?.find((candidate) => !candidate.isWithholding && candidate.taxType === 'IVA_DEBIT');
+  const tax = line.taxes?.find(
+    (candidate) => !candidate.isWithholding && candidate.taxType === 'IVA_DEBIT',
+  );
   return round(tax?.percentage ?? line.taxRate ?? 0);
 }
 
 function lineTaxAmounts(
-  line: Pick<PurchaseInvoiceFormValues['lines'][number], 'quantity' | 'unitPrice' | 'discountRate' | 'discountAmount' | 'taxRate'>,
+  line: Pick<
+    PurchaseInvoiceFormValues['lines'][number],
+    'quantity' | 'unitPrice' | 'discountRate' | 'discountAmount' | 'taxRate'
+  >,
   source: PurchaseOrderLine | undefined,
 ) {
   const gross = line.quantity * line.unitPrice;
-  const taxableBase = round(Math.max(
-    0,
-    gross - gross * ((line.discountRate ?? 0) / 100) - (line.discountAmount ?? 0),
-  ));
+  const taxableBase = round(
+    Math.max(0, gross - gross * ((line.discountRate ?? 0) / 100) - (line.discountAmount ?? 0)),
+  );
   const taxes = source?.taxes?.length
     ? source.taxes
     : (line.taxRate ?? 0) > 0
       ? [{ taxType: 'IVA_DEBIT', percentage: line.taxRate ?? 0, isWithholding: false }]
       : [];
   const vatAmount = round(taxableBase * ((line.taxRate ?? 0) / 100));
-  const taxAmount = round(taxes.reduce(
-    (sum, tax) => sum + (!tax.isWithholding
-      ? tax.taxType === 'IVA_DEBIT' ? vatAmount : taxableBase * (tax.percentage / 100)
-      : 0),
-    0,
-  ));
-  const withholdingAmount = round(taxes.reduce(
-    (sum, tax) => sum + (tax.isWithholding
-      ? (tax.taxType === 'RETE_IVA' ? vatAmount : taxableBase) * (tax.percentage / 100)
-      : 0),
-    0,
-  ));
+  const taxAmount = round(
+    taxes.reduce(
+      (sum, tax) =>
+        sum +
+        (!tax.isWithholding
+          ? tax.taxType === 'IVA_DEBIT'
+            ? vatAmount
+            : taxableBase * (tax.percentage / 100)
+          : 0),
+      0,
+    ),
+  );
+  const withholdingAmount = round(
+    taxes.reduce(
+      (sum, tax) =>
+        sum +
+        (tax.isWithholding
+          ? (tax.taxType === 'RETE_IVA' ? vatAmount : taxableBase) * (tax.percentage / 100)
+          : 0),
+      0,
+    ),
+  );
   return { taxableBase, taxes, taxAmount, withholdingAmount };
 }
 
 function buildLineValues(order: PurchaseOrder): PurchaseInvoiceFormValues['lines'] {
-  return order.lines?.flatMap<PurchaseInvoiceFormValues['lines'][number]>((line) => {
-    const quantity = round(netReceivedQuantity(line));
-    if (quantity <= 0) return [];
-    const unitPrice = line.unitPrice;
-    const taxBreakdown = lineTaxAmounts({
-      quantity,
-      unitPrice,
-      discountRate: line.discountRate ?? undefined,
-      discountAmount: line.discountAmount ?? undefined,
-      taxRate: vatRate(line),
-    }, line);
-    return [{
-      documentLineId: line.lineId,
-      quantity,
-      unitPrice,
-      taxRate: vatRate(line),
-      description: line.description,
-      productId: line.productId ?? undefined,
-      warehouseId: line.warehouseId ?? undefined,
-      unitOfMeasure: line.unitOfMeasure ?? undefined,
-      note: undefined,
-      taxes: undefined,
-      discountRate: line.discountRate ?? undefined,
-      discountAmount: line.discountAmount ?? undefined,
-      lineTotal: round(taxBreakdown.taxableBase + taxBreakdown.taxAmount - taxBreakdown.withholdingAmount),
-    }];
-  }) ?? [];
+  return (
+    order.lines?.flatMap<PurchaseInvoiceFormValues['lines'][number]>((line) => {
+      const quantity = round(netReceivedQuantity(line));
+      if (quantity <= 0) return [];
+      const unitPrice = line.unitPrice;
+      const taxBreakdown = lineTaxAmounts(
+        {
+          quantity,
+          unitPrice,
+          discountRate: line.discountRate ?? undefined,
+          discountAmount: line.discountAmount ?? undefined,
+          taxRate: vatRate(line),
+        },
+        line,
+      );
+      return [
+        {
+          documentLineId: line.lineId,
+          quantity,
+          unitPrice,
+          taxRate: vatRate(line),
+          description: line.description,
+          productId: line.productId ?? undefined,
+          warehouseId: line.warehouseId ?? undefined,
+          unitOfMeasure: line.unitOfMeasure ?? undefined,
+          note: undefined,
+          taxes: undefined,
+          discountRate: line.discountRate ?? undefined,
+          discountAmount: line.discountAmount ?? undefined,
+          lineTotal: round(
+            taxBreakdown.taxableBase + taxBreakdown.taxAmount - taxBreakdown.withholdingAmount,
+          ),
+        },
+      ];
+    }) ?? []
+  );
 }
 
 function computeTotals(
@@ -98,11 +119,15 @@ function computeTotals(
   sourceLines: PurchaseOrderLine[],
 ) {
   const subtotal = round(lines.reduce((sum, line) => sum + line.quantity * line.unitPrice, 0));
-  const discountAmount = round(lines.reduce(
-    (sum, line) =>
-      sum + line.quantity * line.unitPrice * ((line.discountRate ?? 0) / 100) + (line.discountAmount ?? 0),
-    0,
-  ));
+  const discountAmount = round(
+    lines.reduce(
+      (sum, line) =>
+        sum +
+        line.quantity * line.unitPrice * ((line.discountRate ?? 0) / 100) +
+        (line.discountAmount ?? 0),
+      0,
+    ),
+  );
   const lineTaxes = lines.map((line, index) => lineTaxAmounts(line, sourceLines[index]));
   const taxAmount = round(lineTaxes.reduce((sum, line) => sum + line.taxAmount, 0));
   const withholdingAmount = round(lineTaxes.reduce((sum, line) => sum + line.withholdingAmount, 0));
@@ -118,9 +143,8 @@ function invoiceTaxes(
   const vatAmount = round(breakdown.taxableBase * ((line.taxRate ?? 0) / 100));
   return breakdown.taxes.map((tax) => {
     const isWithholding = Boolean(tax.isWithholding);
-    const baseImponible = isWithholding && tax.taxType === 'RETE_IVA'
-      ? vatAmount
-      : breakdown.taxableBase;
+    const baseImponible =
+      isWithholding && tax.taxType === 'RETE_IVA' ? vatAmount : breakdown.taxableBase;
     return {
       taxType: tax.taxType,
       baseImponible,
@@ -247,7 +271,10 @@ function PurchaseInvoiceForm({ order }: { order: PurchaseOrder }) {
       <div className="flex-1 overflow-auto p-6">
         <div className="mx-auto max-w-5xl space-y-6">
           {serverError ? (
-            <p role="alert" className="rounded-lg border border-danger bg-danger/10 px-3 py-2 text-sm text-danger">
+            <p
+              role="alert"
+              className="rounded-lg border border-danger bg-danger/10 px-3 py-2 text-sm text-danger"
+            >
               {serverError}
             </p>
           ) : null}
@@ -257,7 +284,13 @@ function PurchaseInvoiceForm({ order }: { order: PurchaseOrder }) {
             <div className="grid gap-4 md:grid-cols-3">
               <FormInput form={form} name="invoiceNumber" label="Número de factura" required />
               <FormInput form={form} name="controlNumber" label="Número de control" />
-              <FormInput form={form} name="issueDate" label="Fecha de emisión" type="date" required />
+              <FormInput
+                form={form}
+                name="issueDate"
+                label="Fecha de emisión"
+                type="date"
+                required
+              />
               <FormInput form={form} name="dueDate" label="Fecha de vencimiento" type="date" />
               <FormInput form={form} name="currency" label="Moneda" required maxLength={3} />
               <FormInput form={form} name="varianceReason" label="Motivo de discrepancia" />
@@ -273,7 +306,9 @@ function PurchaseInvoiceForm({ order }: { order: PurchaseOrder }) {
                 />
                 <span>
                   {t('purchasing.supplierCurrencyAcceptanceLabel')}
-                  <span className="mt-1 block text-xs">{t('purchasing.supplierCurrencyAcceptanceHelp')}</span>
+                  <span className="mt-1 block text-xs">
+                    {t('purchasing.supplierCurrencyAcceptanceHelp')}
+                  </span>
                 </span>
               </label>
             )}
@@ -332,7 +367,10 @@ function PurchaseInvoiceForm({ order }: { order: PurchaseOrder }) {
                     </div>
                     {source ? (
                       <p className="mt-2 text-xs text-text-secondary">
-                        Recibido neto: {netReceivedQuantity(source).toLocaleString('es-VE', { maximumFractionDigits: 4 })}
+                        Recibido neto:{' '}
+                        {netReceivedQuantity(source).toLocaleString('es-VE', {
+                          maximumFractionDigits: 4,
+                        })}
                       </p>
                     ) : null}
                   </div>
@@ -344,10 +382,24 @@ function PurchaseInvoiceForm({ order }: { order: PurchaseOrder }) {
           <section className="rounded-xl border border-border p-5">
             <h2 className="mb-4 text-sm font-semibold text-text-primary">Totales</h2>
             <dl className="grid gap-2 text-sm md:grid-cols-4">
-              <div><dt className="text-text-secondary">Subtotal</dt><dd className="font-medium">{formatMoney(totals.subtotal, order.currency)}</dd></div>
-              <div><dt className="text-text-secondary">Impuestos</dt><dd className="font-medium">{formatMoney(totals.taxAmount, order.currency)}</dd></div>
-              <div><dt className="text-text-secondary">Retenciones</dt><dd className="font-medium">{formatMoney(totals.withholdingAmount, order.currency)}</dd></div>
-              <div><dt className="text-text-secondary">Total</dt><dd className="font-medium">{formatMoney(totals.total, order.currency)}</dd></div>
+              <div>
+                <dt className="text-text-secondary">Subtotal</dt>
+                <dd className="font-medium">{formatMoney(totals.subtotal, order.currency)}</dd>
+              </div>
+              <div>
+                <dt className="text-text-secondary">Impuestos</dt>
+                <dd className="font-medium">{formatMoney(totals.taxAmount, order.currency)}</dd>
+              </div>
+              <div>
+                <dt className="text-text-secondary">Retenciones</dt>
+                <dd className="font-medium">
+                  {formatMoney(totals.withholdingAmount, order.currency)}
+                </dd>
+              </div>
+              <div>
+                <dt className="text-text-secondary">Total</dt>
+                <dd className="font-medium">{formatMoney(totals.total, order.currency)}</dd>
+              </div>
             </dl>
           </section>
 
@@ -406,12 +458,16 @@ export function PurchaseInvoiceFormView() {
     <div className="flex h-full flex-col">
       <div className="border-b border-border px-6 py-3">
         <h1 className="text-lg font-bold text-text-primary">Nueva factura de compra</h1>
-        <p className="text-xs text-text-secondary">Selecciona una orden con cantidades recibidas o conceptos no inventariables</p>
+        <p className="text-xs text-text-secondary">
+          Selecciona una orden con cantidades recibidas o conceptos no inventariables
+        </p>
       </div>
       <div className="flex-1 overflow-auto p-6">
         <div className="mx-auto max-w-3xl space-y-3">
           {available.length === 0 ? (
-            <p className="text-sm text-text-secondary">No hay órdenes recibidas pendientes de facturación.</p>
+            <p className="text-sm text-text-secondary">
+              No hay órdenes recibidas pendientes de facturación.
+            </p>
           ) : (
             available.map((order) => (
               <button
@@ -422,9 +478,13 @@ export function PurchaseInvoiceFormView() {
               >
                 <div>
                   <p className="text-sm font-medium text-text-primary">{order.documentId}</p>
-                  <p className="text-xs text-text-secondary">{order.vendorName || order.vendorId}</p>
+                  <p className="text-xs text-text-secondary">
+                    {order.vendorName || order.vendorId}
+                  </p>
                 </div>
-                <span className="rounded bg-surface px-2 py-1 text-xs text-text-secondary">{order.status}</span>
+                <span className="rounded bg-surface px-2 py-1 text-xs text-text-secondary">
+                  {order.status}
+                </span>
               </button>
             ))
           )}

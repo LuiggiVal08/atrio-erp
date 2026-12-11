@@ -26,29 +26,32 @@ export class PrismaPayrollRepository implements PayrollRepository {
   constructor(private readonly prisma: PrismaService) {}
 
   async createPeriod(data: PayrollPeriodCreateData): Promise<PayrollPeriod> {
-    return this.prisma.$transaction(async (tx) => {
-      const startDate = new Date(data.startDate);
-      const endDate = new Date(data.endDate);
-      const overlap = await tx.payrollPeriod.findFirst({
-        where: {
-          tenantId: data.tenantId,
-          startDate: { lte: endDate },
-          endDate: { gte: startDate },
-        },
-        select: { id: true },
-      });
-      if (overlap) throw new Error('Payroll period overlaps an existing period');
+    return this.prisma.$transaction(
+      async (tx) => {
+        const startDate = new Date(data.startDate);
+        const endDate = new Date(data.endDate);
+        const overlap = await tx.payrollPeriod.findFirst({
+          where: {
+            tenantId: data.tenantId,
+            startDate: { lte: endDate },
+            endDate: { gte: startDate },
+          },
+          select: { id: true },
+        });
+        if (overlap) throw new Error('Payroll period overlaps an existing period');
 
-      return (await tx.payrollPeriod.create({
-        data: {
-          tenantId: data.tenantId,
-          startDate,
-          endDate,
-          frequency: data.frequency ?? 'MONTHLY',
-          notes: data.notes ?? null,
-        },
-      })) as any;
-    }, { isolationLevel: 'Serializable' });
+        return (await tx.payrollPeriod.create({
+          data: {
+            tenantId: data.tenantId,
+            startDate,
+            endDate,
+            frequency: data.frequency ?? 'MONTHLY',
+            notes: data.notes ?? null,
+          },
+        })) as any;
+      },
+      { isolationLevel: 'Serializable' },
+    );
   }
 
   async findPeriodById(id: string): Promise<PayrollPeriod | null> {
@@ -139,11 +142,13 @@ export class PrismaPayrollRepository implements PayrollRepository {
   }
 
   async findPayslipsByPeriod(periodId: string): Promise<Payslip[]> {
-    return (await this.prisma.payslip.findMany({
-      where: { periodId },
-      orderBy: { createdAt: 'asc' },
-      include: { lines: true },
-    })).map(this.mapPayslipToDomain);
+    return (
+      await this.prisma.payslip.findMany({
+        where: { periodId },
+        orderBy: { createdAt: 'asc' },
+        include: { lines: true },
+      })
+    ).map(this.mapPayslipToDomain);
   }
 
   async findPayslipById(id: string, tenantId: string): Promise<Payslip | null> {
@@ -385,7 +390,11 @@ export class PrismaPayrollRepository implements PayrollRepository {
 
     if (commissionIds.size > 0) {
       const commissionsUpdated = await tx.salesCommission.updateMany({
-        where: { id: { in: Array.from(commissionIds) }, tenantId: period.tenantId, status: 'pending' },
+        where: {
+          id: { in: Array.from(commissionIds) },
+          tenantId: period.tenantId,
+          status: 'pending',
+        },
         data: { status: 'paid', paidAt: new Date() },
       });
       if (commissionsUpdated.count !== commissionIds.size) {

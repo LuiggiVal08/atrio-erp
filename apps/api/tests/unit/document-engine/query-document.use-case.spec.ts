@@ -1,7 +1,10 @@
 import { QueryDocumentUseCase } from '../../../src/modules/document-engine/application/query-document.use-case';
 import { DocumentRepository } from '../../../src/modules/document-engine/domain/document.repository.interface';
 import { DocumentEventRepository } from '../../../src/modules/document-engine/domain/document-event.repository.interface';
-import { DocumentType, DocumentStatus } from '../../../src/modules/document-engine/domain/document.entity';
+import {
+  DocumentType,
+  DocumentStatus,
+} from '../../../src/modules/document-engine/domain/document.entity';
 
 describe('QueryDocumentUseCase', () => {
   let useCase: QueryDocumentUseCase;

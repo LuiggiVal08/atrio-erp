@@ -15,7 +15,14 @@ type SetupOptions = {
 };
 
 describe('AuditInterceptor', () => {
-  const setup = ({ method = 'POST', url = '/api/v1/auth/activity', body, responseBody, params = {}, product }: SetupOptions) => {
+  const setup = ({
+    method = 'POST',
+    url = '/api/v1/auth/activity',
+    body,
+    responseBody,
+    params = {},
+    product,
+  }: SetupOptions) => {
     const prisma = {
       auditLog: { create: jest.fn().mockResolvedValue({}) },
       product: { findFirst: jest.fn().mockResolvedValue(product ?? null) },
@@ -61,7 +68,10 @@ describe('AuditInterceptor', () => {
   });
 
   it('ignores ids that are not UUIDs', async () => {
-    const { data } = await intercept({ responseBody: { id: 'not-a-uuid' }, params: { id: 'unknown' } });
+    const { data } = await intercept({
+      responseBody: { id: 'not-a-uuid' },
+      params: { id: 'unknown' },
+    });
     expect(data.entityId).toBeNull();
   });
 

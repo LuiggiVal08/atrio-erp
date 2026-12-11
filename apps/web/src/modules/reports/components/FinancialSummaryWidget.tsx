@@ -56,7 +56,9 @@ export function FinancialSummaryWidget() {
           >
             <div className="flex min-w-0 items-center gap-2">
               <span className={`shrink-0 ${row.className}`}>{row.icon}</span>
-              <span title={row.label} className="truncate text-xs text-text-secondary">{row.label}</span>
+              <span title={row.label} className="truncate text-xs text-text-secondary">
+                {row.label}
+              </span>
             </div>
             <span className="shrink-0 font-mono text-sm font-semibold tabular-nums text-text-primary">
               {formatMoney(row.value, baseCurrency)}
@@ -91,15 +93,21 @@ export function FinancialSummaryWidget() {
       <dl className="mt-auto space-y-1 text-[11px] text-text-secondary">
         <div className="flex items-center justify-between gap-2">
           <dt className="truncate">{t('reports.dashboard.financialSales')}</dt>
-          <dd className="shrink-0 font-mono tabular-nums">{formatMoney(data.breakdown.salesIncome, baseCurrency)}</dd>
+          <dd className="shrink-0 font-mono tabular-nums">
+            {formatMoney(data.breakdown.salesIncome, baseCurrency)}
+          </dd>
         </div>
         <div className="flex items-center justify-between gap-2">
           <dt className="truncate">{t('reports.dashboard.financialPurchases')}</dt>
-          <dd className="shrink-0 font-mono tabular-nums">{formatMoney(data.breakdown.purchaseExpenses, baseCurrency)}</dd>
+          <dd className="shrink-0 font-mono tabular-nums">
+            {formatMoney(data.breakdown.purchaseExpenses, baseCurrency)}
+          </dd>
         </div>
         <div className="flex items-center justify-between gap-2">
           <dt className="truncate">{t('reports.dashboard.financialPettyCash')}</dt>
-          <dd className="shrink-0 font-mono tabular-nums">{formatMoney(data.breakdown.pettyCashExpenses, baseCurrency)}</dd>
+          <dd className="shrink-0 font-mono tabular-nums">
+            {formatMoney(data.breakdown.pettyCashExpenses, baseCurrency)}
+          </dd>
         </div>
       </dl>
     </div>

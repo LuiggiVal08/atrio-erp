@@ -1,4 +1,10 @@
-import { Injectable, Inject, NotFoundException, BadRequestException, Optional } from '@nestjs/common';
+import {
+  Injectable,
+  Inject,
+  NotFoundException,
+  BadRequestException,
+  Optional,
+} from '@nestjs/common';
 import { normalizeCurrency } from '@/common/utils/currency';
 import { PrismaService } from '@/infrastructure/database/prisma.service';
 import {
@@ -22,20 +28,28 @@ export class SalesInvoiceService {
   ) {}
 
   async create(data: {
-    tenantId: string; documentId: string; salesOrderId?: string;
-    clientId: string; subtotal: number; taxAmount: number; total: number;
-    currency: string; currencyRate?: number; notes?: string;
+    tenantId: string;
+    documentId: string;
+    salesOrderId?: string;
+    clientId: string;
+    subtotal: number;
+    taxAmount: number;
+    total: number;
+    currency: string;
+    currencyRate?: number;
+    notes?: string;
     dueDate?: Date;
   }) {
-    const advanceAppliedTotal = data.salesOrderId && this.advances
-      ? await this.advances.applyAdvanceDiscount({
-        tenantId: data.tenantId,
-        salesOrderId: data.salesOrderId,
-        documentId: data.documentId,
-        total: data.total,
-        currency: data.currency,
-      })
-      : 0;
+    const advanceAppliedTotal =
+      data.salesOrderId && this.advances
+        ? await this.advances.applyAdvanceDiscount({
+            tenantId: data.tenantId,
+            salesOrderId: data.salesOrderId,
+            documentId: data.documentId,
+            total: data.total,
+            currency: data.currency,
+          })
+        : 0;
     const receivableTotal = data.dueDate
       ? Math.round((data.total - advanceAppliedTotal + Number.EPSILON) * 100) / 100
       : 0;
@@ -76,10 +90,22 @@ export class SalesInvoiceService {
     return this.repo.updateInvoiceStatus(id, 'approved');
   }
 
-  async update(id: string, data: { clientId?: string; subtotal?: number; taxAmount?: number; total?: number; currency?: string; currencyRate?: number; notes?: string }) {
+  async update(
+    id: string,
+    data: {
+      clientId?: string;
+      subtotal?: number;
+      taxAmount?: number;
+      total?: number;
+      currency?: string;
+      currencyRate?: number;
+      notes?: string;
+    },
+  ) {
     const invoice = await this.repo.findInvoiceById(id);
     if (!invoice) throw new NotFoundException('Sales invoice not found');
-    if (data.total !== undefined && data.total < 0) throw new BadRequestException('Total must be >= 0');
+    if (data.total !== undefined && data.total < 0)
+      throw new BadRequestException('Total must be >= 0');
     return this.repo.updateInvoice(id, data as any);
   }
 
@@ -97,7 +123,8 @@ export class SalesInvoiceService {
     const invoice = await this.repo.findInvoiceById(id);
     if (!invoice) throw new NotFoundException('Sales invoice not found');
     if (invoice.status === 'paid') throw new BadRequestException('Invoice is already paid');
-    if (invoice.status === 'cancelled') throw new BadRequestException('Cannot pay a cancelled invoice');
+    if (invoice.status === 'cancelled')
+      throw new BadRequestException('Cannot pay a cancelled invoice');
 
     let destination: PaymentDestination | null = null;
     let registerId = options?.cashRegisterId;

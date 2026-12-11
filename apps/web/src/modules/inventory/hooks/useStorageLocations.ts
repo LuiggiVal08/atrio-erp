@@ -21,7 +21,7 @@ export interface StorageLocation {
 
 function unwrap<T>(data: unknown): T {
   const payload = data as { data?: T; items?: T };
-  return (payload?.data ?? payload?.items ?? (data as T));
+  return payload?.data ?? payload?.items ?? (data as T);
 }
 
 function locationsKey(tenantId: string | null, warehouseId: string) {

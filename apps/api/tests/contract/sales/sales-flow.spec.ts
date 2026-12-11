@@ -14,8 +14,6 @@ describe('Sales Flow API (contract)', () => {
   });
 
   it('GET /api/v1/sales/orders should return 401 without auth', async () => {
-    await request(app.getHttpServer())
-      .get('/api/v1/sales/orders')
-      .expect(401);
+    await request(app.getHttpServer()).get('/api/v1/sales/orders').expect(401);
   });
 });

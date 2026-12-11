@@ -14,8 +14,6 @@ describe('Stock API (contract)', () => {
   });
 
   it('GET /api/v1/inventory/stock/:productId/:warehouseId should return 401 without auth', async () => {
-    await request(app.getHttpServer())
-      .get('/api/v1/inventory/stock/prod-1/wh-1')
-      .expect(401);
+    await request(app.getHttpServer()).get('/api/v1/inventory/stock/prod-1/wh-1').expect(401);
   });
 });

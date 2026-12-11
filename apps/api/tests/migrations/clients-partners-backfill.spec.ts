@@ -14,10 +14,16 @@ describe('Legacy client partner backfill', () => {
     const path = require('path');
     const fs = require('fs');
     const sql: string = fs.readFileSync(
-      path.resolve(__dirname, '../../prisma/migrations/20261130001400_backfill_clients_to_partners/migration.sql'),
+      path.resolve(
+        __dirname,
+        '../../prisma/migrations/20261130001400_backfill_clients_to_partners/migration.sql',
+      ),
       'utf-8',
     );
-    for (const statement of sql.split(';').map((s: string) => s.trim()).filter(Boolean)) {
+    for (const statement of sql
+      .split(';')
+      .map((s: string) => s.trim())
+      .filter(Boolean)) {
       await prisma.$executeRawUnsafe(`${statement};`);
     }
   });

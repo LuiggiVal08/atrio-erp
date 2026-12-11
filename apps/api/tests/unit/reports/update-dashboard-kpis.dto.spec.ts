@@ -9,18 +9,20 @@ async function validatePayload(payload: unknown) {
 describe('UpdateDashboardKpisDto', () => {
   it('accepts up to 4 unique KPI identifiers', async () => {
     await expect(
-      validatePayload({ kpis: ['monthSales', 'ticketAverage', 'todayOrderCount', 'lowStockProducts'] }),
+      validatePayload({
+        kpis: ['monthSales', 'ticketAverage', 'todayOrderCount', 'lowStockProducts'],
+      }),
     ).resolves.toHaveLength(0);
   });
 
   it('rejects more than 4 KPI identifiers', async () => {
-    await expect(
-      validatePayload({ kpis: ['a', 'b', 'c', 'd', 'e'] }),
-    ).resolves.not.toHaveLength(0);
+    await expect(validatePayload({ kpis: ['a', 'b', 'c', 'd', 'e'] })).resolves.not.toHaveLength(0);
   });
 
   it('rejects duplicated KPI identifiers', async () => {
-    await expect(validatePayload({ kpis: ['monthSales', 'monthSales'] })).resolves.not.toHaveLength(0);
+    await expect(validatePayload({ kpis: ['monthSales', 'monthSales'] })).resolves.not.toHaveLength(
+      0,
+    );
   });
 
   it('rejects an empty selection', async () => {

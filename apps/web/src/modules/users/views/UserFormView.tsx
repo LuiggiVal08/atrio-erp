@@ -4,11 +4,7 @@ import { useNavigate, useParams } from 'react-router-dom';
 import { useForm } from '@tanstack/react-form';
 import { CheckSquare, Square } from 'lucide-react';
 import { applyServerErrors, resolveServerErrorMessage, FormInput } from '@/shared/form';
-import {
-  userEditFormSchema,
-  userFormSchema,
-  type UserFormValues,
-} from '@/shared/validation/user';
+import { userEditFormSchema, userFormSchema, type UserFormValues } from '@/shared/validation/user';
 import { useCreateUser } from '../hooks/useUsers';
 import { useRoles, useAssignRoles } from '@/modules/rbac/hooks/useRoles';
 import { useUsers } from '../hooks/useUsers';

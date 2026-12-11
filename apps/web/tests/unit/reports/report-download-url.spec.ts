@@ -8,12 +8,14 @@ describe('toAbsoluteDownloadUrl', () => {
   });
 
   it('joins relative API paths without duplicating the base', () => {
-    expect(toAbsoluteDownloadUrl('/api/v1/reports/history/1/download'))
-      .toBe('http://localhost:3000/api/v1/reports/history/1/download');
+    expect(toAbsoluteDownloadUrl('/api/v1/reports/history/1/download')).toBe(
+      'http://localhost:3000/api/v1/reports/history/1/download',
+    );
   });
 
   it('joins bare relative paths onto the API base', () => {
-    expect(toAbsoluteDownloadUrl('/reports/history/1/download'))
-      .toBe('http://localhost:3000/api/v1/reports/history/1/download');
+    expect(toAbsoluteDownloadUrl('/reports/history/1/download')).toBe(
+      'http://localhost:3000/api/v1/reports/history/1/download',
+    );
   });
 });

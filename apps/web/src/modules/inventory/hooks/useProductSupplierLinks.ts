@@ -38,19 +38,21 @@ export function useProductSupplierLinks(productId: string) {
 
 function useInvalidateProductSuppliers() {
   const queryClient = useQueryClient();
-  return (productId: string) => Promise.all([
-    queryClient.invalidateQueries({ queryKey: rootKey(productId) }),
-    queryClient.invalidateQueries({ queryKey: ['product', productId] }),
-    queryClient.invalidateQueries({ queryKey: ['inventory'] }),
-    queryClient.invalidateQueries({ queryKey: ['catalog-suppliers'] }),
-  ]);
+  return (productId: string) =>
+    Promise.all([
+      queryClient.invalidateQueries({ queryKey: rootKey(productId) }),
+      queryClient.invalidateQueries({ queryKey: ['product', productId] }),
+      queryClient.invalidateQueries({ queryKey: ['inventory'] }),
+      queryClient.invalidateQueries({ queryKey: ['catalog-suppliers'] }),
+    ]);
 }
 
 export function useCreateProductSupplierLink() {
   const invalidate = useInvalidateProductSuppliers();
   return useMutation({
     mutationFn: async ({ productId, ...data }: ProductSupplierPayload & { productId: string }) =>
-      (await api.post(`/inventory/products/${productId}/suppliers`, data)).data as ProductSupplierLink,
+      (await api.post(`/inventory/products/${productId}/suppliers`, data))
+        .data as ProductSupplierLink,
     onSuccess: (_data, variables) => invalidate(variables.productId),
   });
 }
@@ -58,8 +60,13 @@ export function useCreateProductSupplierLink() {
 export function useUpdateProductSupplierLink() {
   const invalidate = useInvalidateProductSuppliers();
   return useMutation({
-    mutationFn: async ({ productId, supplierId, ...data }: ProductSupplierPayload & { productId: string; supplierId: string }) =>
-      (await api.patch(`/inventory/products/${productId}/suppliers/${supplierId}`, data)).data as ProductSupplierLink,
+    mutationFn: async ({
+      productId,
+      supplierId,
+      ...data
+    }: ProductSupplierPayload & { productId: string; supplierId: string }) =>
+      (await api.patch(`/inventory/products/${productId}/suppliers/${supplierId}`, data))
+        .data as ProductSupplierLink,
     onSuccess: (_data, variables) => invalidate(variables.productId),
   });
 }
@@ -68,7 +75,8 @@ export function useSetPrimaryProductSupplierLink() {
   const invalidate = useInvalidateProductSuppliers();
   return useMutation({
     mutationFn: async ({ productId, supplierId }: { productId: string; supplierId: string }) =>
-      (await api.patch(`/inventory/products/${productId}/suppliers/${supplierId}/primary`)).data as ProductSupplierLink[],
+      (await api.patch(`/inventory/products/${productId}/suppliers/${supplierId}/primary`))
+        .data as ProductSupplierLink[],
     onSuccess: (_data, variables) => invalidate(variables.productId),
   });
 }

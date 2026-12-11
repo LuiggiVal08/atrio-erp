@@ -11,7 +11,12 @@ const payload = {
   issuedAt: '2026-11-30T13:50:00.000Z',
   branchId: null,
   issuer: { countryCode: 'CO', taxId: '900123456', legalName: 'Emisor SAS' },
-  recipient: { taxId: '800987654', identificationType: 'NIT_CO', legalName: 'Cliente SAS', contributorType: null },
+  recipient: {
+    taxId: '800987654',
+    identificationType: 'NIT_CO',
+    legalName: 'Cliente SAS',
+    contributorType: null,
+  },
   currency: 'COP',
   exchangeRate: null,
   currencyDecimals: 0,
@@ -29,7 +34,14 @@ const payload = {
     },
   ],
   taxes: [{ taxType: 'IVA_DEBIT', baseAmount: 100, rate: 19, amount: 19, isWithholding: false }],
-  totals: { subtotal: 100, exemptTotal: 0, nonTaxableTotal: 0, taxTotal: 19, transactionTaxTotal: 0, grandTotal: 119 },
+  totals: {
+    subtotal: 100,
+    exemptTotal: 0,
+    nonTaxableTotal: 0,
+    taxTotal: 19,
+    transactionTaxTotal: 0,
+    grandTotal: 119,
+  },
   previousDocument: null,
   idempotencyKey: 'op-1',
 } as CanonicalFiscalPayload;
@@ -46,7 +58,11 @@ describe('DianGatewayService', () => {
       sendTestSetAsync: jest.fn(),
       getStatus: jest.fn(),
     };
-    const signer = { signXml: jest.fn(async (xml: string) => ({ signedXml: xml.replace('</Invoice>', '<ds:Signature/></Invoice>') })) };
+    const signer = {
+      signXml: jest.fn(async (xml: string) => ({
+        signedXml: xml.replace('</Invoice>', '<ds:Signature/></Invoice>'),
+      })),
+    };
     const gateway = new DianGatewayService(
       {
         technicalKey: 'TEST_TECHNICAL_KEY',
@@ -71,7 +87,9 @@ describe('DianGatewayService', () => {
     expect(result.cufe).toMatch(/^[a-f0-9]{96}$/);
     expect(result.qrPayload).toContain(result.cufe);
     expect(result.xml).toContain('<ds:Signature/>');
-    expect(result.applicationResponseXml).toContain('<ApplicationResponse>OK</ApplicationResponse>');
+    expect(result.applicationResponseXml).toContain(
+      '<ApplicationResponse>OK</ApplicationResponse>',
+    );
   });
 
   it('returns rejected response on DIAN business rejection', async () => {

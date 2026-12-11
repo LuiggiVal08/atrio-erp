@@ -1,16 +1,35 @@
 import { PurchaseReturnService } from '../../../src/modules/purchasing/application/purchase-return.service';
 
 describe('PurchaseReturnService lifecycle', () => {
-  const lines = [{ purchaseOrderLineId: 'line-1', productId: 'p1', warehouseId: 'w1', quantity: 2, unitPrice: 3 }];
+  const lines = [
+    {
+      purchaseOrderLineId: 'line-1',
+      productId: 'p1',
+      warehouseId: 'w1',
+      quantity: 2,
+      unitPrice: 3,
+    },
+  ];
   function setup(status = 'draft') {
-    let ret: any = { id: 'ret-1', tenantId: 't1', purchaseOrderId: 'po-1', status, lines, userId: 'creator', resolution: 'supplier_credit' };
+    let ret: any = {
+      id: 'ret-1',
+      tenantId: 't1',
+      purchaseOrderId: 'po-1',
+      status,
+      lines,
+      userId: 'creator',
+      resolution: 'supplier_credit',
+    };
     const repo = {
-      findReturnById: jest.fn(async () => ret), validateReturnLines: jest.fn(), deleteReturn: jest.fn(),
+      findReturnById: jest.fn(async () => ret),
+      validateReturnLines: jest.fn(),
+      deleteReturn: jest.fn(),
       hasOpenInvoicesForOrder: jest.fn().mockResolvedValue(true),
       markOrderClosed: jest.fn(),
       transitionReturnStatus: jest.fn(async (_id, _tenant, expected, next) => {
         if (ret.status !== expected) return null;
-        ret = { ...ret, status: next }; return ret;
+        ret = { ...ret, status: next };
+        return ret;
       }),
     };
     const emitter = { emit: jest.fn() };
@@ -24,23 +43,35 @@ describe('PurchaseReturnService lifecycle', () => {
     await h.service.updateStatus('ret-1', 'approved', 't1', 'actor');
     await h.service.updateStatus('ret-1', 'completed', 't1', 'actor');
     expect(h.emitter.emit).toHaveBeenCalledTimes(1);
-    expect(h.emitter.emit).toHaveBeenCalledWith('document.returned', expect.objectContaining({
-      documentId: 'ret-1', triggeredBy: 'actor', documentType: 'purchase_return',
-      metadata: expect.objectContaining({ operationId: 'ret-1', lines: [expect.objectContaining({ lineId: 'line-1', quantity: 2, baseQuantity: 2 })] }),
-    }));
+    expect(h.emitter.emit).toHaveBeenCalledWith(
+      'document.returned',
+      expect.objectContaining({
+        documentId: 'ret-1',
+        triggeredBy: 'actor',
+        documentType: 'purchase_return',
+        metadata: expect.objectContaining({
+          operationId: 'ret-1',
+          lines: [expect.objectContaining({ lineId: 'line-1', quantity: 2, baseQuantity: 2 })],
+        }),
+      }),
+    );
   });
 
   it('does not emit when a concurrent transition already won', async () => {
-    const h = setup(); h.repo.transitionReturnStatus.mockResolvedValueOnce(null);
+    const h = setup();
+    h.repo.transitionReturnStatus.mockResolvedValueOnce(null);
     await expect(h.service.updateStatus('ret-1', 'approved', 't1')).rejects.toThrow('changed');
     expect(h.emitter.emit).not.toHaveBeenCalled();
   });
 
-  it.each(['draft', 'cancelled', 'rejected'])('cannot reprocess an approved return through %s', async next => {
-    const h = setup('approved');
-    await expect(h.service.updateStatus('ret-1', next, 't1')).rejects.toThrow('transition');
-    expect(h.emitter.emit).not.toHaveBeenCalled();
-  });
+  it.each(['draft', 'cancelled', 'rejected'])(
+    'cannot reprocess an approved return through %s',
+    async (next) => {
+      const h = setup('approved');
+      await expect(h.service.updateStatus('ret-1', next, 't1')).rejects.toThrow('transition');
+      expect(h.emitter.emit).not.toHaveBeenCalled();
+    },
+  );
 
   it('rejects foreign returns before resource validation or writes', async () => {
     const h = setup();

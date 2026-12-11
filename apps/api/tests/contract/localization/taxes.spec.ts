@@ -14,8 +14,6 @@ describe('Taxes API (contract)', () => {
   });
 
   it('GET /api/v1/localization/taxes should return 401 without auth', async () => {
-    await request(app.getHttpServer())
-      .get('/api/v1/localization/taxes')
-      .expect(401);
+    await request(app.getHttpServer()).get('/api/v1/localization/taxes').expect(401);
   });
 });

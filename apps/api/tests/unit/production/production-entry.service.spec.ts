@@ -43,25 +43,34 @@ describe('ProductionEntryService', () => {
     const cached = { id: 'entry-1', status: 'DRAFT' };
     idempotency.claim.mockResolvedValue({ replay: true, resultRef: JSON.stringify(cached) });
 
-    expect(await service.create({
-      tenantId: 'tenant-1', warehouseId: 'warehouse-1',
-      kind: ProductionEntryKind.CONSUMPTION, operationId: 'op-1',
-      lines: [{ productId: 'product-1', quantity: 1 }],
-    })).toEqual(cached);
+    expect(
+      await service.create({
+        tenantId: 'tenant-1',
+        warehouseId: 'warehouse-1',
+        kind: ProductionEntryKind.CONSUMPTION,
+        operationId: 'op-1',
+        lines: [{ productId: 'product-1', quantity: 1 }],
+      }),
+    ).toEqual(cached);
     expect(repo.create).not.toHaveBeenCalled();
   });
 
   it('completes the idempotency claim after creating the entry', async () => {
     repo.create.mockImplementation(async (entry) => entry);
     await service.create({
-      tenantId: 'tenant-1', warehouseId: 'warehouse-1',
-      kind: ProductionEntryKind.CONSUMPTION, operationId: 'op-1',
+      tenantId: 'tenant-1',
+      warehouseId: 'warehouse-1',
+      kind: ProductionEntryKind.CONSUMPTION,
+      operationId: 'op-1',
       lines: [{ productId: 'product-1', quantity: 1 }],
     });
-    expect(idempotency.complete).toHaveBeenCalledWith(expect.objectContaining({
-      operationType: 'production.entry.create',
-      operationId: 'op-1',
-    }), expect.any(String));
+    expect(idempotency.complete).toHaveBeenCalledWith(
+      expect.objectContaining({
+        operationType: 'production.entry.create',
+        operationId: 'op-1',
+      }),
+      expect.any(String),
+    );
   });
 
   it('defaults the unit cost to zero when not provided', async () => {
@@ -77,12 +86,20 @@ describe('ProductionEntryService', () => {
 
   it('computes the output unit cost from the batch consumption', async () => {
     repo.create.mockImplementation(async (entry) => entry);
-    repo.findAll.mockResolvedValue([{
-      id: 'consumption-1', tenantId: 'tenant-1', warehouseId: 'warehouse-1',
-      kind: ProductionEntryKind.CONSUMPTION, status: 'POSTED', notes: null,
-      batchCode: 'LOTE-1', reasonNote: null, operationKey: null,
-      lines: [{ id: 'line-1', productId: 'flour', quantity: 12, unitCost: 2 }],
-    }] as any);
+    repo.findAll.mockResolvedValue([
+      {
+        id: 'consumption-1',
+        tenantId: 'tenant-1',
+        warehouseId: 'warehouse-1',
+        kind: ProductionEntryKind.CONSUMPTION,
+        status: 'POSTED',
+        notes: null,
+        batchCode: 'LOTE-1',
+        reasonNote: null,
+        operationKey: null,
+        lines: [{ id: 'line-1', productId: 'flour', quantity: 12, unitCost: 2 }],
+      },
+    ] as any);
 
     await service.create({
       tenantId: 'tenant-1',
@@ -106,10 +123,15 @@ describe('ProductionEntryService', () => {
       kind: ProductionEntryKind.SHRINKAGE,
       batchCode: 'LOTE-1',
       reasonNote: 'Merma por evaporación',
-      lines: [{
-        productId: 'product-1', quantity: 1, unitCost: 5,
-        costEstimateSource: 'PRODUCT_COST', approvedByUserId: 'user-1',
-      }],
+      lines: [
+        {
+          productId: 'product-1',
+          quantity: 1,
+          unitCost: 5,
+          costEstimateSource: 'PRODUCT_COST',
+          approvedByUserId: 'user-1',
+        },
+      ],
     });
     expect(repo.create.mock.calls[0][0]).toMatchObject({
       batchCode: 'LOTE-1',

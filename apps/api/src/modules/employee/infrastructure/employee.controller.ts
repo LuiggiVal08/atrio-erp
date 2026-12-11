@@ -1,6 +1,16 @@
 import {
-  Controller, Get, Post, Patch, Delete, Body, Param, UseGuards,
-  NotFoundException, BadRequestException, Put, UnauthorizedException,
+  Controller,
+  Get,
+  Post,
+  Patch,
+  Delete,
+  Body,
+  Param,
+  UseGuards,
+  NotFoundException,
+  BadRequestException,
+  Put,
+  UnauthorizedException,
 } from '@nestjs/common';
 import { ApiTags, ApiBearerAuth, ApiOperation } from '@nestjs/swagger';
 import { ManageEmployeeUseCase } from '../application/manage-employee.use-case';
@@ -51,7 +61,12 @@ export class EmployeeController {
     @Body() dto: EmployeePaymentDetailsDto,
     @CurrentUser() user: EmployeeUser,
   ) {
-    const details = await this.manageEmployeeUseCase.savePaymentDetails(id, this.tenantId(user), user.id, dto);
+    const details = await this.manageEmployeeUseCase.savePaymentDetails(
+      id,
+      this.tenantId(user),
+      user.id,
+      dto,
+    );
     if (!details) throw new NotFoundException('Employee not found');
     return details;
   }
@@ -74,8 +89,14 @@ export class EmployeeController {
   }
 
   @Post('tenants/:tenantId/employees/setup')
-  @ApiOperation({ summary: 'Atomically onboard an employee using existing or explicit new organization' })
-  setup(@Param('tenantId') tenantId: string, @Body() dto: SetupEmployeeDto, @CurrentUser() user: EmployeeUser) {
+  @ApiOperation({
+    summary: 'Atomically onboard an employee using existing or explicit new organization',
+  })
+  setup(
+    @Param('tenantId') tenantId: string,
+    @Body() dto: SetupEmployeeDto,
+    @CurrentUser() user: EmployeeUser,
+  ) {
     return this.employeeSetup.setup(tenantId, user.id, dto);
   }
 
@@ -168,7 +189,8 @@ export class EmployeeController {
   }
 
   private tenantId(user: EmployeeUser | null | undefined): string {
-    if (!user?.tenantId) throw new UnauthorizedException('Authenticated tenant context is required');
+    if (!user?.tenantId)
+      throw new UnauthorizedException('Authenticated tenant context is required');
     return user.tenantId;
   }
 }

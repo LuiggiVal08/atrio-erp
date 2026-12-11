@@ -71,8 +71,18 @@ const providerOptions: Array<{ value: WalletProvider; label: string }> = [
 export function BankAccountListView() {
   const { t, locale } = useTranslation();
   const baseCurrency = useBaseCurrency();
-  const { data: accounts = [], isLoading: accountsLoading, refetch: refetchAccounts, isFetching: accountsFetching } = useBankAccounts({ includeInactive: true });
-  const { data: wallets = [], isLoading: walletsLoading, refetch: refetchWallets, isFetching: walletsFetching } = useWallets({ includeInactive: true });
+  const {
+    data: accounts = [],
+    isLoading: accountsLoading,
+    refetch: refetchAccounts,
+    isFetching: accountsFetching,
+  } = useBankAccounts({ includeInactive: true });
+  const {
+    data: wallets = [],
+    isLoading: walletsLoading,
+    refetch: refetchWallets,
+    isFetching: walletsFetching,
+  } = useWallets({ includeInactive: true });
   const createAccount = useCreateBankAccount();
   const updateAccount = useUpdateBankAccount();
   const createWallet = useCreateWallet();
@@ -82,7 +92,10 @@ export function BankAccountListView() {
   const [editing, setEditing] = useState<AccountRow | null>(null);
   const [detailAccount, setDetailAccount] = useState<AccountRow | null>(null);
   const [serverError, setServerError] = useState('');
-  const [pendingDeactivate, setPendingDeactivate] = useState<{ values: BankAccountFormValues; linked: PaymentMethod[] } | null>(null);
+  const [pendingDeactivate, setPendingDeactivate] = useState<{
+    values: BankAccountFormValues;
+    linked: PaymentMethod[];
+  } | null>(null);
   const [deactivateLinkedMethods, setDeactivateLinkedMethods] = useState(false);
 
   const saveAccount = async (
@@ -100,17 +113,20 @@ export function BankAccountListView() {
           accountType: value.accountType || 'checking',
           currency,
           isActive: value.isActive,
-          ...(options?.deactivateLinkedPaymentMethods ? { deactivateLinkedPaymentMethods: true } : {}),
+          ...(options?.deactivateLinkedPaymentMethods
+            ? { deactivateLinkedPaymentMethods: true }
+            : {}),
         };
         if (editing?.kind === 'BANK') await updateAccount.mutateAsync({ id: editing.id, data });
-        else await createAccount.mutateAsync({
-          name: data.name,
-          accountNumber: data.accountNumber,
-          bankName: data.bankName,
-          accountType: data.accountType,
-          currency: data.currency,
-          isActive: data.isActive,
-        });
+        else
+          await createAccount.mutateAsync({
+            name: data.name,
+            accountNumber: data.accountNumber,
+            bankName: data.bankName,
+            accountType: data.accountType,
+            currency: data.currency,
+            isActive: data.isActive,
+          });
       } else {
         const data = {
           name: value.name.trim(),
@@ -118,16 +134,19 @@ export function BankAccountListView() {
           reference: value.reference?.trim() || undefined,
           currency,
           isActive: value.isActive,
-          ...(options?.deactivateLinkedPaymentMethods ? { deactivateLinkedPaymentMethods: true } : {}),
+          ...(options?.deactivateLinkedPaymentMethods
+            ? { deactivateLinkedPaymentMethods: true }
+            : {}),
         };
         if (editing?.kind === 'WALLET') await updateWallet.mutateAsync({ id: editing.id, data });
-        else await createWallet.mutateAsync({
-          name: data.name,
-          provider: data.provider,
-          reference: data.reference,
-          currency: data.currency,
-          isActive: data.isActive,
-        });
+        else
+          await createWallet.mutateAsync({
+            name: data.name,
+            provider: data.provider,
+            reference: data.reference,
+            currency: data.currency,
+            isActive: data.isActive,
+          });
       }
       await Promise.all([refetchAccounts(), refetchWallets()]);
       form.reset(defaultValuesFor(baseCurrency));
@@ -171,41 +190,48 @@ export function BankAccountListView() {
   const [sortDirection, setSortDirection] = useState<'asc' | 'desc'>('asc');
   const rows = useMemo<AccountRow[]>(() => {
     const base: AccountRow[] = [
-    ...accounts.map((account) => ({
-      id: account.id,
-      kind: 'BANK' as const,
-      name: account.name || account.bankName,
-      detail: `${account.bankName} · ${account.accountNumber}`,
-      currency: normalizeCurrency(account.currency),
-      balance: account.balance ?? 0,
-      isActive: account.isActive,
-      accountNumber: account.accountNumber ?? '',
-      bankName: account.bankName ?? '',
-      accountType: (account.accountType as 'checking' | 'savings' | 'cash') ?? 'checking',
-      provider: 'OTHER' as const,
-      reference: '',
-    })),
-    ...wallets.map((wallet) => ({
-      id: wallet.id,
-      kind: 'WALLET' as const,
-      name: wallet.name,
-      detail: `${providerOptions.find((option) => option.value === wallet.provider)?.label ?? wallet.provider}${wallet.reference ? ` · ${wallet.reference}` : ''}`,
-      currency: normalizeCurrency(wallet.currency),
-      balance: wallet.balance ?? 0,
-      isActive: wallet.isActive,
-      accountNumber: '',
-      bankName: '',
-      accountType: 'checking' as const,
-      provider: (wallet.provider as WalletProvider) ?? 'OTHER',
-      reference: wallet.reference ?? '',
-    })),
-  ];
+      ...accounts.map((account) => ({
+        id: account.id,
+        kind: 'BANK' as const,
+        name: account.name || account.bankName,
+        detail: `${account.bankName} · ${account.accountNumber}`,
+        currency: normalizeCurrency(account.currency),
+        balance: account.balance ?? 0,
+        isActive: account.isActive,
+        accountNumber: account.accountNumber ?? '',
+        bankName: account.bankName ?? '',
+        accountType: (account.accountType as 'checking' | 'savings' | 'cash') ?? 'checking',
+        provider: 'OTHER' as const,
+        reference: '',
+      })),
+      ...wallets.map((wallet) => ({
+        id: wallet.id,
+        kind: 'WALLET' as const,
+        name: wallet.name,
+        detail: `${providerOptions.find((option) => option.value === wallet.provider)?.label ?? wallet.provider}${wallet.reference ? ` · ${wallet.reference}` : ''}`,
+        currency: normalizeCurrency(wallet.currency),
+        balance: wallet.balance ?? 0,
+        isActive: wallet.isActive,
+        accountNumber: '',
+        bankName: '',
+        accountType: 'checking' as const,
+        provider: (wallet.provider as WalletProvider) ?? 'OTHER',
+        reference: wallet.reference ?? '',
+      })),
+    ];
     if (!sortColumn) return base;
     const dir = sortDirection === 'asc' ? 1 : -1;
     return [...base].sort((a: any, b: any) => {
-      const av = a?.[sortColumn]; const bv = b?.[sortColumn];
+      const av = a?.[sortColumn];
+      const bv = b?.[sortColumn];
       if (typeof av === 'number' && typeof bv === 'number') return dir * (av - bv);
-      return dir * String(av ?? '').localeCompare(String(bv ?? ''), undefined, { numeric: true, sensitivity: 'base' });
+      return (
+        dir *
+        String(av ?? '').localeCompare(String(bv ?? ''), undefined, {
+          numeric: true,
+          sensitivity: 'base',
+        })
+      );
     });
   }, [accounts, wallets, sortColumn, sortDirection]);
 
@@ -258,7 +284,11 @@ export function BankAccountListView() {
     await Promise.all([refetchAccounts(), refetchWallets()]);
   };
 
-  const isSaving = createAccount.isPending || updateAccount.isPending || createWallet.isPending || updateWallet.isPending;
+  const isSaving =
+    createAccount.isPending ||
+    updateAccount.isPending ||
+    createWallet.isPending ||
+    updateWallet.isPending;
 
   const accountFields = (
     <form
@@ -280,7 +310,12 @@ export function BankAccountListView() {
           ]}
         />
         <FormInput form={form} name="name" label={t('cash.bankAccounts.name')} required />
-        <FormSelect form={form} name="currency" label={t('purchasing.priceListCurrency')} options={currencyOptions} />
+        <FormSelect
+          form={form}
+          name="currency"
+          label={t('purchasing.priceListCurrency')}
+          options={currencyOptions}
+        />
         <div className="flex items-center gap-2 pt-7 text-sm text-text-primary">
           <Switch
             isSelected={isActive}
@@ -297,7 +332,12 @@ export function BankAccountListView() {
         {kind === 'BANK' ? (
           <>
             <FormInput form={form} name="bankName" label={t('cash.bankAccounts.bank')} required />
-            <FormInput form={form} name="accountNumber" label={t('cash.bankAccounts.accountNumber')} required />
+            <FormInput
+              form={form}
+              name="accountNumber"
+              label={t('cash.bankAccounts.accountNumber')}
+              required
+            />
             <FormSelect
               form={form}
               name="accountType"
@@ -352,11 +392,23 @@ export function BankAccountListView() {
               type="button"
               disabled={!sortColumn}
               onClick={() => setSortDirection((current) => (current === 'asc' ? 'desc' : 'asc'))}
-              aria-label={sortDirection === 'asc' ? t('cash.bankAccounts.sortAscending') : t('cash.bankAccounts.sortDescending')}
-              title={sortDirection === 'asc' ? t('cash.bankAccounts.sortAscending') : t('cash.bankAccounts.sortDescending')}
+              aria-label={
+                sortDirection === 'asc'
+                  ? t('cash.bankAccounts.sortAscending')
+                  : t('cash.bankAccounts.sortDescending')
+              }
+              title={
+                sortDirection === 'asc'
+                  ? t('cash.bankAccounts.sortAscending')
+                  : t('cash.bankAccounts.sortDescending')
+              }
               className="rounded-lg border border-border p-1.5 text-text-secondary transition-colors hover:text-text-primary disabled:cursor-not-allowed disabled:opacity-50"
             >
-              {sortDirection === 'asc' ? <ArrowUp size={14} aria-hidden="true" /> : <ArrowDown size={14} aria-hidden="true" />}
+              {sortDirection === 'asc' ? (
+                <ArrowUp size={14} aria-hidden="true" />
+              ) : (
+                <ArrowDown size={14} aria-hidden="true" />
+              )}
             </button>
           </div>
         }
@@ -520,11 +572,21 @@ export function BankAccountListView() {
         {pendingDeactivate && (
           <div className="space-y-4">
             <p className="text-sm text-text-primary">
-              Esta cuenta está asociada a {pendingDeactivate.linked.length} método(s) de pago activo(s)
+              Esta cuenta está asociada a {pendingDeactivate.linked.length} método(s) de pago
+              activo(s)
               {pendingDeactivate.linked.length > 0 && (
-                <> (ej. {pendingDeactivate.linked.slice(0, 2).map((m) => m.name).join(', ')}{pendingDeactivate.linked.length > 2 ? '…' : ''})</>
+                <>
+                  {' '}
+                  (ej.{' '}
+                  {pendingDeactivate.linked
+                    .slice(0, 2)
+                    .map((m) => m.name)
+                    .join(', ')}
+                  {pendingDeactivate.linked.length > 2 ? '…' : ''})
+                </>
               )}
-              . Si la desactivas, esos métodos no podrán usarse hasta que les asignes otra cuenta o los desactives.
+              . Si la desactivas, esos métodos no podrán usarse hasta que les asignes otra cuenta o
+              los desactives.
             </p>
             <label className="flex cursor-pointer items-start gap-2 rounded-md border border-border bg-surface p-3 text-sm text-text-primary">
               <input
@@ -533,10 +595,14 @@ export function BankAccountListView() {
                 onChange={(e) => setDeactivateLinkedMethods(e.target.checked)}
                 className="mt-0.5"
               />
-              <span>Desactivar también los {pendingDeactivate.linked.length} método(s) de pago vinculados</span>
+              <span>
+                Desactivar también los {pendingDeactivate.linked.length} método(s) de pago
+                vinculados
+              </span>
             </label>
             <p className="text-xs text-text-secondary">
-              Si no marcas esta opción, la cuenta se desactivará y los métodos asociados se marcarán con una alerta para reasignarlos.
+              Si no marcas esta opción, la cuenta se desactivará y los métodos asociados se marcarán
+              con una alerta para reasignarlos.
             </p>
             <div className="flex justify-end gap-3 pt-2">
               <button

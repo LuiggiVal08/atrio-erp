@@ -27,15 +27,31 @@ describe('LocalizationTaxService', () => {
   });
 
   it('should create a tax', async () => {
-    (mockRepo.createTax as jest.Mock).mockResolvedValue({ id: 'tax-1', name: 'IVA', rate: 16, type: 'percentage' });
-    const result = await service.create({ tenantId: 't1', name: 'IVA', rate: 16, type: 'percentage' });
+    (mockRepo.createTax as jest.Mock).mockResolvedValue({
+      id: 'tax-1',
+      name: 'IVA',
+      rate: 16,
+      type: 'percentage',
+    });
+    const result = await service.create({
+      tenantId: 't1',
+      name: 'IVA',
+      rate: 16,
+      type: 'percentage',
+    });
     expect(result).toHaveProperty('id', 'tax-1');
   });
 
   it('should create a tax scoped to a country', async () => {
     (mockRepo.createTax as jest.Mock).mockResolvedValue({ id: 'tax-2' });
 
-    await service.create({ tenantId: 't1', name: 'IGTF', rate: 3, type: 'percentage', country: 'CO' });
+    await service.create({
+      tenantId: 't1',
+      name: 'IGTF',
+      rate: 3,
+      type: 'percentage',
+      country: 'CO',
+    });
 
     expect(mockRepo.createTax).toHaveBeenCalledWith(expect.objectContaining({ country: 'CO' }));
   });
@@ -63,64 +79,125 @@ describe('LocalizationTaxService', () => {
     );
 
     await expect(service.findById('tax-1', 't1')).rejects.toBeInstanceOf(NotFoundException);
-    await expect(service.update('tax-1', { name: 'IVA Nuevo' }, 't1')).rejects.toBeInstanceOf(NotFoundException);
+    await expect(service.update('tax-1', { name: 'IVA Nuevo' }, 't1')).rejects.toBeInstanceOf(
+      NotFoundException,
+    );
   });
 
   it('normalizes trimmed strings and clears empty codes on update', async () => {
     const existing = new LocalizationTax(
-      'tax-1', 't1', 'IVA', 16, 'VAT', true, new Date('2026-01-01'), new Date('2026-01-01'),
-      'VE', 'GRAVADO', 'LINE_NET', new Date('2026-01-01'), null, 'VE_IVA_16', null, null, null, 'G',
+      'tax-1',
+      't1',
+      'IVA',
+      16,
+      'VAT',
+      true,
+      new Date('2026-01-01'),
+      new Date('2026-01-01'),
+      'VE',
+      'GRAVADO',
+      'LINE_NET',
+      new Date('2026-01-01'),
+      null,
+      'VE_IVA_16',
+      null,
+      null,
+      null,
+      'G',
     );
     (mockRepo.findTaxById as jest.Mock).mockResolvedValue(existing);
     (mockRepo.createTaxVersion as jest.Mock).mockResolvedValue(existing);
 
-    await service.update('tax-1', {
-      name: '  IVA General  ',
-      rate: 16,
-      type: 'VAT',
-      country: ' ve ',
-      code: '   ',
-      localCode: '',
-    }, 't1');
+    await service.update(
+      'tax-1',
+      {
+        name: '  IVA General  ',
+        rate: 16,
+        type: 'VAT',
+        country: ' ve ',
+        code: '   ',
+        localCode: '',
+      },
+      't1',
+    );
 
-    expect(mockRepo.createTaxVersion).toHaveBeenCalledWith('tax-1', expect.objectContaining({
-      name: 'IVA General',
-      country: 'VE',
-      code: null,
-      localCode: null,
-    }));
+    expect(mockRepo.createTaxVersion).toHaveBeenCalledWith(
+      'tax-1',
+      expect.objectContaining({
+        name: 'IVA General',
+        country: 'VE',
+        code: null,
+        localCode: null,
+      }),
+    );
   });
 
   it('updates in place when only non-versioned fields like isActive or type change', async () => {
     const existing = new LocalizationTax(
-      'tax-1', 't1', 'IVA', 16, 'VAT', true, new Date('2026-01-01'), new Date('2026-01-01'),
-      'VE', 'GRAVADO', 'LINE_NET', new Date('2026-01-01'), null, 'VE_IVA_16', null, null, null, 'G',
+      'tax-1',
+      't1',
+      'IVA',
+      16,
+      'VAT',
+      true,
+      new Date('2026-01-01'),
+      new Date('2026-01-01'),
+      'VE',
+      'GRAVADO',
+      'LINE_NET',
+      new Date('2026-01-01'),
+      null,
+      'VE_IVA_16',
+      null,
+      null,
+      null,
+      'G',
     );
     (mockRepo.findTaxById as jest.Mock).mockResolvedValue(existing);
     (mockRepo.updateTax as jest.Mock).mockResolvedValue({ ...existing, isActive: false });
 
-    await service.update('tax-1', {
-      name: 'IVA',
-      rate: 16,
-      type: 'VAT',
-      country: 'VE',
-      code: 'VE_IVA_16',
-      localCode: 'G',
-      isActive: false,
-    }, 't1');
+    await service.update(
+      'tax-1',
+      {
+        name: 'IVA',
+        rate: 16,
+        type: 'VAT',
+        country: 'VE',
+        code: 'VE_IVA_16',
+        localCode: 'G',
+        isActive: false,
+      },
+      't1',
+    );
 
     expect(mockRepo.createTaxVersion).not.toHaveBeenCalled();
-    expect(mockRepo.updateTax).toHaveBeenCalledWith('tax-1', expect.objectContaining({ isActive: false }));
+    expect(mockRepo.updateTax).toHaveBeenCalledWith(
+      'tax-1',
+      expect.objectContaining({ isActive: false }),
+    );
   });
 
   it('rejects editing a superseded tax version', async () => {
     const superseded = new LocalizationTax(
-      'tax-old', 't1', 'IVA', 16, 'VAT', true, new Date('2026-01-01'), new Date('2026-01-01'),
-      'VE', 'GRAVADO', 'LINE_NET', new Date('2026-01-01'), new Date('2026-06-01'),
+      'tax-old',
+      't1',
+      'IVA',
+      16,
+      'VAT',
+      true,
+      new Date('2026-01-01'),
+      new Date('2026-01-01'),
+      'VE',
+      'GRAVADO',
+      'LINE_NET',
+      new Date('2026-01-01'),
+      new Date('2026-06-01'),
     );
     (mockRepo.findTaxById as jest.Mock).mockResolvedValue(superseded);
 
-    await expect(service.update('tax-old', { name: 'IVA 2' }, 't1')).rejects.toBeInstanceOf(BadRequestException);
+    await expect(service.update('tax-old', { name: 'IVA 2' }, 't1')).rejects.toBeInstanceOf(
+      BadRequestException,
+    );
   });
 });
 

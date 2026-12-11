@@ -1,4 +1,10 @@
-import { EmploymentRelationship, EmploymentChange, EmploymentStatus, ChangeType, EmploymentReason } from './employment-relationship.entity';
+import {
+  EmploymentRelationship,
+  EmploymentChange,
+  EmploymentStatus,
+  ChangeType,
+  EmploymentReason,
+} from './employment-relationship.entity';
 
 export interface CreateRelationshipData {
   tenantId: string;
@@ -21,7 +27,11 @@ export interface EmploymentRepository {
   findById(id: string): Promise<EmploymentRelationship | null>;
   findByTenant(tenantId: string, status?: EmploymentStatus): Promise<EmploymentRelationship[]>;
   findByEmployee(employeeId: string): Promise<EmploymentRelationship[]>;
-  updateStatus(relationshipId: string, newStatus: EmploymentStatus, endDate?: Date): Promise<EmploymentRelationship>;
+  updateStatus(
+    relationshipId: string,
+    newStatus: EmploymentStatus,
+    endDate?: Date,
+  ): Promise<EmploymentRelationship>;
 
   addChange(data: {
     relationshipId: string;

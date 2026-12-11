@@ -2,7 +2,9 @@ import type { PartnerTaxRegime } from '@/core/business-partners/domain/partner.e
 import { Client } from './client.entity';
 import { Vendor } from './vendor.entity';
 
-export type UpdateClientData = Partial<Omit<Client, 'id' | 'tenantId' | 'createdAt' | 'email' | 'phone' | 'address'>> & {
+export type UpdateClientData = Partial<
+  Omit<Client, 'id' | 'tenantId' | 'createdAt' | 'email' | 'phone' | 'address'>
+> & {
   tenantId?: string;
   updatedById?: string;
   email?: string | null;
@@ -35,7 +37,9 @@ export interface VendorAddressInput {
   postalCode?: string;
 }
 
-export type UpdateVendorData = Partial<Omit<Vendor, 'id' | 'tenantId' | 'createdAt' | 'contacts' | 'address'>> & {
+export type UpdateVendorData = Partial<
+  Omit<Vendor, 'id' | 'tenantId' | 'createdAt' | 'contacts' | 'address'>
+> & {
   tenantId?: string;
   updatedById?: string;
   contacts?: UpdateVendorContactData[];
@@ -131,13 +135,19 @@ export interface ClientVendorRepository {
   findClientsPage?(tenantId: string, filter: PartnerListFilter): Promise<PartnerListPage<Client>>;
   findVendorsPage?(tenantId: string, filter: PartnerListFilter): Promise<PartnerListPage<Vendor>>;
   createClient(data: CreateClientData): Promise<Client>;
-  findAllClients(tenantId: string, filter?: { isActive?: boolean; search?: string }): Promise<Client[]>;
+  findAllClients(
+    tenantId: string,
+    filter?: { isActive?: boolean; search?: string },
+  ): Promise<Client[]>;
   findClientById(id: string): Promise<Client | null>;
   updateClient(id: string, data: UpdateClientData): Promise<Client>;
   softDeleteClient(id: string, deletedById?: string): Promise<void>;
 
   createVendor(data: CreateVendorData): Promise<Vendor>;
-  findAllVendors(tenantId: string, filter?: { isActive?: boolean; search?: string }): Promise<Vendor[]>;
+  findAllVendors(
+    tenantId: string,
+    filter?: { isActive?: boolean; search?: string },
+  ): Promise<Vendor[]>;
   findVendorsByCategory(tenantId: string, categoryId: string): Promise<Vendor[]>;
   findVendorById(id: string): Promise<Vendor | null>;
   updateVendor(id: string, data: UpdateVendorData): Promise<Vendor>;

@@ -44,8 +44,9 @@ async function main() {
     }
   }
 
-  const countryRows = countries.map((country) =>
-    `(${sql(country.iso2)}, ${sql(country.name)}, ${sql(country.phonecode)}, ${sql(country.emoji)}, ${sql(country.currency)})`,
+  const countryRows = countries.map(
+    (country) =>
+      `(${sql(country.iso2)}, ${sql(country.name)}, ${sql(country.phonecode)}, ${sql(country.emoji)}, ${sql(country.currency)})`,
   );
 
   const output = [
@@ -64,7 +65,9 @@ async function main() {
   ].join('\n');
 
   writeFileSync(process.argv[2], output);
-  console.log(`countries=${countryRows.length} states=${stateRows.length} cities=${cityRows.length}`);
+  console.log(
+    `countries=${countryRows.length} states=${stateRows.length} cities=${cityRows.length}`,
+  );
 }
 
 main().catch((error) => {

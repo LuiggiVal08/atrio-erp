@@ -18,9 +18,10 @@ export class PrismaPriceListRepository implements PriceListRepository {
 
   private mapItem(r: any, revisionId?: string, priceListId?: string): PriceListItem {
     const conversionFactor = Number(r.conversionFactor);
-    const baseUnitCost = r.baseUnitCost === null || r.baseUnitCost === undefined
-      ? Number(r.unitPrice) / conversionFactor
-      : Number(r.baseUnitCost);
+    const baseUnitCost =
+      r.baseUnitCost === null || r.baseUnitCost === undefined
+        ? Number(r.unitPrice) / conversionFactor
+        : Number(r.baseUnitCost);
     return new PriceListItem(
       r.id,
       r.revisionId ?? revisionId,
@@ -90,8 +91,15 @@ export class PrismaPriceListRepository implements PriceListRepository {
     await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${key}))`;
   }
 
-  private async lockScopes(tx: any, tenantId: string, vendorId: string, currencies: string[]): Promise<void> {
-    const keys = [...new Set(currencies.map((currency) => `price-list:${tenantId}:${vendorId}:${currency}`))].sort();
+  private async lockScopes(
+    tx: any,
+    tenantId: string,
+    vendorId: string,
+    currencies: string[],
+  ): Promise<void> {
+    const keys = [
+      ...new Set(currencies.map((currency) => `price-list:${tenantId}:${vendorId}:${currency}`)),
+    ].sort();
     for (const key of keys) await this.lock(tx, key);
   }
 
@@ -108,14 +116,15 @@ export class PrismaPriceListRepository implements PriceListRepository {
   }
 
   private cloneItem(item: any, tenantId: string, overrides?: Partial<AddPriceListItemData>): any {
-    const hasMinQuantity = overrides !== undefined && Object.prototype.hasOwnProperty.call(overrides, 'minQuantity');
+    const hasMinQuantity =
+      overrides !== undefined && Object.prototype.hasOwnProperty.call(overrides, 'minQuantity');
     return {
       tenantId,
       productId: overrides?.productId ?? item.productId,
       unitPrice: overrides?.unitPrice ?? Number(item.unitPrice),
       purchaseUnit: overrides?.purchaseUnit ?? item.purchaseUnit,
       conversionFactor: overrides?.conversionFactor ?? Number(item.conversionFactor),
-      minQuantity: hasMinQuantity ? overrides?.minQuantity ?? null : item.minQuantity ?? null,
+      minQuantity: hasMinQuantity ? (overrides?.minQuantity ?? null) : (item.minQuantity ?? null),
       baseUnitCost: overrides?.baseUnitCost ?? Number(item.baseUnitCost),
     };
   }
@@ -211,11 +220,21 @@ export class PrismaPriceListRepository implements PriceListRepository {
         include: { revisions: { where: { supersededBy: null }, include: { items: true } } },
       });
       if (data.isActive ?? true) {
-        await this.deactivateOtherLists(tx, data.tenantId, data.vendorId, data.currency, list.id, data.createdById);
+        await this.deactivateOtherLists(
+          tx,
+          data.tenantId,
+          data.vendorId,
+          data.currency,
+          list.id,
+          data.createdById,
+        );
       }
       return list;
     });
-    const names = await this.vendorNames(created.tenantId, created.vendorId ? [created.vendorId] : []);
+    const names = await this.vendorNames(
+      created.tenantId,
+      created.vendorId ? [created.vendorId] : [],
+    );
     return this.mapList(created.revisions[0], names);
   }
 
@@ -255,7 +274,12 @@ export class PrismaPriceListRepository implements PriceListRepository {
     return this.mapList(revision, names);
   }
 
-  async findActiveForVendor(tenantId: string, vendorId: string, currency: string, date: Date): Promise<PriceList | null> {
+  async findActiveForVendor(
+    tenantId: string,
+    vendorId: string,
+    currency: string,
+    date: Date,
+  ): Promise<PriceList | null> {
     const revision = await this.prisma.priceRevision.findFirst({
       where: {
         tenantId,
@@ -296,15 +320,26 @@ export class PrismaPriceListRepository implements PriceListRepository {
         priceListId: id,
         revisionNumber: Number(current.revisionNumber) + 1,
         currency,
-        validFrom: Object.prototype.hasOwnProperty.call(data, 'validFrom') ? data.validFrom ?? null : current.validFrom,
-        validTo: Object.prototype.hasOwnProperty.call(data, 'validTo') ? data.validTo ?? null : current.validTo,
+        validFrom: Object.prototype.hasOwnProperty.call(data, 'validFrom')
+          ? (data.validFrom ?? null)
+          : current.validFrom,
+        validTo: Object.prototype.hasOwnProperty.call(data, 'validTo')
+          ? (data.validTo ?? null)
+          : current.validTo,
         isActive,
         supersedesId: current.id,
         createdById: data.createdById,
         items: current.items.map((item: any) => this.cloneItem(item, tenantId)),
       });
       if (isActive) {
-        await this.deactivateOtherLists(tx, tenantId, current.priceList.vendorId, currency, id, data.createdById);
+        await this.deactivateOtherLists(
+          tx,
+          tenantId,
+          current.priceList.vendorId,
+          currency,
+          id,
+          data.createdById,
+        );
       }
       return { ...revision, priceList: current.priceList };
     });
@@ -348,11 +383,7 @@ export class PrismaPriceListRepository implements PriceListRepository {
       if (current.items.some((item: any) => item.productId === data.productId)) {
         throw new BadRequestException('Product already exists in the current price list revision');
       }
-      const newItem = this.cloneItem(
-        { productId: data.productId },
-        tenantId,
-        data,
-      );
+      const newItem = this.cloneItem({ productId: data.productId }, tenantId, data);
       const revision = await this.insertRevision(tx, {
         tenantId,
         priceListId: data.priceListId,
@@ -381,9 +412,11 @@ export class PrismaPriceListRepository implements PriceListRepository {
       if (!current.items.some((item: any) => item.id === data.itemId)) {
         throw new NotFoundException('Price list item not found in the current revision');
       }
-      const items = current.items.map((item: any) => (
-        item.id === data.itemId ? this.cloneItem(item, tenantId, data) : this.cloneItem(item, tenantId)
-      ));
+      const items = current.items.map((item: any) =>
+        item.id === data.itemId
+          ? this.cloneItem(item, tenantId, data)
+          : this.cloneItem(item, tenantId),
+      );
       const revision = await this.insertRevision(tx, {
         tenantId,
         priceListId: data.priceListId,
@@ -396,7 +429,11 @@ export class PrismaPriceListRepository implements PriceListRepository {
         createdById: data.createdById,
         items,
       });
-      const item = revision.items.find((entry: any) => entry.productId === current.items.find((entry: any) => entry.id === data.itemId).productId);
+      const item = revision.items.find(
+        (entry: any) =>
+          entry.productId ===
+          current.items.find((entry: any) => entry.id === data.itemId).productId,
+      );
       return { ...item, priceListId: data.priceListId };
     });
     return this.mapItem(created);
@@ -475,7 +512,10 @@ export class PrismaPriceListRepository implements PriceListRepository {
         baseUnitCost: Number(item.baseUnitCost),
         purchaseUnit: item.purchaseUnit,
         conversionFactor: Number(item.conversionFactor),
-        minQuantity: item.minQuantity === null || item.minQuantity === undefined ? null : Number(item.minQuantity),
+        minQuantity:
+          item.minQuantity === null || item.minQuantity === undefined
+            ? null
+            : Number(item.minQuantity),
         revisionId: revision.id,
         priceListId: revision.priceListId,
       }));

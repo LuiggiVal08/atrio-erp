@@ -92,8 +92,6 @@ describe('PrismaFiscalDocumentRepository', () => {
     };
     const repository = new PrismaFiscalDocumentRepository(prisma as never);
 
-    await expect(
-      repository.claimForSigning(record.id, FiscalStatus.DRAFT, 1),
-    ).resolves.toBe(false);
+    await expect(repository.claimForSigning(record.id, FiscalStatus.DRAFT, 1)).resolves.toBe(false);
   });
 });

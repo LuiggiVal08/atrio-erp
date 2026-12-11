@@ -1,7 +1,15 @@
 import { useMemo, useState } from 'react';
 import { useTranslation } from '@/shared/hooks/useTranslation';
 import { useNavigate } from 'react-router-dom';
-import { ChevronDown, ChevronUp, ChevronsUpDown, Pencil, Trash2, Shield, RotateCw } from 'lucide-react';
+import {
+  ChevronDown,
+  ChevronUp,
+  ChevronsUpDown,
+  Pencil,
+  Trash2,
+  Shield,
+  RotateCw,
+} from 'lucide-react';
 import { ListPagination } from '@/core/components/ListPagination';
 import { StatusPill } from '@/core/components/StatusPill';
 import { usePagination } from '@/shared/hooks/usePagination';
@@ -26,8 +34,21 @@ export function RoleListView() {
     });
   }, [roles, sortKey, sortDir]);
   const pagination = usePagination(sorted, { resetKey: `${sortKey}|${sortDir}` });
-  const toggleSort = (key: SortKey) => { if (sortKey === key) setSortDir((d)=>d==='asc'?'desc':'asc'); else { setSortKey(key); setSortDir('asc'); } };
-  const SortIcon = ({ col }: { col: SortKey }) => sortKey !== col ? <ChevronsUpDown size={12} className="text-text-secondary" aria-hidden="true" /> : sortDir==='asc' ? <ChevronUp size={12} className="text-accent" aria-hidden="true" /> : <ChevronDown size={12} className="text-accent" aria-hidden="true" />;
+  const toggleSort = (key: SortKey) => {
+    if (sortKey === key) setSortDir((d) => (d === 'asc' ? 'desc' : 'asc'));
+    else {
+      setSortKey(key);
+      setSortDir('asc');
+    }
+  };
+  const SortIcon = ({ col }: { col: SortKey }) =>
+    sortKey !== col ? (
+      <ChevronsUpDown size={12} className="text-text-secondary" aria-hidden="true" />
+    ) : sortDir === 'asc' ? (
+      <ChevronUp size={12} className="text-accent" aria-hidden="true" />
+    ) : (
+      <ChevronDown size={12} className="text-accent" aria-hidden="true" />
+    );
 
   if (isLoading) {
     return (
@@ -65,14 +86,58 @@ export function RoleListView() {
           <table className="w-full min-w-[720px] text-left text-sm">
             <thead>
               <tr className="border-b border-border text-xs font-semibold text-text-secondary">
-                <th className="px-4 py-3" aria-sort={sortKey==='name'?(sortDir==='asc'?'ascending':'descending'):'none'}>
-                  <button type="button" onClick={()=>toggleSort('name')} className="inline-flex items-center gap-1 hover:text-text-primary"><span>{t('rbac.role.name')}</span><SortIcon col="name" /></button>
+                <th
+                  className="px-4 py-3"
+                  aria-sort={
+                    sortKey === 'name' ? (sortDir === 'asc' ? 'ascending' : 'descending') : 'none'
+                  }
+                >
+                  <button
+                    type="button"
+                    onClick={() => toggleSort('name')}
+                    className="inline-flex items-center gap-1 hover:text-text-primary"
+                  >
+                    <span>{t('rbac.role.name')}</span>
+                    <SortIcon col="name" />
+                  </button>
                 </th>
-                <th className="px-4 py-3" aria-sort={sortKey==='description'?(sortDir==='asc'?'ascending':'descending'):'none'}>
-                  <button type="button" onClick={()=>toggleSort('description')} className="inline-flex items-center gap-1 hover:text-text-primary"><span>{t('rbac.role.description')}</span><SortIcon col="description" /></button>
+                <th
+                  className="px-4 py-3"
+                  aria-sort={
+                    sortKey === 'description'
+                      ? sortDir === 'asc'
+                        ? 'ascending'
+                        : 'descending'
+                      : 'none'
+                  }
+                >
+                  <button
+                    type="button"
+                    onClick={() => toggleSort('description')}
+                    className="inline-flex items-center gap-1 hover:text-text-primary"
+                  >
+                    <span>{t('rbac.role.description')}</span>
+                    <SortIcon col="description" />
+                  </button>
                 </th>
-                <th className="px-4 py-3" aria-sort={sortKey==='permissions'?(sortDir==='asc'?'ascending':'descending'):'none'}>
-                  <button type="button" onClick={()=>toggleSort('permissions')} className="inline-flex items-center gap-1 hover:text-text-primary"><span>{t('rbac.permissions')}</span><SortIcon col="permissions" /></button>
+                <th
+                  className="px-4 py-3"
+                  aria-sort={
+                    sortKey === 'permissions'
+                      ? sortDir === 'asc'
+                        ? 'ascending'
+                        : 'descending'
+                      : 'none'
+                  }
+                >
+                  <button
+                    type="button"
+                    onClick={() => toggleSort('permissions')}
+                    className="inline-flex items-center gap-1 hover:text-text-primary"
+                  >
+                    <span>{t('rbac.permissions')}</span>
+                    <SortIcon col="permissions" />
+                  </button>
                 </th>
                 <th className="px-4 py-3 text-right">{t('common.actions')}</th>
               </tr>
@@ -93,14 +158,18 @@ export function RoleListView() {
                     <td className="max-w-[16rem] px-4 py-3">
                       <div className="flex min-w-0 items-center gap-2">
                         <Shield size={16} className="shrink-0 text-accent" />
-                        <span className="truncate text-text-primary" title={role.name}>{role.name}</span>
+                        <span className="truncate text-text-primary" title={role.name}>
+                          {role.name}
+                        </span>
                         {role.isSystem && (
                           <StatusPill tone="accent">{t('rbac.role.isSystem')}</StatusPill>
                         )}
                       </div>
                     </td>
                     <td className="max-w-[20rem] px-4 py-3 text-text-secondary">
-                      <span className="block truncate" title={role.description || undefined}>{role.description || '-'}</span>
+                      <span className="block truncate" title={role.description || undefined}>
+                        {role.description || '-'}
+                      </span>
                     </td>
                     <td className="px-4 py-3">
                       <span className="font-mono text-xs tabular-nums text-text-secondary">

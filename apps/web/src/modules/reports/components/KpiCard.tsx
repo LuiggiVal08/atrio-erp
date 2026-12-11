@@ -74,8 +74,9 @@ function KpiCardComponent({
   const baseCurrency = useBaseCurrency();
 
   const showRing = viz === 'ring' || (viz === undefined && progress !== undefined);
-  const showSpark = viz === 'sparkline'
-    || (viz === undefined && progress === undefined && series !== undefined && series.length > 1);
+  const showSpark =
+    viz === 'sparkline' ||
+    (viz === undefined && progress === undefined && series !== undefined && series.length > 1);
   const showChangeBar = viz === 'change-bar' || (viz === undefined && change !== undefined);
 
   const cardClasses = `flex min-h-36 flex-col gap-2 rounded-2xl border p-4 ${
@@ -102,7 +103,11 @@ function KpiCardComponent({
           {typeof value === 'number' ? (
             <AnimatedNumber
               value={value}
-              format={(v) => format === 'currency' ? formatMoney(v, baseCurrency) : Math.round(v).toLocaleString('es-VE')}
+              format={(v) =>
+                format === 'currency'
+                  ? formatMoney(v, baseCurrency)
+                  : Math.round(v).toLocaleString('es-VE')
+              }
             />
           ) : (
             value
@@ -120,7 +125,9 @@ function KpiCardComponent({
           >
             {change >= 0 ? '↑' : '↓'} {Math.abs(change).toFixed(1)}%
           </span>
-          <span title={comparisonLabel} className="min-w-0 truncate text-xs text-text-secondary">{comparisonLabel}</span>
+          <span title={comparisonLabel} className="min-w-0 truncate text-xs text-text-secondary">
+            {comparisonLabel}
+          </span>
           {showChangeBar && <ChangeBar change={change} />}
         </div>
       )}
@@ -187,7 +194,15 @@ function VizRing({ value, className }: { value: number; className: string }) {
       aria-label={`${Math.round(clamped)}%`}
       className={`shrink-0 ${className}`}
     >
-      <circle cx={size / 2} cy={size / 2} r={radius} fill="none" stroke="currentColor" strokeOpacity={0.15} strokeWidth={stroke} />
+      <circle
+        cx={size / 2}
+        cy={size / 2}
+        r={radius}
+        fill="none"
+        stroke="currentColor"
+        strokeOpacity={0.15}
+        strokeWidth={stroke}
+      />
       <circle
         cx={size / 2}
         cy={size / 2}
@@ -226,7 +241,14 @@ function Sparkline({ series, className }: { series: number[]; className: string 
       aria-label="Tendencia"
       className={`shrink-0 ${className}`}
     >
-      <polyline points={points} fill="none" stroke="currentColor" strokeWidth={1.5} strokeLinecap="round" strokeLinejoin="round" />
+      <polyline
+        points={points}
+        fill="none"
+        stroke="currentColor"
+        strokeWidth={1.5}
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
     </svg>
   );
 }

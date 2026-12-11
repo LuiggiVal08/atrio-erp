@@ -2,7 +2,11 @@ import { Injectable, BadRequestException, NotFoundException } from '@nestjs/comm
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '@/infrastructure/database/prisma.service';
 import { ProductionRepository } from '../domain/production.repository.interface';
-import { ProductionEntry, ProductionEntryData, ProductionEntryKind } from '../domain/production-entry.entity';
+import {
+  ProductionEntry,
+  ProductionEntryData,
+  ProductionEntryKind,
+} from '../domain/production-entry.entity';
 import { resolveStockMovementReason } from '@/modules/inventory/domain/stock-movement-reason';
 
 type ProductionEntryRecord = Prisma.ProductionEntryGetPayload<{ include: { lines: true } }>;
@@ -12,11 +16,12 @@ export class PrismaProductionRepository implements ProductionRepository {
   constructor(private readonly prisma: PrismaService) {}
 
   async create(entry: ProductionEntryData): Promise<ProductionEntryData> {
-    const expectedBehaviors = entry.kind === ProductionEntryKind.OUTPUT
-      ? ['ELABORATED']
-      : entry.kind === ProductionEntryKind.SHRINKAGE
-        ? ['INPUT', 'RESALE', 'ELABORATED']
-        : ['INPUT'];
+    const expectedBehaviors =
+      entry.kind === ProductionEntryKind.OUTPUT
+        ? ['ELABORATED']
+        : entry.kind === ProductionEntryKind.SHRINKAGE
+          ? ['INPUT', 'RESALE', 'ELABORATED']
+          : ['INPUT'];
     const [warehouse, products] = await Promise.all([
       this.prisma.warehouse.findFirst({
         where: { id: entry.warehouseId, tenantId: entry.tenantId, isActive: true },
@@ -33,11 +38,14 @@ export class PrismaProductionRepository implements ProductionRepository {
       }),
     ]);
     if (!warehouse) throw new NotFoundException('Active warehouse not found');
-    if (products.length !== entry.lines.length) throw new NotFoundException('Active product not found');
+    if (products.length !== entry.lines.length)
+      throw new NotFoundException('Active product not found');
     for (const product of products) {
       const behavior = product.inventoryBehavior ?? (product.isService ? 'SERVICE' : 'RESALE');
       if (!expectedBehaviors.includes(behavior)) {
-        throw new BadRequestException(`${entry.kind} lines require ${expectedBehaviors.join(' or ')} products`);
+        throw new BadRequestException(
+          `${entry.kind} lines require ${expectedBehaviors.join(' or ')} products`,
+        );
       }
     }
 
@@ -48,7 +56,7 @@ export class PrismaProductionRepository implements ProductionRepository {
       return {
         ...line,
         unitCost: Number(product?.costPrice ?? 0),
-        costEstimateSource: line.costEstimateSource ?? 'PRODUCT_COST' as const,
+        costEstimateSource: line.costEstimateSource ?? ('PRODUCT_COST' as const),
       };
     });
 
@@ -96,7 +104,10 @@ export class PrismaProductionRepository implements ProductionRepository {
     return record ? this.toDomain(record) : null;
   }
 
-  async findByOperationKey(tenantId: string, operationKey: string): Promise<ProductionEntryData | null> {
+  async findByOperationKey(
+    tenantId: string,
+    operationKey: string,
+  ): Promise<ProductionEntryData | null> {
     const record = await this.prisma.productionEntry.findFirst({
       where: { tenantId, operationKey },
       include: { lines: true },
@@ -130,16 +141,23 @@ export class PrismaProductionRepository implements ProductionRepository {
 
       for (const line of entry.lines) {
         const before = await tx.stock.findUnique({
-          where: { productId_warehouseId: { productId: line.productId, warehouseId: entry.warehouseId } },
+          where: {
+            productId_warehouseId: { productId: line.productId, warehouseId: entry.warehouseId },
+          },
           select: { quantity: true, committedQuantity: true },
         });
         const currentQty = Number(before?.quantity ?? 0);
         const operationKey = `${entry.operationKey ?? entry.id}:${line.id}:${entry.kind}`;
 
-        if (entry.kind === ProductionEntryKind.CONSUMPTION || entry.kind === ProductionEntryKind.SHRINKAGE) {
+        if (
+          entry.kind === ProductionEntryKind.CONSUMPTION ||
+          entry.kind === ProductionEntryKind.SHRINKAGE
+        ) {
           const available = Math.max(0, currentQty - Number(before?.committedQuantity ?? 0));
           if (available < line.quantity) {
-            throw new BadRequestException(`Insufficient stock to consume product ${line.productId}`);
+            throw new BadRequestException(
+              `Insufficient stock to consume product ${line.productId}`,
+            );
           }
           const updated = await tx.stock.updateMany({
             where: {
@@ -150,7 +168,9 @@ export class PrismaProductionRepository implements ProductionRepository {
             data: { quantity: { decrement: line.quantity } },
           });
           if (updated.count !== 1) {
-            throw new BadRequestException(`Insufficient stock to consume product ${line.productId}`);
+            throw new BadRequestException(
+              `Insufficient stock to consume product ${line.productId}`,
+            );
           }
         } else {
           await tx.stock.upsert({
@@ -167,7 +187,9 @@ export class PrismaProductionRepository implements ProductionRepository {
         }
 
         const after = await tx.stock.findUnique({
-          where: { productId_warehouseId: { productId: line.productId, warehouseId: entry.warehouseId } },
+          where: {
+            productId_warehouseId: { productId: line.productId, warehouseId: entry.warehouseId },
+          },
           select: { quantity: true },
         });
         await tx.stockMovement.create({
@@ -184,11 +206,12 @@ export class PrismaProductionRepository implements ProductionRepository {
                   : 'production_output',
               entry.kind === ProductionEntryKind.OUTPUT ? 'in' : 'out',
             ),
-            referenceType: entry.kind === ProductionEntryKind.CONSUMPTION
-              ? 'production_consumption'
-              : entry.kind === ProductionEntryKind.SHRINKAGE
-                ? 'production_shrinkage'
-                : 'production_output',
+            referenceType:
+              entry.kind === ProductionEntryKind.CONSUMPTION
+                ? 'production_consumption'
+                : entry.kind === ProductionEntryKind.SHRINKAGE
+                  ? 'production_shrinkage'
+                  : 'production_output',
             referenceId: entry.id,
             userId: userId ?? null,
             balanceBefore: currentQty,
@@ -272,7 +295,8 @@ export class PrismaProductionRepository implements ProductionRepository {
         productId: line.productId,
         quantity: line.quantity,
         unitCost: Number(line.unitCost),
-        costEstimateSource: line.costEstimateSource as ProductionEntryData['lines'][number]['costEstimateSource'],
+        costEstimateSource:
+          line.costEstimateSource as ProductionEntryData['lines'][number]['costEstimateSource'],
         approvedByUserId: line.approvedByUserId,
       })),
     };

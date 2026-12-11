@@ -11,7 +11,17 @@ const mockTx = (overrides?: Partial<OfflineTransaction>): OfflineTransaction => 
   id: 'tx-1',
   tenantId: 'tenant-1',
   branchId: 'branch-1',
-  items: [{ id: 'line-1', productId: 'prod-1', productName: 'Test', sku: 'SKU-1', quantity: 1, unitPrice: 100, subtotal: 100 }],
+  items: [
+    {
+      id: 'line-1',
+      productId: 'prod-1',
+      productName: 'Test',
+      sku: 'SKU-1',
+      quantity: 1,
+      unitPrice: 100,
+      subtotal: 100,
+    },
+  ],
   total: 100,
   paymentMethod: 'cash',
   createdAt: new Date().toISOString(),
@@ -50,12 +60,21 @@ describe('offline queue', () => {
   });
 
   it('rejects incomplete transactions instead of creating unrecoverable pending work', async () => {
-    await expect(offlineQueue.save(mockTx({ checkout: undefined }))).rejects.toThrow('checkout POS completo');
+    await expect(offlineQueue.save(mockTx({ checkout: undefined }))).rejects.toThrow(
+      'checkout POS completo',
+    );
 
     const complete = mockTx();
-    await expect(offlineQueue.save(mockTx({
-      checkout: { ...complete.checkout!, input: { ...complete.checkout!.input, operationId: '' } },
-    }))).rejects.toThrow('checkout POS completo');
+    await expect(
+      offlineQueue.save(
+        mockTx({
+          checkout: {
+            ...complete.checkout!,
+            input: { ...complete.checkout!.input, operationId: '' },
+          },
+        }),
+      ),
+    ).rejects.toThrow('checkout POS completo');
 
     expect(await offlineQueue.getAll()).toHaveLength(0);
   });

@@ -14,7 +14,12 @@ export interface DianSoapStubOptions {
 }
 
 export async function startDianSoapStub(options: DianSoapStubOptions = {}) {
-  const requests: Array<{ soapAction?: string; body: string; fileName?: string; trackId?: string }> = [];
+  const requests: Array<{
+    soapAction?: string;
+    body: string;
+    fileName?: string;
+    trackId?: string;
+  }> = [];
   let statusChecks = 0;
   const server: Server = createServer(async (req: IncomingMessage, res: ServerResponse) => {
     const chunks: Buffer[] = [];
@@ -33,22 +38,33 @@ export async function startDianSoapStub(options: DianSoapStubOptions = {}) {
     if (soapAction?.includes('GetStatus')) {
       statusChecks += 1;
       const accepted = options.statusAccepted ?? true;
-      const appResponse = options.statusApplicationResponseXml ?? options.applicationResponseXml ?? '<ApplicationResponse>OK</ApplicationResponse>';
+      const appResponse =
+        options.statusApplicationResponseXml ??
+        options.applicationResponseXml ??
+        '<ApplicationResponse>OK</ApplicationResponse>';
       const xmlBase64Bytes = Buffer.from(appResponse, 'utf8').toString('base64');
       const envelope = `<?xml version="1.0" encoding="utf-8"?><s:Envelope xmlns:s="http://schemas.xmlsoap.org/soap/envelope/"><s:Body><GetStatusResponse xmlns="http://wcf.dian.colombia"><GetStatusResult><IsValid>${accepted ? 'true' : 'false'}</IsValid><StatusCode>${accepted ? '00' : '99'}</StatusCode><StatusDescription>${accepted ? 'Procesado Correctamente' : 'Rechazado'}</StatusDescription><XmlBase64Bytes>${xmlBase64Bytes}</XmlBase64Bytes></GetStatusResult></GetStatusResponse></s:Body></s:Envelope>`;
-      res.statusCode = 200; res.setHeader('Content-Type', 'text/xml; charset=utf-8'); res.end(envelope); return;
+      res.statusCode = 200;
+      res.setHeader('Content-Type', 'text/xml; charset=utf-8');
+      res.end(envelope);
+      return;
     }
 
     if (soapAction?.includes('SendTestSetAsync')) {
       const envelope = `<?xml version="1.0" encoding="utf-8"?><s:Envelope xmlns:s="http://schemas.xmlsoap.org/soap/envelope/"><s:Body><SendTestSetAsyncResponse xmlns="http://wcf.dian.colombia"><SendTestSetAsyncResult><ZipKey>${options.asyncTrackId ?? 'TRACK-1'}</ZipKey></SendTestSetAsyncResult></SendTestSetAsyncResponse></s:Body></s:Envelope>`;
-      res.statusCode = 200; res.setHeader('Content-Type', 'text/xml; charset=utf-8'); res.end(envelope); return;
+      res.statusCode = 200;
+      res.setHeader('Content-Type', 'text/xml; charset=utf-8');
+      res.end(envelope);
+      return;
     }
 
     const accepted = options.accepted ?? true;
-    const appResponse = options.applicationResponseXml ?? '<ApplicationResponse>OK</ApplicationResponse>';
+    const appResponse =
+      options.applicationResponseXml ?? '<ApplicationResponse>OK</ApplicationResponse>';
     const xmlBase64Bytes = Buffer.from(appResponse, 'utf8').toString('base64');
     const statusCode = options.statusCode ?? (accepted ? '00' : '99');
-    const statusDescription = options.statusDescription ?? (accepted ? 'Procesado Correctamente' : 'Error de validación');
+    const statusDescription =
+      options.statusDescription ?? (accepted ? 'Procesado Correctamente' : 'Error de validación');
     const envelope = `<?xml version="1.0" encoding="utf-8"?>
 <s:Envelope xmlns:s="http://schemas.xmlsoap.org/soap/envelope/">
   <s:Body>
@@ -73,7 +89,12 @@ export async function startDianSoapStub(options: DianSoapStubOptions = {}) {
   return {
     baseUrl: `http://127.0.0.1:${addr.port}`,
     requests,
-    get statusChecks() { return statusChecks; },
-    close: () => new Promise<void>((resolve, reject) => server.close((err) => (err ? reject(err) : resolve()))),
+    get statusChecks() {
+      return statusChecks;
+    },
+    close: () =>
+      new Promise<void>((resolve, reject) =>
+        server.close((err) => (err ? reject(err) : resolve())),
+      ),
   };
 }

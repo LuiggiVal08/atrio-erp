@@ -24,9 +24,7 @@ describe('Document API Contract', () => {
 
   describe('GET /api/v1/tenants/:tenantId/documents', () => {
     it('should return 401 without auth token', () => {
-      return request(app.getHttpServer())
-        .get('/api/v1/tenants/t1/documents')
-        .expect(401);
+      return request(app.getHttpServer()).get('/api/v1/tenants/t1/documents').expect(401);
     });
   });
 
@@ -75,17 +73,13 @@ describe('Document API Contract', () => {
 
   describe('DELETE /api/v1/tenants/:tenantId/documents/:id', () => {
     it('should return 401 without auth token', () => {
-      return request(app.getHttpServer())
-        .delete('/api/v1/tenants/t1/documents/doc-1')
-        .expect(401);
+      return request(app.getHttpServer()).delete('/api/v1/tenants/t1/documents/doc-1').expect(401);
     });
   });
 
   describe('GET /api/v1/tenants/:tenantId/documents/:id', () => {
     it('should return 401 without auth token', () => {
-      return request(app.getHttpServer())
-        .get('/api/v1/tenants/t1/documents/doc-1')
-        .expect(401);
+      return request(app.getHttpServer()).get('/api/v1/tenants/t1/documents/doc-1').expect(401);
     });
   });
 

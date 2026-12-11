@@ -32,8 +32,9 @@ describe('ProductSupplierService', () => {
   });
 
   it('rejects an inactive primary supplier', async () => {
-    await expect(service.create('tenant-1', 'p-1', { supplierId: 'sup-1', isPrimary: true, isActive: false }))
-      .rejects.toBeInstanceOf(BadRequestException);
+    await expect(
+      service.create('tenant-1', 'p-1', { supplierId: 'sup-1', isPrimary: true, isActive: false }),
+    ).rejects.toBeInstanceOf(BadRequestException);
     expect(repository.upsert).not.toHaveBeenCalled();
   });
 

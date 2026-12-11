@@ -63,7 +63,12 @@ export class MinioStorageService implements OnModuleInit {
     await this.client.removeObject(name, key);
   }
 
-  async uploadAsset(tenantId: string, key: string, buffer: Buffer, metadata?: { 'Content-Type'?: string }): Promise<string> {
+  async uploadAsset(
+    tenantId: string,
+    key: string,
+    buffer: Buffer,
+    metadata?: { 'Content-Type'?: string },
+  ): Promise<string> {
     await this.ensureBucket(tenantId);
     await this.client.putObject(this.bucketName(tenantId), key, buffer, undefined, metadata);
     return key;

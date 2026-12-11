@@ -41,7 +41,10 @@ describe('Purchase invoice migration', () => {
 
   beforeAll(() => {
     migration = readFileSync(
-      resolve(__dirname, '../../prisma/migrations/20261119000000_add_purchase_invoices/migration.sql'),
+      resolve(
+        __dirname,
+        '../../prisma/migrations/20261119000000_add_purchase_invoices/migration.sql',
+      ),
       'utf8',
     );
     const url = new URL(process.env.DATABASE_URL!);
@@ -64,7 +67,9 @@ describe('Purchase invoice migration', () => {
         await tx.$executeRawUnsafe(`CREATE TYPE "DocumentType" AS ENUM (
           'sales_invoice', 'purchase_order', 'credit_note', 'debit_note', 'delivery_order', 'stock_transfer', 'cash_movement'
         )`);
-        await tx.$executeRawUnsafe(`CREATE TYPE "AuditAction" AS ENUM ('CREATE', 'UPDATE', 'DELETE', 'RATE_EXCEPTION')`);
+        await tx.$executeRawUnsafe(
+          `CREATE TYPE "AuditAction" AS ENUM ('CREATE', 'UPDATE', 'DELETE', 'RATE_EXCEPTION')`,
+        );
         await tx.$executeRawUnsafe('CREATE TABLE "tenants" ("id" UUID PRIMARY KEY)');
         await tx.$executeRawUnsafe('CREATE TABLE "users" ("id" UUID PRIMARY KEY)');
         await tx.$executeRawUnsafe(`CREATE TABLE "documents" (
@@ -95,7 +100,10 @@ describe('Purchase invoice migration', () => {
           (${orderLineId}::uuid, ${poDocumentId}::uuid, 1),
           (${invoiceLineId}::uuid, ${invoiceDocumentId}::uuid, 1)`;
 
-        for (const statement of migration.split(';').map((sql) => sql.trim()).filter(Boolean)) {
+        for (const statement of migration
+          .split(';')
+          .map((sql) => sql.trim())
+          .filter(Boolean)) {
           await tx.$executeRawUnsafe(statement);
         }
         await tx.$executeRawUnsafe(`ALTER TABLE "purchase_invoices"
@@ -118,7 +126,9 @@ describe('Purchase invoice migration', () => {
 
     const { exchangeRate, ...dataWithoutExchangeRate } = invoiceData;
 
-    expect(invoice.id).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i);
+    expect(invoice.id).toMatch(
+      /^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i,
+    );
     expect(invoice).toMatchObject({
       ...dataWithoutExchangeRate,
       status: 'draft',
@@ -146,12 +156,14 @@ describe('Purchase invoice migration', () => {
   });
 
   it('rejects duplicate invoice numbers for the same tenant and vendor', async () => {
-    await expect(withMigration(async (tx) => {
-      await tx.purchaseInvoice.create({ data: invoiceData });
-      return tx.purchaseInvoice.create({
-        data: { ...invoiceData, documentId: secondInvoiceDocumentId },
-      });
-    })).rejects.toMatchObject({ code: 'P2002' });
+    await expect(
+      withMigration(async (tx) => {
+        await tx.purchaseInvoice.create({ data: invoiceData });
+        return tx.purchaseInvoice.create({
+          data: { ...invoiceData, documentId: secondInvoiceDocumentId },
+        });
+      }),
+    ).rejects.toMatchObject({ code: 'P2002' });
   });
 
   it('stores lines with immutable matched snapshots and frozen taxes', async () => {
@@ -171,14 +183,16 @@ describe('Purchase invoice migration', () => {
           lineTotal: 116,
           matchedQuantity: 10,
           taxes: {
-            create: [{
-              tenantId,
-              taxType: 'IVA',
-              baseImponible: 100,
-              percentage: 16,
-              amount: 16,
-              isCreditFiscal: true,
-            }],
+            create: [
+              {
+                tenantId,
+                taxType: 'IVA',
+                baseImponible: 100,
+                percentage: 16,
+                amount: 16,
+                isCreditFiscal: true,
+              },
+            ],
           },
         },
         include: { taxes: true },
@@ -191,21 +205,23 @@ describe('Purchase invoice migration', () => {
   });
 
   it('enforces one invoice line number per invoice', async () => {
-    await expect(withMigration(async (tx) => {
-      const invoice = await tx.purchaseInvoice.create({ data: invoiceData });
-      const lineData = {
-        tenantId,
-        invoiceId: invoice.id,
-        documentLineId: invoiceLineId,
-        lineNumber: 1,
-        description: 'Tubo PVC 1/2',
-        quantity: 10,
-        unitPrice: 10,
-        lineTotal: 100,
-      };
-      await tx.purchaseInvoiceLine.create({ data: lineData });
-      return tx.purchaseInvoiceLine.create({ data: lineData });
-    })).rejects.toMatchObject({ code: 'P2002' });
+    await expect(
+      withMigration(async (tx) => {
+        const invoice = await tx.purchaseInvoice.create({ data: invoiceData });
+        const lineData = {
+          tenantId,
+          invoiceId: invoice.id,
+          documentLineId: invoiceLineId,
+          lineNumber: 1,
+          description: 'Tubo PVC 1/2',
+          quantity: 10,
+          unitPrice: 10,
+          lineTotal: 100,
+        };
+        await tx.purchaseInvoiceLine.create({ data: lineData });
+        return tx.purchaseInvoiceLine.create({ data: lineData });
+      }),
+    ).rejects.toMatchObject({ code: 'P2002' });
   });
 
   it('cascades invoice deletion to lines and taxes', async () => {
@@ -222,13 +238,15 @@ describe('Purchase invoice migration', () => {
           unitPrice: 10,
           lineTotal: 100,
           taxes: {
-            create: [{
-              tenantId,
-              taxType: 'IVA',
-              baseImponible: 100,
-              percentage: 16,
-              amount: 16,
-            }],
+            create: [
+              {
+                tenantId,
+                taxType: 'IVA',
+                baseImponible: 100,
+                percentage: 16,
+                amount: 16,
+              },
+            ],
           },
         },
       });
@@ -261,21 +279,31 @@ describe('Purchase invoice migration', () => {
   });
 
   it('requires an existing purchase order', async () => {
-    await expect(withMigration((tx) => tx.purchaseInvoice.create({
-      data: { ...invoiceData, purchaseOrderId: missingId },
-    }))).rejects.toMatchObject({ code: 'P2003' });
+    await expect(
+      withMigration((tx) =>
+        tx.purchaseInvoice.create({
+          data: { ...invoiceData, purchaseOrderId: missingId },
+        }),
+      ),
+    ).rejects.toMatchObject({ code: 'P2003' });
   });
 
   it('requires an existing document', async () => {
-    await expect(withMigration((tx) => tx.purchaseInvoice.create({
-      data: { ...invoiceData, documentId: missingId },
-    }))).rejects.toMatchObject({ code: 'P2003' });
+    await expect(
+      withMigration((tx) =>
+        tx.purchaseInvoice.create({
+          data: { ...invoiceData, documentId: missingId },
+        }),
+      ),
+    ).rejects.toMatchObject({ code: 'P2003' });
   });
 
   it('prevents deleting a purchase order referenced by an invoice', async () => {
-    await expect(withMigration(async (tx) => {
-      await tx.purchaseInvoice.create({ data: invoiceData });
-      return tx.$executeRaw`DELETE FROM "purchase_orders" WHERE "id" = ${purchaseOrderId}::uuid`;
-    })).rejects.toMatchObject({ code: 'P2010', meta: { code: '23503' } });
+    await expect(
+      withMigration(async (tx) => {
+        await tx.purchaseInvoice.create({ data: invoiceData });
+        return tx.$executeRaw`DELETE FROM "purchase_orders" WHERE "id" = ${purchaseOrderId}::uuid`;
+      }),
+    ).rejects.toMatchObject({ code: 'P2010', meta: { code: '23503' } });
   });
 });

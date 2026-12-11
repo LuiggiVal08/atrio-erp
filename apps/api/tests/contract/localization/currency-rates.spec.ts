@@ -14,8 +14,6 @@ describe('Currency Rates API (contract)', () => {
   });
 
   it('GET /api/v1/localization/currency-rates should return 401 without auth', async () => {
-    await request(app.getHttpServer())
-      .get('/api/v1/localization/currency-rates')
-      .expect(401);
+    await request(app.getHttpServer()).get('/api/v1/localization/currency-rates').expect(401);
   });
 });

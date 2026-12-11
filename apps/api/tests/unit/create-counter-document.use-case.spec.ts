@@ -1,10 +1,17 @@
 import { PrismaService } from '@/infrastructure/database/prisma.service';
-import { CreateCounterDocumentUseCase, CreateCounterDocumentInput, CreateCounterDocumentContext } from '../../src/modules/document-engine/application/create-counter-document.use-case';
+import {
+  CreateCounterDocumentUseCase,
+  CreateCounterDocumentInput,
+  CreateCounterDocumentContext,
+} from '../../src/modules/document-engine/application/create-counter-document.use-case';
 import { DocumentRepository } from '../../src/modules/document-engine/domain/document.repository.interface';
 import { DocumentEventRepository } from '../../src/modules/document-engine/domain/document-event.repository.interface';
 import { DocumentStateMachine } from '../../src/modules/document-engine/domain/document-state-machine';
 import { DocumentEventEmitter } from '../../src/modules/document-engine/infrastructure/document-event-emitter';
-import { DocumentStatus, DocumentType } from '../../src/modules/document-engine/domain/document.entity';
+import {
+  DocumentStatus,
+  DocumentType,
+} from '../../src/modules/document-engine/domain/document.entity';
 
 describe('CreateCounterDocumentUseCase', () => {
   let useCase: CreateCounterDocumentUseCase;
@@ -37,9 +44,7 @@ describe('CreateCounterDocumentUseCase', () => {
   const mockInput: CreateCounterDocumentInput = {
     counterDocumentType: 'credit_note',
     reason: 'Price correction',
-    lines: [
-      { description: 'Correction', quantity: 1, unitPrice: -50, taxRate: 16 },
-    ],
+    lines: [{ description: 'Correction', quantity: 1, unitPrice: -50, taxRate: 16 }],
   };
 
   const mockCounterDoc = {
@@ -89,7 +94,13 @@ describe('CreateCounterDocumentUseCase', () => {
       $transaction: jest.fn((cb: Function) => cb(mockTx)),
     } as any;
     stateMachine = new DocumentStateMachine();
-    useCase = new CreateCounterDocumentUseCase(mockRepo, stateMachine, mockEventRepo, mockEmitter, mockPrisma);
+    useCase = new CreateCounterDocumentUseCase(
+      mockRepo,
+      stateMachine,
+      mockEventRepo,
+      mockEmitter,
+      mockPrisma,
+    );
   });
 
   it('should be defined', () => {
@@ -121,11 +132,16 @@ describe('CreateCounterDocumentUseCase', () => {
 
   it('should throw if original document not found', async () => {
     mockRepo.findById.mockResolvedValue(null);
-    await expect(useCase.execute('missing', mockInput, mockContext)).rejects.toThrow('Original document not found');
+    await expect(useCase.execute('missing', mockInput, mockContext)).rejects.toThrow(
+      'Original document not found',
+    );
   });
 
   it('should throw if original document is not approved', async () => {
-    mockRepo.findById.mockResolvedValue({ ...mockApprovedDoc, status: DocumentStatus.DRAFT } as any);
+    mockRepo.findById.mockResolvedValue({
+      ...mockApprovedDoc,
+      status: DocumentStatus.DRAFT,
+    } as any);
     await expect(useCase.execute('doc-1', mockInput, mockContext)).rejects.toThrow(
       'Counter-documents can only reference approved documents',
     );

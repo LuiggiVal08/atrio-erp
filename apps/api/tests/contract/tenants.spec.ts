@@ -35,10 +35,7 @@ describe('Tenants API (contract)', () => {
   });
 
   it('rejects tenant creation without authentication', async () => {
-    await request(app.getHttpServer())
-      .post('/api/v1/admin/tenants')
-      .send({})
-      .expect(401);
+    await request(app.getHttpServer()).post('/api/v1/admin/tenants').send({}).expect(401);
   });
 
   it('rejects authenticated users outside the platform admin allowlist', async () => {

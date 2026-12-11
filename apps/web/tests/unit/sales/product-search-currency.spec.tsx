@@ -14,7 +14,16 @@ vi.mock('@/modules/sales/store/pos-store', () => ({
     setSearchQuery: vi.fn(),
     searchFocused: false,
     setSearchFocused: vi.fn(),
-    items: [{ id: 'p1', productName: 'Martillo', sku: 'M-1', quantity: 1, unitPrice: 12.5, subtotal: 12.5 }],
+    items: [
+      {
+        id: 'p1',
+        productName: 'Martillo',
+        sku: 'M-1',
+        quantity: 1,
+        unitPrice: 12.5,
+        subtotal: 12.5,
+      },
+    ],
     total: 12.5,
     discountTotal: 0,
     removeItem: vi.fn(),

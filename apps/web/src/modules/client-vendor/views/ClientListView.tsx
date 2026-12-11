@@ -10,7 +10,8 @@ import { ListPagination } from '@/core/components/ListPagination';
 import { compareSortValues } from '@/shared/hooks/useTableSort';
 import { ChevronDown, ChevronUp, ChevronsUpDown } from 'lucide-react';
 import {
-  applyServerErrors, resolveServerErrorMessage,
+  applyServerErrors,
+  resolveServerErrorMessage,
   clearServerErrors,
   FormAddressInput,
   FormDocumentInput,
@@ -58,7 +59,12 @@ export function ClientListView() {
   const [serverError, setServerError] = useState('');
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(25);
-  const { data: clientPage, isLoading, refetch, isFetching } = useClientsPage(deferredSearch || undefined, page, pageSize);
+  const {
+    data: clientPage,
+    isLoading,
+    refetch,
+    isFetching,
+  } = useClientsPage(deferredSearch || undefined, page, pageSize);
   const clients = clientPage?.data ?? [];
   const total = clientPage?.total ?? 0;
   const totalPages = Math.max(1, Math.ceil(total / pageSize));
@@ -160,14 +166,20 @@ export function ClientListView() {
 
   const toggleSort = (key: keyof ClientRow) => {
     if (sortColumn === key) setSortDirection((d) => (d === 'asc' ? 'desc' : 'asc'));
-    else { setSortColumn(key); setSortDirection('asc'); }
+    else {
+      setSortColumn(key);
+      setSortDirection('asc');
+    }
   };
 
   const SortIcon = ({ col }: { col: keyof ClientRow }) => {
-    if (sortColumn !== col) return <ChevronsUpDown size={12} className="text-text-secondary" aria-hidden="true" />;
-    return sortDirection === 'asc'
-      ? <ChevronUp size={12} className="text-accent" aria-hidden="true" />
-      : <ChevronDown size={12} className="text-accent" aria-hidden="true" />;
+    if (sortColumn !== col)
+      return <ChevronsUpDown size={12} className="text-text-secondary" aria-hidden="true" />;
+    return sortDirection === 'asc' ? (
+      <ChevronUp size={12} className="text-accent" aria-hidden="true" />
+    ) : (
+      <ChevronDown size={12} className="text-accent" aria-hidden="true" />
+    );
   };
 
   const clientFields = (
@@ -181,10 +193,30 @@ export function ClientListView() {
           className="col-span-2"
           onValueChange={handleLegalNameChange}
         />
-        <FormInput form={form} name="firstName" label={t('clients.firstName')} onValueChange={autofillLegalName} />
-        <FormInput form={form} name="middleName" label={t('clients.middleName')} onValueChange={autofillLegalName} />
-        <FormInput form={form} name="lastName" label={t('clients.lastName')} onValueChange={autofillLegalName} />
-        <FormInput form={form} name="secondLastName" label={t('clients.secondLastName')} onValueChange={autofillLegalName} />
+        <FormInput
+          form={form}
+          name="firstName"
+          label={t('clients.firstName')}
+          onValueChange={autofillLegalName}
+        />
+        <FormInput
+          form={form}
+          name="middleName"
+          label={t('clients.middleName')}
+          onValueChange={autofillLegalName}
+        />
+        <FormInput
+          form={form}
+          name="lastName"
+          label={t('clients.lastName')}
+          onValueChange={autofillLegalName}
+        />
+        <FormInput
+          form={form}
+          name="secondLastName"
+          label={t('clients.secondLastName')}
+          onValueChange={autofillLegalName}
+        />
         <FormDocumentInput
           form={form}
           name="documentId"
@@ -237,7 +269,10 @@ export function ClientListView() {
             total={total}
             totalPages={totalPages}
             onPageChange={setPage}
-            onPageSizeChange={(size) => { setPageSize(size); setPage(1); }}
+            onPageSizeChange={(size) => {
+              setPageSize(size);
+              setPage(1);
+            }}
           />
         }
         actions={
@@ -245,7 +280,10 @@ export function ClientListView() {
             <input
               type="text"
               value={search}
-              onChange={(e) => { setSearch(e.target.value); setPage(1); }}
+              onChange={(e) => {
+                setSearch(e.target.value);
+                setPage(1);
+              }}
               placeholder={t('common.search')}
               aria-label={t('common.search')}
               className="rounded-lg border border-border bg-surface px-3 py-1.5 text-xs text-text-primary placeholder:text-text-secondary focus:border-accent focus:outline-none"
@@ -263,24 +301,80 @@ export function ClientListView() {
           <table className="w-full min-w-[860px] text-left text-sm">
             <thead>
               <tr className="border-b border-border text-xs font-semibold text-text-secondary">
-                <th className="px-4 py-3" aria-sort={sortColumn==='legalName' ? (sortDirection==='asc'?'ascending':'descending') : 'none'}>
-                  <button type="button" onClick={() => toggleSort('legalName')} className="inline-flex items-center gap-1 hover:text-text-primary">
-                    <span>{t('clients.legalName')}</span><SortIcon col="legalName" />
+                <th
+                  className="px-4 py-3"
+                  aria-sort={
+                    sortColumn === 'legalName'
+                      ? sortDirection === 'asc'
+                        ? 'ascending'
+                        : 'descending'
+                      : 'none'
+                  }
+                >
+                  <button
+                    type="button"
+                    onClick={() => toggleSort('legalName')}
+                    className="inline-flex items-center gap-1 hover:text-text-primary"
+                  >
+                    <span>{t('clients.legalName')}</span>
+                    <SortIcon col="legalName" />
                   </button>
                 </th>
-                <th className="px-4 py-3" aria-sort={sortColumn==='documentId' ? (sortDirection==='asc'?'ascending':'descending') : 'none'}>
-                  <button type="button" onClick={() => toggleSort('documentId')} className="inline-flex items-center gap-1 hover:text-text-primary">
-                    <span>{t('clients.documentId')}</span><SortIcon col="documentId" />
+                <th
+                  className="px-4 py-3"
+                  aria-sort={
+                    sortColumn === 'documentId'
+                      ? sortDirection === 'asc'
+                        ? 'ascending'
+                        : 'descending'
+                      : 'none'
+                  }
+                >
+                  <button
+                    type="button"
+                    onClick={() => toggleSort('documentId')}
+                    className="inline-flex items-center gap-1 hover:text-text-primary"
+                  >
+                    <span>{t('clients.documentId')}</span>
+                    <SortIcon col="documentId" />
                   </button>
                 </th>
-                <th className="px-4 py-3" aria-sort={sortColumn==='email' ? (sortDirection==='asc'?'ascending':'descending') : 'none'}>
-                  <button type="button" onClick={() => toggleSort('email')} className="inline-flex items-center gap-1 hover:text-text-primary">
-                    <span>Email</span><SortIcon col="email" />
+                <th
+                  className="px-4 py-3"
+                  aria-sort={
+                    sortColumn === 'email'
+                      ? sortDirection === 'asc'
+                        ? 'ascending'
+                        : 'descending'
+                      : 'none'
+                  }
+                >
+                  <button
+                    type="button"
+                    onClick={() => toggleSort('email')}
+                    className="inline-flex items-center gap-1 hover:text-text-primary"
+                  >
+                    <span>Email</span>
+                    <SortIcon col="email" />
                   </button>
                 </th>
-                <th className="px-4 py-3" aria-sort={sortColumn==='phone' ? (sortDirection==='asc'?'ascending':'descending') : 'none'}>
-                  <button type="button" onClick={() => toggleSort('phone')} className="inline-flex items-center gap-1 hover:text-text-primary">
-                    <span>Phone</span><SortIcon col="phone" />
+                <th
+                  className="px-4 py-3"
+                  aria-sort={
+                    sortColumn === 'phone'
+                      ? sortDirection === 'asc'
+                        ? 'ascending'
+                        : 'descending'
+                      : 'none'
+                  }
+                >
+                  <button
+                    type="button"
+                    onClick={() => toggleSort('phone')}
+                    className="inline-flex items-center gap-1 hover:text-text-primary"
+                  >
+                    <span>Phone</span>
+                    <SortIcon col="phone" />
                   </button>
                 </th>
               </tr>
@@ -290,7 +384,9 @@ export function ClientListView() {
                 Array.from({ length: 6 }).map((_, i) => (
                   <tr key={i} className="border-b border-border last:border-b-0">
                     {Array.from({ length: 4 }).map((__, j) => (
-                      <td key={j} className="px-4 py-3"><div className="h-4 animate-pulse rounded bg-surface-hover" /></td>
+                      <td key={j} className="px-4 py-3">
+                        <div className="h-4 animate-pulse rounded bg-surface-hover" />
+                      </td>
                     ))}
                   </tr>
                 ))
@@ -312,17 +408,25 @@ export function ClientListView() {
                         <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-accent/10 text-xs font-bold text-accent">
                           {(row.legalName || '?').charAt(0).toUpperCase()}
                         </div>
-                        <span className="truncate text-text-primary" title={row.legalName}>{row.legalName}</span>
+                        <span className="truncate text-text-primary" title={row.legalName}>
+                          {row.legalName}
+                        </span>
                       </div>
                     </td>
                     <td className="max-w-[10rem] px-4 py-3 font-mono text-xs text-text-secondary">
-                      <span className="block truncate" title={row.documentId}>{row.documentId || '—'}</span>
+                      <span className="block truncate" title={row.documentId}>
+                        {row.documentId || '—'}
+                      </span>
                     </td>
                     <td className="max-w-[14rem] px-4 py-3 text-text-secondary">
-                      <span className="block truncate" title={row.email}>{row.email || '—'}</span>
+                      <span className="block truncate" title={row.email}>
+                        {row.email || '—'}
+                      </span>
                     </td>
                     <td className="max-w-[10rem] px-4 py-3 font-mono text-xs tabular-nums text-text-secondary">
-                      <span className="block truncate" title={row.phone}>{row.phone || '—'}</span>
+                      <span className="block truncate" title={row.phone}>
+                        {row.phone || '—'}
+                      </span>
                     </td>
                   </tr>
                 ))

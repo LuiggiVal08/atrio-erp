@@ -28,7 +28,9 @@ export class CashRegisterService {
   }) {
     let branchId = data.branchId;
     if (branchId) {
-      const branch = await this.prisma.branch.findFirst({ where: { id: branchId, tenantId: data.tenantId } });
+      const branch = await this.prisma.branch.findFirst({
+        where: { id: branchId, tenantId: data.tenantId },
+      });
       if (!branch) throw new BadRequestException('Branch not found for this tenant');
     } else {
       const branch = await this.prisma.branch.findFirst({
@@ -95,23 +97,30 @@ export class CashRegisterService {
       where: { tenantId, cashRegisterId: id, status: 'open' },
       orderBy: { openedAt: 'desc' },
     });
-    const previousClosing = session ? null : await this.prisma.posSession.findFirst({
-      where: { tenantId, cashRegisterId: id, status: 'closed' },
-      orderBy: { closedAt: 'desc' },
-      select: { closedAt: true, closingDenominations: true },
-    });
+    const previousClosing = session
+      ? null
+      : await this.prisma.posSession.findFirst({
+          where: { tenantId, cashRegisterId: id, status: 'closed' },
+          orderBy: { closedAt: 'desc' },
+          select: { closedAt: true, closingDenominations: true },
+        });
     const user = session
-      ? await this.prisma.user.findUnique({ where: { id: session.userId }, select: { id: true, name: true, email: true } })
+      ? await this.prisma.user.findUnique({
+          where: { id: session.userId },
+          select: { id: true, name: true, email: true },
+        })
       : null;
     const movementRows = await this.prisma.cashMovement.findMany({
       where: {
         registerId: id,
-        ...(session ? {
-          OR: [
-            { sessionId: session.id },
-            { sessionId: null, createdAt: { gte: session.openedAt } },
-          ],
-        } : {}),
+        ...(session
+          ? {
+              OR: [
+                { sessionId: session.id },
+                { sessionId: null, createdAt: { gte: session.openedAt } },
+              ],
+            }
+          : {}),
       },
       orderBy: { createdAt: 'desc' },
     });
@@ -123,13 +132,29 @@ export class CashRegisterService {
 
     let cashPayments = 0;
     let cashOut = 0;
-    const paymentTotals = new Map<string, {
-      method: string; currency: string; amount: number; baseAmount: number;
-    }>();
-    const digitalByCurrency = new Map<string, { currency: string; amount: number; baseAmount: number }>();
-    const destinationBreakdown = new Map<string, {
-      destinationType: string; destinationId: string; currency: string; amount: number; baseAmount: number;
-    }>();
+    const paymentTotals = new Map<
+      string,
+      {
+        method: string;
+        currency: string;
+        amount: number;
+        baseAmount: number;
+      }
+    >();
+    const digitalByCurrency = new Map<
+      string,
+      { currency: string; amount: number; baseAmount: number }
+    >();
+    const destinationBreakdown = new Map<
+      string,
+      {
+        destinationType: string;
+        destinationId: string;
+        currency: string;
+        amount: number;
+        baseAmount: number;
+      }
+    >();
     const cashTotals = new Map<string, number>();
     const cashPaymentsByCurrency = new Map<string, number>();
     const cashOutByCurrency = new Map<string, number>();
@@ -142,7 +167,10 @@ export class CashRegisterService {
         if (movement.type === 'in') {
           cashPayments += baseAmount;
           cashTotals.set(cashKey, (cashTotals.get(cashKey) ?? 0) + movement.amount);
-          cashPaymentsByCurrency.set(cashKey, (cashPaymentsByCurrency.get(cashKey) ?? 0) + movement.amount);
+          cashPaymentsByCurrency.set(
+            cashKey,
+            (cashPaymentsByCurrency.get(cashKey) ?? 0) + movement.amount,
+          );
         } else {
           cashOut += baseAmount;
           cashTotals.set(cashKey, (cashTotals.get(cashKey) ?? 0) - movement.amount);
@@ -163,7 +191,11 @@ export class CashRegisterService {
         const destinationId = movement.destinationId ?? 'none';
         const destinationKey = `${destinationType}:${destinationId}:${currency}`;
         const destination = destinationBreakdown.get(destinationKey) ?? {
-          destinationType, destinationId, currency, amount: 0, baseAmount: 0,
+          destinationType,
+          destinationId,
+          currency,
+          amount: 0,
+          baseAmount: 0,
         };
         destination.amount += sign * movement.amount;
         destination.baseAmount += sign * baseAmount;
@@ -183,7 +215,9 @@ export class CashRegisterService {
         cashTotals.set('VES', (cashTotals.get('VES') ?? 0) + openingBalance);
       }
       if (session?.openingDenominations && typeof session.openingDenominations === 'object') {
-        for (const [currency, denominations] of Object.entries(session.openingDenominations as Record<string, Record<string, number>>)) {
+        for (const [currency, denominations] of Object.entries(
+          session.openingDenominations as Record<string, Record<string, number>>,
+        )) {
           if (currency === 'VES' || !denominations || typeof denominations !== 'object') continue;
           const amount = Object.entries(denominations).reduce(
             (sum, [denomination, quantity]) => sum + Number(denomination) * Number(quantity),
@@ -194,31 +228,40 @@ export class CashRegisterService {
       }
     }
 
-    const openingCountRows = session && Object.keys(openingByCurrency).length === 0
-      ? await this.prisma.cashDenominationCount.findMany({
-        where: { sessionId: session.id, countType: 'OPENING' },
-      })
-      : [];
+    const openingCountRows =
+      session && Object.keys(openingByCurrency).length === 0
+        ? await this.prisma.cashDenominationCount.findMany({
+            where: { sessionId: session.id, countType: 'OPENING' },
+          })
+        : [];
     const openingCounts = openingCountRows.map((row) => ({
       ...row,
       denomValue: Number(row.denomValue),
       subtotal: Number(row.subtotal),
     }));
-    const expectedCashByCurrency = computeExpectedByCurrency(openingByCurrency, openingCounts, movements);
+    const expectedCashByCurrency = computeExpectedByCurrency(
+      openingByCurrency,
+      openingCounts,
+      movements,
+    );
     const [tenant, rateRows] = await Promise.all([
       this.prisma.tenant.findUnique({ where: { id: tenantId }, select: { baseCurrency: true } }),
       this.prisma.currencyRate.findMany({ where: { tenantId } }),
     ]);
     const baseCurrency = normalizeCurrency(tenant?.baseCurrency || 'VES');
-    const currencies = Array.from(new Set([
-      ...Object.keys(expectedCashByCurrency),
-      ...Array.from(digitalByCurrency.keys()).map((code) => normalizeCurrency(code)),
-    ]));
+    const currencies = Array.from(
+      new Set([
+        ...Object.keys(expectedCashByCurrency),
+        ...Array.from(digitalByCurrency.keys()).map((code) => normalizeCurrency(code)),
+      ]),
+    );
     const ratesToBase = resolveRatesToBase(currencies, baseCurrency, rateRows ?? []);
     const unpricedCurrencies = findCurrenciesWithoutRate(currencies, baseCurrency, rateRows ?? []);
     const expectedCashBase = convertToBase(expectedCashByCurrency, ratesToBase);
     const digitalBase = convertToBase(
-      Object.fromEntries(Array.from(digitalByCurrency.entries()).map(([code, entry]) => [code, entry.amount])),
+      Object.fromEntries(
+        Array.from(digitalByCurrency.entries()).map(([code, entry]) => [code, entry.amount]),
+      ),
       ratesToBase,
     );
 
@@ -231,16 +274,18 @@ export class CashRegisterService {
         balance: register.balance,
         isActive: register.isActive,
       },
-      session: session ? {
-        id: session.id,
-        status: session.status,
-        openedAt: session.openedAt,
-        closedAt: session.closedAt,
-        openingBalance,
-        closingBalance: session.closingBalance,
-        openingDenominations: session.openingDenominations,
-        user,
-      } : null,
+      session: session
+        ? {
+            id: session.id,
+            status: session.status,
+            openedAt: session.openedAt,
+            closedAt: session.closedAt,
+            openingBalance,
+            closingBalance: session.closingBalance,
+            openingDenominations: session.openingDenominations,
+            user,
+          }
+        : null,
       previousClosing,
       totals: {
         openingBalance,
@@ -256,9 +301,17 @@ export class CashRegisterService {
         payments: Array.from(paymentTotals.values()),
         digitalByCurrency: Array.from(digitalByCurrency.values()),
         destinationBreakdown: Array.from(destinationBreakdown.values()),
-        cashByCurrency: Array.from(cashTotals.entries()).map(([currency, amount]) => ({ currency, amount })),
-        cashPaymentsByCurrency: Array.from(cashPaymentsByCurrency.entries()).map(([currency, amount]) => ({ currency, amount })),
-        cashOutByCurrency: Array.from(cashOutByCurrency.entries()).map(([currency, amount]) => ({ currency, amount })),
+        cashByCurrency: Array.from(cashTotals.entries()).map(([currency, amount]) => ({
+          currency,
+          amount,
+        })),
+        cashPaymentsByCurrency: Array.from(cashPaymentsByCurrency.entries()).map(
+          ([currency, amount]) => ({ currency, amount }),
+        ),
+        cashOutByCurrency: Array.from(cashOutByCurrency.entries()).map(([currency, amount]) => ({
+          currency,
+          amount,
+        })),
       },
       movements: movements.map((movement) => ({
         id: movement.id,

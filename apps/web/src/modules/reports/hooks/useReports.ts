@@ -75,12 +75,19 @@ export function useExportStatus(taskId: string | null) {
     queryKey: ['reports', 'exports', taskId],
     queryFn: async () => {
       const res = await api.get(`/reports/exports/${taskId}/status`);
-      return res.data as { status: string; downloadUrl?: string; fileSize?: number; expiresAt?: string; errorMessage?: string };
+      return res.data as {
+        status: string;
+        downloadUrl?: string;
+        fileSize?: number;
+        expiresAt?: string;
+        errorMessage?: string;
+      };
     },
     enabled: !!taskId,
     refetchInterval: (query) => {
       const data = query.state.data;
-      if (data?.status === 'completed' || data?.status === 'failed' || data?.status === 'not_found') return false;
+      if (data?.status === 'completed' || data?.status === 'failed' || data?.status === 'not_found')
+        return false;
       return 2000;
     },
   });

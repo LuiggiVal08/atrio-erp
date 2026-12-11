@@ -25,7 +25,9 @@ describe('PrismaEmployeeRepository payment details', () => {
       },
     };
     const prisma = {
-      $transaction: jest.fn(async (callback: (client: unknown) => Promise<unknown>) => callback(tx)),
+      $transaction: jest.fn(async (callback: (client: unknown) => Promise<unknown>) =>
+        callback(tx),
+      ),
     } as unknown as PrismaService;
     return { repository: new PrismaEmployeeRepository(prisma), tx };
   }
@@ -41,22 +43,26 @@ describe('PrismaEmployeeRepository payment details', () => {
 
     await repository.savePaymentDetails(employee.id, 'tenant-1', 'user-1', data);
 
-    expect(tx.employeePaymentAccount.updateMany).toHaveBeenCalledWith(expect.objectContaining({
-      where: { employeeId: employee.id, tenantId: 'tenant-1', isCurrent: true },
-      data: expect.objectContaining({ isCurrent: false }),
-    }));
-    expect(tx.employeePaymentAccount.create).toHaveBeenCalledWith(expect.objectContaining({
-      data: {
-        employeeId: employee.id,
-        tenantId: 'tenant-1',
-        createdById: 'user-1',
-        method: 'BANK',
-        bankName: 'Test bank',
-        accountType: 'CHECKING',
-        accountNumber: '000123456789',
-        mobilePaymentPhone: null,
-      },
-    }));
+    expect(tx.employeePaymentAccount.updateMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: { employeeId: employee.id, tenantId: 'tenant-1', isCurrent: true },
+        data: expect.objectContaining({ isCurrent: false }),
+      }),
+    );
+    expect(tx.employeePaymentAccount.create).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: {
+          employeeId: employee.id,
+          tenantId: 'tenant-1',
+          createdById: 'user-1',
+          method: 'BANK',
+          bankName: 'Test bank',
+          accountType: 'CHECKING',
+          accountNumber: '000123456789',
+          mobilePaymentPhone: null,
+        },
+      }),
+    );
   });
 
   it('does not save details for employees outside the tenant', async () => {

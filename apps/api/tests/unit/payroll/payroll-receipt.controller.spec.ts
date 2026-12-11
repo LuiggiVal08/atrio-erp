@@ -32,7 +32,9 @@ describe('PayrollController receipt download', () => {
       findPeriodById: jest.fn().mockResolvedValue(period),
     } as unknown as ManagePayrollUseCase;
     const pdf = Buffer.from('%PDF');
-    const generator = { generate: jest.fn().mockResolvedValue(pdf) } as unknown as PdfGeneratorService;
+    const generator = {
+      generate: jest.fn().mockResolvedValue(pdf),
+    } as unknown as PdfGeneratorService;
     const controller = new PayrollController(useCase, generator);
     const response = {
       type: jest.fn().mockReturnThis(),
@@ -40,13 +42,20 @@ describe('PayrollController receipt download', () => {
       send: jest.fn(),
     };
 
-    await controller.downloadPayslipReceipt('payslip-1', { id: 'user-1', tenantId: 'tenant-1' }, response as never);
+    await controller.downloadPayslipReceipt(
+      'payslip-1',
+      { id: 'user-1', tenantId: 'tenant-1' },
+      response as never,
+    );
 
     expect(useCase.findPayslipById).toHaveBeenCalledWith('payslip-1', 'tenant-1');
-    expect(generator.generate).toHaveBeenCalledWith('payroll-payslip', expect.objectContaining({
-      employeeName: 'Test employee',
-      netPay: expect.stringContaining('$ 1,100.00'),
-    }));
+    expect(generator.generate).toHaveBeenCalledWith(
+      'payroll-payslip',
+      expect.objectContaining({
+        employeeName: 'Test employee',
+        netPay: expect.stringContaining('$ 1,100.00'),
+      }),
+    );
     expect(response.type).toHaveBeenCalledWith('application/pdf');
     expect(response.setHeader).toHaveBeenCalledWith(
       'Content-Disposition',

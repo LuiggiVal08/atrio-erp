@@ -72,10 +72,14 @@ describe('resolveSessionTimeoutMinutes', () => {
     expect(resolveSessionTimeoutMinutes({ sessionTimeout: 45 })).toBe(45);
   });
 
-  it.each([undefined, null, {}, { sessionTimeout: 0 }, { sessionTimeout: 1.5 }, { sessionTimeout: 1441 }])(
-    'falls back to the default for invalid settings: %j',
-    (settings) => {
-      expect(resolveSessionTimeoutMinutes(settings)).toBe(60);
-    },
-  );
+  it.each([
+    undefined,
+    null,
+    {},
+    { sessionTimeout: 0 },
+    { sessionTimeout: 1.5 },
+    { sessionTimeout: 1441 },
+  ])('falls back to the default for invalid settings: %j', (settings) => {
+    expect(resolveSessionTimeoutMinutes(settings)).toBe(60);
+  });
 });

@@ -13,8 +13,11 @@ export class PrismaSalesReturnRepository implements SalesReturnRepository {
   }
 
   async findByTenant(tenantId: string): Promise<SalesReturn[]> {
-    const records = await this.prisma.salesReturn.findMany({ where: { tenantId }, orderBy: { createdAt: 'desc' } });
-    return records.map(r => this.map(r));
+    const records = await this.prisma.salesReturn.findMany({
+      where: { tenantId },
+      orderBy: { createdAt: 'desc' },
+    });
+    return records.map((r) => this.map(r));
   }
 
   async findById(id: string): Promise<SalesReturn | null> {
@@ -30,10 +33,27 @@ export class PrismaSalesReturnRepository implements SalesReturnRepository {
 
   private map(r: any): SalesReturn {
     return new SalesReturn(
-      r.id, r.tenantId, r.invoiceId, r.reason, r.subtotal, r.taxAmount, r.total,
-      r.status, r.returnedAt, r.createdAt, r.updatedAt,
-      r.reasonCode, r.productCondition, r.destination, r.resolution,
-      r.warehouseId, r.cashRegisterId, r.creditNoteId, r.userId, r.lines ?? [], r.refundedAt,
+      r.id,
+      r.tenantId,
+      r.invoiceId,
+      r.reason,
+      r.subtotal,
+      r.taxAmount,
+      r.total,
+      r.status,
+      r.returnedAt,
+      r.createdAt,
+      r.updatedAt,
+      r.reasonCode,
+      r.productCondition,
+      r.destination,
+      r.resolution,
+      r.warehouseId,
+      r.cashRegisterId,
+      r.creditNoteId,
+      r.userId,
+      r.lines ?? [],
+      r.refundedAt,
     );
   }
 

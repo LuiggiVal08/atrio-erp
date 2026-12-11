@@ -14,7 +14,7 @@ export class FrankfurterProvider implements ExchangeRateProvider {
     });
     if (!response.ok) throw new Error(`Frankfurter respondió ${response.status}`);
 
-    const payload = await response.json() as {
+    const payload = (await response.json()) as {
       amount?: number;
       base?: string;
       date?: string;

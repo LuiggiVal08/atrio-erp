@@ -41,44 +41,34 @@ describe('VirtualGrid', () => {
   });
 
   it('renders loading state', () => {
-    const { container } = render(
-      <VirtualGrid data={[]} columns={columns} loading />,
-    );
+    const { container } = render(<VirtualGrid data={[]} columns={columns} loading />);
     expect(container.textContent).toContain('common.loading');
   });
 
   it('renders small dataset without virtualization', () => {
     const data = generateRows(10);
-    const { container } = render(
-      <VirtualGrid data={data} columns={columns} />,
-    );
+    const { container } = render(<VirtualGrid data={data} columns={columns} />);
     expect(container.textContent).toContain('Item 1');
     expect(container.textContent).toContain('Item 10');
   });
 
   it('renders 10,000 rows without virtualization crash', () => {
     const data = generateRows(10000);
-    const { container } = render(
-      <VirtualGrid data={data} columns={columns} virtualized={false} />,
-    );
+    const { container } = render(<VirtualGrid data={data} columns={columns} virtualized={false} />);
     expect(container.textContent).toContain('Item 1');
     expect(container.textContent).toContain('Item 10000');
   });
 
   it('renders with virtualization enabled and 10k rows', () => {
     const data = generateRows(10000);
-    const { container } = render(
-      <VirtualGrid data={data} columns={columns} virtualized />,
-    );
+    const { container } = render(<VirtualGrid data={data} columns={columns} virtualized />);
     expect(container.querySelector('table')).not.toBeNull();
   });
 
   it('calls onSort when sortable column header is clicked', () => {
     const onSort = vi.fn();
     const data = generateRows(5);
-    const { container } = render(
-      <VirtualGrid data={data} columns={columns} onSort={onSort} />,
-    );
+    const { container } = render(<VirtualGrid data={data} columns={columns} onSort={onSort} />);
     const nameHeader = container.querySelector('th:nth-child(2)');
     const sortButton = nameHeader?.querySelector('button');
     expect(sortButton).not.toBeNull();
@@ -88,7 +78,15 @@ describe('VirtualGrid', () => {
 
   it('exposes a focusable sort action and announces the direction', () => {
     const onSort = vi.fn();
-    render(<VirtualGrid data={generateRows(2)} columns={columns} onSort={onSort} sortColumn="name" sortDirection="asc" />);
+    render(
+      <VirtualGrid
+        data={generateRows(2)}
+        columns={columns}
+        onSort={onSort}
+        sortColumn="name"
+        sortDirection="asc"
+      />,
+    );
     const button = screen.getByRole('button', { name: 'Name' });
     button.focus();
     expect(document.activeElement).toBe(button);
@@ -116,7 +114,13 @@ describe('VirtualGrid', () => {
 
   it('does not activate a row when Enter originates in a nested control', () => {
     const onRowClick = vi.fn();
-    render(<VirtualGrid data={[{ id: 1 }]} columns={[{ key: 'id', label: 'ID', render: () => <button>Action</button> }]} onRowClick={onRowClick} />);
+    render(
+      <VirtualGrid
+        data={[{ id: 1 }]}
+        columns={[{ key: 'id', label: 'ID', render: () => <button>Action</button> }]}
+        onRowClick={onRowClick}
+      />,
+    );
     fireEvent.keyDown(screen.getByRole('button', { name: 'Action' }), { key: 'Enter' });
     expect(onRowClick).not.toHaveBeenCalled();
   });
@@ -209,8 +213,12 @@ describe('VirtualGrid', () => {
         }}
       />,
     );
-    const headerCheckbox = screen.getByRole('checkbox', { name: 'Select all rows' }) as HTMLInputElement;
+    const headerCheckbox = screen.getByRole('checkbox', {
+      name: 'Select all rows',
+    }) as HTMLInputElement;
     expect(headerCheckbox.indeterminate).toBe(true);
-    expect((screen.getByRole('checkbox', { name: 'Select Item 1' }) as HTMLInputElement).checked).toBe(true);
+    expect(
+      (screen.getByRole('checkbox', { name: 'Select Item 1' }) as HTMLInputElement).checked,
+    ).toBe(true);
   });
 });

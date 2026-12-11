@@ -63,7 +63,9 @@ describe('price list revision hooks', () => {
     const { result } = renderHook(() => usePriceListCatalogProducts('tubo'), { wrapper });
 
     await waitFor(() => expect(result.current.isSuccess).toBe(true));
-    expect(api.get).toHaveBeenCalledWith('/inventory/products?search=tubo&pageSize=50&isActive=true');
+    expect(api.get).toHaveBeenCalledWith(
+      '/inventory/products?search=tubo&pageSize=50&isActive=true',
+    );
     expect(result.current.products).toEqual(products);
     expect(result.current.total).toBe(2);
   });
@@ -75,16 +77,18 @@ describe('price list revision hooks', () => {
       .mockImplementationOnce(() => new Promise(() => {}));
     const { wrapper } = setup();
 
-    const { result, rerender } = renderHook(
-      ({ search }) => usePriceListCatalogProducts(search),
-      { initialProps: { search: 'tubo' }, wrapper },
-    );
+    const { result, rerender } = renderHook(({ search }) => usePriceListCatalogProducts(search), {
+      initialProps: { search: 'tubo' },
+      wrapper,
+    });
     await waitFor(() => expect(result.current.products).toEqual(first));
 
     rerender({ search: 'conector' });
 
     await waitFor(() =>
-      expect(api.get).toHaveBeenCalledWith('/inventory/products?search=conector&pageSize=50&isActive=true'),
+      expect(api.get).toHaveBeenCalledWith(
+        '/inventory/products?search=conector&pageSize=50&isActive=true',
+      ),
     );
     expect(result.current.products).toEqual(first);
   });
@@ -94,14 +98,16 @@ describe('price list revision hooks', () => {
     const { wrapper } = setup();
     const { result } = renderHook(() => useAddPriceListItem(), { wrapper });
 
-    await act(() => result.current.mutateAsync({
-      priceListId: 'list-1',
-      productId: 'p2',
-      unitPrice: 20,
-      purchaseUnit: 'Caja',
-      conversionFactor: 4,
-      minQuantity: 2,
-    }));
+    await act(() =>
+      result.current.mutateAsync({
+        priceListId: 'list-1',
+        productId: 'p2',
+        unitPrice: 20,
+        purchaseUnit: 'Caja',
+        conversionFactor: 4,
+        minQuantity: 2,
+      }),
+    );
 
     expect(api.post).toHaveBeenCalledWith('/purchasing/price-lists/list-1/items', {
       productId: 'p2',
@@ -117,14 +123,16 @@ describe('price list revision hooks', () => {
     const { wrapper } = setup();
     const { result } = renderHook(() => useUpdatePriceListItem(), { wrapper });
 
-    await act(() => result.current.mutateAsync({
-      priceListId: 'list-1',
-      itemId: 'item-1',
-      unitPrice: 24,
-      purchaseUnit: 'Caja',
-      conversionFactor: 4,
-      minQuantity: 1,
-    }));
+    await act(() =>
+      result.current.mutateAsync({
+        priceListId: 'list-1',
+        itemId: 'item-1',
+        unitPrice: 24,
+        purchaseUnit: 'Caja',
+        conversionFactor: 4,
+        minQuantity: 1,
+      }),
+    );
 
     expect(api.patch).toHaveBeenCalledWith('/purchasing/price-lists/list-1/items/item-1', {
       unitPrice: 24,

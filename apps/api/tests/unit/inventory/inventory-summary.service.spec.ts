@@ -28,7 +28,11 @@ describe('InventorySummaryService', () => {
 
   beforeEach(() => {
     prisma = {
-      tenant: { findUniqueOrThrow: jest.fn().mockResolvedValue({ baseCurrency: 'VED', referenceCurrency: 'USD' }) },
+      tenant: {
+        findUniqueOrThrow: jest
+          .fn()
+          .mockResolvedValue({ baseCurrency: 'VED', referenceCurrency: 'USD' }),
+      },
       product: { findMany: jest.fn().mockResolvedValue([]) },
       documentLine: { groupBy: jest.fn().mockResolvedValue([]) },
     };
@@ -43,26 +47,30 @@ describe('InventorySummaryService', () => {
       where: { id: 'tenant-1' },
       select: { baseCurrency: true, referenceCurrency: true },
     });
-    expect(prisma.product.findMany).toHaveBeenCalledWith(expect.objectContaining({
-      where: expect.objectContaining({
-        tenantId: 'tenant-1',
-        deletedAt: null,
-        isActive: true,
-        isService: false,
+    expect(prisma.product.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: expect.objectContaining({
+          tenantId: 'tenant-1',
+          deletedAt: null,
+          isActive: true,
+          isService: false,
+        }),
       }),
-    }));
+    );
     const productQuery = prisma.product.findMany.mock.calls[0][0];
     expect(productQuery.select.stock.where).toEqual({ warehouse: { tenantId: 'tenant-1' } });
 
     const salesQuery = prisma.documentLine.groupBy.mock.calls[0][0];
     expect(salesQuery.by).toEqual(['productId']);
     expect(salesQuery._sum).toEqual({ quantity: true });
-    expect(salesQuery.where.document).toEqual(expect.objectContaining({
-      tenantId: 'tenant-1',
-      deletedAt: null,
-      documentType: 'sales_invoice',
-      status: { in: ['approved', 'paid', 'posted'] },
-    }));
+    expect(salesQuery.where.document).toEqual(
+      expect.objectContaining({
+        tenantId: 'tenant-1',
+        deletedAt: null,
+        documentType: 'sales_invoice',
+        status: { in: ['approved', 'paid', 'posted'] },
+      }),
+    );
     const { gte, lte } = salesQuery.where.document.approvedAt;
     expect(lte.getTime() - gte.getTime()).toBe(30 * DAY_MS);
     expect(Math.abs(lte.getTime() - before)).toBeLessThan(5000);
@@ -88,10 +96,34 @@ describe('InventorySummaryService', () => {
 
   it('values stock at cost grouped by category id, sorted descending, with tenant reference currency', async () => {
     prisma.product.findMany.mockResolvedValue([
-      product({ id: 'a', categoryId: 'cat-1', category: { name: 'Tools' }, costPrice: 10.556, stock: [{ quantity: 3 }] }),
-      product({ id: 'b', categoryId: 'cat-2', category: { name: 'Tools' }, costPrice: 100, stock: [{ quantity: 2 }] }),
-      product({ id: 'c', categoryId: null, category: null, costPrice: 7.25, stock: [{ quantity: 4 }] }),
-      product({ id: 'd', categoryId: 'cat-1', category: { name: 'Tools' }, costPrice: 50, stock: [{ quantity: -5 }] }),
+      product({
+        id: 'a',
+        categoryId: 'cat-1',
+        category: { name: 'Tools' },
+        costPrice: 10.556,
+        stock: [{ quantity: 3 }],
+      }),
+      product({
+        id: 'b',
+        categoryId: 'cat-2',
+        category: { name: 'Tools' },
+        costPrice: 100,
+        stock: [{ quantity: 2 }],
+      }),
+      product({
+        id: 'c',
+        categoryId: null,
+        category: null,
+        costPrice: 7.25,
+        stock: [{ quantity: 4 }],
+      }),
+      product({
+        id: 'd',
+        categoryId: 'cat-1',
+        category: { name: 'Tools' },
+        costPrice: 50,
+        stock: [{ quantity: -5 }],
+      }),
     ]);
 
     const result = await service.getSummary('tenant-1');
@@ -106,7 +138,10 @@ describe('InventorySummaryService', () => {
   });
 
   it('falls back to the base currency when no reference currency is configured', async () => {
-    prisma.tenant.findUniqueOrThrow.mockResolvedValue({ baseCurrency: 'VED', referenceCurrency: null });
+    prisma.tenant.findUniqueOrThrow.mockResolvedValue({
+      baseCurrency: 'VED',
+      referenceCurrency: null,
+    });
 
     const result = await service.getSummary('tenant-1');
 
@@ -166,7 +201,14 @@ describe('InventorySummaryService', () => {
       totalProducts: 0,
       stockHealth: { healthy: 0, low: 0, out: 0, overstock: 0 },
       valuation: { currency: 'USD', totalValue: 0, categories: [] },
-      coverage: { periodDays: 30, medianDays: null, under7: 0, from7to30: 0, over30: 0, noSales: 0 },
+      coverage: {
+        periodDays: 30,
+        medianDays: null,
+        under7: 0,
+        from7to30: 0,
+        over30: 0,
+        noSales: 0,
+      },
     });
   });
 
@@ -176,7 +218,10 @@ describe('InventorySummaryService', () => {
       product({ stock: [{ quantity: 640.125001 }] }),
       product({ id: 'p2', stock: [{ quantity: 1202.25 }] }),
     ]);
-    const result = await new PrismaInventoryRepository(prisma).getWarehouseSummary('tenant-1', 'w1');
+    const result = await new PrismaInventoryRepository(prisma).getWarehouseSummary(
+      'tenant-1',
+      'w1',
+    );
     expect(result.totalUnits).toBe(1842.375001);
     expect(result.categories[0].units).toBe(1842.375001);
     expect(result.totalValue).toBe(18423.75);
@@ -186,7 +231,10 @@ describe('InventorySummaryService', () => {
     prisma.warehouse = { findFirst: jest.fn().mockResolvedValue({ id: 'w1' }) };
     prisma.product.findMany.mockResolvedValue([product({ stock: [{ quantity: 10 }] })]);
 
-    const result = await new PrismaInventoryRepository(prisma).getWarehouseSummary('tenant-1', 'w1');
+    const result = await new PrismaInventoryRepository(prisma).getWarehouseSummary(
+      'tenant-1',
+      'w1',
+    );
 
     expect(result.currency).toBe('USD');
     expect(prisma.tenant.findUniqueOrThrow).toHaveBeenCalledWith({
@@ -212,16 +260,21 @@ describe('InventorySummaryService', () => {
       }),
     ]);
 
-    const result = await new PrismaInventoryRepository(prisma).getWarehouseSummary('tenant-1', 'w1');
+    const result = await new PrismaInventoryRepository(prisma).getWarehouseSummary(
+      'tenant-1',
+      'w1',
+    );
 
     expect(result.health).toEqual({ healthy: 0, low: 1, out: 0, overstock: 1 });
-    expect(prisma.product.findMany).toHaveBeenCalledWith(expect.objectContaining({
-      select: expect.objectContaining({
-        reorderPoints: expect.objectContaining({
-          where: { warehouseId: 'w1', isActive: true },
+    expect(prisma.product.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        select: expect.objectContaining({
+          reorderPoints: expect.objectContaining({
+            where: { warehouseId: 'w1', isActive: true },
+          }),
         }),
       }),
-    }));
+    );
   });
 
   it('treats sold-out products as zero days of cover', async () => {

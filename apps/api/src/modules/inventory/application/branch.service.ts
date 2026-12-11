@@ -1,4 +1,10 @@
-import { BadRequestException, ConflictException, Injectable, Inject, NotFoundException } from '@nestjs/common';
+import {
+  BadRequestException,
+  ConflictException,
+  Injectable,
+  Inject,
+  NotFoundException,
+} from '@nestjs/common';
 import { InventoryRepository } from '../domain/inventory.repository.interface';
 import { Branch } from '../domain/branch.entity';
 
@@ -87,8 +93,16 @@ export class BranchService {
     return this.repo.softDeleteBranch(id);
   }
 
-  private assertValidFiscalConfig(data: { timezone?: string | null; fiscalCutoffTime?: string | null }) {
-    if (data.timezone && !/^(UTC|(America|Europe|Asia|Africa|Australia|Pacific|Atlantic|Indian|Antarctica|Arctic|Etc)\/[A-Za-z_+\-]+(?:\/[A-Za-z_+\-]+)?)$/.test(data.timezone)) {
+  private assertValidFiscalConfig(data: {
+    timezone?: string | null;
+    fiscalCutoffTime?: string | null;
+  }) {
+    if (
+      data.timezone &&
+      !/^(UTC|(America|Europe|Asia|Africa|Australia|Pacific|Atlantic|Indian|Antarctica|Arctic|Etc)\/[A-Za-z_+\-]+(?:\/[A-Za-z_+\-]+)?)$/.test(
+        data.timezone,
+      )
+    ) {
       throw new BadRequestException({
         message: 'Zona horaria inválida',
         errors: [{ field: 'timezone', message: 'Zona horaria inválida' }],
@@ -120,9 +134,7 @@ export class BranchService {
   private async assertCanDeactivate(branchId: string) {
     const activeWarehouses = await this.repo.countActiveWarehousesByBranch(branchId);
     if (activeWarehouses > 0) {
-      throw new BadRequestException(
-        'No se puede desactivar una sucursal con almacenes activos',
-      );
+      throw new BadRequestException('No se puede desactivar una sucursal con almacenes activos');
     }
   }
 
@@ -130,9 +142,7 @@ export class BranchService {
     if ((error as { code?: string })?.code === 'P2002') {
       throw new ConflictException({
         message: 'Ya existe una sucursal con ese código',
-        errors: [
-          { field: 'code', message: 'Ya existe una sucursal con ese código' },
-        ],
+        errors: [{ field: 'code', message: 'Ya existe una sucursal con ese código' }],
       });
     }
   }

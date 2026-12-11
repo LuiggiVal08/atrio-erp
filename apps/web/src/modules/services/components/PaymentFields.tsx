@@ -49,8 +49,22 @@ export function PaymentFields({
 }: Props) {
   return (
     <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
-      <FormInput form={form} name="amount" label={labels.amount} type="number" min={0.01} step="0.01" required />
-      <FormSelect form={form} name="currency" label={labels.currency} options={currencyOptions} required />
+      <FormInput
+        form={form}
+        name="amount"
+        label={labels.amount}
+        type="number"
+        min={0.01}
+        step="0.01"
+        required
+      />
+      <FormSelect
+        form={form}
+        name="currency"
+        label={labels.currency}
+        options={currencyOptions}
+        required
+      />
       <FormSelect
         form={form}
         name="paymentMethod"
@@ -65,7 +79,10 @@ export function PaymentFields({
               form={form}
               name="destinationType"
               label={labels.destination}
-              options={paymentDestinationOptions.map((value) => ({ value, label: destinationLabels[value] }))}
+              options={paymentDestinationOptions.map((value) => ({
+                value,
+                label: destinationLabels[value],
+              }))}
               required
             />
             {destinationType === 'CASH_DRAWER' && (
@@ -114,7 +131,12 @@ export function PaymentFields({
       >
         {({ paymentMethod, destinationType }) =>
           paymentMethod !== 'external' && destinationType !== 'EXTERNAL' ? (
-            <FormInput form={form} name="paymentReference" label={labels.reference} maxLength={120} />
+            <FormInput
+              form={form}
+              name="paymentReference"
+              label={labels.reference}
+              maxLength={120}
+            />
           ) : null
         }
       </form.Subscribe>

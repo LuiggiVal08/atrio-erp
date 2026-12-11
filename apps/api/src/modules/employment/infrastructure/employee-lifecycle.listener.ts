@@ -30,13 +30,17 @@ export class EmployeeLifecycleListener {
       if (relationship.tenantId !== payload.tenantId) continue;
       if (!TERMINABLE.has(relationship.status)) continue;
       await this.manageEmployment.terminate(relationship.id, effectiveDate, 'OTHER', 'system');
-      this.logger.log(`Employment ${relationship.id} terminated after employee ${payload.employeeId} deactivation`);
+      this.logger.log(
+        `Employment ${relationship.id} terminated after employee ${payload.employeeId} deactivation`,
+      );
     }
 
     const assignment = await this.positionRepository.findCurrentAssignment(payload.employeeId);
     if (assignment && assignment.tenantId === payload.tenantId && !assignment.endDate) {
       await this.positionRepository.endAssignment(assignment.id, effectiveDate);
-      this.logger.log(`Position assignment ${assignment.id} ended after employee ${payload.employeeId} deactivation`);
+      this.logger.log(
+        `Position assignment ${assignment.id} ended after employee ${payload.employeeId} deactivation`,
+      );
     }
   }
 }

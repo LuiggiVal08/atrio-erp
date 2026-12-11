@@ -1,14 +1,14 @@
-import PhoneInputLib from 'react-phone-number-input'
-import 'react-phone-number-input/style.css'
+import PhoneInputLib from 'react-phone-number-input';
+import 'react-phone-number-input/style.css';
 
 interface PhoneInputProps {
-  value: string
-  onChange: (value: string) => void
-  label?: string
-  error?: string
-  disabled?: boolean
-  className?: string
-  defaultCountry?: string
+  value: string;
+  onChange: (value: string) => void;
+  label?: string;
+  error?: string;
+  disabled?: boolean;
+  className?: string;
+  defaultCountry?: string;
 }
 
 export function PhoneInput({
@@ -23,9 +23,7 @@ export function PhoneInput({
   return (
     <div className={className}>
       {label && (
-        <label className="mb-1 block text-xs font-medium text-text-secondary">
-          {label}
-        </label>
+        <label className="mb-1 block text-xs font-medium text-text-secondary">{label}</label>
       )}
       <div
         className={`w-full rounded-lg border border-border bg-canvas text-sm text-text-primary focus-within:border-accent [&_.PhoneInputInput]:w-full [&_.PhoneInputInput]:border-none [&_.PhoneInputInput]:bg-transparent [&_.PhoneInputInput]:px-3 [&_.PhoneInputInput]:py-2 [&_.PhoneInputInput]:text-sm [&_.PhoneInputInput]:text-text-primary [&_.PhoneInputInput]:outline-none [&_.PhoneInputInput]:placeholder:text-text-secondary ${error ? 'border-error' : ''}`}
@@ -41,5 +39,5 @@ export function PhoneInput({
       </div>
       {error && <p className="mt-1 text-xs text-error">{error}</p>}
     </div>
-  )
+  );
 }

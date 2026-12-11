@@ -18,7 +18,15 @@ interface MockSession {
 
 const mocks = vi.hoisted(() => ({
   session: null as MockSession | null,
-  rates: [] as Array<{ id: string; fromCurrency: string; toCurrency: string; rate: number; date: string; source: string; provider: string | null }>,
+  rates: [] as Array<{
+    id: string;
+    fromCurrency: string;
+    toCurrency: string;
+    rate: number;
+    date: string;
+    source: string;
+    provider: string | null;
+  }>,
 }));
 
 vi.mock('@/core/hooks/useOnlineStatus', () => ({
@@ -46,7 +54,8 @@ vi.mock('@/modules/localization/hooks/useCurrencyRates', () => ({
 }));
 
 vi.mock('@/core/tenant/store', () => ({
-  useTenantStore: (selector: (state: { activeTenantId: string }) => unknown) => selector({ activeTenantId: 'tenant-1' }),
+  useTenantStore: (selector: (state: { activeTenantId: string }) => unknown) =>
+    selector({ activeTenantId: 'tenant-1' }),
 }));
 
 vi.mock('@/modules/settings/hooks/useTenant', () => ({
@@ -61,13 +70,22 @@ vi.mock('@/modules/settings/hooks/useTenant', () => ({
 vi.mock('@/modules/cash/hooks/useCashRegisters', () => ({
   useCashRegisters: () => ({
     data: [
-      { id: 'register-1', code: 'CAJA-02', name: 'Caja rápida', currency: 'VES', balance: 0, isActive: true, createdAt: '' },
+      {
+        id: 'register-1',
+        code: 'CAJA-02',
+        name: 'Caja rápida',
+        currency: 'VES',
+        balance: 0,
+        isActive: true,
+        createdAt: '',
+      },
     ],
   }),
 }));
 
 vi.mock('@/modules/pos/store/pos-store', () => ({
-  usePosStore: (selector: (state: { session: MockSession | null }) => unknown) => selector({ session: mocks.session }),
+  usePosStore: (selector: (state: { session: MockSession | null }) => unknown) =>
+    selector({ session: mocks.session }),
 }));
 
 const today = new Date().toISOString();
@@ -80,8 +98,24 @@ describe('StatusBar', () => {
   beforeEach(() => {
     mocks.session = null;
     mocks.rates = [
-      { id: '1', fromCurrency: 'USD', toCurrency: 'VES', rate: 850, date: '2026-10-30', source: 'manual', provider: null },
-      { id: '2', fromCurrency: 'USD', toCurrency: 'VES', rate: 885.74, date: today, source: 'manual', provider: null },
+      {
+        id: '1',
+        fromCurrency: 'USD',
+        toCurrency: 'VES',
+        rate: 850,
+        date: '2026-10-30',
+        source: 'manual',
+        provider: null,
+      },
+      {
+        id: '2',
+        fromCurrency: 'USD',
+        toCurrency: 'VES',
+        rate: 885.74,
+        date: today,
+        source: 'manual',
+        provider: null,
+      },
     ];
   });
 

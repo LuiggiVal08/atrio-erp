@@ -1,4 +1,12 @@
-import { CanActivate, ExecutionContext, Injectable, ForbiddenException, NotFoundException, UnauthorizedException, BadRequestException } from '@nestjs/common';
+import {
+  CanActivate,
+  ExecutionContext,
+  Injectable,
+  ForbiddenException,
+  NotFoundException,
+  UnauthorizedException,
+  BadRequestException,
+} from '@nestjs/common';
 import { PrismaService } from '@/infrastructure/database/prisma.service';
 
 /** Applied after JWT authentication to every people/organization/employment route. */
@@ -12,11 +20,13 @@ export class EmployeeTenantGuard implements CanActivate {
     if (!tenantId) throw new UnauthorizedException('Authenticated tenant context is required');
     const params = req.params ?? {};
     const body = req.body ?? {};
-    if (params.tenantId && params.tenantId !== tenantId) throw new ForbiddenException('Tenant URL does not match authenticated context');
+    if (params.tenantId && params.tenantId !== tenantId)
+      throw new ForbiddenException('Tenant URL does not match authenticated context');
     const path: string = req.route?.path ?? '';
     const resource = (name: string) => new RegExp(`(?:^|/)${name}/:id(?:/|$)`).test(path);
     const query = req.query ?? {};
-    if (query.employeeId && typeof query.employeeId !== 'string') throw new BadRequestException('Invalid employee filter');
+    if (query.employeeId && typeof query.employeeId !== 'string')
+      throw new BadRequestException('Invalid employee filter');
     const check = async (model: string, id: string | undefined, where: object = {}) => {
       if (!id) return null;
       const record = await (this.prisma as any)[model].findFirst({ where: { id, ...where } });
@@ -33,15 +43,23 @@ export class EmployeeTenantGuard implements CanActivate {
     await check('department', body.departmentId, { tenantId, isActive: true });
     const positionId = resource('positions') ? params.id : body.positionId;
     const position = await check('position', positionId, { tenantId });
-    if (body.employeeId && position && !position.active) throw new BadRequestException('Position is inactive');
+    if (body.employeeId && position && !position.active)
+      throw new BadRequestException('Position is inactive');
     if (resource('assignments')) await check('positionAssignment', params.id, { tenantId });
-    const relationshipId = params.relationshipId ?? (resource('employment-relationships') ? params.id : undefined);
+    const relationshipId =
+      params.relationshipId ?? (resource('employment-relationships') ? params.id : undefined);
     await check('employmentRelationship', relationshipId, { tenantId });
     if (params.contractId || resource('contracts')) {
-      await check('contract', params.contractId ?? params.id, { ...(relationshipId ? { relationshipId } : {}), relationship: { tenantId } });
+      await check('contract', params.contractId ?? params.id, {
+        ...(relationshipId ? { relationshipId } : {}),
+        relationship: { tenantId },
+      });
     }
     if (params.agreementId || resource('compensation')) {
-      await check('compensationAgreement', params.agreementId ?? params.id, { ...(relationshipId ? { relationshipId } : {}), relationship: { tenantId } });
+      await check('compensationAgreement', params.agreementId ?? params.id, {
+        ...(relationshipId ? { relationshipId } : {}),
+        relationship: { tenantId },
+      });
     }
     return true;
   }

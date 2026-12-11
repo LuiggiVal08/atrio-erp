@@ -12,11 +12,21 @@ export function Sidebar() {
   const { token, user, tenants, switchTenant, fetchTenants } = useAuthStore();
   const { t } = useTranslation();
   const location = useLocation();
-  const primaryModuleIds = new Set(['reports', 'pos', 'purchasing', 'inventory', 'clients', 'rbac', 'users']);
-  const headerModuleIds = new Set(modules.filter((mod) => primaryModuleIds.has(mod.id)).map((mod) => mod.id));
+  const primaryModuleIds = new Set([
+    'reports',
+    'pos',
+    'purchasing',
+    'inventory',
+    'clients',
+    'rbac',
+    'users',
+  ]);
+  const headerModuleIds = new Set(
+    modules.filter((mod) => primaryModuleIds.has(mod.id)).map((mod) => mod.id),
+  );
   const sidebarModules = modules.filter((mod) => !headerModuleIds.has(mod.id));
-  const currentModule = sidebarModules.find((mod) =>
-    location.pathname === mod.route || location.pathname.startsWith(`${mod.route}/`)
+  const currentModule = sidebarModules.find(
+    (mod) => location.pathname === mod.route || location.pathname.startsWith(`${mod.route}/`),
   );
   const [tenantMenuOpen, setTenantMenuOpen] = useState(false);
   const tenantMenuRef = useRef<HTMLDivElement>(null);
@@ -49,9 +59,7 @@ export function Sidebar() {
   };
 
   return (
-    <aside
-      className="z-50 my-auto ml-3 flex max-h-[calc(100vh-24px)] w-[49px] flex-col justify-self-start overflow-hidden rounded-[28px] border border-border/70 bg-overlay/85 shadow-[0_12px_40px_rgba(0,0,0,0.18)] backdrop-blur-xl"
-    >
+    <aside className="z-50 my-auto ml-3 flex max-h-[calc(100vh-24px)] w-[49px] flex-col justify-self-start overflow-hidden rounded-[28px] border border-border/70 bg-overlay/85 shadow-[0_12px_40px_rgba(0,0,0,0.18)] backdrop-blur-xl">
       <nav className="flex flex-col items-center space-y-0.5 overflow-y-auto p-1">
         {isCollapsed ? (
           <>
@@ -119,9 +127,7 @@ export function Sidebar() {
 
           return (
             <Tooltip key={mod.id} delay={0}>
-              <Tooltip.Trigger>
-                {link}
-              </Tooltip.Trigger>
+              <Tooltip.Trigger>{link}</Tooltip.Trigger>
               <Tooltip.Content showArrow offset={4} placement="right">
                 <Tooltip.Arrow />
                 <span className="text-xs">{moduleLabel(mod)}</span>
@@ -145,13 +151,20 @@ export function Sidebar() {
               <Building2 size={14} />
               {!isCollapsed && (
                 <>
-                  <span className="truncate flex-1 text-left">{tenants.find((t) => t.isHome)?.legalName || user?.tenantId?.slice(0, 8)}</span>
-                  <ChevronLeft size={12} className={`transition-transform ${tenantMenuOpen ? '-rotate-90' : ''}`} />
+                  <span className="truncate flex-1 text-left">
+                    {tenants.find((t) => t.isHome)?.legalName || user?.tenantId?.slice(0, 8)}
+                  </span>
+                  <ChevronLeft
+                    size={12}
+                    className={`transition-transform ${tenantMenuOpen ? '-rotate-90' : ''}`}
+                  />
                 </>
               )}
             </button>
             {tenantMenuOpen && (
-              <div className={`absolute ${isCollapsed ? 'bottom-0 left-full ml-2' : 'bottom-full left-0 right-0 mb-1'} z-50 w-56 overflow-hidden rounded-xl border border-border bg-overlay py-1 shadow-2xl`}>
+              <div
+                className={`absolute ${isCollapsed ? 'bottom-0 left-full ml-2' : 'bottom-full left-0 right-0 mb-1'} z-50 w-56 overflow-hidden rounded-xl border border-border bg-overlay py-1 shadow-2xl`}
+              >
                 <div className="border-b border-border px-3 py-2 text-xs font-medium text-text-muted">
                   {t('sidebar.switchTenant')}
                 </div>
@@ -168,14 +181,17 @@ export function Sidebar() {
                       <p className="truncate">{tnt.legalName}</p>
                       <p className="truncate text-[10px] text-text-muted">{tnt.slug}</p>
                     </div>
-                    {tnt.isHome && <span className="ml-auto text-[10px] text-accent">{t('sidebar.current')}</span>}
+                    {tnt.isHome && (
+                      <span className="ml-auto text-[10px] text-accent">
+                        {t('sidebar.current')}
+                      </span>
+                    )}
                   </button>
                 ))}
               </div>
             )}
           </div>
         )}
-
       </div>
     </aside>
   );

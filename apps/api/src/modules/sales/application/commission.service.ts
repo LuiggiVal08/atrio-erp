@@ -44,14 +44,16 @@ export class CommissionService {
     const commission = await this.commissionRepo.findById(id);
     if (!commission) throw new NotFoundException('Commission not found');
     if (commission.status === 'paid') throw new BadRequestException('Commission is already paid');
-    if (commission.status === 'cancelled') throw new BadRequestException('Cannot pay a cancelled commission');
+    if (commission.status === 'cancelled')
+      throw new BadRequestException('Cannot pay a cancelled commission');
     return this.commissionRepo.updateStatus(id, 'paid', new Date());
   }
 
   async cancel(id: string) {
     const commission = await this.commissionRepo.findById(id);
     if (!commission) throw new NotFoundException('Commission not found');
-    if (commission.status === 'paid') throw new BadRequestException('Cannot cancel a paid commission');
+    if (commission.status === 'paid')
+      throw new BadRequestException('Cannot cancel a paid commission');
     return this.commissionRepo.updateStatus(id, 'cancelled');
   }
 

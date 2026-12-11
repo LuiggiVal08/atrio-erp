@@ -24,17 +24,13 @@ export function FormField({
   children,
 }: FormFieldProps) {
   const messages = fieldErrorMessages(errors);
-  const resolvedErrorId = errorId ?? (htmlFor && messages.length > 0 ? `${htmlFor}-error` : undefined);
+  const resolvedErrorId =
+    errorId ?? (htmlFor && messages.length > 0 ? `${htmlFor}-error` : undefined);
 
   return (
     <div className={className}>
       {label && (
-        <FieldLabel
-          label={label}
-          description={description}
-          required={required}
-          htmlFor={htmlFor}
-        />
+        <FieldLabel label={label} description={description} required={required} htmlFor={htmlFor} />
       )}
       {children}
       {messages.length > 0 && (

@@ -14,7 +14,10 @@ describe('CsvGeneratorService', () => {
   it('should generate a CSV buffer with headers', async () => {
     const buffer = await service.generate('test', {
       headers: ['Name', 'Value'],
-      rows: [{ Name: 'Alpha', Value: 10 }, { Name: 'Beta', Value: 20 }],
+      rows: [
+        { Name: 'Alpha', Value: 10 },
+        { Name: 'Beta', Value: 20 },
+      ],
     });
     const csv = buffer.toString('utf-8');
     expect(csv).toContain('Name,Value');

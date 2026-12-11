@@ -12,7 +12,15 @@ import { useNavigate } from 'react-router-dom';
 
 export function POSTerminalView() {
   const { t } = useTranslation();
-  const { addItem, clearCart, isBlockedByAudit, isOffline, items, paymentMethod, setSearchFocused } = usePOSStore();
+  const {
+    addItem,
+    clearCart,
+    isBlockedByAudit,
+    isOffline,
+    items,
+    paymentMethod,
+    setSearchFocused,
+  } = usePOSStore();
   const [showPayment, setShowPayment] = useState(false);
   const [selectedRegister, setSelectedRegister] = useState<string>('');
   const [warehouseId] = useState('default-warehouse');
@@ -68,7 +76,15 @@ export function POSTerminalView() {
 
     clearCart();
     setShowPayment(false);
-  }, [paymentMethod, isOffline, clearCart, selectedRegister, warehouseId, clientId, quickSaleMutation]);
+  }, [
+    paymentMethod,
+    isOffline,
+    clearCart,
+    selectedRegister,
+    warehouseId,
+    clientId,
+    quickSaleMutation,
+  ]);
 
   useEffect(() => {
     const handler = (e: KeyboardEvent) => {
@@ -87,7 +103,10 @@ export function POSTerminalView() {
       if (e.key === 'Escape') {
         setShowPayment(false);
       }
-      if (e.key === '/' && !(e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement)) {
+      if (
+        e.key === '/' &&
+        !(e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement)
+      ) {
         e.preventDefault();
         setSearchFocused(true);
       }
@@ -128,9 +147,13 @@ export function POSTerminalView() {
             className="w-32 rounded border border-border bg-surface px-2 py-1 text-xs text-text-primary placeholder:text-text-secondary focus:border-accent focus:outline-none"
           >
             <option value="">Caja</option>
-            {registers.filter((register) => register.isActive).map((register) => (
-              <option key={register.id} value={register.id}>{register.name}</option>
-            ))}
+            {registers
+              .filter((register) => register.isActive)
+              .map((register) => (
+                <option key={register.id} value={register.id}>
+                  {register.name}
+                </option>
+              ))}
           </select>
           {currentSession ? (
             <button
@@ -154,8 +177,18 @@ export function POSTerminalView() {
       {isBlockedByAudit ? (
         <div className="flex flex-1 items-center justify-center">
           <div className="text-center">
-            <svg className="mx-auto h-16 w-16 text-error" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1}>
-              <path strokeLinecap="round" strokeLinejoin="round" d="M12 15v2m0 0v2m0-2h2m-2 0H10m9-7a7 7 0 11-14 0 7 7 0 0114 0z" />
+            <svg
+              className="mx-auto h-16 w-16 text-error"
+              fill="none"
+              viewBox="0 0 24 24"
+              stroke="currentColor"
+              strokeWidth={1}
+            >
+              <path
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                d="M12 15v2m0 0v2m0-2h2m-2 0H10m9-7a7 7 0 11-14 0 7 7 0 0114 0z"
+              />
             </svg>
             <p className="mt-3 text-lg font-medium text-text-primary">{t('sales.pos.blocked')}</p>
           </div>
@@ -172,10 +205,7 @@ export function POSTerminalView() {
       )}
 
       {showPayment && !isBlockedByAudit && (
-        <PaymentSelector
-          onConfirm={handleConfirmPayment}
-          onClose={() => setShowPayment(false)}
-        />
+        <PaymentSelector onConfirm={handleConfirmPayment} onClose={() => setShowPayment(false)} />
       )}
     </div>
   );

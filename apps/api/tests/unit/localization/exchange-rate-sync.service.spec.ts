@@ -50,14 +50,16 @@ describe('ExchangeRateSyncService', () => {
     expect(result.rate).toBe(36.5);
     expect(result.ageDays).toBe(0);
     expect(result.maxAgeDays).toBe(7);
-    expect(repo.upsertCurrencyRate).toHaveBeenCalledWith(expect.objectContaining({
-      tenantId: 'tenant-1',
-      fromCurrency: 'USD',
-      toCurrency: 'VES',
-      rate: 36.5,
-      source: 'sync',
-      provider: 'frankfurter',
-    }));
+    expect(repo.upsertCurrencyRate).toHaveBeenCalledWith(
+      expect.objectContaining({
+        tenantId: 'tenant-1',
+        fromCurrency: 'USD',
+        toCurrency: 'VES',
+        rate: 36.5,
+        source: 'sync',
+        provider: 'frankfurter',
+      }),
+    );
   });
 
   it('previews a fresh quote without persisting it', async () => {
@@ -83,15 +85,17 @@ describe('ExchangeRateSyncService', () => {
       new Date('2026-11-24T12:00:00Z'),
     );
 
-    expect(result).toEqual(expect.objectContaining({
-      provider: 'frankfurter',
-      providerName: 'Frankfurter',
-      fromCurrency: 'USD',
-      toCurrency: 'VES',
-      rate: 36.5,
-      ageDays: 1,
-      maxAgeDays: 7,
-    }));
+    expect(result).toEqual(
+      expect.objectContaining({
+        provider: 'frankfurter',
+        providerName: 'Frankfurter',
+        fromCurrency: 'USD',
+        toCurrency: 'VES',
+        rate: 36.5,
+        ageDays: 1,
+        maxAgeDays: 7,
+      }),
+    );
     expect(repo.upsertCurrencyRate).not.toHaveBeenCalled();
   });
 
@@ -133,7 +137,9 @@ describe('ExchangeRateSyncService', () => {
 
   it('reports why the selected first provider was replaced by a fallback', async () => {
     const frankfurter = new FrankfurterProvider();
-    jest.spyOn(frankfurter, 'fetchQuote').mockRejectedValue(new Error('Frankfurter no ofrece USD/VES'));
+    jest
+      .spyOn(frankfurter, 'fetchQuote')
+      .mockRejectedValue(new Error('Frankfurter no ofrece USD/VES'));
     const openErApi = new OpenErApiProvider();
     jest.spyOn(openErApi, 'fetchQuote').mockResolvedValue({
       fromCurrency: 'USD',
@@ -158,7 +164,9 @@ describe('ExchangeRateSyncService', () => {
     );
 
     expect(result.provider).toBe('open-er-api');
-    expect(result.attempts).toEqual([expect.stringContaining('frankfurter: Frankfurter no ofrece USD/VES')]);
+    expect(result.attempts).toEqual([
+      expect.stringContaining('frankfurter: Frankfurter no ofrece USD/VES'),
+    ]);
     expect(repo.upsertCurrencyRate).not.toHaveBeenCalled();
   });
 
@@ -177,13 +185,9 @@ describe('ExchangeRateSyncService', () => {
       prisma,
     );
 
-    await expect(service.preview(
-      'tenant-1',
-      'USD',
-      'VES',
-      ['open-er-api'],
-      new Date('2026-11-24T12:00:00Z'),
-    )).rejects.toThrow(/vigente/);
+    await expect(
+      service.preview('tenant-1', 'USD', 'VES', ['open-er-api'], new Date('2026-11-24T12:00:00Z')),
+    ).rejects.toThrow(/vigente/);
     expect(repo.upsertCurrencyRate).not.toHaveBeenCalled();
   });
 
@@ -195,7 +199,9 @@ describe('ExchangeRateSyncService', () => {
       prisma,
     );
 
-    await expect(service.sync('tenant-1', 'USD', 'USD')).rejects.toBeInstanceOf(BadRequestException);
+    await expect(service.sync('tenant-1', 'USD', 'USD')).rejects.toBeInstanceOf(
+      BadRequestException,
+    );
   });
 
   it('does not call external providers when manual mode is configured', async () => {
@@ -211,7 +217,9 @@ describe('ExchangeRateSyncService', () => {
       prisma,
     );
 
-    await expect(service.sync('tenant-1', 'USD', 'VES')).rejects.toBeInstanceOf(BadRequestException);
+    await expect(service.sync('tenant-1', 'USD', 'VES')).rejects.toBeInstanceOf(
+      BadRequestException,
+    );
     expect(openSpy).not.toHaveBeenCalled();
   });
 });

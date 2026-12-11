@@ -9,16 +9,28 @@ describe('DocumentStateMachine', () => {
   });
 
   it('should allow valid transitions', () => {
-    expect(stateMachine.canTransition(DocumentStatus.DRAFT, DocumentStatus.PENDING_APPROVAL)).toBe(true);
-    expect(stateMachine.canTransition(DocumentStatus.PENDING_APPROVAL, DocumentStatus.APPROVED)).toBe(true);
-    expect(stateMachine.canTransition(DocumentStatus.APPROVED, DocumentStatus.DELIVERED)).toBe(true);
+    expect(stateMachine.canTransition(DocumentStatus.DRAFT, DocumentStatus.PENDING_APPROVAL)).toBe(
+      true,
+    );
+    expect(
+      stateMachine.canTransition(DocumentStatus.PENDING_APPROVAL, DocumentStatus.APPROVED),
+    ).toBe(true);
+    expect(stateMachine.canTransition(DocumentStatus.APPROVED, DocumentStatus.DELIVERED)).toBe(
+      true,
+    );
     expect(stateMachine.canTransition(DocumentStatus.APPROVED, DocumentStatus.PAID)).toBe(true);
-    expect(stateMachine.canTransition(DocumentStatus.APPROVED, DocumentStatus.CANCELLED)).toBe(true);
+    expect(stateMachine.canTransition(DocumentStatus.APPROVED, DocumentStatus.CANCELLED)).toBe(
+      true,
+    );
     expect(stateMachine.canTransition(DocumentStatus.DELIVERED, DocumentStatus.PAID)).toBe(true);
     expect(stateMachine.canTransition(DocumentStatus.PAID, DocumentStatus.CANCELLED)).toBe(true);
-    expect(stateMachine.canTransition(DocumentStatus.PENDING_APPROVAL, DocumentStatus.DRAFT)).toBe(true);
+    expect(stateMachine.canTransition(DocumentStatus.PENDING_APPROVAL, DocumentStatus.DRAFT)).toBe(
+      true,
+    );
     expect(stateMachine.canTransition(DocumentStatus.DRAFT, DocumentStatus.CANCELLED)).toBe(true);
-    expect(stateMachine.canTransition(DocumentStatus.PENDING_APPROVAL, DocumentStatus.CANCELLED)).toBe(true);
+    expect(
+      stateMachine.canTransition(DocumentStatus.PENDING_APPROVAL, DocumentStatus.CANCELLED),
+    ).toBe(true);
   });
 
   it('should reject invalid transitions', () => {

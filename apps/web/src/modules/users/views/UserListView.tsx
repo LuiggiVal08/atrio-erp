@@ -31,8 +31,14 @@ export function UserListView() {
       : users;
     const dir = sortDir === 'asc' ? 1 : -1;
     return [...base].sort((a, b) => {
-      const av = sortKey === 'roles' ? (a.roles?.map((r: any) => r.role?.name).join(', ') ?? '') : (a as any)[sortKey];
-      const bv = sortKey === 'roles' ? (b.roles?.map((r: any) => r.role?.name).join(', ') ?? '') : (b as any)[sortKey];
+      const av =
+        sortKey === 'roles'
+          ? (a.roles?.map((r: any) => r.role?.name).join(', ') ?? '')
+          : (a as any)[sortKey];
+      const bv =
+        sortKey === 'roles'
+          ? (b.roles?.map((r: any) => r.role?.name).join(', ') ?? '')
+          : (b as any)[sortKey];
       return dir * compareSortValues(av, bv);
     });
   }, [users, deferredSearch, sortKey, sortDir]);
@@ -40,11 +46,19 @@ export function UserListView() {
 
   const toggleSort = (key: SortKey) => {
     if (sortKey === key) setSortDir((d) => (d === 'asc' ? 'desc' : 'asc'));
-    else { setSortKey(key); setSortDir('asc'); }
+    else {
+      setSortKey(key);
+      setSortDir('asc');
+    }
   };
   const SortIcon = ({ col }: { col: SortKey }) => {
-    if (sortKey !== col) return <ChevronsUpDown size={12} className="text-text-secondary" aria-hidden="true" />;
-    return sortDir === 'asc' ? <ChevronUp size={12} className="text-accent" aria-hidden="true" /> : <ChevronDown size={12} className="text-accent" aria-hidden="true" />;
+    if (sortKey !== col)
+      return <ChevronsUpDown size={12} className="text-text-secondary" aria-hidden="true" />;
+    return sortDir === 'asc' ? (
+      <ChevronUp size={12} className="text-accent" aria-hidden="true" />
+    ) : (
+      <ChevronDown size={12} className="text-accent" aria-hidden="true" />
+    );
   };
 
   if (isLoading) {
@@ -90,20 +104,84 @@ export function UserListView() {
           <table className="w-full min-w-[820px] text-left text-sm">
             <thead>
               <tr className="border-b border-border text-xs font-semibold text-text-secondary">
-                <th className="px-4 py-3" aria-sort={sortKey==='name'?(sortDir==='asc'?'ascending':'descending'):'none'}>
-                  <button type="button" onClick={()=>toggleSort('name')} className="inline-flex items-center gap-1 hover:text-text-primary"><span>{t('users.name')}</span><SortIcon col="name" /></button>
+                <th
+                  className="px-4 py-3"
+                  aria-sort={
+                    sortKey === 'name' ? (sortDir === 'asc' ? 'ascending' : 'descending') : 'none'
+                  }
+                >
+                  <button
+                    type="button"
+                    onClick={() => toggleSort('name')}
+                    className="inline-flex items-center gap-1 hover:text-text-primary"
+                  >
+                    <span>{t('users.name')}</span>
+                    <SortIcon col="name" />
+                  </button>
                 </th>
-                <th className="px-4 py-3" aria-sort={sortKey==='email'?(sortDir==='asc'?'ascending':'descending'):'none'}>
-                  <button type="button" onClick={()=>toggleSort('email')} className="inline-flex items-center gap-1 hover:text-text-primary"><span>{t('users.email')}</span><SortIcon col="email" /></button>
+                <th
+                  className="px-4 py-3"
+                  aria-sort={
+                    sortKey === 'email' ? (sortDir === 'asc' ? 'ascending' : 'descending') : 'none'
+                  }
+                >
+                  <button
+                    type="button"
+                    onClick={() => toggleSort('email')}
+                    className="inline-flex items-center gap-1 hover:text-text-primary"
+                  >
+                    <span>{t('users.email')}</span>
+                    <SortIcon col="email" />
+                  </button>
                 </th>
-                <th className="px-4 py-3" aria-sort={sortKey==='roles'?(sortDir==='asc'?'ascending':'descending'):'none'}>
-                  <button type="button" onClick={()=>toggleSort('roles')} className="inline-flex items-center gap-1 hover:text-text-primary"><span>{t('users.roles')}</span><SortIcon col="roles" /></button>
+                <th
+                  className="px-4 py-3"
+                  aria-sort={
+                    sortKey === 'roles' ? (sortDir === 'asc' ? 'ascending' : 'descending') : 'none'
+                  }
+                >
+                  <button
+                    type="button"
+                    onClick={() => toggleSort('roles')}
+                    className="inline-flex items-center gap-1 hover:text-text-primary"
+                  >
+                    <span>{t('users.roles')}</span>
+                    <SortIcon col="roles" />
+                  </button>
                 </th>
-                <th className="px-4 py-3" aria-sort={sortKey==='status'?(sortDir==='asc'?'ascending':'descending'):'none'}>
-                  <button type="button" onClick={()=>toggleSort('status')} className="inline-flex items-center gap-1 hover:text-text-primary"><span>{t('users.status')}</span><SortIcon col="status" /></button>
+                <th
+                  className="px-4 py-3"
+                  aria-sort={
+                    sortKey === 'status' ? (sortDir === 'asc' ? 'ascending' : 'descending') : 'none'
+                  }
+                >
+                  <button
+                    type="button"
+                    onClick={() => toggleSort('status')}
+                    className="inline-flex items-center gap-1 hover:text-text-primary"
+                  >
+                    <span>{t('users.status')}</span>
+                    <SortIcon col="status" />
+                  </button>
                 </th>
-                <th className="px-4 py-3" aria-sort={sortKey==='lastLoginAt'?(sortDir==='asc'?'ascending':'descending'):'none'}>
-                  <button type="button" onClick={()=>toggleSort('lastLoginAt')} className="inline-flex items-center gap-1 hover:text-text-primary"><span>{t('users.lastLogin')}</span><SortIcon col="lastLoginAt" /></button>
+                <th
+                  className="px-4 py-3"
+                  aria-sort={
+                    sortKey === 'lastLoginAt'
+                      ? sortDir === 'asc'
+                        ? 'ascending'
+                        : 'descending'
+                      : 'none'
+                  }
+                >
+                  <button
+                    type="button"
+                    onClick={() => toggleSort('lastLoginAt')}
+                    className="inline-flex items-center gap-1 hover:text-text-primary"
+                  >
+                    <span>{t('users.lastLogin')}</span>
+                    <SortIcon col="lastLoginAt" />
+                  </button>
                 </th>
                 <th className="px-4 py-3 text-right">{t('common.actions')}</th>
               </tr>
@@ -124,11 +202,15 @@ export function UserListView() {
                     <td className="max-w-[14rem] px-4 py-3">
                       <div className="flex min-w-0 items-center gap-2">
                         <Avatar name={user.name || user.email} imageUrl={user.imageUrl} size={32} />
-                        <span className="truncate text-text-primary" title={user.name}>{user.name}</span>
+                        <span className="truncate text-text-primary" title={user.name}>
+                          {user.name}
+                        </span>
                       </div>
                     </td>
                     <td className="max-w-[16rem] px-4 py-3 text-text-secondary">
-                      <span className="block truncate" title={user.email}>{user.email}</span>
+                      <span className="block truncate" title={user.email}>
+                        {user.email}
+                      </span>
                     </td>
                     <td className="px-4 py-3">
                       <div className="flex flex-wrap gap-1">

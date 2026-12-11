@@ -94,9 +94,11 @@ describe('PriceListListView form', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Crear' }));
 
-    await waitFor(() => expect(
-      screen.getAllByRole('alert').some((node) => node.textContent?.includes('obligatorio')),
-    ).toBe(true));
+    await waitFor(() =>
+      expect(
+        screen.getAllByRole('alert').some((node) => node.textContent?.includes('obligatorio')),
+      ).toBe(true),
+    );
     expect(spies.mutateAsync).not.toHaveBeenCalled();
   });
 
@@ -134,9 +136,13 @@ describe('PriceListListView form', () => {
     fireEvent.change(screen.getAllByLabelText(/Proveedor/)[1], { target: { value: 'v1' } });
     fireEvent.click(screen.getByRole('button', { name: 'Crear' }));
 
-    await waitFor(() => expect(
-      screen.getAllByRole('alert').some((node) => node.textContent?.includes('Ya existe una lista con ese nombre')),
-    ).toBe(true));
+    await waitFor(() =>
+      expect(
+        screen
+          .getAllByRole('alert')
+          .some((node) => node.textContent?.includes('Ya existe una lista con ese nombre')),
+      ).toBe(true),
+    );
     expect(screen.getByLabelText(/Nombre/)).toBeTruthy();
   });
 });

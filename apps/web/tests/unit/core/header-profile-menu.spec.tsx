@@ -43,9 +43,7 @@ describe('Header profile dropdown', () => {
         enabledModules: ['reports'],
         tenantId: 't-1',
       },
-      tenants: [
-        { id: 't-1', slug: 'clinica', legalName: 'General Practitioner' },
-      ],
+      tenants: [{ id: 't-1', slug: 'clinica', legalName: 'General Practitioner' }],
     });
 
     render(
@@ -96,6 +94,8 @@ describe('Header profile dropdown', () => {
 
     const img = screen.getByRole('img', { name: 'Ana Pérez' });
     expect(img).toHaveAttribute('src', 'https://example.com/avatar.jpg');
-    expect(screen.getByRole('button', { name: 'Profile menu' })).toHaveTextContent('ana@atrio.test');
+    expect(screen.getByRole('button', { name: 'Profile menu' })).toHaveTextContent(
+      'ana@atrio.test',
+    );
   });
 });

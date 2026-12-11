@@ -1,4 +1,7 @@
-import { calculateDocumentTotals, calculateLineTotals } from '../../../src/modules/document-engine/domain/document.entity';
+import {
+  calculateDocumentTotals,
+  calculateLineTotals,
+} from '../../../src/modules/document-engine/domain/document.entity';
 
 describe('document totals with payment surcharge', () => {
   const lines = [

@@ -11,7 +11,9 @@ vi.mock('@/shared/hooks/useBaseCurrency', () => ({ useBaseCurrency: () => 'VES' 
 const post = api.post as ReturnType<typeof vi.fn>;
 
 const wrapper = ({ children }: { children: ReactNode }) => (
-  <QueryClientProvider client={new QueryClient({ defaultOptions: { mutations: { retry: false } } })}>
+  <QueryClientProvider
+    client={new QueryClient({ defaultOptions: { mutations: { retry: false } } })}
+  >
     {children}
   </QueryClientProvider>
 );
@@ -41,28 +43,35 @@ describe('usePosCheckout change rounding contract', () => {
         customerId: null,
         currency: 'VES',
         changeCurrency: 'VES',
-        changeLines: [{
-          currency: 'VES',
-          amount: 21.09,
-          denominationBreakdown: { 10: 2 },
-          acceptedByCustomer: true,
-          availabilityConfirmed: true,
-        }],
+        changeLines: [
+          {
+            currency: 'VES',
+            amount: 21.09,
+            denominationBreakdown: { 10: 2 },
+            acceptedByCustomer: true,
+            availabilityConfirmed: true,
+          },
+        ],
         allocations: [{ method: 'cash', amount: 121.09, currency: 'VES', exchangeRate: 1 }],
         items: [{ productId: 'product-1', quantity: 1, unitPrice: 100 }],
       });
     });
 
-    expect(post).toHaveBeenCalledWith('/pos/quick-sale', expect.objectContaining({
-      changeRoundingMode: 'COMBINE_AVAILABLE_DENOMINATIONS',
-      changeAvailabilityConfirmed: true,
-      changeLines: [{
-        currency: 'VES',
-        amount: 21.09,
-        denominationBreakdown: { 10: 2 },
-        acceptedByCustomer: true,
-      }],
-    }));
+    expect(post).toHaveBeenCalledWith(
+      '/pos/quick-sale',
+      expect.objectContaining({
+        changeRoundingMode: 'COMBINE_AVAILABLE_DENOMINATIONS',
+        changeAvailabilityConfirmed: true,
+        changeLines: [
+          {
+            currency: 'VES',
+            amount: 21.09,
+            denominationBreakdown: { 10: 2 },
+            acceptedByCustomer: true,
+          },
+        ],
+      }),
+    );
   });
 
   it('drops empty change lines before calling the API', async () => {
@@ -82,10 +91,20 @@ describe('usePosCheckout change rounding contract', () => {
       });
     });
 
-    expect(post).toHaveBeenCalledWith('/pos/quick-sale', expect.objectContaining({
-      changeLines: [{ currency: 'USD', amount: 1.025, denominationBreakdown: { 1: 1 }, acceptedByCustomer: undefined }],
-      changeRoundingMode: 'COMBINE_AVAILABLE_DENOMINATIONS',
-    }));
+    expect(post).toHaveBeenCalledWith(
+      '/pos/quick-sale',
+      expect.objectContaining({
+        changeLines: [
+          {
+            currency: 'USD',
+            amount: 1.025,
+            denominationBreakdown: { 1: 1 },
+            acceptedByCustomer: undefined,
+          },
+        ],
+        changeRoundingMode: 'COMBINE_AVAILABLE_DENOMINATIONS',
+      }),
+    );
   });
 
   it('omits rounding fields when the sale has no detailed change lines', async () => {
@@ -101,10 +120,13 @@ describe('usePosCheckout change rounding contract', () => {
       });
     });
 
-    expect(post).toHaveBeenCalledWith('/pos/quick-sale', expect.objectContaining({
-      changeLines: undefined,
-      changeRoundingMode: undefined,
-      changeAvailabilityConfirmed: undefined,
-    }));
+    expect(post).toHaveBeenCalledWith(
+      '/pos/quick-sale',
+      expect.objectContaining({
+        changeLines: undefined,
+        changeRoundingMode: undefined,
+        changeAvailabilityConfirmed: undefined,
+      }),
+    );
   });
 });

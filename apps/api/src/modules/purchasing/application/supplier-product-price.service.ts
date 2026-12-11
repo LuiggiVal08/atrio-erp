@@ -29,7 +29,10 @@ export class SupplierProductPriceService {
     return this.prisma.supplierProductPrice.upsert({
       where: {
         tenantId_supplierId_productId_currency: {
-          tenantId, supplierId: input.supplierId, productId: input.productId, currency: input.currency,
+          tenantId,
+          supplierId: input.supplierId,
+          productId: input.productId,
+          currency: input.currency,
         },
       },
       create: {
@@ -64,17 +67,23 @@ export class SupplierProductPriceService {
 
   async suggest(tenantId: string, productId: string, supplierId?: string) {
     const [product, records] = await Promise.all([
-      this.prisma.product.findFirst({ where: { id: productId, tenantId }, select: { costPrice: true } }),
+      this.prisma.product.findFirst({
+        where: { id: productId, tenantId },
+        select: { costPrice: true },
+      }),
       this.prisma.supplierProductPrice.findMany({
         where: { tenantId, productId, ...(supplierId ? { supplierId } : {}) },
       }),
     ]);
     if (!product) throw new BadRequestException('Product not found');
-    return resolveSuggestedSupplierPrice(records.map((record) => ({
-      unitCost: Number(record.unitCost),
-      validFrom: record.validFrom,
-      validTo: record.validTo,
-      isActive: record.isActive,
-    })), Number(product.costPrice ?? 0));
+    return resolveSuggestedSupplierPrice(
+      records.map((record) => ({
+        unitCost: Number(record.unitCost),
+        validFrom: record.validFrom,
+        validTo: record.validTo,
+        isActive: record.isActive,
+      })),
+      Number(product.costPrice ?? 0),
+    );
   }
 }

@@ -24,7 +24,9 @@ describe('BrandLogo', () => {
   });
 
   it('retries the image when the logo url changes', () => {
-    const { container, rerender } = render(<BrandLogo name="Bosch" logoUrl="https://cdn.test/broken.png" />);
+    const { container, rerender } = render(
+      <BrandLogo name="Bosch" logoUrl="https://cdn.test/broken.png" />,
+    );
     fireEvent.error(container.querySelector('img')!);
     rerender(<BrandLogo name="Bosch" logoUrl="https://cdn.test/new.png" />);
     expect(container.querySelector('img')?.getAttribute('src')).toBe('https://cdn.test/new.png');

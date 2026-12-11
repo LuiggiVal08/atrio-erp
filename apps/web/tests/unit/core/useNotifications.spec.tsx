@@ -38,11 +38,16 @@ describe('notification hooks', () => {
     const { result } = renderHook(() => useNotifications(), { wrapper });
 
     await waitFor(() => expect(result.current.isSuccess).toBe(true));
-    expect(api.get).toHaveBeenCalledWith('/notifications', expect.objectContaining({
-      params: { limit: 50 },
-    }));
+    expect(api.get).toHaveBeenCalledWith(
+      '/notifications',
+      expect.objectContaining({
+        params: { limit: 50 },
+      }),
+    );
     expect(client.getQueryData(['notifications', 'tenant-1', 'ALL', 50])).toEqual({
-      items: [], total: 0, unread: 0,
+      items: [],
+      total: 0,
+      unread: 0,
     });
   });
 

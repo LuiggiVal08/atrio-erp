@@ -61,7 +61,15 @@ export function PosShell() {
     } else if (!sessionsLoading && !registersLoading) {
       closeSession();
     }
-  }, [serverSession, openRegister, sessionsLoading, registersLoading, openSession, closeSession, user?.name]);
+  }, [
+    serverSession,
+    openRegister,
+    sessionsLoading,
+    registersLoading,
+    openSession,
+    closeSession,
+    user?.name,
+  ]);
 
   const { ref: searchRef, requestFocus: focusSearch } = useFocus(FocusTargets.SEARCH);
   const { ref: customerRef, requestFocus: focusCustomer } = useFocus(FocusTargets.CUSTOMER_SEARCH);
@@ -214,7 +222,9 @@ export function PaymentBar({
       <div className="flex items-center gap-4">
         <div className="text-right">
           <p className="text-[11px] font-medium uppercase tracking-wider text-text-muted">Total</p>
-          <p className="text-xl font-bold tabular-nums text-text-primary">{formatMoney(total, currency)}</p>
+          <p className="text-xl font-bold tabular-nums text-text-primary">
+            {formatMoney(total, currency)}
+          </p>
         </div>
         <button
           onClick={onPay}

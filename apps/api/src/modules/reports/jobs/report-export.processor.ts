@@ -27,16 +27,18 @@ export class ReportExportProcessor extends WorkerHost {
     super();
   }
 
-  async process(job: Job<{
-    tenantId: string;
-    requestedById: string;
-    reportType: string;
-    format: string;
-    dateFrom?: string;
-    dateTo?: string;
-    filters?: Record<string, any>;
-    jobId: string;
-  }>): Promise<void> {
+  async process(
+    job: Job<{
+      tenantId: string;
+      requestedById: string;
+      reportType: string;
+      format: string;
+      dateFrom?: string;
+      dateTo?: string;
+      filters?: Record<string, any>;
+      jobId: string;
+    }>,
+  ): Promise<void> {
     const { tenantId, requestedById, reportType, format, jobId } = job.data;
     this.logger.log(`Processing export job ${jobId} (${reportType}/${format})`);
 
@@ -73,10 +75,15 @@ export class ReportExportProcessor extends WorkerHost {
           ORDER BY d.created_at DESC
         `;
         headers.push('Documento', 'Fecha', 'Cliente', 'Total', 'Estado');
-        rows.push(...sales.map((r) => ({
-          Documento: r.docNumber, Fecha: String(r.date), Cliente: r.client,
-          Total: Number(r.total), Estado: r.status,
-        })));
+        rows.push(
+          ...sales.map((r) => ({
+            Documento: r.docNumber,
+            Fecha: String(r.date),
+            Cliente: r.client,
+            Total: Number(r.total),
+            Estado: r.status,
+          })),
+        );
       }
 
       let buffer: Buffer;

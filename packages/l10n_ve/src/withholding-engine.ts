@@ -18,9 +18,7 @@ export function calculateIvaWithholding(
 ): TaxDetailLine | null {
   if (!contributorType && !isPublicEntity) return null;
 
-  const rate = isPublicEntity
-    ? RETE_IVA_RATES.public
-    : RETE_IVA_RATES[contributorType ?? ''];
+  const rate = isPublicEntity ? RETE_IVA_RATES.public : RETE_IVA_RATES[contributorType ?? ''];
 
   if (!rate) return null;
 

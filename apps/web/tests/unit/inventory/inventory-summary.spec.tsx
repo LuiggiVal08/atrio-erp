@@ -13,19 +13,31 @@ const summary: InventorySummary = {
   totalProducts: 2486,
   stockHealth: { healthy: 1846, low: 444, out: 6, overstock: 190 },
   valuation: {
-    currency: 'USD', totalValue: 45000,
+    currency: 'USD',
+    totalValue: 45000,
     categories: [
       { categoryId: 'tools', name: 'Herramientas', value: 30000 },
       { categoryId: 'plumbing', name: 'Plomería', value: 10000 },
       { categoryId: null, name: null, value: 5000 },
     ],
   },
-  coverage: { periodDays: 30, medianDays: 24.5, under7: 40, from7to30: 100, over30: 200, noSales: 2146 },
+  coverage: {
+    periodDays: 30,
+    medianDays: 24.5,
+    under7: 40,
+    from7to30: 100,
+    over30: 200,
+    noSales: 2146,
+  },
 };
 
 function renderCards() {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-  render(<QueryClientProvider client={client}><InventorySummaryCards /></QueryClientProvider>);
+  render(
+    <QueryClientProvider client={client}>
+      <InventorySummaryCards />
+    </QueryClientProvider>,
+  );
   return client;
 }
 
@@ -53,8 +65,8 @@ describe('inventory summary cards', () => {
     const bar = within(card).getByRole('img', { name: /Saludable: 74/ });
     const segments = Array.from(bar.children) as HTMLElement[];
     expect(segments).toHaveLength(3);
-    expect(parseFloat(segments[0].style.width)).toBeCloseTo(1846 / 2486 * 100);
-    expect(parseFloat(segments[2].style.width)).toBeCloseTo(6 / 2486 * 100);
+    expect(parseFloat(segments[0].style.width)).toBeCloseTo((1846 / 2486) * 100);
+    expect(parseFloat(segments[2].style.width)).toBeCloseTo((6 / 2486) * 100);
     expect(api.get).toHaveBeenCalledWith('/inventory/products/summary');
   });
 
@@ -65,11 +77,17 @@ describe('inventory summary cards', () => {
     const list = within(card).getByRole('list');
     const rows = within(list).getAllByRole('listitem');
     expect(rows.map((row) => row.textContent)).toEqual([
-      expect.stringContaining('Herramientas'), expect.stringContaining('Plomería'), expect.stringContaining('Sin categoría'),
+      expect.stringContaining('Herramientas'),
+      expect.stringContaining('Plomería'),
+      expect.stringContaining('Sin categoría'),
     ]);
     const bars = within(list).getAllByRole('img');
-    expect(parseFloat((bars[0].firstElementChild as HTMLElement).style.width)).toBeCloseTo(30000 / 45000 * 100);
-    expect(parseFloat((bars[1].firstElementChild as HTMLElement).style.width)).toBeCloseTo(10000 / 45000 * 100);
+    expect(parseFloat((bars[0].firstElementChild as HTMLElement).style.width)).toBeCloseTo(
+      (30000 / 45000) * 100,
+    );
+    expect(parseFloat((bars[1].firstElementChild as HTMLElement).style.width)).toBeCloseTo(
+      (10000 / 45000) * 100,
+    );
     expect(within(card).getByTitle('Herramientas')).toBeTruthy();
   });
 
@@ -80,7 +98,9 @@ describe('inventory summary cards', () => {
     const title = within(card).getByRole('heading', { name: 'Valor del inventario por categoría' });
     const header = title.parentElement?.parentElement?.parentElement;
     expect(header).toBeTruthy();
-    expect(header!.textContent).toContain(formatMoney(summary.valuation.totalValue, summary.valuation.currency));
+    expect(header!.textContent).toContain(
+      formatMoney(summary.valuation.totalValue, summary.valuation.currency),
+    );
     expect(within(header!).getByText('Costo total de compra · 3 categorías')).toBeTruthy();
     const total = within(header!).getByText('45,000.00');
     expect(total.className).toContain('text-[22px]');
@@ -105,14 +125,18 @@ describe('inventory summary cards', () => {
     vi.mocked(api.get).mockResolvedValue({ data: summary });
     renderCards();
     const card = await screen.findByRole('region', { name: 'Valor del inventario por categoría' });
-    const donut = Array.from(card.querySelectorAll('svg')).find((svg) => svg.querySelector('circle[pathLength="100"]'));
+    const donut = Array.from(card.querySelectorAll('svg')).find((svg) =>
+      svg.querySelector('circle[pathLength="100"]'),
+    );
     expect(donut?.getAttribute('width')).toBe('96');
     expect(donut?.getAttribute('height')).toBe('96');
     expect(donut?.getAttribute('class')).toContain('w-[72px]');
     expect(donut?.getAttribute('class')).toContain('h-[72px]');
     expect(donut?.getAttribute('class')).toContain('lg:w-[96px]');
     expect(donut?.getAttribute('class')).toContain('lg:h-[96px]');
-    expect(donut?.querySelector('circle[pathLength="100"]')?.getAttribute('stroke-width')).toBe('4');
+    expect(donut?.querySelector('circle[pathLength="100"]')?.getAttribute('stroke-width')).toBe(
+      '4',
+    );
   });
 
   it('limits category rows to four and reports the hidden ones', async () => {
@@ -121,14 +145,16 @@ describe('inventory summary cards', () => {
       name: `Categoría ${i + 1}`,
       value: 1000 - i * 10,
     }));
-    vi.mocked(api.get).mockResolvedValue({ data: {
-      ...summary,
-      valuation: {
-        currency: 'USD',
-        totalValue: categories.reduce((sum, c) => sum + c.value, 0),
-        categories,
+    vi.mocked(api.get).mockResolvedValue({
+      data: {
+        ...summary,
+        valuation: {
+          currency: 'USD',
+          totalValue: categories.reduce((sum, c) => sum + c.value, 0),
+          categories,
+        },
       },
-    } });
+    });
     renderCards();
     const card = await screen.findByRole('region', { name: 'Valor del inventario por categoría' });
     const rows = within(card).getAllByRole('listitem');
@@ -141,14 +167,16 @@ describe('inventory summary cards', () => {
   });
 
   it('formats valuation values with the decimals of their currency', async () => {
-    vi.mocked(api.get).mockResolvedValue({ data: {
-      ...summary,
-      valuation: {
-        currency: 'VES',
-        totalValue: 11451.7,
-        categories: [{ categoryId: 'tools', name: 'Herramientas', value: 652.5 }],
+    vi.mocked(api.get).mockResolvedValue({
+      data: {
+        ...summary,
+        valuation: {
+          currency: 'VES',
+          totalValue: 11451.7,
+          categories: [{ categoryId: 'tools', name: 'Herramientas', value: 652.5 }],
+        },
       },
-    } });
+    });
     renderCards();
     const card = await screen.findByRole('region', { name: 'Valor del inventario por categoría' });
     expect(card.textContent).toContain('Bs. 11.451,70');
@@ -156,18 +184,20 @@ describe('inventory summary cards', () => {
   });
 
   it('omits categories with zero value from the valuation breakdown', async () => {
-    vi.mocked(api.get).mockResolvedValue({ data: {
-      ...summary,
-      valuation: {
-        currency: 'USD',
-        totalValue: 40000,
-        categories: [
-          { categoryId: 'tools', name: 'Herramientas', value: 30000 },
-          { categoryId: 'empty', name: 'Sin movimiento', value: 0 },
-          { categoryId: 'plumbing', name: 'Plomería', value: 10000 },
-        ],
+    vi.mocked(api.get).mockResolvedValue({
+      data: {
+        ...summary,
+        valuation: {
+          currency: 'USD',
+          totalValue: 40000,
+          categories: [
+            { categoryId: 'tools', name: 'Herramientas', value: 30000 },
+            { categoryId: 'empty', name: 'Sin movimiento', value: 0 },
+            { categoryId: 'plumbing', name: 'Plomería', value: 10000 },
+          ],
+        },
       },
-    } });
+    });
     renderCards();
     const card = await screen.findByRole('region', { name: 'Valor del inventario por categoría' });
     const rows = within(card).getAllByRole('listitem');
@@ -212,11 +242,21 @@ describe('inventory summary cards', () => {
   });
 
   it('shows empty valuation and unavailable coverage without fabricated data', async () => {
-    vi.mocked(api.get).mockResolvedValue({ data: {
-      totalProducts: 0, stockHealth: { healthy: 0, low: 0, out: 0, overstock: 0 },
-      valuation: { currency: 'VED', totalValue: 0, categories: [] },
-      coverage: { periodDays: 30, medianDays: null, under7: 0, from7to30: 0, over30: 0, noSales: 0 },
-    } });
+    vi.mocked(api.get).mockResolvedValue({
+      data: {
+        totalProducts: 0,
+        stockHealth: { healthy: 0, low: 0, out: 0, overstock: 0 },
+        valuation: { currency: 'VED', totalValue: 0, categories: [] },
+        coverage: {
+          periodDays: 30,
+          medianDays: null,
+          under7: 0,
+          from7to30: 0,
+          over30: 0,
+          noSales: 0,
+        },
+      },
+    });
     renderCards();
     expect(await screen.findByText('Sin productos activos')).toBeTruthy();
     expect(screen.getByText('Sin existencias para valorar')).toBeTruthy();
@@ -241,7 +281,16 @@ describe('inventory summary cards', () => {
   });
 
   it('uses English translations and number formatting for English users', async () => {
-    useAuthStore.setState({ user: { id: 'user', email: '', name: '', locale: 'en', tenantId: 'tenant', enabledModules: [] } });
+    useAuthStore.setState({
+      user: {
+        id: 'user',
+        email: '',
+        name: '',
+        locale: 'en',
+        tenantId: 'tenant',
+        enabledModules: [],
+      },
+    });
     vi.mocked(api.get).mockResolvedValue({ data: summary });
     renderCards();
     expect(await screen.findByText('1,846')).toBeTruthy();

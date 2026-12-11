@@ -1,5 +1,13 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { ChevronLeft, ChevronRight, Image as ImageIcon, ImagePlus, Plus, Upload, X } from 'lucide-react';
+import {
+  ChevronLeft,
+  ChevronRight,
+  Image as ImageIcon,
+  ImagePlus,
+  Plus,
+  Upload,
+  X,
+} from 'lucide-react';
 import {
   useDeleteProductImage,
   useDeleteProductImageById,
@@ -26,9 +34,7 @@ interface PendingImage {
   previewUrl: string;
 }
 
-type Slide =
-  | { type: 'stored'; image: ProductImage }
-  | { type: 'pending'; image: PendingImage };
+type Slide = { type: 'stored'; image: ProductImage } | { type: 'pending'; image: PendingImage };
 
 const overlayChipClass = 'border border-white/10 bg-black/45 text-white backdrop-blur-md';
 

@@ -65,18 +65,22 @@ async function closeOpenSessions(page: Page): Promise<void> {
   const openSessions = sessions.filter((session) => session.status === 'open');
   if (!openSessions.length) return;
 
-  const denominations = itemsOf(await callApi(page, 'GET', '/cash-payments/denominations?currency=USD'));
+  const denominations = itemsOf(
+    await callApi(page, 'GET', '/cash-payments/denominations?currency=USD'),
+  );
   const denomination = denominations[0];
   expect(denomination?.denomValue, 'USD denomination catalog must exist').toBeTruthy();
 
   for (const session of openSessions) {
     await callApi(page, 'POST', `/cash-payments/sessions/${session.id}/counts`, {
       countType: 'CLOSING',
-      counts: [{
-        currency: denomination.currency,
-        denomination: denomination.denomValue,
-        quantity: 1,
-      }],
+      counts: [
+        {
+          currency: denomination.currency,
+          denomination: denomination.denomValue,
+          quantity: 1,
+        },
+      ],
     });
     await callApi(page, 'POST', `/cash-payments/sessions/${session.id}/close`, {
       justificationNote: 'Cierre de turno previo para flujo E2E',
@@ -94,18 +98,26 @@ async function createBrand(page: Page, name: string): Promise<void> {
   await expect(createButton).toBeEnabled({ timeout: 10000 });
   await createButton.click();
   const brands = itemsOf(await callApi(page, 'GET', '/inventory/brands'));
-  expect(brands.some((brand) => brand.name === name), `${name} should exist in brands`).toBeTruthy();
+  expect(
+    brands.some((brand) => brand.name === name),
+    `${name} should exist in brands`,
+  ).toBeTruthy();
 }
 
 async function createCategory(page: Page, name: string): Promise<void> {
   await page.goto('/inventory/categories');
   await expect(page.getByText(/Mostrando/)).toBeVisible({ timeout: 20000 });
   await page.getByRole('button', { name: 'Nueva categoría' }).click();
-  const form = page.locator('form').filter({ has: page.getByPlaceholder('Nombre de la categoría') });
+  const form = page
+    .locator('form')
+    .filter({ has: page.getByPlaceholder('Nombre de la categoría') });
   await form.getByLabel('Nombre', { exact: true }).fill(name);
   await form.getByRole('button', { name: 'Guardar' }).click();
   const categories = itemsOf(await callApi(page, 'GET', '/inventory/categories'));
-  expect(categories.some((category) => category.name === name), `${name} should exist in categories`).toBeTruthy();
+  expect(
+    categories.some((category) => category.name === name),
+    `${name} should exist in categories`,
+  ).toBeTruthy();
 }
 
 async function createBankAccount(page: Page, name: string): Promise<void> {
@@ -122,7 +134,10 @@ async function createBankAccount(page: Page, name: string): Promise<void> {
   await drawer.getByRole('button', { name: 'Guardar' }).click();
   await expect(drawer).toBeHidden({ timeout: 20000 });
   const accounts = itemsOf(await callApi(page, 'GET', '/cash-payments/bank-accounts'));
-  expect(accounts.some((account) => account.name === name), `${name} should exist in bank accounts`).toBeTruthy();
+  expect(
+    accounts.some((account) => account.name === name),
+    `${name} should exist in bank accounts`,
+  ).toBeTruthy();
 }
 
 async function createPaymentMethod(page: Page, name: string, accountId: string): Promise<void> {
@@ -138,7 +153,10 @@ async function createPaymentMethod(page: Page, name: string, accountId: string):
   await drawer.getByRole('button', { name: 'Guardar' }).click();
   await expect(drawer).toBeHidden({ timeout: 20000 });
   const methods = itemsOf(await callApi(page, 'GET', '/cash-payments/payment-methods'));
-  expect(methods.some((method) => method.name === name), `${name} should exist in payment methods`).toBeTruthy();
+  expect(
+    methods.some((method) => method.name === name),
+    `${name} should exist in payment methods`,
+  ).toBeTruthy();
 }
 
 async function createRegister(page: Page, name: string, code: string): Promise<void> {
@@ -152,7 +170,10 @@ async function createRegister(page: Page, name: string, code: string): Promise<v
   await form.locator('label').filter({ hasText: 'Activa' }).getByRole('checkbox').check();
   await form.getByRole('button', { name: 'Guardar' }).click();
   const registers = itemsOf(await callApi(page, 'GET', '/cash-payments/registers'));
-  expect(registers.some((register) => register.name === name), `${name} should exist in registers`).toBeTruthy();
+  expect(
+    registers.some((register) => register.name === name),
+    `${name} should exist in registers`,
+  ).toBeTruthy();
 }
 
 async function openRegister(page: Page, name: string): Promise<void> {
@@ -168,14 +189,17 @@ async function openRegister(page: Page, name: string): Promise<void> {
   await expect(row.getByText('Abierta', { exact: false })).toBeVisible({ timeout: 20000 });
 }
 
-async function createProductFromCatalog(page: Page, params: {
-  sku: string;
-  name: string;
-  brand: string;
-  category: string;
-  price: number;
-  taxId: string;
-}): Promise<void> {
+async function createProductFromCatalog(
+  page: Page,
+  params: {
+    sku: string;
+    name: string;
+    brand: string;
+    category: string;
+    price: number;
+    taxId: string;
+  },
+): Promise<void> {
   await page.goto('/inventory/products');
   await expect(page.getByRole('heading', { name: 'Productos' })).toBeVisible({ timeout: 20000 });
   await page.getByRole('button', { name: 'Crear producto' }).click();
@@ -194,14 +218,18 @@ async function createProductFromCatalog(page: Page, params: {
   await page.getByLabel('Comportamiento de inventario').selectOption('RESALE');
   await page.locator('#product-base-unit').selectOption('unidad');
   const saveResponsePromise = page.waitForResponse(
-    (response) => response.url().includes('/inventory/products') && response.request().method() === 'POST',
+    (response) =>
+      response.url().includes('/inventory/products') && response.request().method() === 'POST',
     { timeout: 30000 },
   );
   await page.getByRole('button', { name: 'Guardar' }).click();
   const saveResponse = await saveResponsePromise;
   expect(saveResponse.ok(), await saveResponse.text()).toBeTruthy();
   const products = itemsOf(await callApi(page, 'GET', `/inventory/products?search=${params.sku}`));
-  expect(products.some((product) => product.sku === params.sku), `${params.sku} should exist in products`).toBeTruthy();
+  expect(
+    products.some((product) => product.sku === params.sku),
+    `${params.sku} should exist in products`,
+  ).toBeTruthy();
 }
 
 async function addStockFromUi(page: Page, productId: string, quantity: number): Promise<void> {
@@ -244,7 +272,9 @@ async function findByName(page: Page, path: string, name: string): Promise<Json>
   return row!;
 }
 
-test('flujo completo de usuario: altas desde UI y venta POS con el nuevo método y caja', async ({ page }) => {
+test('flujo completo de usuario: altas desde UI y venta POS con el nuevo método y caja', async ({
+  page,
+}) => {
   test.setTimeout(240000);
 
   const suffix = Date.now().toString().slice(-8);
@@ -308,7 +338,9 @@ test('flujo completo de usuario: altas desde UI y venta POS con el nuevo método
   expect(expectedTotal).toBeGreaterThan(100);
 
   await page.keyboard.press('F8');
-  await expect(page.getByRole('heading', { name: 'Método de pago' })).toBeVisible({ timeout: 20000 });
+  await expect(page.getByRole('heading', { name: 'Método de pago' })).toBeVisible({
+    timeout: 20000,
+  });
   await expect(page.getByText('No hay pagos registrados')).toBeVisible();
   await page.getByRole('button', { name: 'Agregar pago' }).click();
   const editor = page.getByRole('dialog', { name: 'Editar pago 1' });
@@ -317,7 +349,8 @@ test('flujo completo de usuario: altas desde UI y venta POS con el nuevo método
   await editor.getByRole('button', { name: 'Guardar pago' }).click();
 
   const saleResponsePromise = page.waitForResponse(
-    (response) => response.url().includes('/pos/quick-sale') && response.request().method() === 'POST',
+    (response) =>
+      response.url().includes('/pos/quick-sale') && response.request().method() === 'POST',
     { timeout: 30000 },
   );
   await page.getByRole('button', { name: /COBRAR/ }).click();
@@ -331,11 +364,13 @@ test('flujo completo de usuario: altas desde UI y venta POS con el nuevo método
   expect(String(saleBody.items[0].warehouseId)).toBe(WAREHOUSE_ID);
   expect(saleBody.paymentAllocations?.[0]?.paymentMethodId).toBe(String(method.id));
 
-  const sale = await saleResponse.json() as Json;
+  const sale = (await saleResponse.json()) as Json;
   expect(sale.invoiceId).toBeTruthy();
   expect(sale.documentId ?? sale.document?.id).toBeTruthy();
   expect(Number(sale.total ?? sale.grandTotal)).toBeCloseTo(expectedTotal, 2);
-  await expect(page.getByRole('heading', { name: /Venta completada/ })).toBeVisible({ timeout: 20000 });
+  await expect(page.getByRole('heading', { name: /Venta completada/ })).toBeVisible({
+    timeout: 20000,
+  });
 
   const stockAfter = itemsOf(await callApi(page, 'GET', '/inventory/stock'))
     .filter((row) => row.productId === product!.id && row.warehouseId === WAREHOUSE_ID)

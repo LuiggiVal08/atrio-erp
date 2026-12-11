@@ -16,17 +16,13 @@ function flattenValidationErrors(
       field,
       message,
     }));
-    const children = error.children?.length
-      ? flattenValidationErrors(error.children, field)
-      : [];
+    const children = error.children?.length ? flattenValidationErrors(error.children, field) : [];
 
     return [...own, ...children];
   });
 }
 
-export function validationExceptionFactory(
-  errors: ValidationError[],
-): BadRequestException {
+export function validationExceptionFactory(errors: ValidationError[]): BadRequestException {
   const fields = flattenValidationErrors(errors);
 
   return new BadRequestException({

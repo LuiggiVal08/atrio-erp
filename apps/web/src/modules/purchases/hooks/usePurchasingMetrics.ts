@@ -86,7 +86,13 @@ export function useSpendByCategory(range?: DateRange) {
 
 export function useVendorDeliveryHistory(vendorId: string | null, range?: DateRange) {
   return useQuery<VendorDeliveryOrderRow[]>({
-    queryKey: ['purchasing-metrics', 'vendor-delivery', vendorId, range?.from ?? null, range?.to ?? null],
+    queryKey: [
+      'purchasing-metrics',
+      'vendor-delivery',
+      vendorId,
+      range?.from ?? null,
+      range?.to ?? null,
+    ],
     enabled: Boolean(vendorId),
     queryFn: async () => {
       const res = await api.get(`/purchasing/metrics/vendor-delivery/${vendorId}`, {

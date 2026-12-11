@@ -26,7 +26,8 @@ export class ProductBrandService {
       });
       return this.withLogoUrl(data.tenantId, brand);
     } catch (error: any) {
-      if (error?.code === 'P2002') throw new ConflictException('A brand with this name already exists');
+      if (error?.code === 'P2002')
+        throw new ConflictException('A brand with this name already exists');
       throw error;
     }
   }
@@ -68,7 +69,8 @@ export class ProductBrandService {
       });
       return this.withLogoUrl(tenantId, brand);
     } catch (error: any) {
-      if (error?.code === 'P2002') throw new ConflictException('A brand with this name already exists');
+      if (error?.code === 'P2002')
+        throw new ConflictException('A brand with this name already exists');
       throw error;
     }
   }
@@ -85,10 +87,14 @@ export class ProductBrandService {
       select: { mimeType: true },
     });
     if (!file) throw new NotFoundException('Logo file not found');
-    if (!file.mimeType.startsWith('image/')) throw new ConflictException('Brand logo must be an image');
+    if (!file.mimeType.startsWith('image/'))
+      throw new ConflictException('Brand logo must be an image');
   }
 
-  private async withLogoUrl<T extends { logoFile: { storageKey: string } | null }>(tenantId: string, brand: T) {
+  private async withLogoUrl<T extends { logoFile: { storageKey: string } | null }>(
+    tenantId: string,
+    brand: T,
+  ) {
     return {
       ...brand,
       logoUrl: brand.logoFile

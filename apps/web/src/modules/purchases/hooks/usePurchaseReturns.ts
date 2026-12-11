@@ -56,9 +56,19 @@ export function useCreatePurchaseReturn() {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: async ({ orderId, ...data }: {
-      orderId: string; reason: string; reasonCode?: string; resolution?: string; supplierCreditNo?: string; warehouseId?: string;
-      subtotal: number; taxAmount: number; total: number;
+    mutationFn: async ({
+      orderId,
+      ...data
+    }: {
+      orderId: string;
+      reason: string;
+      reasonCode?: string;
+      resolution?: string;
+      supplierCreditNo?: string;
+      warehouseId?: string;
+      subtotal: number;
+      taxAmount: number;
+      total: number;
       lines: Array<{
         purchaseOrderLineId: string;
         productId: string;

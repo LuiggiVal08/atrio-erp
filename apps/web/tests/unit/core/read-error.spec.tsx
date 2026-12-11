@@ -9,7 +9,10 @@ vi.mock('@/shared/hooks/useTranslation', () => ({
   useTranslation: () => ({ t: (key: string) => key, locale: 'es' }),
 }));
 
-const axiosError = (status?: number) => ({ isAxiosError: true, response: status ? { status } : undefined });
+const axiosError = (status?: number) => ({
+  isAxiosError: true,
+  response: status ? { status } : undefined,
+});
 
 describe('getReadErrorKind', () => {
   it('classifies permissions, missing records, disconnects and unknown failures', () => {

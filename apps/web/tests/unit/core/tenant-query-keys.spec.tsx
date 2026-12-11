@@ -31,7 +31,10 @@ describe('tenant-aware query keys', () => {
     act(() => useTenantStore.setState({ activeTenantId: 'tenant-b' }));
     await waitFor(() => expect(client.getQueryCache().getAll()).toHaveLength(2));
 
-    const keys = client.getQueryCache().getAll().map((query) => query.queryKey);
+    const keys = client
+      .getQueryCache()
+      .getAll()
+      .map((query) => query.queryKey);
     expect(keys).toContainEqual(['clients', undefined, 'tenant-a']);
     expect(keys).toContainEqual(['clients', undefined, 'tenant-b']);
   });

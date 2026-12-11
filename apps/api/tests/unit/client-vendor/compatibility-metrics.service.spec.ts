@@ -3,7 +3,9 @@ import { CompatibilityMetricsService } from '../../../src/modules/client-vendor/
 describe('CompatibilityMetricsService', () => {
   let metrics: CompatibilityMetricsService;
 
-  beforeEach(() => { metrics = new CompatibilityMetricsService(); });
+  beforeEach(() => {
+    metrics = new CompatibilityMetricsService();
+  });
 
   it('should start at zero', () => {
     const s = metrics.snapshot();

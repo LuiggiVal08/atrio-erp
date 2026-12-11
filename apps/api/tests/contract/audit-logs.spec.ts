@@ -104,9 +104,9 @@ describe('Audit Logs API (contract)', () => {
       .set('X-Tenant-ID', seed.tenantId)
       .expect(200);
 
-    expect(res.body.items).toEqual(expect.arrayContaining([
-      expect.objectContaining({ kind: 'LOGIN', title: 'Login · FAILED' }),
-    ]));
+    expect(res.body.items).toEqual(
+      expect.arrayContaining([expect.objectContaining({ kind: 'LOGIN', title: 'Login · FAILED' })]),
+    );
     await prisma.loginHistory.deleteMany({ where: { tenantId: seed.tenantId } });
     await prisma.systemEvent.deleteMany({ where: { tenantId: seed.tenantId } });
     await cleanupTestData(app, seed);

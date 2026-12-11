@@ -10,7 +10,11 @@ describe('DashboardService', () => {
     $queryRaw: jest.fn().mockResolvedValue([{ total: 1000 }]),
     client: { count: jest.fn().mockResolvedValue(10) },
     document: { count: jest.fn().mockResolvedValue(5) },
-    tenant: { findUnique: jest.fn().mockResolvedValue({ enabledModules: ['sales', 'inventory', 'client-vendor', 'cash-payments'] }) },
+    tenant: {
+      findUnique: jest.fn().mockResolvedValue({
+        enabledModules: ['sales', 'inventory', 'client-vendor', 'cash-payments'],
+      }),
+    },
   };
 
   const mockRepo = {
@@ -47,11 +51,14 @@ describe('DashboardService', () => {
 
     await service.getSummary('tenant-1');
 
-    const statements = mockPrisma.$queryRaw.mock.calls.map(
-      (call: any[]) => Array.isArray(call[0]) ? call[0].join('') : String(call[0]),
+    const statements = mockPrisma.$queryRaw.mock.calls.map((call: any[]) =>
+      Array.isArray(call[0]) ? call[0].join('') : String(call[0]),
     );
-    expect(statements.some((sql: string) =>
-      sql.includes('grand_total') && sql.includes('COALESCE(exchange_rate, 1)'))).toBe(true);
+    expect(
+      statements.some(
+        (sql: string) => sql.includes('grand_total') && sql.includes('COALESCE(exchange_rate, 1)'),
+      ),
+    ).toBe(true);
   });
 
   it('should compute ticket average from monthly sales and paid invoice count', async () => {
@@ -66,7 +73,11 @@ describe('DashboardService', () => {
       { date: '2026-05-01', total: 500 },
       { date: '2026-06-01', total: 750 },
     ]);
-    const result = await service.getSalesTrend('tenant-1', new Date('2026-05-01'), new Date('2026-06-30'));
+    const result = await service.getSalesTrend(
+      'tenant-1',
+      new Date('2026-05-01'),
+      new Date('2026-06-30'),
+    );
 
     const sql = mockPrisma.$queryRaw.mock.calls[0]?.[0];
     const statement = Array.isArray(sql) ? sql.join('') : '';

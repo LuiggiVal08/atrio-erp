@@ -1,11 +1,6 @@
 export type InvoiceStatus = 'draft' | 'pending_fiscal' | 'posted' | 'voided';
 
-export type TaxType =
-  | 'IVA_DEBIT'
-  | 'RETE_IVA'
-  | 'RETE_FUENTE'
-  | 'RETE_ICA'
-  | 'IGTF';
+export type TaxType = 'IVA_DEBIT' | 'RETE_IVA' | 'RETE_FUENTE' | 'RETE_ICA' | 'IGTF';
 
 export type ContributorType = 'formal' | 'ordinary' | 'special';
 

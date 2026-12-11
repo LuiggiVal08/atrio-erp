@@ -108,7 +108,7 @@ export function buildServiceDebtSummary(
     const service = servicesById.get(bill.serviceId);
     const branchId = bill.branchId ?? service?.branchId ?? null;
     const branchName = branchId
-      ? branchNames.get(branchId) ?? bill.branchName ?? service?.branchName ?? companyLabel
+      ? (branchNames.get(branchId) ?? bill.branchName ?? service?.branchName ?? companyLabel)
       : companyLabel;
     const key = `${branchId ?? 'company'}::${bill.serviceId}`;
     const existing = rows.get(key);
@@ -183,9 +183,12 @@ export function buildServiceDebtSummary(
         preferredCurrency,
       ),
       overdueByCurrency: currencyAmounts(
-        group.rows.flatMap((row) => row.bills).filter(
-          (bill) => bill.effectiveStatus === 'OVERDUE' || (daysUntilDue(bill.dueDate, now) ?? 0) < 0,
-        ),
+        group.rows
+          .flatMap((row) => row.bills)
+          .filter(
+            (bill) =>
+              bill.effectiveStatus === 'OVERDUE' || (daysUntilDue(bill.dueDate, now) ?? 0) < 0,
+          ),
         preferredCurrency,
       ),
       billCount: group.rows.reduce((total, row) => total + row.billCount, 0),
@@ -195,21 +198,22 @@ export function buildServiceDebtSummary(
       return a.branchName.localeCompare(b.branchName);
     });
 
-  const nextBillCandidate = [...outstanding]
-    .filter((bill) => bill.dueDate)
-    .sort(byDueDate)[0];
+  const nextBillCandidate = [...outstanding].filter((bill) => bill.dueDate).sort(byDueDate)[0];
   const nextBill = nextBillCandidate
     ? {
         id: nextBillCandidate.id,
-        serviceName: servicesById.get(nextBillCandidate.serviceId)?.name ?? nextBillCandidate.serviceName,
+        serviceName:
+          servicesById.get(nextBillCandidate.serviceId)?.name ?? nextBillCandidate.serviceName,
         branchName:
-          nextBillCandidate.branchId ?? servicesById.get(nextBillCandidate.serviceId)?.branchId
-            ? branchNames.get(
-                nextBillCandidate.branchId ?? servicesById.get(nextBillCandidate.serviceId)?.branchId ?? '',
+          (nextBillCandidate.branchId ?? servicesById.get(nextBillCandidate.serviceId)?.branchId)
+            ? (branchNames.get(
+                nextBillCandidate.branchId ??
+                  servicesById.get(nextBillCandidate.serviceId)?.branchId ??
+                  '',
               ) ??
               nextBillCandidate.branchName ??
               servicesById.get(nextBillCandidate.serviceId)?.branchName ??
-              companyLabel
+              companyLabel)
             : companyLabel,
         dueDate: nextBillCandidate.dueDate as string,
         balance: nextBillCandidate.balance,

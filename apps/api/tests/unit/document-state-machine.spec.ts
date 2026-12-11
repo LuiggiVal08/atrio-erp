@@ -14,19 +14,27 @@ describe('DocumentStateMachine', () => {
 
   describe('canTransition', () => {
     it('should allow draft → pending_approval', () => {
-      expect(stateMachine.canTransition(DocumentStatus.DRAFT, DocumentStatus.PENDING_APPROVAL)).toBe(true);
+      expect(
+        stateMachine.canTransition(DocumentStatus.DRAFT, DocumentStatus.PENDING_APPROVAL),
+      ).toBe(true);
     });
 
     it('should allow pending_approval → approved', () => {
-      expect(stateMachine.canTransition(DocumentStatus.PENDING_APPROVAL, DocumentStatus.APPROVED)).toBe(true);
+      expect(
+        stateMachine.canTransition(DocumentStatus.PENDING_APPROVAL, DocumentStatus.APPROVED),
+      ).toBe(true);
     });
 
     it('should allow pending_approval → draft (reject)', () => {
-      expect(stateMachine.canTransition(DocumentStatus.PENDING_APPROVAL, DocumentStatus.DRAFT)).toBe(true);
+      expect(
+        stateMachine.canTransition(DocumentStatus.PENDING_APPROVAL, DocumentStatus.DRAFT),
+      ).toBe(true);
     });
 
     it('should allow approved → delivered', () => {
-      expect(stateMachine.canTransition(DocumentStatus.APPROVED, DocumentStatus.DELIVERED)).toBe(true);
+      expect(stateMachine.canTransition(DocumentStatus.APPROVED, DocumentStatus.DELIVERED)).toBe(
+        true,
+      );
     });
 
     it('should allow approved → paid', () => {
@@ -34,7 +42,9 @@ describe('DocumentStateMachine', () => {
     });
 
     it('should allow approved → cancelled', () => {
-      expect(stateMachine.canTransition(DocumentStatus.APPROVED, DocumentStatus.CANCELLED)).toBe(true);
+      expect(stateMachine.canTransition(DocumentStatus.APPROVED, DocumentStatus.CANCELLED)).toBe(
+        true,
+      );
     });
 
     it('should allow delivered → paid', () => {
@@ -46,7 +56,9 @@ describe('DocumentStateMachine', () => {
     });
 
     it('should reject draft → delivered', () => {
-      expect(stateMachine.canTransition(DocumentStatus.DRAFT, DocumentStatus.DELIVERED)).toBe(false);
+      expect(stateMachine.canTransition(DocumentStatus.DRAFT, DocumentStatus.DELIVERED)).toBe(
+        false,
+      );
     });
 
     it('should reject draft → approved', () => {
@@ -84,11 +96,15 @@ describe('DocumentStateMachine', () => {
 
   describe('getAction', () => {
     it('should return action for valid transition', () => {
-      expect(stateMachine.getAction(DocumentStatus.DRAFT, DocumentStatus.PENDING_APPROVAL)).toBe('submit');
+      expect(stateMachine.getAction(DocumentStatus.DRAFT, DocumentStatus.PENDING_APPROVAL)).toBe(
+        'submit',
+      );
     });
 
     it('should return undefined for invalid transition', () => {
-      expect(stateMachine.getAction(DocumentStatus.DRAFT, DocumentStatus.DELIVERED)).toBeUndefined();
+      expect(
+        stateMachine.getAction(DocumentStatus.DRAFT, DocumentStatus.DELIVERED),
+      ).toBeUndefined();
     });
   });
 });

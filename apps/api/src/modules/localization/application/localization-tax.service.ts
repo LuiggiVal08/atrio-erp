@@ -62,16 +62,19 @@ export class LocalizationTaxService {
       throw new BadRequestException('validTo must be later than validFrom');
     }
 
-    const startsNewVersion = (parsed.rate !== undefined && parsed.rate !== existing.rate)
-      || (parsed.liability !== undefined && parsed.liability !== existing.liability)
-      || (parsed.calculationBase !== undefined && parsed.calculationBase !== existing.calculationBase)
-      || (parsed.validFrom !== undefined && parsed.validFrom.getTime() !== existing.validFrom.getTime())
-      || (parsed.validTo !== undefined && parsed.validTo !== null)
-      || (parsed.name !== undefined && parsed.name !== existing.name)
-      || (parsed.code !== undefined && parsed.code !== existing.code)
-      || (parsed.localCode !== undefined && parsed.localCode !== existing.localCode)
-      || (parsed.taxRegimeId !== undefined && parsed.taxRegimeId !== existing.taxRegimeId)
-      || (parsed.exemptReason !== undefined && parsed.exemptReason !== existing.exemptReason);
+    const startsNewVersion =
+      (parsed.rate !== undefined && parsed.rate !== existing.rate) ||
+      (parsed.liability !== undefined && parsed.liability !== existing.liability) ||
+      (parsed.calculationBase !== undefined &&
+        parsed.calculationBase !== existing.calculationBase) ||
+      (parsed.validFrom !== undefined &&
+        parsed.validFrom.getTime() !== existing.validFrom.getTime()) ||
+      (parsed.validTo !== undefined && parsed.validTo !== null) ||
+      (parsed.name !== undefined && parsed.name !== existing.name) ||
+      (parsed.code !== undefined && parsed.code !== existing.code) ||
+      (parsed.localCode !== undefined && parsed.localCode !== existing.localCode) ||
+      (parsed.taxRegimeId !== undefined && parsed.taxRegimeId !== existing.taxRegimeId) ||
+      (parsed.exemptReason !== undefined && parsed.exemptReason !== existing.exemptReason);
 
     if (startsNewVersion) {
       return this.repo.createTaxVersion(id, parsed);

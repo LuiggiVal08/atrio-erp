@@ -126,9 +126,7 @@ export class ClientInsightsService {
           ORDER BY d.created_at DESC
           LIMIT 10
         `,
-        this.prisma.$queryRaw<
-          { product: string; sku: string; quantity: number; total: number }[]
-        >`
+        this.prisma.$queryRaw<{ product: string; sku: string; quantity: number; total: number }[]>`
           SELECT COALESCE(p.name, dl.description) AS product,
                  COALESCE(p.sku, '') AS sku,
                  SUM(dl.quantity) AS quantity,

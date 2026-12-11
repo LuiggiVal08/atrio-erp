@@ -21,8 +21,12 @@ describe('services validation', () => {
       currency: 'VES',
       branchId: '11111111-1111-1111-1111-111111111111',
     });
-    expect(serviceResult.success && serviceResult.data.branchId).toBe('11111111-1111-1111-1111-111111111111');
-    expect(billResult.success && billResult.data.branchId).toBe('11111111-1111-1111-1111-111111111111');
+    expect(serviceResult.success && serviceResult.data.branchId).toBe(
+      '11111111-1111-1111-1111-111111111111',
+    );
+    expect(billResult.success && billResult.data.branchId).toBe(
+      '11111111-1111-1111-1111-111111111111',
+    );
   });
 
   it('rejects an external payment without a supported destination', () => {

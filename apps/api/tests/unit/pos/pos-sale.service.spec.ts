@@ -7,7 +7,9 @@ import { CurrencySnapshot } from '../../../src/modules/sales/domain/currency-sna
 import { Money } from '../../../src/modules/sales/domain/money.vo';
 import { OrderLine } from '../../../src/modules/sales/domain/order-line.entity';
 
-function makeSale(overrides?: Partial<{ id: string; status: SalesOrderStatus; lines: OrderLine[] }>): SalesOrder {
+function makeSale(
+  overrides?: Partial<{ id: string; status: SalesOrderStatus; lines: OrderLine[] }>,
+): SalesOrder {
   const customer = new CustomerSnapshot('p1', 'Test', null, null, null, null);
   const currency = new CurrencySnapshot('VED', null);
   const lines = overrides?.lines ?? [];
@@ -31,7 +33,11 @@ function makeSale(overrides?: Partial<{ id: string; status: SalesOrderStatus; li
 }
 
 function mockProduct(overrides?: Partial<{ id: string; name: string; sku: string }>) {
-  return { id: overrides?.id ?? 'prod-1', name: overrides?.name ?? 'Laptop', sku: overrides?.sku ?? 'LAP001' };
+  return {
+    id: overrides?.id ?? 'prod-1',
+    name: overrides?.name ?? 'Laptop',
+    sku: overrides?.sku ?? 'LAP001',
+  };
 }
 
 describe('PosSaleService', () => {
@@ -119,14 +125,19 @@ describe('PosSaleService', () => {
 
       expect(result.id).toBe('new-sale');
       expect(mockRepo.createOrder).toHaveBeenCalled();
-      expect(mockEventEmitter.emit).toHaveBeenCalledWith('sale.created', expect.objectContaining({
-        eventType: 'sale.created',
-        saleId: 'new-sale',
-      }));
-      expect(mockAudit.log).toHaveBeenCalledWith(expect.objectContaining({
-        action: 'CREATE',
-        entityType: 'pos_sale',
-      }));
+      expect(mockEventEmitter.emit).toHaveBeenCalledWith(
+        'sale.created',
+        expect.objectContaining({
+          eventType: 'sale.created',
+          saleId: 'new-sale',
+        }),
+      );
+      expect(mockAudit.log).toHaveBeenCalledWith(
+        expect.objectContaining({
+          action: 'CREATE',
+          entityType: 'pos_sale',
+        }),
+      );
     });
 
     it('should create draft without lines', async () => {
@@ -189,7 +200,9 @@ describe('PosSaleService', () => {
 
     it('should throw if sale not found', async () => {
       mockRepo.findOrderById.mockResolvedValue(null);
-      await expect(service.updateDraft('missing', { userId: 'u1' })).rejects.toThrow('POS sale not found');
+      await expect(service.updateDraft('missing', { userId: 'u1' })).rejects.toThrow(
+        'POS sale not found',
+      );
     });
 
     it('should throw if sale is not in Draft', async () => {
@@ -199,7 +212,14 @@ describe('PosSaleService', () => {
     });
 
     it('should update lines', async () => {
-      const line = OrderLine.create({ productId: 'prod-1', productName: 'Laptop', productSku: null, quantity: 2, unitPrice: new Money(100, 'VED'), id: 'line-1' });
+      const line = OrderLine.create({
+        productId: 'prod-1',
+        productName: 'Laptop',
+        productSku: null,
+        quantity: 2,
+        unitPrice: new Money(100, 'VED'),
+        id: 'line-1',
+      });
       mockRepo.findOrderById.mockResolvedValue(makeSale({ lines: [line] }));
       mockRepo.updateOrder.mockResolvedValue(makeSale({ id: 'sale-1' }));
       mockPrisma.product.findMany.mockResolvedValue([mockProduct()]);
@@ -244,11 +264,13 @@ describe('PosSaleService', () => {
 
       const result = await service.requestCheckout('sale-1', 'u1');
       expect(result.status).toBe(SalesOrderStatus.PENDING_PAYMENT);
-      expect(mockAudit.log).toHaveBeenCalledWith(expect.objectContaining({
-        action: 'UPDATE',
-        before: { status: SalesOrderStatus.DRAFT },
-        after: { status: SalesOrderStatus.PENDING_PAYMENT },
-      }));
+      expect(mockAudit.log).toHaveBeenCalledWith(
+        expect.objectContaining({
+          action: 'UPDATE',
+          before: { status: SalesOrderStatus.DRAFT },
+          after: { status: SalesOrderStatus.PENDING_PAYMENT },
+        }),
+      );
     });
 
     it('should throw if not found', async () => {
@@ -263,7 +285,14 @@ describe('PosSaleService', () => {
 
   describe('checkout', () => {
     function setupCheckoutMocks() {
-      const line = OrderLine.create({ productId: 'prod-1', productName: 'Laptop', productSku: 'LAP001', quantity: 2, unitPrice: new Money(100, 'VED'), id: 'line-1' });
+      const line = OrderLine.create({
+        productId: 'prod-1',
+        productName: 'Laptop',
+        productSku: 'LAP001',
+        quantity: 2,
+        unitPrice: new Money(100, 'VED'),
+        id: 'line-1',
+      });
       const sale = makeSale({ id: 'sale-1', lines: [line] });
       mockRepo.findOrderById.mockResolvedValue(sale);
 
@@ -274,9 +303,16 @@ describe('PosSaleService', () => {
         findMany: jest.fn().mockResolvedValue([{ id: 'tax-1', rate: 0.16 }]),
       };
 
-      mockCreateDoc.execute.mockResolvedValue({ id: 'doc-1', subtotal: 200, taxTotal: 32, grandTotal: 232 });
+      mockCreateDoc.execute.mockResolvedValue({
+        id: 'doc-1',
+        subtotal: 200,
+        taxTotal: 32,
+        grandTotal: 232,
+      });
       mockSubmitDoc.execute.mockResolvedValue({});
-      mockRepo.updateOrder.mockResolvedValue(makeSale({ id: 'sale-1', status: SalesOrderStatus.PENDING_PAYMENT }));
+      mockRepo.updateOrder.mockResolvedValue(
+        makeSale({ id: 'sale-1', status: SalesOrderStatus.PENDING_PAYMENT }),
+      );
 
       return { sale };
     }
@@ -295,7 +331,12 @@ describe('PosSaleService', () => {
         expect.objectContaining({
           documentType: 'sales_invoice',
           lines: expect.arrayContaining([
-            expect.objectContaining({ productId: 'prod-1', unitPrice: 100, taxRate: 0.16, warehouseId: 'wh-1' }),
+            expect.objectContaining({
+              productId: 'prod-1',
+              unitPrice: 100,
+              taxRate: 0.16,
+              warehouseId: 'wh-1',
+            }),
           ]),
         }),
         expect.objectContaining({ tenantId: 't1', userId: 'u1' }),
@@ -308,10 +349,13 @@ describe('PosSaleService', () => {
         taxAmount: 32,
         total: 232,
       });
-      expect(mockEventEmitter.emit).toHaveBeenCalledWith('sale.checkout_completed', expect.objectContaining({
-        saleId: 'sale-1',
-        data: { documentId: 'doc-1', grandTotal: 232 },
-      }));
+      expect(mockEventEmitter.emit).toHaveBeenCalledWith(
+        'sale.checkout_completed',
+        expect.objectContaining({
+          saleId: 'sale-1',
+          data: { documentId: 'doc-1', grandTotal: 232 },
+        }),
+      );
       expect(mockAudit.log).toHaveBeenCalledWith(expect.objectContaining({ action: 'CHECKOUT' }));
     });
 
@@ -326,34 +370,51 @@ describe('PosSaleService', () => {
 
       expect(result).toEqual({ saleId: 'sale-1', documentId: 'doc-1', grandTotal: 232 });
       expect(mockCreateDoc.execute).not.toHaveBeenCalled();
-      expect(mockIdempotency.claim).toHaveBeenCalledWith(expect.objectContaining({
-        operationType: 'pos.checkout',
-        operationId: 'op-1',
-      }));
+      expect(mockIdempotency.claim).toHaveBeenCalledWith(
+        expect.objectContaining({
+          operationType: 'pos.checkout',
+          operationId: 'op-1',
+        }),
+      );
     });
 
     it('should throw if sale not found', async () => {
       mockRepo.findOrderById.mockResolvedValue(null);
-      await expect(service.checkout('missing', 'u1', 't1', 'wh-1')).rejects.toThrow('POS sale not found');
+      await expect(service.checkout('missing', 'u1', 't1', 'wh-1')).rejects.toThrow(
+        'POS sale not found',
+      );
     });
 
     it('should throw if not in Draft', async () => {
       const paid = makeSale({ status: SalesOrderStatus.PENDING_PAYMENT });
       mockRepo.findOrderById.mockResolvedValue(paid);
-      await expect(service.checkout('sale-1', 'u1', 't1', 'wh-1')).rejects.toThrow('Only draft sales can be checked out');
+      await expect(service.checkout('sale-1', 'u1', 't1', 'wh-1')).rejects.toThrow(
+        'Only draft sales can be checked out',
+      );
     });
 
     it('should throw if no lines', async () => {
       const empty = makeSale({ lines: [] });
       mockRepo.findOrderById.mockResolvedValue(empty);
-      await expect(service.checkout('sale-1', 'u1', 't1', 'wh-1')).rejects.toThrow('Cannot checkout a sale with no items');
+      await expect(service.checkout('sale-1', 'u1', 't1', 'wh-1')).rejects.toThrow(
+        'Cannot checkout a sale with no items',
+      );
     });
 
     it('should throw if product not found', async () => {
-      const line = OrderLine.create({ productId: 'missing-prod', productName: 'Ghost', productSku: null, quantity: 1, unitPrice: new Money(100, 'VED'), id: 'line-1' });
+      const line = OrderLine.create({
+        productId: 'missing-prod',
+        productName: 'Ghost',
+        productSku: null,
+        quantity: 1,
+        unitPrice: new Money(100, 'VED'),
+        id: 'line-1',
+      });
       mockRepo.findOrderById.mockResolvedValue(makeSale({ lines: [line] }));
       mockPrisma.product.findMany.mockResolvedValue([]);
-      await expect(service.checkout('sale-1', 'u1', 't1', 'wh-1')).rejects.toThrow('Product not found or inactive');
+      await expect(service.checkout('sale-1', 'u1', 't1', 'wh-1')).rejects.toThrow(
+        'Product not found or inactive',
+      );
     });
   });
 
@@ -362,10 +423,7 @@ describe('PosSaleService', () => {
   // ─────────────────────────────────────
 
   describe('pay', () => {
-    function makeTxMock(overrides?: {
-      stockQty?: number;
-      docStatus?: string;
-    }) {
+    function makeTxMock(overrides?: { stockQty?: number; docStatus?: string }) {
       const qty = overrides?.stockQty ?? 10;
       const status = overrides?.docStatus ?? 'pending_approval';
       return {
@@ -375,15 +433,19 @@ describe('PosSaleService', () => {
             status,
             grandTotal: 232,
             currency: 'VED',
-            lines: [{ productId: 'prod-1', warehouseId: 'wh-1', quantity: 2, description: 'Laptop' }],
+            lines: [
+              { productId: 'prod-1', warehouseId: 'wh-1', quantity: 2, description: 'Laptop' },
+            ],
           }),
           update: jest.fn().mockResolvedValue({}),
         },
         documentEvent: { create: jest.fn().mockResolvedValue({}) },
         product: {
-          findMany: jest.fn().mockResolvedValue([
-            { id: 'prod-1', inventoryBehavior: 'RESALE', isService: false, blockOnNoStock: true },
-          ]),
+          findMany: jest
+            .fn()
+            .mockResolvedValue([
+              { id: 'prod-1', inventoryBehavior: 'RESALE', isService: false, blockOnNoStock: true },
+            ]),
         },
         stock: { update: jest.fn().mockResolvedValue({}) },
         stockMovement: { create: jest.fn().mockResolvedValue({}) },
@@ -396,8 +458,19 @@ describe('PosSaleService', () => {
 
     function setupPayMocks(txMock?: ReturnType<typeof makeTxMock>) {
       const tx = txMock ?? makeTxMock();
-      const line = OrderLine.create({ productId: 'prod-1', productName: 'Laptop', productSku: 'LAP001', quantity: 2, unitPrice: new Money(100, 'VED'), id: 'line-1' });
-      const sale = makeSale({ id: 'sale-1', status: SalesOrderStatus.PENDING_PAYMENT, lines: [line] });
+      const line = OrderLine.create({
+        productId: 'prod-1',
+        productName: 'Laptop',
+        productSku: 'LAP001',
+        quantity: 2,
+        unitPrice: new Money(100, 'VED'),
+        id: 'line-1',
+      });
+      const sale = makeSale({
+        id: 'sale-1',
+        status: SalesOrderStatus.PENDING_PAYMENT,
+        lines: [line],
+      });
       (sale as any).documentId = 'doc-1';
       (sale as any).subtotal = 200;
       (sale as any).taxAmount = 32;
@@ -408,7 +481,9 @@ describe('PosSaleService', () => {
         findUnique: jest.fn().mockResolvedValue({ id: 'pm-1', name: 'Efectivo', type: 'cash' }),
       };
       mockPrisma.cashRegister = {
-        findUnique: jest.fn().mockResolvedValue({ id: 'cr-1', name: 'Caja Principal', balance: 1000 }),
+        findUnique: jest
+          .fn()
+          .mockResolvedValue({ id: 'cr-1', name: 'Caja Principal', balance: 1000 }),
       };
       mockPrisma.posSession = {
         findFirst: jest.fn().mockResolvedValue({ id: 'session-1', status: 'open' }),
@@ -428,10 +503,14 @@ describe('PosSaleService', () => {
       expect(result.documentId).toBe('doc-1');
 
       // Inside the transaction:
-      expect(tx.document.findUnique).toHaveBeenCalledWith({ where: { id: 'doc-1' }, include: { lines: true } });
+      expect(tx.document.findUnique).toHaveBeenCalledWith({
+        where: { id: 'doc-1' },
+        include: { lines: true },
+      });
       expect(tx.$queryRawUnsafe).toHaveBeenCalledWith(
         expect.stringContaining('FOR UPDATE'),
-        'prod-1', 'wh-1',
+        'prod-1',
+        'wh-1',
       );
       expect(tx.document.update).toHaveBeenCalledWith(
         expect.objectContaining({ where: expect.objectContaining({ status: 'pending_approval' }) }),
@@ -441,8 +520,11 @@ describe('PosSaleService', () => {
       expect(tx.cashRegister.update).toHaveBeenCalled();
       expect(tx.cashMovement.create).toHaveBeenCalledWith({
         data: expect.objectContaining({
-          registerId: 'cr-1', type: 'in', amount: 232,
-          referenceType: 'sales_invoice', referenceId: 'doc-1',
+          registerId: 'cr-1',
+          type: 'in',
+          amount: 232,
+          referenceType: 'sales_invoice',
+          referenceId: 'doc-1',
         }),
       });
       expect(tx.salesOrder.update).toHaveBeenCalledWith({
@@ -451,27 +533,36 @@ describe('PosSaleService', () => {
       });
 
       // Post-transaction
-      expect(mockEventEmitter.emit).toHaveBeenCalledWith('sale.payment_completed', expect.objectContaining({
-        saleId: 'sale-1',
-        data: { documentId: 'doc-1', paymentMethodId: 'pm-1', totalPaid: 232 },
-      }));
+      expect(mockEventEmitter.emit).toHaveBeenCalledWith(
+        'sale.payment_completed',
+        expect.objectContaining({
+          saleId: 'sale-1',
+          data: { documentId: 'doc-1', paymentMethodId: 'pm-1', totalPaid: 232 },
+        }),
+      );
       expect(mockAudit.log).toHaveBeenCalledWith(expect.objectContaining({ action: 'PAY' }));
     });
 
     it('should throw if sale not found', async () => {
       mockRepo.findOrderById.mockResolvedValue(null);
-      await expect(service.pay('missing', 'u1', 't1', 'pm-1', 'cr-1')).rejects.toThrow('POS sale not found');
+      await expect(service.pay('missing', 'u1', 't1', 'pm-1', 'cr-1')).rejects.toThrow(
+        'POS sale not found',
+      );
     });
 
     it('should throw if not in PendingPayment', async () => {
       mockRepo.findOrderById.mockResolvedValue(makeSale());
-      await expect(service.pay('sale-1', 'u1', 't1', 'pm-1', 'cr-1')).rejects.toThrow('Sale must be in PendingPayment status to pay');
+      await expect(service.pay('sale-1', 'u1', 't1', 'pm-1', 'cr-1')).rejects.toThrow(
+        'Sale must be in PendingPayment status to pay',
+      );
     });
 
     it('should throw if no documentId', async () => {
       const noDoc = makeSale({ status: SalesOrderStatus.PENDING_PAYMENT });
       mockRepo.findOrderById.mockResolvedValue(noDoc);
-      await expect(service.pay('sale-1', 'u1', 't1', 'pm-1', 'cr-1')).rejects.toThrow('Sale has no Document');
+      await expect(service.pay('sale-1', 'u1', 't1', 'pm-1', 'cr-1')).rejects.toThrow(
+        'Sale has no Document',
+      );
     });
 
     it('should throw if payment method not found', async () => {
@@ -479,7 +570,9 @@ describe('PosSaleService', () => {
       (sale as any).documentId = 'doc-1';
       mockRepo.findOrderById.mockResolvedValue(sale);
       mockPrisma.paymentMethod = { findUnique: jest.fn().mockResolvedValue(null) };
-      await expect(service.pay('sale-1', 'u1', 't1', 'pm-1', 'cr-1')).rejects.toThrow('Payment method not found');
+      await expect(service.pay('sale-1', 'u1', 't1', 'pm-1', 'cr-1')).rejects.toThrow(
+        'Payment method not found',
+      );
     });
 
     it('should throw if cash register not found', async () => {
@@ -488,7 +581,9 @@ describe('PosSaleService', () => {
       mockRepo.findOrderById.mockResolvedValue(sale);
       mockPrisma.paymentMethod = { findUnique: jest.fn().mockResolvedValue({ id: 'pm-1' }) };
       mockPrisma.cashRegister = { findUnique: jest.fn().mockResolvedValue(null) };
-      await expect(service.pay('sale-1', 'u1', 't1', 'pm-1', 'cr-1')).rejects.toThrow('Cash register not found');
+      await expect(service.pay('sale-1', 'u1', 't1', 'pm-1', 'cr-1')).rejects.toThrow(
+        'Cash register not found',
+      );
     });
 
     it('should throw if no open session', async () => {
@@ -498,7 +593,9 @@ describe('PosSaleService', () => {
       mockPrisma.paymentMethod = { findUnique: jest.fn().mockResolvedValue({ id: 'pm-1' }) };
       mockPrisma.cashRegister = { findUnique: jest.fn().mockResolvedValue({ id: 'cr-1' }) };
       mockPrisma.posSession = { findFirst: jest.fn().mockResolvedValue(null) };
-      await expect(service.pay('sale-1', 'u1', 't1', 'pm-1', 'cr-1')).rejects.toThrow('No open POS session for this cash register');
+      await expect(service.pay('sale-1', 'u1', 't1', 'pm-1', 'cr-1')).rejects.toThrow(
+        'No open POS session for this cash register',
+      );
     });
 
     it('should not deduct stock for service lines', async () => {
@@ -509,7 +606,11 @@ describe('PosSaleService', () => {
       setupPayMocks(tx);
 
       await expect(service.pay('sale-1', 'u1', 't1', 'pm-1', 'cr-1')).resolves.toBeDefined();
-      expect(tx.$queryRawUnsafe).not.toHaveBeenCalledWith(expect.stringContaining('FOR UPDATE'), 'prod-1', 'wh-1');
+      expect(tx.$queryRawUnsafe).not.toHaveBeenCalledWith(
+        expect.stringContaining('FOR UPDATE'),
+        'prod-1',
+        'wh-1',
+      );
       expect(tx.stock.update).not.toHaveBeenCalled();
       expect(tx.stockMovement.create).not.toHaveBeenCalled();
     });
@@ -518,14 +619,18 @@ describe('PosSaleService', () => {
       const tx = makeTxMock({ stockQty: 0 });
       tx.$queryRawUnsafe = jest.fn().mockResolvedValue([{ quantity: 0 }]);
       setupPayMocks(tx);
-      await expect(service.pay('sale-1', 'u1', 't1', 'pm-1', 'cr-1')).rejects.toThrow('Insufficient stock for product Laptop');
+      await expect(service.pay('sale-1', 'u1', 't1', 'pm-1', 'cr-1')).rejects.toThrow(
+        'Insufficient stock for product Laptop',
+      );
     });
 
     it('should throw when physical stock is reserved by another operation', async () => {
       const tx = makeTxMock({ stockQty: 2 });
       tx.$queryRawUnsafe = jest.fn().mockResolvedValue([{ quantity: 2, committed_quantity: 1 }]);
       setupPayMocks(tx);
-      await expect(service.pay('sale-1', 'u1', 't1', 'pm-1', 'cr-1')).rejects.toThrow('Insufficient stock for product Laptop');
+      await expect(service.pay('sale-1', 'u1', 't1', 'pm-1', 'cr-1')).rejects.toThrow(
+        'Insufficient stock for product Laptop',
+      );
       expect(tx.stock.update).not.toHaveBeenCalled();
     });
   });

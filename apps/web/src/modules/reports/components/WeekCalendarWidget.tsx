@@ -150,10 +150,14 @@ export function WeekCalendarWidget({ now = new Date() }: WeekCalendarWidgetProps
                   : 'border-transparent hover:bg-surface-hover'
               }`}
             >
-              <span className={`text-[10px] font-medium uppercase tracking-wide ${isSelected ? 'text-accent' : 'text-text-muted'}`}>
+              <span
+                className={`text-[10px] font-medium uppercase tracking-wide ${isSelected ? 'text-accent' : 'text-text-muted'}`}
+              >
                 {WEEKDAY_LABELS[index]}
               </span>
-              <span className={`text-base font-semibold ${isSelected ? 'text-accent' : isToday ? 'text-text-primary' : 'text-text-secondary'}`}>
+              <span
+                className={`text-base font-semibold ${isSelected ? 'text-accent' : isToday ? 'text-text-primary' : 'text-text-secondary'}`}
+              >
                 {date.getDate()}
               </span>
               {isToday && !isSelected && (

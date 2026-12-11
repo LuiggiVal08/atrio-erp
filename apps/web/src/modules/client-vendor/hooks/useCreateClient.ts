@@ -5,10 +5,28 @@ export function useCreateClient() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: async (data: {
-      documentId: string; identificationType?: string;
-      legalName: string; firstName?: string; middleName?: string; lastName?: string; secondLastName?: string;
-      taxId: string; email?: string; phone?: string; addressId?: string; contributorType?: string;
-      address?: { country: string; state: string; city: string; stateCode?: string; cityId?: string; addressLine: string; reference?: string; postalCode?: string };
+      documentId: string;
+      identificationType?: string;
+      legalName: string;
+      firstName?: string;
+      middleName?: string;
+      lastName?: string;
+      secondLastName?: string;
+      taxId: string;
+      email?: string;
+      phone?: string;
+      addressId?: string;
+      contributorType?: string;
+      address?: {
+        country: string;
+        state: string;
+        city: string;
+        stateCode?: string;
+        cityId?: string;
+        addressLine: string;
+        reference?: string;
+        postalCode?: string;
+      };
     }) => {
       const res = await api.post('/client-vendor/clients', data);
       return res.data;

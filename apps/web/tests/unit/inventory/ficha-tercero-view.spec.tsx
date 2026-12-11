@@ -19,11 +19,27 @@ vi.mock('@/modules/client-vendor/hooks/useFichaTercero', () => ({
       email: 'ana@example.com',
       phone: '123',
       isActive: true,
-      address: { id: 'a1', line1: 'Av. Principal', line2: 'Torre 2', city: 'Caracas', state: 'Miranda', country: 'VE', isPrimary: true },
-      contacts: [{
-        id: 'c1', fullName: 'Ana', position: 'Dueño', email: 'ana@example.com', phone: '123',
-        mobile: '456', identificationNumber: 'V123', isPrimary: true,
-      }],
+      address: {
+        id: 'a1',
+        line1: 'Av. Principal',
+        line2: 'Torre 2',
+        city: 'Caracas',
+        state: 'Miranda',
+        country: 'VE',
+        isPrimary: true,
+      },
+      contacts: [
+        {
+          id: 'c1',
+          fullName: 'Ana',
+          position: 'Dueño',
+          email: 'ana@example.com',
+          phone: '123',
+          mobile: '456',
+          identificationNumber: 'V123',
+          isPrimary: true,
+        },
+      ],
     },
   }),
 }));
@@ -50,7 +66,9 @@ describe('FichaTerceroView', () => {
     const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
     render(
       <QueryClientProvider client={client}>
-        <MemoryRouter><FichaTerceroView id="v1" kind="vendor" /></MemoryRouter>
+        <MemoryRouter>
+          <FichaTerceroView id="v1" kind="vendor" />
+        </MemoryRouter>
       </QueryClientProvider>,
     );
 
@@ -63,17 +81,29 @@ describe('FichaTerceroView', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Guardar' }));
 
     await waitFor(() => expect(mutateAsync).toHaveBeenCalledTimes(1));
-    expect(mutateAsync).toHaveBeenCalledWith(expect.objectContaining({
-      id: 'v1',
-      email: null,
-      brandIds: [],
-      defaultCurrency: undefined,
-      address: {
-        country: 'VE', state: 'Miranda', city: 'Caracas', addressLine: 'Av. Principal', reference: 'Torre 2',
-      },
-      contacts: [expect.objectContaining({
-        id: 'c1', fullName: 'Ana', email: 'ana@example.com', mobile: '999', identificationNumber: 'V123',
-      })],
-    }));
+    expect(mutateAsync).toHaveBeenCalledWith(
+      expect.objectContaining({
+        id: 'v1',
+        email: null,
+        brandIds: [],
+        defaultCurrency: undefined,
+        address: {
+          country: 'VE',
+          state: 'Miranda',
+          city: 'Caracas',
+          addressLine: 'Av. Principal',
+          reference: 'Torre 2',
+        },
+        contacts: [
+          expect.objectContaining({
+            id: 'c1',
+            fullName: 'Ana',
+            email: 'ana@example.com',
+            mobile: '999',
+            identificationNumber: 'V123',
+          }),
+        ],
+      }),
+    );
   });
 });

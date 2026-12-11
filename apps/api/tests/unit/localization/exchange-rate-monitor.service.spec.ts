@@ -32,7 +32,12 @@ describe('ExchangeRateMonitorService', () => {
         id: 'tenant-1',
         baseCurrency: 'ves',
         settings: { exchangeRateProviders: 'automatic' },
-        currencyConfigs: [{ currency: 'USD' }, { currency: 'EUR' }, { currency: 'GBP' }, { currency: 'VES' }],
+        currencyConfigs: [
+          { currency: 'USD' },
+          { currency: 'EUR' },
+          { currency: 'GBP' },
+          { currency: 'VES' },
+        ],
       },
       {
         id: 'tenant-manual',
@@ -78,42 +83,55 @@ describe('ExchangeRateMonitorService', () => {
     expect(rates.preview).toHaveBeenNthCalledWith(1, 'tenant-1', 'USD', 'VES');
     expect(rates.preview).toHaveBeenNthCalledWith(2, 'tenant-1', 'EUR', 'VES');
     expect(notifications.record).toHaveBeenCalledTimes(2);
-    expect(notifications.record).toHaveBeenNthCalledWith(1, expect.objectContaining({
-      tenantId: 'tenant-1',
-      type: 'exchange-rate.updated',
-      titleKey: 'localization.exchangeRateUpdated',
-      params: expect.objectContaining({ fromCurrency: 'USD', toCurrency: 'VES', previousRate: 10, rate: 11 }),
-      actionRoute: '/localization/currency-rates',
-    }));
-    expect(notifications.record).toHaveBeenNthCalledWith(2, expect.objectContaining({
-      tenantId: 'tenant-1',
-      type: 'exchange-rate.detected',
-      titleKey: 'localization.exchangeRateDetected',
-      params: expect.objectContaining({ fromCurrency: 'GBP', toCurrency: 'VES', rate: 3 }),
-    }));
+    expect(notifications.record).toHaveBeenNthCalledWith(
+      1,
+      expect.objectContaining({
+        tenantId: 'tenant-1',
+        type: 'exchange-rate.updated',
+        titleKey: 'localization.exchangeRateUpdated',
+        params: expect.objectContaining({
+          fromCurrency: 'USD',
+          toCurrency: 'VES',
+          previousRate: 10,
+          rate: 11,
+        }),
+        actionRoute: '/localization/currency-rates',
+      }),
+    );
+    expect(notifications.record).toHaveBeenNthCalledWith(
+      2,
+      expect.objectContaining({
+        tenantId: 'tenant-1',
+        type: 'exchange-rate.detected',
+        titleKey: 'localization.exchangeRateDetected',
+        params: expect.objectContaining({ fromCurrency: 'GBP', toCurrency: 'VES', rate: 3 }),
+      }),
+    );
     expect(prisma.currencyRate.findFirst).toHaveBeenCalledTimes(3);
-    expect(prisma.tenant.findMany).toHaveBeenCalledWith(expect.objectContaining({
-      where: { deletedAt: null, status: 'active' },
-    }));
+    expect(prisma.tenant.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: { deletedAt: null, status: 'active' },
+      }),
+    );
   });
 
   it('ignores stale provider quotes and continues after provider failures', async () => {
-    prisma.tenant.findMany.mockResolvedValue([{
-      id: 'tenant-1',
-      baseCurrency: 'VES',
-      settings: {},
-      currencyConfigs: [{ currency: 'USD' }, { currency: 'EUR' }],
-    }]);
-    rates.preview
-      .mockRejectedValueOnce(new Error('provider unavailable'))
-      .mockResolvedValueOnce({
-        fromCurrency: 'EUR',
-        toCurrency: 'VES',
-        rate: 2.5,
-        date: '2026-12-02T00:00:00.000Z',
-        provider: 'frankfurter',
-        providerName: 'Frankfurter',
-      });
+    prisma.tenant.findMany.mockResolvedValue([
+      {
+        id: 'tenant-1',
+        baseCurrency: 'VES',
+        settings: {},
+        currencyConfigs: [{ currency: 'USD' }, { currency: 'EUR' }],
+      },
+    ]);
+    rates.preview.mockRejectedValueOnce(new Error('provider unavailable')).mockResolvedValueOnce({
+      fromCurrency: 'EUR',
+      toCurrency: 'VES',
+      rate: 2.5,
+      date: '2026-12-02T00:00:00.000Z',
+      provider: 'frankfurter',
+      providerName: 'Frankfurter',
+    });
     prisma.currencyRate.findFirst.mockResolvedValueOnce({
       rate: 2,
       date: new Date('2026-12-03T00:00:00.000Z'),
@@ -128,12 +146,14 @@ describe('ExchangeRateMonitorService', () => {
   });
 
   it('does not persist provider quotes into the currency-rate history', async () => {
-    prisma.tenant.findMany.mockResolvedValue([{
-      id: 'tenant-1',
-      baseCurrency: 'VES',
-      settings: {},
-      currencyConfigs: [{ currency: 'USD' }],
-    }]);
+    prisma.tenant.findMany.mockResolvedValue([
+      {
+        id: 'tenant-1',
+        baseCurrency: 'VES',
+        settings: {},
+        currencyConfigs: [{ currency: 'USD' }],
+      },
+    ]);
     rates.preview.mockResolvedValue({
       fromCurrency: 'USD',
       toCurrency: 'VES',
@@ -157,12 +177,14 @@ describe('ExchangeRateMonitorService', () => {
   });
 
   it('does not repeat yesterday’s alert when the quote remains unchanged', async () => {
-    prisma.tenant.findMany.mockResolvedValue([{
-      id: 'tenant-1',
-      baseCurrency: 'VES',
-      settings: {},
-      currencyConfigs: [{ currency: 'USD' }],
-    }]);
+    prisma.tenant.findMany.mockResolvedValue([
+      {
+        id: 'tenant-1',
+        baseCurrency: 'VES',
+        settings: {},
+        currencyConfigs: [{ currency: 'USD' }],
+      },
+    ]);
     rates.preview.mockResolvedValue({
       fromCurrency: 'USD',
       toCurrency: 'VES',
@@ -182,12 +204,14 @@ describe('ExchangeRateMonitorService', () => {
   });
 
   it('falls back to saved rate history when last notification key is malformed', async () => {
-    prisma.tenant.findMany.mockResolvedValue([{
-      id: 'tenant-1',
-      baseCurrency: 'VES',
-      settings: {},
-      currencyConfigs: [{ currency: 'USD' }],
-    }]);
+    prisma.tenant.findMany.mockResolvedValue([
+      {
+        id: 'tenant-1',
+        baseCurrency: 'VES',
+        settings: {},
+        currencyConfigs: [{ currency: 'USD' }],
+      },
+    ]);
     rates.preview.mockResolvedValue({
       fromCurrency: 'USD',
       toCurrency: 'VES',
@@ -206,22 +230,28 @@ describe('ExchangeRateMonitorService', () => {
 
     await expect(service.checkAllTenants()).resolves.toBeUndefined();
 
-    expect(prisma.currencyRate.findFirst).toHaveBeenCalledWith(expect.objectContaining({
-      where: { tenantId: 'tenant-1', fromCurrency: 'USD', toCurrency: 'VES' },
-    }));
-    expect(notifications.record).toHaveBeenCalledWith(expect.objectContaining({
-      type: 'exchange-rate.updated',
-      params: expect.objectContaining({ previousRate: 10, rate: 11 }),
-    }));
+    expect(prisma.currencyRate.findFirst).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: { tenantId: 'tenant-1', fromCurrency: 'USD', toCurrency: 'VES' },
+      }),
+    );
+    expect(notifications.record).toHaveBeenCalledWith(
+      expect.objectContaining({
+        type: 'exchange-rate.updated',
+        params: expect.objectContaining({ previousRate: 10, rate: 11 }),
+      }),
+    );
   });
 
   it('notifies when the rate changes back to the last saved value', async () => {
-    prisma.tenant.findMany.mockResolvedValue([{
-      id: 'tenant-1',
-      baseCurrency: 'VES',
-      settings: {},
-      currencyConfigs: [{ currency: 'USD' }],
-    }]);
+    prisma.tenant.findMany.mockResolvedValue([
+      {
+        id: 'tenant-1',
+        baseCurrency: 'VES',
+        settings: {},
+        currencyConfigs: [{ currency: 'USD' }],
+      },
+    ]);
     rates.preview.mockResolvedValue({
       fromCurrency: 'USD',
       toCurrency: 'VES',
@@ -236,9 +266,11 @@ describe('ExchangeRateMonitorService', () => {
 
     await service.checkAllTenants();
 
-    expect(notifications.record).toHaveBeenCalledWith(expect.objectContaining({
-      type: 'exchange-rate.updated',
-      params: expect.objectContaining({ previousRate: 11, rate: 10 }),
-    }));
+    expect(notifications.record).toHaveBeenCalledWith(
+      expect.objectContaining({
+        type: 'exchange-rate.updated',
+        params: expect.objectContaining({ previousRate: 11, rate: 10 }),
+      }),
+    );
   });
 });

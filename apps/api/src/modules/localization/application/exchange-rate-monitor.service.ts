@@ -21,7 +21,7 @@ export class ExchangeRateMonitorService {
   ) {}
 
   async checkAllTenants(): Promise<void> {
-    const tenants = await this.prisma.tenant.findMany({
+    const tenants = (await this.prisma.tenant.findMany({
       where: { deletedAt: null, status: 'active' },
       select: {
         id: true,
@@ -32,7 +32,7 @@ export class ExchangeRateMonitorService {
           select: { currency: true },
         },
       },
-    }) as TenantRateConfig[];
+    })) as TenantRateConfig[];
 
     let pairsChecked = 0;
     let notificationsCreated = 0;
@@ -71,7 +71,9 @@ export class ExchangeRateMonitorService {
         let hasSavedRate = false;
         let previousRate: number | undefined;
         if (lastNotification) {
-          const previousObservation = lastNotification.dedupeKey.slice(dedupePrefix.length).split(':');
+          const previousObservation = lastNotification.dedupeKey
+            .slice(dedupePrefix.length)
+            .split(':');
           const previousDate = new Date(`${previousObservation[0]}T00:00:00.000Z`);
           const lastObservedRate = Number(previousObservation[1]);
           if (
@@ -79,7 +81,9 @@ export class ExchangeRateMonitorService {
             Number.isNaN(previousDate.getTime()) ||
             !Number.isFinite(lastObservedRate)
           ) {
-            this.logger.warn(`Invalid exchange-rate notification key; falling back to saved rates: ${lastNotification.dedupeKey}`);
+            this.logger.warn(
+              `Invalid exchange-rate notification key; falling back to saved rates: ${lastNotification.dedupeKey}`,
+            );
             lastNotification = null;
           } else {
             previousRate = lastObservedRate;

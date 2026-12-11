@@ -39,25 +39,39 @@ const include = {
 };
 
 function barcodeConflict() {
-  return new Prisma.PrismaClientKnownRequestError('Unique constraint failed on the fields: (`barcode`)', {
-    code: 'P2002', clientVersion: 'test', meta: { target: ['barcode'] },
-  });
+  return new Prisma.PrismaClientKnownRequestError(
+    'Unique constraint failed on the fields: (`barcode`)',
+    {
+      code: 'P2002',
+      clientVersion: 'test',
+      meta: { target: ['barcode'] },
+    },
+  );
 }
 
 function skuConflict() {
-  return new Prisma.PrismaClientKnownRequestError('Unique constraint failed on the fields: (`tenantId`,`sku`)', {
-    code: 'P2002', clientVersion: 'test', meta: { target: ['tenantId', 'sku'] },
-  });
+  return new Prisma.PrismaClientKnownRequestError(
+    'Unique constraint failed on the fields: (`tenantId`,`sku`)',
+    {
+      code: 'P2002',
+      clientVersion: 'test',
+      meta: { target: ['tenantId', 'sku'] },
+    },
+  );
 }
 
 function sequenceExhausted() {
   return new Prisma.PrismaClientKnownRequestError('Raw query failed', {
-    code: 'P2010', clientVersion: 'test', meta: { code: '2200H', message: 'nextval: reached maximum value of sequence' },
+    code: 'P2010',
+    clientVersion: 'test',
+    meta: { code: '2200H', message: 'nextval: reached maximum value of sequence' },
   });
 }
 
 function createRepository(found = true) {
-  let stored: (Omit<typeof record, 'barcode'> & { barcode: string | null }) | null = found ? { ...record } : null;
+  let stored: (Omit<typeof record, 'barcode'> & { barcode: string | null }) | null = found
+    ? { ...record }
+    : null;
   const prisma = {
     product: {
       findFirst: jest.fn().mockImplementation(async ({ where }) => {
@@ -71,7 +85,8 @@ function createRepository(found = true) {
         return { ...stored };
       }),
       updateMany: jest.fn().mockImplementation(async ({ where, data }) => {
-        if (!stored || where.tenantId !== stored.tenantId || where.barcode !== stored.barcode) return { count: 0 };
+        if (!stored || where.tenantId !== stored.tenantId || where.barcode !== stored.barcode)
+          return { count: 0 };
         stored = { ...stored, ...data };
         return { count: 1 };
       }),
@@ -100,8 +115,12 @@ describe('PrismaInventoryRepository findProductById', () => {
       include,
     });
     expect(product).toMatchObject({
-      id: 'product-1', sku: 'SKU-001', name: 'Taladro percutor',
-      brand: 'Truper', category: 'Herramientas', taxName: 'IVA',
+      id: 'product-1',
+      sku: 'SKU-001',
+      name: 'Taladro percutor',
+      brand: 'Truper',
+      category: 'Herramientas',
+      taxName: 'IVA',
       imageUrl: 'https://cdn.example.com/product-1.jpg',
     });
   });
@@ -125,12 +144,14 @@ describe('PrismaInventoryRepository findAllProducts', () => {
 
     const result = await repository.findAllProducts('tenant-1');
 
-    expect(prisma.product.findMany).toHaveBeenCalledWith(expect.objectContaining({
-      include: expect.objectContaining({
-        brand: { select: { name: true } },
-        category: { select: { name: true } },
+    expect(prisma.product.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        include: expect.objectContaining({
+          brand: { select: { name: true } },
+          category: { select: { name: true } },
+        }),
       }),
-    }));
+    );
     expect(result.items[0]).toMatchObject({
       brandId: 'brand-1',
       brand: 'Truper',
@@ -150,9 +171,11 @@ describe('PrismaInventoryRepository findAllProducts', () => {
 
     await repository.findAllProducts('tenant-1', { brandId: 'brand-2' });
 
-    expect(prisma.product.findMany).toHaveBeenLastCalledWith(expect.objectContaining({
-      where: expect.objectContaining({ tenantId: 'tenant-1', brandId: 'brand-2' }),
-    }));
+    expect(prisma.product.findMany).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        where: expect.objectContaining({ tenantId: 'tenant-1', brandId: 'brand-2' }),
+      }),
+    );
   });
 
   it('maps supported sorts and adds a stable id tie-breaker', async () => {
@@ -166,19 +189,25 @@ describe('PrismaInventoryRepository findAllProducts', () => {
     const repository = new PrismaInventoryRepository(prisma);
 
     await repository.findAllProducts('tenant-1', { sortBy: 'stock', sortDir: 'desc' });
-    expect(prisma.product.findMany).toHaveBeenLastCalledWith(expect.objectContaining({
-      orderBy: [{ name: 'asc' }, { id: 'asc' }],
-    }));
+    expect(prisma.product.findMany).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        orderBy: [{ name: 'asc' }, { id: 'asc' }],
+      }),
+    );
 
     await repository.findAllProducts('tenant-1', { sortBy: 'unitPrice', sortDir: 'desc' });
-    expect(prisma.product.findMany).toHaveBeenLastCalledWith(expect.objectContaining({
-      orderBy: [{ unitPrice: 'desc' }, { id: 'asc' }],
-    }));
+    expect(prisma.product.findMany).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        orderBy: [{ unitPrice: 'desc' }, { id: 'asc' }],
+      }),
+    );
 
     await repository.findAllProducts('tenant-1', { sortBy: 'costPrice', sortDir: 'asc' });
-    expect(prisma.product.findMany).toHaveBeenLastCalledWith(expect.objectContaining({
-      orderBy: [{ costPrice: 'asc' }, { id: 'asc' }],
-    }));
+    expect(prisma.product.findMany).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        orderBy: [{ costPrice: 'asc' }, { id: 'asc' }],
+      }),
+    );
   });
 });
 
@@ -186,7 +215,11 @@ describe('PrismaInventoryRepository updateProduct', () => {
   it('returns the same extended shape as findProductById', async () => {
     const { repository, prisma } = createRepository();
 
-    const product = await repository.updateProduct('product-1', { minStock: 7, brandId: null }, 'tenant-1');
+    const product = await repository.updateProduct(
+      'product-1',
+      { minStock: 7, brandId: null },
+      'tenant-1',
+    );
 
     expect(prisma.product.update).toHaveBeenCalledWith({
       where: { id: 'product-1', tenantId: 'tenant-1' },
@@ -194,7 +227,9 @@ describe('PrismaInventoryRepository updateProduct', () => {
       include,
     });
     expect(product).toMatchObject({
-      id: 'product-1', brand: 'Truper', category: 'Herramientas',
+      id: 'product-1',
+      brand: 'Truper',
+      category: 'Herramientas',
       imageUrl: 'https://cdn.example.com/product-1.jpg',
     });
   });
@@ -203,12 +238,20 @@ describe('PrismaInventoryRepository updateProduct', () => {
     const { repository, prisma } = createRepository();
     (prisma.partner.findFirst as jest.Mock).mockResolvedValueOnce(null);
 
-    await expect(repository.updateProduct('product-1', { primarySupplierId: 'foreign-supplier' }, 'tenant-1'))
-      .rejects.toThrow('Supplier must be active and belong to tenant');
+    await expect(
+      repository.updateProduct('product-1', { primarySupplierId: 'foreign-supplier' }, 'tenant-1'),
+    ).rejects.toThrow('Supplier must be active and belong to tenant');
     expect(prisma.product.update).not.toHaveBeenCalled();
-    expect(prisma.partner.findFirst).toHaveBeenCalledWith(expect.objectContaining({
-      where: expect.objectContaining({ id: 'foreign-supplier', tenantId: 'tenant-1', status: 'ACTIVE', deletedAt: null }),
-    }));
+    expect(prisma.partner.findFirst).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: expect.objectContaining({
+          id: 'foreign-supplier',
+          tenantId: 'tenant-1',
+          status: 'ACTIVE',
+          deletedAt: null,
+        }),
+      }),
+    );
   });
 
   it('records cost history only when costPrice is sent', async () => {
@@ -222,15 +265,25 @@ describe('PrismaInventoryRepository updateProduct', () => {
 
     await repository.updateProduct('product-1', { costPrice: 12 }, 'tenant-1');
     expect(prisma.productCostHistory.create).toHaveBeenCalledWith({
-      data: { tenantId: 'tenant-1', productId: 'product-1', unitCost: 12, supplierId: null, createdById: null },
+      data: {
+        tenantId: 'tenant-1',
+        productId: 'product-1',
+        unitCost: 12,
+        supplierId: null,
+        createdById: null,
+      },
     });
   });
 });
 
 describe('PrismaInventoryRepository createProduct', () => {
   const newProduct = {
-    tenantId: 'tenant-1', sku: 'SKU-001', name: 'Taladro percutor',
-    unitPrice: 25, costPrice: 10, isService: false,
+    tenantId: 'tenant-1',
+    sku: 'SKU-001',
+    name: 'Taladro percutor',
+    unitPrice: 25,
+    costPrice: 10,
+    isService: false,
   };
 
   it('persists the supplied barcode and never touches the sequence', async () => {
@@ -239,9 +292,11 @@ describe('PrismaInventoryRepository createProduct', () => {
 
     const product = await repository.createProduct({ ...newProduct, barcode: '7501234567890' });
 
-    expect(prisma.product.create).toHaveBeenCalledWith(expect.objectContaining({
-      data: expect.objectContaining({ barcode: '7501234567890' }),
-    }));
+    expect(prisma.product.create).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({ barcode: '7501234567890' }),
+      }),
+    );
     expect(prisma.$queryRaw).not.toHaveBeenCalled();
     expect(product.barcode).toBe('7501234567890');
   });
@@ -252,9 +307,11 @@ describe('PrismaInventoryRepository createProduct', () => {
     const product = await repository.createProduct(newProduct);
 
     expect(prisma.$queryRaw).toHaveBeenCalled();
-    expect(prisma.product.create).toHaveBeenCalledWith(expect.objectContaining({
-      data: expect.objectContaining({ barcode: '2000000000015' }),
-    }));
+    expect(prisma.product.create).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({ barcode: '2000000000015' }),
+      }),
+    );
     expect(product.barcode).toBe('2000000000015');
   });
 
@@ -263,9 +320,11 @@ describe('PrismaInventoryRepository createProduct', () => {
 
     await repository.createProduct({ ...newProduct, barcode: '   ' });
 
-    expect(prisma.product.create).toHaveBeenCalledWith(expect.objectContaining({
-      data: expect.objectContaining({ barcode: '2000000000015' }),
-    }));
+    expect(prisma.product.create).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({ barcode: '2000000000015' }),
+      }),
+    );
   });
 
   it('retries with a fresh sequence value on a barcode collision', async () => {
@@ -287,8 +346,9 @@ describe('PrismaInventoryRepository createProduct', () => {
     const { repository, prisma } = createRepository();
     (prisma.product.create as jest.Mock).mockRejectedValueOnce(barcodeConflict());
 
-    await expect(repository.createProduct({ ...newProduct, barcode: '7501234567890' }))
-      .rejects.toBeInstanceOf(Prisma.PrismaClientKnownRequestError);
+    await expect(
+      repository.createProduct({ ...newProduct, barcode: '7501234567890' }),
+    ).rejects.toBeInstanceOf(Prisma.PrismaClientKnownRequestError);
     expect(prisma.product.create).toHaveBeenCalledTimes(1);
   });
 
@@ -305,8 +365,9 @@ describe('PrismaInventoryRepository createProduct', () => {
     const { repository, prisma } = createRepository();
     (prisma.product.create as jest.Mock).mockRejectedValue(barcodeConflict());
 
-    await expect(repository.createProduct(newProduct))
-      .rejects.toBeInstanceOf(Prisma.PrismaClientKnownRequestError);
+    await expect(repository.createProduct(newProduct)).rejects.toBeInstanceOf(
+      Prisma.PrismaClientKnownRequestError,
+    );
     expect(prisma.product.create).toHaveBeenCalledTimes(10);
   });
 
@@ -314,7 +375,9 @@ describe('PrismaInventoryRepository createProduct', () => {
     const { repository, prisma } = createRepository();
     (prisma.$queryRaw as jest.Mock).mockRejectedValue(sequenceExhausted());
 
-    await expect(repository.createProduct(newProduct)).rejects.toThrow('Internal barcode sequence exhausted');
+    await expect(repository.createProduct(newProduct)).rejects.toThrow(
+      'Internal barcode sequence exhausted',
+    );
   });
 
   it('records cost history when costPrice > 0', async () => {
@@ -349,7 +412,10 @@ describe('PrismaInventoryRepository generateProductBarcode', () => {
 
   it('leaves an existing barcode untouched and never allocates a sequence value', async () => {
     const { repository, prisma } = createRepository();
-    (prisma.product.findFirst as jest.Mock).mockResolvedValue({ ...record, barcode: '7501234567890' });
+    (prisma.product.findFirst as jest.Mock).mockResolvedValue({
+      ...record,
+      barcode: '7501234567890',
+    });
 
     const product = await repository.generateProductBarcode('tenant-1', 'product-1');
 
@@ -373,10 +439,16 @@ describe('PrismaInventoryRepository generateProductBarcode', () => {
   it('retries with a fresh sequence value on a barcode collision', async () => {
     const { repository, prisma } = createRepository();
     let storedBarcode: string | null = null;
-    (prisma.product.findFirst as jest.Mock).mockImplementation(async () => ({ ...record, barcode: storedBarcode }));
+    (prisma.product.findFirst as jest.Mock).mockImplementation(async () => ({
+      ...record,
+      barcode: storedBarcode,
+    }));
     (prisma.product.updateMany as jest.Mock)
       .mockRejectedValueOnce(barcodeConflict())
-      .mockImplementation(async ({ data }) => { storedBarcode = data.barcode; return { count: 1 }; });
+      .mockImplementation(async ({ data }) => {
+        storedBarcode = data.barcode;
+        return { count: 1 };
+      });
     (prisma.$queryRaw as jest.Mock)
       .mockResolvedValueOnce([{ nextval: 1n }])
       .mockResolvedValueOnce([{ nextval: 2n }]);
@@ -392,26 +464,32 @@ describe('PrismaInventoryRepository generateProductBarcode', () => {
     (prisma.product.findFirst as jest.Mock).mockResolvedValue({ ...record, barcode: null });
     (prisma.product.updateMany as jest.Mock).mockRejectedValue(barcodeConflict());
 
-    await expect(repository.generateProductBarcode('tenant-1', 'product-1'))
-      .rejects.toBeInstanceOf(Prisma.PrismaClientKnownRequestError);
+    await expect(repository.generateProductBarcode('tenant-1', 'product-1')).rejects.toBeInstanceOf(
+      Prisma.PrismaClientKnownRequestError,
+    );
     expect(prisma.product.updateMany).toHaveBeenCalledTimes(10);
   });
 
   it('rejects a cross-tenant request as not found', async () => {
     const { repository } = createRepository();
-    await expect(repository.generateProductBarcode('other-tenant', 'product-1')).rejects.toThrow('Product not found');
+    await expect(repository.generateProductBarcode('other-tenant', 'product-1')).rejects.toThrow(
+      'Product not found',
+    );
   });
 
   it('rejects a missing product as not found', async () => {
     const { repository } = createRepository(false);
-    await expect(repository.generateProductBarcode('tenant-1', 'missing')).rejects.toThrow('Product not found');
+    await expect(repository.generateProductBarcode('tenant-1', 'missing')).rejects.toThrow(
+      'Product not found',
+    );
   });
 
   it('maps sequence exhaustion to a conflict', async () => {
     const { repository, prisma } = createRepository();
     (prisma.$queryRaw as jest.Mock).mockRejectedValue(sequenceExhausted());
 
-    await expect(repository.generateProductBarcode('tenant-1', 'product-1'))
-      .rejects.toThrow('Internal barcode sequence exhausted');
+    await expect(repository.generateProductBarcode('tenant-1', 'product-1')).rejects.toThrow(
+      'Internal barcode sequence exhausted',
+    );
   });
 });

@@ -7,7 +7,9 @@ describe('stock movement reasons', () => {
   it('maps operational reference types to the closed kardex list', () => {
     expect(resolveStockMovementReason('purchase_order', 'in')).toBe('PURCHASE_IN');
     expect(resolveStockMovementReason('production_output', 'in')).toBe('PRODUCTION_OUTPUT');
-    expect(resolveStockMovementReason('production_consumption', 'out')).toBe('PRODUCTION_CONSUMPTION');
+    expect(resolveStockMovementReason('production_consumption', 'out')).toBe(
+      'PRODUCTION_CONSUMPTION',
+    );
     expect(resolveStockMovementReason('production_shrinkage', 'out')).toBe('SHRINKAGE');
     expect(resolveStockMovementReason('transfer_dispatch', 'out')).toBe('TRANSFER_OUT');
     expect(resolveStockMovementReason('transfer_receipt', 'in')).toBe('TRANSFER_IN');

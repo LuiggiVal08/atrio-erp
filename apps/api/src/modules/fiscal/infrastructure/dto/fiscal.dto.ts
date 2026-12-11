@@ -15,7 +15,9 @@ export class CalculateTaxesDto {
   @IsString() clientName!: string;
   @IsString() clientTaxId!: string;
   @IsOptional() @IsString() clientContributorType?: string;
-  @IsArray() @ValidateNested({ each: true }) @Type(() => FiscalLineDto)
+  @IsArray()
+  @ValidateNested({ each: true })
+  @Type(() => FiscalLineDto)
   lines!: FiscalLineDto[];
   @IsNumber() subtotal!: number;
   @IsString() currency!: string;

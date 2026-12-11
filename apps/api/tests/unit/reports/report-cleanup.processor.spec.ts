@@ -8,7 +8,10 @@ describe('ReportCleanupProcessor', () => {
   let processor: ReportCleanupProcessor;
 
   const mockCleanupService = { cleanupExpired: jest.fn().mockResolvedValue(3) };
-  const mockRepo = { findExpiredHistory: jest.fn().mockResolvedValue([]), deleteHistoryEntry: jest.fn() };
+  const mockRepo = {
+    findExpiredHistory: jest.fn().mockResolvedValue([]),
+    deleteHistoryEntry: jest.fn(),
+  };
   const mockMinio = { delete: jest.fn() };
 
   beforeAll(async () => {

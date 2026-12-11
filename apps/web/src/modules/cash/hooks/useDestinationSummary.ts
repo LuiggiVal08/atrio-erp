@@ -26,11 +26,7 @@ export interface DestinationSummary {
   days: DestinationDay[];
 }
 
-export function useDestinationSummary(
-  from: string,
-  to: string,
-  options?: { enabled?: boolean },
-) {
+export function useDestinationSummary(from: string, to: string, options?: { enabled?: boolean }) {
   return useQuery<DestinationSummary>({
     queryKey: ['cash', 'destination-summary', from, to],
     queryFn: async () => {
