@@ -1,0 +1,23 @@
+{
+  "name": "atrio-erp",
+  "private": true,
+  "version": "0.0.0",
+  "description": "Repo-level dev tooling (lint/format). Not an npm workspace.",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "lint": "oxlint apps/api apps/web packages",
+    "lint:api": "oxlint apps/api",
+    "lint:web": "oxlint apps/web",
+    "lint:packages": "oxlint packages",
+    "lint:fix": "oxlint --fix apps/api apps/web packages",
+    "format": "oxfmt apps/api apps/web packages",
+    "format:check": "oxfmt --check apps/api apps/web packages",
+    "format:list": "oxfmt --list-different apps/api apps/web packages"
+  },
+  "devDependencies": {
+    "oxfmt": "0.82.0",
+    "oxlint": "1.97.0"
+  }
+}

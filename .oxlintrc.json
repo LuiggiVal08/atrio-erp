@@ -1,0 +1,64 @@
+{
+  "$schema": "./node_modules/oxlint/configuration_schema.json",
+  "plugins": ["eslint", "typescript", "unicorn", "oxc"],
+  "categories": { "correctness": "warn" },
+  "env": { "es2024": true },
+  "ignorePatterns": [
+    "**/node_modules/**",
+    "**/dist/**",
+    "**/build/**",
+    "**/coverage/**",
+    "**/*.min.js",
+    "apps/api/prisma/migrations/**",
+    "apps/api/uploads/**",
+    "apps/api/apps/**",
+    "apps/web/playwright-report/**",
+    "apps/web/test-results/**",
+    "apps/web/tmp/**",
+    "docs/**",
+    "@docs/**",
+    "specs/**",
+    "design-system/**",
+    "temp/**"
+  ],
+  "rules": {
+    "no-console": "off",
+    "no-debugger": "error"
+  },
+  "settings": {
+    "react": { "version": "19.0" },
+    "jest": { "version": "29" }
+  },
+  "overrides": [
+    {
+      "files": ["apps/api/**"],
+      "env": { "node": true }
+    },
+    {
+      "files": ["apps/api/tests/**", "apps/api/test/**", "apps/api/src/**/*.spec.ts", "apps/api/src/**/*.test.ts"],
+      "env": { "jest": true }
+    },
+    {
+      "files": ["apps/web/**"],
+      "env": { "browser": true }
+    },
+    {
+      "files": [
+        "apps/web/tests/**",
+        "apps/web/src/**/*.test.ts",
+        "apps/web/src/**/*.test.tsx",
+        "apps/web/src/**/*.spec.ts",
+        "apps/web/src/**/*.spec.tsx"
+      ],
+      "env": { "vitest": true }
+    },
+    {
+      "files": ["packages/**"],
+      "env": { "node": true }
+    }
+  ],
+  "options": {
+    "respectEslintDisableDirectives": true,
+    "reportUnusedDisableDirectives": "warn"
+  }
+}
