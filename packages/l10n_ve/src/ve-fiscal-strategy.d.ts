@@ -5,6 +5,7 @@ import type {
   WithholdingResult,
   FiscalRegistryResult,
 } from '@atrio/core-accounting';
+
 import type { FiscalAgent } from './fiscal-agent.interface';
 export declare class VeFiscalStrategy implements FiscalStrategy {
   readonly countryCode = 'VE';

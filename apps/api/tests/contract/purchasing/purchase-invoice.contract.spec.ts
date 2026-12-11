@@ -1,8 +1,8 @@
 import 'reflect-metadata';
-import { PurchasingController } from '../../../src/modules/purchasing/infrastructure/purchasing.controller';
-import { PurchasingModule } from '../../../src/modules/purchasing/purchasing.module';
 import { PurchaseInvoiceService } from '../../../src/modules/purchasing/application/purchase-invoice.service';
 import { ThreeWayMatchService } from '../../../src/modules/purchasing/application/three-way-match.service';
+import { PurchasingController } from '../../../src/modules/purchasing/infrastructure/purchasing.controller';
+import { PurchasingModule } from '../../../src/modules/purchasing/purchasing.module';
 
 describe('Purchase invoice API contract', () => {
   it('registers the purchase invoice application services', () => {

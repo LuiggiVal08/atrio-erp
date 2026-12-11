@@ -1,5 +1,6 @@
 import { BadRequestException } from '@nestjs/common';
 import * as bcrypt from 'bcryptjs';
+
 import { UserController } from '../../../src/modules/user/infrastructure/user.controller';
 
 describe('UserController security questions password gate', () => {

@@ -1,14 +1,15 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
 import { Switch } from '@heroui/react';
-import { Plus, Settings2, Trash2 } from 'lucide-react';
 import { useForm, useStore } from '@tanstack/react-form';
-import { useTranslation } from '@/shared/hooks/useTranslation';
+import { Plus, Settings2, Trash2 } from 'lucide-react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+
 import { Drawer } from '@/core/components/Drawer';
-import { getActiveCurrencyOptions } from '@/shared/lib/currency';
 import { useTenantStore } from '@/core/tenant/store';
-import { useTenant, useUpdateTenant } from '@/modules/settings/hooks/useTenant';
 import { useTenantCurrencies } from '@/modules/localization/hooks/useCurrencyConfig';
+import { useTenant, useUpdateTenant } from '@/modules/settings/hooks/useTenant';
 import { FormSelect, applyServerErrors, resolveServerErrorMessage } from '@/shared/form';
+import { useTranslation } from '@/shared/hooks/useTranslation';
+import { getActiveCurrencyOptions } from '@/shared/lib/currency';
 import {
   financialSettingsSchema,
   type FinancialSettingsValues,

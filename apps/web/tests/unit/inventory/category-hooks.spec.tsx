@@ -1,11 +1,12 @@
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { act, renderHook } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { act, renderHook } from '@testing-library/react';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import api from '@/shared/lib/api/client';
+
 import { useCreateCategory } from '@/modules/inventory/hooks/useCreateCategory';
-import { useUpdateCategory } from '@/modules/inventory/hooks/useUpdateCategory';
 import { useDeleteCategory } from '@/modules/inventory/hooks/useDeleteCategory';
+import { useUpdateCategory } from '@/modules/inventory/hooks/useUpdateCategory';
+import api from '@/shared/lib/api/client';
 
 vi.mock('@/shared/lib/api/client', () => ({
   default: { post: vi.fn(), patch: vi.fn(), delete: vi.fn() },

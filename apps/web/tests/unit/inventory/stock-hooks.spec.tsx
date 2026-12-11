@@ -1,8 +1,8 @@
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { act, renderHook, waitFor } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { act, renderHook, waitFor } from '@testing-library/react';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import api from '@/shared/lib/api/client';
+
 import { useTenantStore } from '@/core/tenant/store';
 import {
   useAdjustStock,
@@ -16,6 +16,7 @@ import {
   useDispatchTransfer,
   useReceiveTransfer,
 } from '@/modules/inventory/hooks/useTransfers';
+import api from '@/shared/lib/api/client';
 
 vi.mock('@/shared/lib/api/client', () => ({
   default: { get: vi.fn(), post: vi.fn(), patch: vi.fn() },

@@ -12,8 +12,14 @@ import {
   Body,
   Res,
 } from '@nestjs/common';
-import type { Response } from 'express';
 import { ApiBearerAuth, ApiOperation, ApiQuery, ApiTags } from '@nestjs/swagger';
+import type { Response } from 'express';
+
+import { JwtAuthGuard } from '@/common/auth/jwt-auth.guard';
+import { CurrentUser } from '@/common/decorators/current-user.decorator';
+import { formatCurrencyAmount } from '@/common/utils/currency';
+
+import { PdfGeneratorService } from '../../reports/infrastructure/pdf-generator.service';
 import { ManagePayrollUseCase } from '../application/manage-payroll.use-case';
 import {
   CreateEmployeeLoanDto,
@@ -24,10 +30,6 @@ import {
   UpdatePayrollConceptDto,
   UpdatePayrollInputDto,
 } from './dto/payroll.dto';
-import { JwtAuthGuard } from '@/common/auth/jwt-auth.guard';
-import { CurrentUser } from '@/common/decorators/current-user.decorator';
-import { PdfGeneratorService } from '../../reports/infrastructure/pdf-generator.service';
-import { formatCurrencyAmount } from '@/common/utils/currency';
 
 interface PayrollUser {
   id: string;

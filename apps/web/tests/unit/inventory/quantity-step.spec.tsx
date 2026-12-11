@@ -1,13 +1,13 @@
 import '@testing-library/jest-dom/vitest';
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { useTenantStore } from '@/core/tenant/store';
-import { ProductDetailView } from '@/modules/inventory/views/ProductDetailView';
-import { InventoryListView } from '@/modules/inventory/views/InventoryListView';
 import { StockAdjustmentForm } from '@/modules/inventory/components/StockAdjustmentForm';
+import { InventoryListView } from '@/modules/inventory/views/InventoryListView';
+import { ProductDetailView } from '@/modules/inventory/views/ProductDetailView';
 
 vi.mock('@/core/auth/usePermission', () => ({ usePermission: () => true }));
 vi.mock('@/core/services/toast-service', () => ({

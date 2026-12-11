@@ -1,13 +1,15 @@
 import { Module } from '@nestjs/common';
-import { AuthController } from './auth.controller';
-import { LoginUseCase } from '../application/login.use-case';
-import { JwtAuthAdapter } from './jwt-auth.adapter';
-import { PrismaAuthRepository } from './prisma-auth.repository';
-import { AuthFoundationModule } from '@/common/auth/auth.module';
+
 import { AuditModule } from '@/common/audit/audit.module';
 import { LoginHistoryService } from '@/common/audit/login-history.service';
 import { SystemEventService } from '@/common/audit/system-event.service';
+import { AuthFoundationModule } from '@/common/auth/auth.module';
 import { PrismaService } from '@/infrastructure/database/prisma.service';
+
+import { LoginUseCase } from '../application/login.use-case';
+import { AuthController } from './auth.controller';
+import { JwtAuthAdapter } from './jwt-auth.adapter';
+import { PrismaAuthRepository } from './prisma-auth.repository';
 
 export const AUTH_REPOSITORY = 'AUTH_REPOSITORY';
 

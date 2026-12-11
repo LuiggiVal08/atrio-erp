@@ -12,15 +12,17 @@ import {
   BadRequestException,
 } from '@nestjs/common';
 import { ApiTags, ApiBearerAuth, ApiOperation } from '@nestjs/swagger';
-import { LoginUseCase } from '../application/login.use-case';
-import { LoginDto } from './dto/login.dto';
-import { JwtAuthGuard } from '@/common/auth/jwt-auth.guard';
+import { Request, Response } from 'express';
+
 import { AuthSessionService } from '@/common/auth/auth-session.service';
-import { JwtAuthAdapter } from './jwt-auth.adapter';
+import { JwtAuthGuard } from '@/common/auth/jwt-auth.guard';
+import { resolveSessionTimeoutMinutes } from '@/common/auth/session-timeout';
 import { CurrentUser } from '@/common/decorators/current-user.decorator';
 import { PrismaService } from '@/infrastructure/database/prisma.service';
-import { Request, Response } from 'express';
-import { resolveSessionTimeoutMinutes } from '@/common/auth/session-timeout';
+
+import { LoginUseCase } from '../application/login.use-case';
+import { LoginDto } from './dto/login.dto';
+import { JwtAuthAdapter } from './jwt-auth.adapter';
 
 const REFRESH_COOKIE = 'atrio_refresh';
 

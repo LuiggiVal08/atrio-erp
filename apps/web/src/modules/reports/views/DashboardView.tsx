@@ -1,4 +1,3 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   TrendingUp,
   Package,
@@ -10,42 +9,45 @@ import {
   Landmark,
   SlidersHorizontal,
 } from 'lucide-react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Responsive, useContainerWidth } from 'react-grid-layout';
 import { verticalCompactor } from 'react-grid-layout/core';
+
 import 'react-grid-layout/css/styles.css';
 import 'react-resizable/css/styles.css';
 import { useAuthStore } from '@/core/auth/store';
-import { useTranslation } from '@/shared/hooks/useTranslation';
-import { useBaseCurrency } from '@/shared/hooks/useBaseCurrency';
 import { CardSkeleton } from '@/core/components/CardSkeleton';
 import { DeferredMount } from '@/core/components/DeferredMount';
 import { toastService } from '@/core/services/toast-service';
+import { useBaseCurrency } from '@/shared/hooks/useBaseCurrency';
+import { useTranslation } from '@/shared/hooks/useTranslation';
+import { formatMoney } from '@/shared/lib/format';
+
+import { DashboardSectionShell } from '../components/DashboardSectionShell';
+import { DateRangeFilter } from '../components/DateRangeFilter';
+import { DestinationMixWidget } from '../components/DestinationMixWidget';
+import { FinancialSummaryWidget } from '../components/FinancialSummaryWidget';
+import { HotProductsWidget } from '../components/HotProductsWidget';
+import { KpiCard } from '../components/KpiCard';
+import { KpiConfiguratorModal } from '../components/KpiConfiguratorModal';
+import { ReportBanner } from '../components/ReportBanner';
+import { SalesTrendChart } from '../components/SalesTrendChart';
+import { StockOverview } from '../components/StockOverview';
+import { TopProductsChart } from '../components/TopProductsChart';
+import { WeekCalendarWidget } from '../components/WeekCalendarWidget';
 import {
   useDashboardKpiPreference,
   useDashboardSummary,
   useFinancialSummary,
   useSaveDashboardKpis,
 } from '../hooks/useDashboard';
-import { KpiCard } from '../components/KpiCard';
-import { KpiConfiguratorModal } from '../components/KpiConfiguratorModal';
-import { DateRangeFilter } from '../components/DateRangeFilter';
-import { SalesTrendChart } from '../components/SalesTrendChart';
-import { TopProductsChart } from '../components/TopProductsChart';
-import { HotProductsWidget } from '../components/HotProductsWidget';
-import { FinancialSummaryWidget } from '../components/FinancialSummaryWidget';
-import { DestinationMixWidget } from '../components/DestinationMixWidget';
-import { StockOverview } from '../components/StockOverview';
-import { ReportBanner } from '../components/ReportBanner';
-import { WeekCalendarWidget } from '../components/WeekCalendarWidget';
-import { DashboardSectionShell } from '../components/DashboardSectionShell';
-import { formatMoney } from '@/shared/lib/format';
-import { DASHBOARD_COLS, kpiGridClassName, toDashboardLayout } from '../lib/dashboard-layout';
 import {
   DEFAULT_DASHBOARD_KPIS,
   KPI_CATALOG_BY_ID,
   normalizeDashboardKpis,
   type KpiId,
 } from '../lib/dashboard-kpis';
+import { DASHBOARD_COLS, kpiGridClassName, toDashboardLayout } from '../lib/dashboard-layout';
 import {
   DASHBOARD_SPANS,
   DEFAULT_DASHBOARD_LAYOUT,

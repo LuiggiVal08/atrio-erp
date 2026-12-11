@@ -1,24 +1,25 @@
 import { Module } from '@nestjs/common';
-import { FiscalController } from './infrastructure/fiscal.controller';
-import { FiscalService } from './domain/fiscal.service';
+
+import { CheckFiscalDocumentStatusUseCase } from './application/check-fiscal-document-status.use-case';
 import { FiscalProcessorService } from './application/fiscal-processor.service';
-import { FISCAL_DOCUMENT_REPOSITORY } from './domain/fiscal-document.repository.interface';
-import { PrismaFiscalDocumentRepository } from './infrastructure/prisma-fiscal-document.repository';
-import { FiscalDriverRegistry } from './domain/fiscal-driver.interface';
 import { PrepareFiscalDocumentUseCase } from './application/prepare-fiscal-document.use-case';
 import { SubmitFiscalDocumentUseCase } from './application/submit-fiscal-document.use-case';
-import { CheckFiscalDocumentStatusUseCase } from './application/check-fiscal-document-status.use-case';
+import { FISCAL_DOCUMENT_REPOSITORY } from './domain/fiscal-document.repository.interface';
+import { FiscalDriverRegistry } from './domain/fiscal-driver.interface';
+import { FiscalService } from './domain/fiscal.service';
 import {
   CoDianFiscalDriver,
   type DianGateway,
 } from './infrastructure/drivers/co-dian.fiscal-driver';
-import { VeFiscalPrinterDriver } from './infrastructure/drivers/ve-printer.fiscal-driver';
-import { VeAgentLanGateway } from './infrastructure/drivers/ve-agent-lan.gateway';
 import { DianGatewayService } from './infrastructure/drivers/dian/dian-gateway.service';
 import { loadDianConfigFromEnv } from './infrastructure/drivers/dian/dian.config';
+import type { DianSigner } from './infrastructure/drivers/dian/dian.types';
 import { NoopDianSigner } from './infrastructure/drivers/dian/noop.dian-signer';
 import { XadesEpesSigner } from './infrastructure/drivers/dian/xades-epes-signer';
-import type { DianSigner } from './infrastructure/drivers/dian/dian.types';
+import { VeAgentLanGateway } from './infrastructure/drivers/ve-agent-lan.gateway';
+import { VeFiscalPrinterDriver } from './infrastructure/drivers/ve-printer.fiscal-driver';
+import { FiscalController } from './infrastructure/fiscal.controller';
+import { PrismaFiscalDocumentRepository } from './infrastructure/prisma-fiscal-document.repository';
 
 export const VE_PRINT_GATEWAY = 'VePrintGateway';
 export const DIAN_GATEWAY = 'DianGateway';

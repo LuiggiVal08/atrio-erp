@@ -1,5 +1,6 @@
 import axios from 'axios';
 import type { InternalAxiosRequestConfig } from 'axios';
+
 import { useAuthStore } from '@/core/auth/store';
 import { useTenantStore } from '@/core/tenant/store';
 

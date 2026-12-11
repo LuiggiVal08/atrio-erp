@@ -1,16 +1,18 @@
-import { Routes, Route, Navigate, Outlet } from 'react-router-dom';
 import { ShoppingBag, RotateCcw, Tags, BarChart3, FileText } from 'lucide-react';
+import { Routes, Route, Navigate, Outlet } from 'react-router-dom';
+
 import { Tabs } from '@/core/components/Tabs';
-import { PurchaseOrderListView } from './views/PurchaseOrderListView';
-import { PurchaseOrderFormView } from './views/PurchaseOrderFormView';
-import { PurchaseOrderDetailView } from './views/PurchaseOrderDetailView';
-import { PurchaseReturnListView } from './views/PurchaseReturnListView';
-import { PriceListListView } from './views/PriceListListView';
+
 import { PriceListDetailView } from './views/PriceListDetailView';
-import { PurchasingMetricsView } from './views/PurchasingMetricsView';
-import { PurchaseInvoiceListView } from './views/PurchaseInvoiceListView';
-import { PurchaseInvoiceFormView } from './views/PurchaseInvoiceFormView';
+import { PriceListListView } from './views/PriceListListView';
 import { PurchaseInvoiceDetailView } from './views/PurchaseInvoiceDetailView';
+import { PurchaseInvoiceFormView } from './views/PurchaseInvoiceFormView';
+import { PurchaseInvoiceListView } from './views/PurchaseInvoiceListView';
+import { PurchaseOrderDetailView } from './views/PurchaseOrderDetailView';
+import { PurchaseOrderFormView } from './views/PurchaseOrderFormView';
+import { PurchaseOrderListView } from './views/PurchaseOrderListView';
+import { PurchaseReturnListView } from './views/PurchaseReturnListView';
+import { PurchasingMetricsView } from './views/PurchasingMetricsView';
 
 export function PurchasingModule() {
   return (

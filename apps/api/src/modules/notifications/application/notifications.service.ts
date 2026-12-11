@@ -1,4 +1,5 @@
 import { Inject, Injectable, NotFoundException } from '@nestjs/common';
+
 import { Notification } from '../domain/notification.entity';
 import {
   NOTIFICATIONS_REPOSITORY,

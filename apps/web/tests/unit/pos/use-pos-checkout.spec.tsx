@@ -1,9 +1,10 @@
-import { act, renderHook } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { act, renderHook } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import api from '@/shared/lib/api/client';
+
 import { usePosCheckout } from '@/modules/pos/hooks/usePosCheckout';
+import api from '@/shared/lib/api/client';
 
 vi.mock('@/shared/lib/api/client', () => ({ default: { post: vi.fn() } }));
 vi.mock('@/shared/hooks/useBaseCurrency', () => ({ useBaseCurrency: () => 'VES' }));

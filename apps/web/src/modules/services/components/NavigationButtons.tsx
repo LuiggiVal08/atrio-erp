@@ -1,6 +1,7 @@
+import { FilePlus2, LayoutList, Receipt, Zap } from 'lucide-react';
 import type { MouseEvent, ReactNode } from 'react';
 import { Link } from 'react-router-dom';
-import { FilePlus2, LayoutList, Receipt, Zap } from 'lucide-react';
+
 import { useTranslation } from '@/shared/hooks/useTranslation';
 
 interface NavigationButtonProps {

@@ -1,4 +1,5 @@
 import { Injectable } from '@nestjs/common';
+
 import { normalizeCurrency } from '@/common/utils/currency';
 import { PrismaService } from '@/infrastructure/database/prisma.service';
 

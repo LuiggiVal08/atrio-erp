@@ -1,6 +1,7 @@
 import { Processor, WorkerHost } from '@nestjs/bullmq';
-import { Job } from 'bullmq';
 import { Injectable, Logger } from '@nestjs/common';
+import { Job } from 'bullmq';
+
 import { ReportCleanupService } from '../application/report-cleanup.service';
 
 @Processor('report-cleanup')

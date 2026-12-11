@@ -1,4 +1,5 @@
 import { BadRequestException, ConflictException, NotFoundException } from '@nestjs/common';
+
 import { BranchService } from '../../../src/modules/inventory/application/branch.service';
 import { InventoryRepository } from '../../../src/modules/inventory/domain/inventory.repository.interface';
 

@@ -1,13 +1,15 @@
 import { Processor, WorkerHost } from '@nestjs/bullmq';
-import { Job } from 'bullmq';
 import { Injectable, Logger, Inject } from '@nestjs/common';
+import { Job } from 'bullmq';
+
 import { PrismaService } from '@/infrastructure/database/prisma.service';
-import { IReportsRepository, REPORTS_REPOSITORY } from '../domain/report.repository.interface';
-import { PdfGeneratorService } from '../infrastructure/pdf-generator.service';
-import { ExcelGeneratorService } from '../infrastructure/excel-generator.service';
-import { CsvGeneratorService } from '../infrastructure/csv-generator.service';
-import { MinioStorageService } from '../infrastructure/minio-storage.service';
 import { MainGateway } from '@/infrastructure/websocket/main.gateway';
+
+import { IReportsRepository, REPORTS_REPOSITORY } from '../domain/report.repository.interface';
+import { CsvGeneratorService } from '../infrastructure/csv-generator.service';
+import { ExcelGeneratorService } from '../infrastructure/excel-generator.service';
+import { MinioStorageService } from '../infrastructure/minio-storage.service';
+import { PdfGeneratorService } from '../infrastructure/pdf-generator.service';
 
 @Processor('report-export')
 @Injectable()

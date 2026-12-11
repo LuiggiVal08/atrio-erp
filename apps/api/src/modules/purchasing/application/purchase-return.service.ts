@@ -6,6 +6,7 @@ import {
   ConflictException,
 } from '@nestjs/common';
 import { EventEmitter2 } from '@nestjs/event-emitter';
+
 import {
   IPurchasingRepository,
   PURCHASING_REPOSITORY,

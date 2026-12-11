@@ -1,5 +1,5 @@
-import { PrismaDocumentRepository } from '../../../src/modules/document-engine/infrastructure/prisma-document.repository';
 import { DocumentType } from '../../../src/modules/document-engine/domain/document.entity';
+import { PrismaDocumentRepository } from '../../../src/modules/document-engine/infrastructure/prisma-document.repository';
 
 describe('PrismaDocumentRepository.create', () => {
   it('maps the domain liability to the Prisma taxLiability field', async () => {

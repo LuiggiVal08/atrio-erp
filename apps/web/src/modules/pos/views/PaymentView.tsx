@@ -1,14 +1,16 @@
+import { ArrowLeft } from 'lucide-react';
 import { useEffect, useMemo, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { ArrowLeft } from 'lucide-react';
-import { usePosStore } from '../store/pos-store';
-import { useConfirmPayment } from '../hooks/useConfirmPayment';
+
 import { useCurrencyRates } from '@/modules/localization/hooks/useCurrencyRates';
 import { useBaseCurrency } from '@/shared/hooks/useBaseCurrency';
 import { normalizeCurrency } from '@/shared/lib/currency';
-import { OrderSummaryPanel } from '../panels/OrderSummaryPanel';
+
+import { useConfirmPayment } from '../hooks/useConfirmPayment';
 import { CustomerPanel } from '../panels/CustomerPanel';
+import { OrderSummaryPanel } from '../panels/OrderSummaryPanel';
 import { PaymentForm } from '../panels/PaymentForm';
+import { usePosStore } from '../store/pos-store';
 
 export function PaymentView() {
   const navigate = useNavigate();

@@ -1,7 +1,9 @@
-import { Injectable, Logger } from '@nestjs/common';
-import { PrismaService } from '@/infrastructure/database/prisma.service';
-import { FiscalService } from '../domain/fiscal.service';
 import type { FiscalInvoiceData, ContributorType } from '@atrio/core-accounting';
+import { Injectable, Logger } from '@nestjs/common';
+
+import { PrismaService } from '@/infrastructure/database/prisma.service';
+
+import { FiscalService } from '../domain/fiscal.service';
 
 @Injectable()
 export class FiscalProcessorService {

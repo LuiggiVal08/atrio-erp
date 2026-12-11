@@ -1,8 +1,10 @@
 import { useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
+
 import { VirtualGrid, type GridColumn } from '@/core/components/VirtualGrid';
 import { useTranslation } from '@/shared/hooks/useTranslation';
 import { formatMoney } from '@/shared/lib/format';
+
 import type { ServiceBill } from '../hooks/useServices';
 import { ServiceStatusPill } from './ServiceStatusPill';
 

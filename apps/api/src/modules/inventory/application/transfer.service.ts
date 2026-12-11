@@ -6,8 +6,10 @@ import {
   ConflictException,
   Optional,
 } from '@nestjs/common';
-import { InventoryRepository } from '../domain/inventory.repository.interface';
+
 import { OperationIdempotencyService } from '@/common/idempotency/operation-idempotency.service';
+
+import { InventoryRepository } from '../domain/inventory.repository.interface';
 
 @Injectable()
 export class TransferService {

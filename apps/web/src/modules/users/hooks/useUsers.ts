@@ -1,6 +1,7 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import api from '@/shared/lib/api/client';
+
 import { useTenantStore } from '@/core/tenant/store';
+import api from '@/shared/lib/api/client';
 
 interface User {
   id: string;

@@ -1,10 +1,12 @@
 import { useMemo } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
+
 import { VirtualGrid, type GridColumn } from '@/core/components/VirtualGrid';
 import { useTranslation } from '@/shared/hooks/useTranslation';
+
 import { serviceDueLabel, type ServiceDebtGroup, type ServiceDebtRow } from '../lib/service-debts';
-import { BillsButton } from './NavigationButtons';
 import { CurrencyAmounts } from './CurrencyAmounts';
+import { BillsButton } from './NavigationButtons';
 import { ServiceStatusPill } from './ServiceStatusPill';
 
 export function BranchDebtSection({

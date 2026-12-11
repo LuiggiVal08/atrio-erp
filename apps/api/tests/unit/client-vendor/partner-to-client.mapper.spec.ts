@@ -1,5 +1,5 @@
-import { PartnerToClientMapper } from '../../../src/modules/client-vendor/infrastructure/partner-to-client.mapper';
 import type { PartnerWithRelations } from '../../../src/core/business-partners/domain/partner.entity';
+import { PartnerToClientMapper } from '../../../src/modules/client-vendor/infrastructure/partner-to-client.mapper';
 
 describe('PartnerToClientMapper', () => {
   let mapper: PartnerToClientMapper;

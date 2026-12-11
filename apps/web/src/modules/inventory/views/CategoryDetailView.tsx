@@ -1,12 +1,12 @@
+import { useForm } from '@tanstack/react-form';
+import { ArrowLeft, Boxes, FolderTree, ImagePlus, Pencil } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { ArrowLeft, Boxes, FolderTree, ImagePlus, Pencil } from 'lucide-react';
-import { useForm } from '@tanstack/react-form';
+
 import { usePermission } from '@/core/auth/usePermission';
-import { useTranslation } from '@/shared/hooks/useTranslation';
+import { ListPagination } from '@/core/components/ListPagination';
 import { Skeleton } from '@/core/components/Skeleton';
 import { VirtualGrid, type GridColumn } from '@/core/components/VirtualGrid';
-import { ListPagination } from '@/core/components/ListPagination';
 import {
   applyServerErrors,
   clearServerErrors,
@@ -15,8 +15,10 @@ import {
   FormSelect,
   resolveServerErrorMessage,
 } from '@/shared/form';
-import { categoryFormSchema, type CategoryFormValues } from '@/shared/validation/category';
 import { useCategory } from '@/shared/hooks/useCategories';
+import { useTranslation } from '@/shared/hooks/useTranslation';
+import { categoryFormSchema, type CategoryFormValues } from '@/shared/validation/category';
+
 import { useInventoryList } from '../hooks/useInventoryList';
 import { useUpdateCategory, useUploadCategoryImage } from '../hooks/useUpdateCategory';
 import { useInventoryStore } from '../store/inventory-store';

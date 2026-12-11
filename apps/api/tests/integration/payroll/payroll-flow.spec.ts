@@ -1,5 +1,6 @@
 import { INestApplication } from '@nestjs/common';
 import { EventEmitter2 } from '@nestjs/event-emitter';
+
 import { PrismaService } from '../../../src/infrastructure/database/prisma.service';
 import { ManagePayrollUseCase } from '../../../src/modules/payroll/application/manage-payroll.use-case';
 import { PayrollDomainEvent } from '../../../src/modules/payroll/domain/domain-events';

@@ -1,7 +1,9 @@
 import { Flame, AlertTriangle } from 'lucide-react';
 import { Link } from 'react-router-dom';
+
 import { CardSkeleton } from '@/core/components/CardSkeleton';
 import { useTranslation } from '@/shared/hooks/useTranslation';
+
 import { useHotProducts } from '../hooks/useDashboard';
 
 export function HotProductsWidget() {

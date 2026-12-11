@@ -1,6 +1,3 @@
-import { Routes, Route, Navigate, Outlet } from 'react-router-dom';
-import { Tabs } from '@/core/components/Tabs';
-import { useTranslation } from '@/shared/hooks/useTranslation';
 import {
   Package,
   Warehouse,
@@ -11,19 +8,24 @@ import {
   Tag,
   Tags,
 } from 'lucide-react';
-import { InventoryListView } from './views/InventoryListView';
-import { WarehouseListView } from './views/WarehouseListView';
-import { WarehouseDetailView } from './views/WarehouseDetailView';
-import { TransferListView } from './views/TransferListView';
-import { ReorderPointListView } from './views/ReorderPointListView';
-import { CategoryListView } from './views/CategoryListView';
-import { CategoryDetailView } from './views/CategoryDetailView';
-import { ProductDetailView } from './views/ProductDetailView';
-import { BranchListView } from './views/BranchListView';
-import { BranchDetailView } from './views/BranchDetailView';
-import { StockMovementsView } from './views/StockMovementsView';
-import { BrandListView } from './views/BrandListView';
+import { Routes, Route, Navigate, Outlet } from 'react-router-dom';
+
+import { Tabs } from '@/core/components/Tabs';
 import { ProductionEntryListView } from '@/modules/production/views/ProductionEntryListView';
+import { useTranslation } from '@/shared/hooks/useTranslation';
+
+import { BranchDetailView } from './views/BranchDetailView';
+import { BranchListView } from './views/BranchListView';
+import { BrandListView } from './views/BrandListView';
+import { CategoryDetailView } from './views/CategoryDetailView';
+import { CategoryListView } from './views/CategoryListView';
+import { InventoryListView } from './views/InventoryListView';
+import { ProductDetailView } from './views/ProductDetailView';
+import { ReorderPointListView } from './views/ReorderPointListView';
+import { StockMovementsView } from './views/StockMovementsView';
+import { TransferListView } from './views/TransferListView';
+import { WarehouseDetailView } from './views/WarehouseDetailView';
+import { WarehouseListView } from './views/WarehouseListView';
 
 export function InventoryModule() {
   return (

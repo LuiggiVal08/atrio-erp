@@ -1,4 +1,5 @@
 import { ConflictException, NotFoundException } from '@nestjs/common';
+
 import { ProductBrandService } from '../../../src/modules/inventory/application/product-brand.service';
 
 describe('ProductBrandService', () => {

@@ -1,9 +1,11 @@
 import { AlertTriangle } from 'lucide-react';
 import { Link } from 'react-router-dom';
-import { useDashboardSummary } from '../hooks/useDashboard';
-import { LowStockTable } from './LowStockTable';
+
 import { CardSkeleton } from '@/core/components/CardSkeleton';
 import { useTranslation } from '@/shared/hooks/useTranslation';
+
+import { useDashboardSummary } from '../hooks/useDashboard';
+import { LowStockTable } from './LowStockTable';
 
 export function StockOverview() {
   const { data, isLoading } = useDashboardSummary();

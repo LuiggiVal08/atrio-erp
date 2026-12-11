@@ -1,6 +1,7 @@
 import { Routes, Route, Navigate } from 'react-router-dom';
-import { RoleListView } from './views/RoleListView';
+
 import { RoleFormView } from './views/RoleFormView';
+import { RoleListView } from './views/RoleListView';
 
 export function RbacModule() {
   return (

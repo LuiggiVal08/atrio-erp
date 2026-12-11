@@ -1,8 +1,10 @@
 import { useEffect, useState } from 'react';
+
 import { Modal } from '@/core/components/Modal';
 import { useBaseCurrency } from '@/shared/hooks/useBaseCurrency';
 import { useTranslation } from '@/shared/hooks/useTranslation';
 import { formatMoney } from '@/shared/lib/format';
+
 import {
   DEFAULT_DASHBOARD_KPIS,
   KPI_CATALOG,

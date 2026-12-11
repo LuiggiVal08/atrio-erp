@@ -1,8 +1,9 @@
 import { Navigate, Outlet, Route, Routes } from 'react-router-dom';
+
 import { Tabs } from '@/core/components/Tabs';
-import { useTranslation } from '@/shared/hooks/useTranslation';
 import { CurrencyRateListView } from '@/modules/localization/views/CurrencyRateListView';
 import { FiscalConfigView } from '@/modules/localization/views/FiscalConfigView';
+import { useTranslation } from '@/shared/hooks/useTranslation';
 
 export function LocalizationModule() {
   return (

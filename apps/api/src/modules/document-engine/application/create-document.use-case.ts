@@ -1,11 +1,12 @@
 import { normalizeCurrency, roundCurrencyAmount } from '@/common/utils/currency';
-import { DocumentRepository } from '../domain/document.repository.interface';
+
 import {
   DocumentType,
   canonicalDocumentLineTaxRate,
   calculateLineTotals,
   calculateDocumentTotals,
 } from '../domain/document.entity';
+import { DocumentRepository } from '../domain/document.repository.interface';
 
 export interface CreateDocumentInput {
   documentType: DocumentType;

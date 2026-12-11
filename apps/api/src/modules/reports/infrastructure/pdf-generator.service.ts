@@ -1,7 +1,8 @@
-import { Injectable } from '@nestjs/common';
-import * as Handlebars from 'handlebars';
 import * as fs from 'fs';
 import * as path from 'path';
+
+import { Injectable } from '@nestjs/common';
+import * as Handlebars from 'handlebars';
 
 @Injectable()
 export class PdfGeneratorService {

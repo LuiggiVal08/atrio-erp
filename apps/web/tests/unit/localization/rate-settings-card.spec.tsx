@@ -1,5 +1,6 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
+
 import { RateSettingsCard } from '@/modules/localization/views/RateSettingsCard';
 
 vi.mock('@/modules/settings/hooks/useTenant', () => ({

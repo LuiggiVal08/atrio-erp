@@ -1,4 +1,5 @@
 import { BadRequestException } from '@nestjs/common';
+
 import { assertPriceMargin } from '../../../src/modules/inventory/domain/price-margin';
 
 describe('assertPriceMargin', () => {

@@ -1,6 +1,7 @@
 import { useEffect, type ReactNode } from 'react';
-import { usePosStore } from '../store/pos-store';
+
 import { focusManager, FocusTargets } from '../focus/focus-manager';
+import { usePosStore } from '../store/pos-store';
 
 interface Props {
   children: ReactNode;

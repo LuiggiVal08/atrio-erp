@@ -16,8 +16,10 @@ import {
   Inject,
 } from '@nestjs/common';
 import { ApiTags, ApiBearerAuth, ApiOperation } from '@nestjs/swagger';
+
 import { JwtAuthGuard } from '@/common/auth/jwt-auth.guard';
 import { CurrentUser } from '@/common/decorators/current-user.decorator';
+
 import { PartnerService } from '../application/partner.service';
 import { PARTNER_REPOSITORY } from '../domain/partner.repository.interface';
 import type { PartnerRepository } from '../domain/partner.repository.interface';

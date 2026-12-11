@@ -1,7 +1,9 @@
 import { Injectable } from '@nestjs/common';
+
 import { PrismaService } from '@/infrastructure/database/prisma.service';
-import { PermissionRepository } from '../domain/permission.repository.interface';
+
 import { Permission } from '../domain/permission.entity';
+import { PermissionRepository } from '../domain/permission.repository.interface';
 
 @Injectable()
 export class PrismaPermissionRepository implements PermissionRepository {

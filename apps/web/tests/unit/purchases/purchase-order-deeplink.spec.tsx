@@ -1,11 +1,12 @@
 import '@testing-library/jest-dom/vitest';
-import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import api from '@/shared/lib/api/client';
+
 import { useTenantStore } from '@/core/tenant/store';
 import { PurchaseOrderFormView } from '@/modules/purchases/views/PurchaseOrderFormView';
+import api from '@/shared/lib/api/client';
 
 const vendors = vi.hoisted(() => [
   {

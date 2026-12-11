@@ -1,10 +1,11 @@
-import { useState, useRef, useEffect } from 'react';
-import { useSidebarStore } from '@/core/store/sidebar-store';
-import { useAuthStore } from '@/core/auth/store';
-import { ChevronLeft, Building2, Search } from 'lucide-react';
-import { useTranslation } from '@/shared/hooks/useTranslation';
-import { NavLink, useLocation } from 'react-router-dom';
 import { Tooltip } from '@heroui/react';
+import { ChevronLeft, Building2, Search } from 'lucide-react';
+import { useState, useRef, useEffect } from 'react';
+import { NavLink, useLocation } from 'react-router-dom';
+
+import { useAuthStore } from '@/core/auth/store';
+import { useSidebarStore } from '@/core/store/sidebar-store';
+import { useTranslation } from '@/shared/hooks/useTranslation';
 
 export function Sidebar() {
   const { modules, setActiveModule } = useSidebarStore();

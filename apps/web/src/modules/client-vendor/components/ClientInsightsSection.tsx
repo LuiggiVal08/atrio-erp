@@ -1,9 +1,11 @@
 import { Megaphone, Package, Receipt, Repeat, ShoppingBag, Users } from 'lucide-react';
+
 import { CardSkeleton } from '@/core/components/CardSkeleton';
-import { formatMoney } from '@/shared/lib/format';
-import { formatRelativeTime } from '@/shared/lib/relative-time';
 import { useBaseCurrency } from '@/shared/hooks/useBaseCurrency';
 import { useTranslation } from '@/shared/hooks/useTranslation';
+import { formatMoney } from '@/shared/lib/format';
+import { formatRelativeTime } from '@/shared/lib/relative-time';
+
 import { useClientInsights } from '../hooks/useClientInsights';
 
 const statusClass: Record<string, string> = {

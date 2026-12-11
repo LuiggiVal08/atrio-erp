@@ -1,4 +1,5 @@
 import type { Prisma } from '@prisma/client';
+
 import type { ServiceBillData, ServiceBillStatus, ServiceData } from './service.entity';
 
 export const SERVICES_REPOSITORY = 'ServicesRepository';

@@ -1,5 +1,5 @@
-import { EmployeeTenantGuard } from '../../src/modules/employee/infrastructure/employee-tenant.guard';
 import { EmployeeSetupService } from '../../src/modules/employee/infrastructure/employee-setup.service';
+import { EmployeeTenantGuard } from '../../src/modules/employee/infrastructure/employee-tenant.guard';
 import { PrismaCompensationRepository } from '../../src/modules/employment/infrastructure/prisma-compensation.repository';
 
 const request = (params: any = {}, body: any = {}, path = 'employees/:id') => ({

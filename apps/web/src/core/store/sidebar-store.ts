@@ -1,5 +1,5 @@
-import { create } from 'zustand';
 import type { LucideIcon } from 'lucide-react';
+import { create } from 'zustand';
 
 export interface ModuleEntry {
   id: string;

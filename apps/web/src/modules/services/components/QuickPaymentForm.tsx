@@ -1,7 +1,8 @@
 import { FormInput, FormSelect, type AnyReactForm, type FormSelectOption } from '@/shared/form';
 import { useTranslation } from '@/shared/hooks/useTranslation';
-import { PaymentFields } from './PaymentFields';
+
 import type { ServiceItem } from '../hooks/useServices';
+import { PaymentFields } from './PaymentFields';
 
 type EditableForm = AnyReactForm & {
   setFieldValue: (field: any, value: any) => void;

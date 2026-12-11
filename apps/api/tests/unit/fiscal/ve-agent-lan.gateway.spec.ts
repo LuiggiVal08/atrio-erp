@@ -1,6 +1,7 @@
-import { VeAgentLanGateway } from '@/modules/fiscal/infrastructure/drivers/ve-agent-lan.gateway';
-import { startVeAgentStub } from '../../helpers/ve-agent-stub';
 import type { CanonicalFiscalPayload } from '@/modules/fiscal/domain/canonical-fiscal-document';
+import { VeAgentLanGateway } from '@/modules/fiscal/infrastructure/drivers/ve-agent-lan.gateway';
+
+import { startVeAgentStub } from '../../helpers/ve-agent-stub';
 
 const payload = {
   schemaVersion: 1,

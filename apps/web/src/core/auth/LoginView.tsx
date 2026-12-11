@@ -1,8 +1,3 @@
-import { useState, FormEvent, useCallback, useEffect, useRef } from 'react';
-import { useNavigate } from 'react-router-dom';
-import { useAuthStore } from './store';
-import { useTenantStore } from '@/core/tenant/store';
-import { BrandLockup } from '@/shared/ui/BrandLockup';
 import {
   ArrowRight,
   Building2,
@@ -17,6 +12,13 @@ import {
   ShoppingCart,
   Wallet,
 } from 'lucide-react';
+import { useState, FormEvent, useCallback, useEffect, useRef } from 'react';
+import { useNavigate } from 'react-router-dom';
+
+import { useTenantStore } from '@/core/tenant/store';
+import { BrandLockup } from '@/shared/ui/BrandLockup';
+
+import { useAuthStore } from './store';
 
 type Step = 'tenant' | 'credentials';
 

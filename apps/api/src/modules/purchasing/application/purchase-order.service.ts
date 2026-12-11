@@ -1,3 +1,5 @@
+import { randomUUID } from 'node:crypto';
+
 import {
   Injectable,
   Inject,
@@ -8,7 +10,19 @@ import {
 } from '@nestjs/common';
 import { EventEmitter2 } from '@nestjs/event-emitter';
 import { Prisma } from '@prisma/client';
-import { randomUUID } from 'node:crypto';
+
+import { AuditService } from '@/common/audit/audit.service';
+import { OperationIdempotencyService } from '@/common/idempotency/operation-idempotency.service';
+import { normalizeCurrency } from '@/common/utils/currency';
+import type { PartnerTaxRegime } from '@/core/business-partners/domain/partner.entity';
+import { PrismaService } from '@/infrastructure/database/prisma.service';
+import { CreateDocumentUseCase } from '@/modules/document-engine/application/create-document.use-case';
+import { DocumentType } from '@/modules/document-engine/domain/document.entity';
+
+import {
+  purchaseOrderStateMachine,
+  type PurchaseOrderLifecycleStatus,
+} from '../domain/purchase-order-state-machine';
 import {
   IPurchasingRepository,
   PURCHASING_REPOSITORY,
@@ -16,24 +30,13 @@ import {
   ReceiptGuide,
   ReceiptLine,
 } from '../domain/purchasing.repository.interface';
-import { CreateDocumentUseCase } from '@/modules/document-engine/application/create-document.use-case';
-import { DocumentType } from '@/modules/document-engine/domain/document.entity';
-import type { PartnerTaxRegime } from '@/core/business-partners/domain/partner.entity';
-import { PrismaService } from '@/infrastructure/database/prisma.service';
-import { AuditService } from '@/common/audit/audit.service';
-import { normalizeCurrency } from '@/common/utils/currency';
-import { PurchasingFxService } from './purchasing-fx.service';
+import { PriceListService } from './price-list.service';
 import {
   PurchasingFiscalService,
   type PurchasingFiscalResult,
   type PurchasingTaxInput,
 } from './purchasing-fiscal.service';
-import {
-  purchaseOrderStateMachine,
-  type PurchaseOrderLifecycleStatus,
-} from '../domain/purchase-order-state-machine';
-import { OperationIdempotencyService } from '@/common/idempotency/operation-idempotency.service';
-import { PriceListService } from './price-list.service';
+import { PurchasingFxService } from './purchasing-fx.service';
 
 export interface CreatePurchaseOrderLineInput {
   productId: string;

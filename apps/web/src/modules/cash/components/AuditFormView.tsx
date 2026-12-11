@@ -1,3 +1,9 @@
+import { Banknote } from 'lucide-react';
+import { useState } from 'react';
+
+import { Drawer } from '@/core/components/Drawer';
+import { useCashCurrencyOptions } from '@/modules/cash/hooks/useCashCurrencyOptions';
+import { useCashAuditStore } from '@/modules/cash/store/cash-audit-store';
 import { useTranslation } from '@/shared/hooks/useTranslation';
 import {
   getCurrencyDigits,
@@ -6,11 +12,6 @@ import {
   getCurrencySymbol,
 } from '@/shared/lib/currency';
 import { formatMoney } from '@/shared/lib/format';
-import { useCashAuditStore } from '@/modules/cash/store/cash-audit-store';
-import { useCashCurrencyOptions } from '@/modules/cash/hooks/useCashCurrencyOptions';
-import { Drawer } from '@/core/components/Drawer';
-import { Banknote } from 'lucide-react';
-import { useState } from 'react';
 
 type DenominationCounts = Record<string, Record<string, number>>;
 

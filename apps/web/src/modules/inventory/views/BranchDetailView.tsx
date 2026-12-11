@@ -1,8 +1,8 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
 import { useForm } from '@tanstack/react-form';
-import { Link, useParams, useSearchParams } from 'react-router-dom';
 import { ArrowLeft, Building2, Pencil, Plus, Warehouse as WarehouseIcon } from 'lucide-react';
-import { useTranslation } from '@/shared/hooks/useTranslation';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { Link, useParams, useSearchParams } from 'react-router-dom';
+
 import { Modal } from '@/core/components/Modal';
 import { Skeleton } from '@/core/components/Skeleton';
 import { toastService } from '@/core/services/toast-service';
@@ -16,7 +16,9 @@ import {
   FormCombobox,
 } from '@/shared/form';
 import { useEmployees, employeeDisplayName } from '@/shared/hooks/useEmployees';
+import { useTranslation } from '@/shared/hooks/useTranslation';
 import { branchFormSchema, type BranchFormValues } from '@/shared/validation/branch';
+
 import { useBranch, useUpdateBranch, type Branch } from '../hooks/useBranches';
 import { useWarehouses } from '../hooks/useWarehouses';
 

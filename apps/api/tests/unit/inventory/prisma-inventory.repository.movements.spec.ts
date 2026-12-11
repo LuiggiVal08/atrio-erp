@@ -1,6 +1,7 @@
 import { BadRequestException, ValidationPipe } from '@nestjs/common';
-import { PrismaInventoryRepository } from '../../../src/modules/inventory/infrastructure/prisma-inventory.repository';
+
 import { StockMovementQueryDto } from '../../../src/modules/inventory/infrastructure/dto/inventory.dto';
+import { PrismaInventoryRepository } from '../../../src/modules/inventory/infrastructure/prisma-inventory.repository';
 
 function setup() {
   const prisma = {

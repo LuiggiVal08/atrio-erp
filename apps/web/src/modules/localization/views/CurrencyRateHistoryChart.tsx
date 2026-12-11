@@ -8,8 +8,10 @@ import {
   XAxis,
   YAxis,
 } from 'recharts';
-import type { CurrencyRate } from '../hooks/useCurrencyRates';
+
 import { useTranslation } from '@/shared/hooks/useTranslation';
+
+import type { CurrencyRate } from '../hooks/useCurrencyRates';
 
 type PresetRange = 'week' | '90days' | 'year';
 type SelectedRange = PresetRange | 'custom';

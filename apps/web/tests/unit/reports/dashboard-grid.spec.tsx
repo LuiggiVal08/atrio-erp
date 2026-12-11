@@ -1,6 +1,7 @@
 import { fireEvent, render, screen } from '@testing-library/react';
-import { describe, expect, it, vi } from 'vitest';
 import { BarChart3 } from 'lucide-react';
+import { describe, expect, it, vi } from 'vitest';
+
 import { DashboardSectionShell } from '@/modules/reports/components/DashboardSectionShell';
 import { KpiCard } from '@/modules/reports/components/KpiCard';
 

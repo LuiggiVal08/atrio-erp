@@ -1,7 +1,9 @@
 import { Injectable } from '@nestjs/common';
+
 import { PrismaService } from '@/infrastructure/database/prisma.service';
-import { UserRepository, CreateUserData } from '../domain/user.repository.interface';
+
 import { User } from '../domain/user.entity';
+import { UserRepository, CreateUserData } from '../domain/user.repository.interface';
 
 @Injectable()
 export class PrismaUserRepository implements UserRepository {

@@ -1,8 +1,8 @@
-import { EmploymentRepository } from '../domain/employment.repository.interface';
 import {
   employmentStateMachine,
   type EmploymentStatus,
 } from '../domain/employment-relationship.entity';
+import { EmploymentRepository } from '../domain/employment.repository.interface';
 
 export class ManageEmploymentUseCase {
   constructor(private readonly employmentRepository: EmploymentRepository) {}

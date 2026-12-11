@@ -1,7 +1,9 @@
 import { Injectable } from '@nestjs/common';
+
 import { PrismaService } from '@/infrastructure/database/prisma.service';
-import { DocumentEventRepository } from '../domain/document-event.repository.interface';
+
 import { DocumentEvent, CreateDocumentEventData } from '../domain/document-event.entity';
+import { DocumentEventRepository } from '../domain/document-event.repository.interface';
 
 @Injectable()
 export class PrismaDocumentEventRepository implements DocumentEventRepository {

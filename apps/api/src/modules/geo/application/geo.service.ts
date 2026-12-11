@@ -1,6 +1,8 @@
 import { BadRequestException, Injectable } from '@nestjs/common';
-import { PrismaService } from '@/infrastructure/database/prisma.service';
 import { AddressType } from '@prisma/client';
+
+import { PrismaService } from '@/infrastructure/database/prisma.service';
+
 import type { AddressData } from '../domain/address-data';
 
 export interface ResolvedAddress {

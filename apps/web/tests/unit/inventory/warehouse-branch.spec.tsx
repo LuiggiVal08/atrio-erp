@@ -1,21 +1,22 @@
 import '@testing-library/jest-dom/vitest';
-import { cleanup, fireEvent, render, renderHook, screen, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { cleanup, fireEvent, render, renderHook, screen, waitFor } from '@testing-library/react';
+import type { ReactNode } from 'react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import type { ReactNode } from 'react';
-import api from '@/shared/lib/api/client';
+
 import { useTenantStore } from '@/core/tenant/store';
-import { WarehouseDetailView } from '@/modules/inventory/views/WarehouseDetailView';
-import { BranchDetailView } from '@/modules/inventory/views/BranchDetailView';
-import { WarehouseListView } from '@/modules/inventory/views/WarehouseListView';
-import { BranchListView } from '@/modules/inventory/views/BranchListView';
 import { StorageLocationTree } from '@/modules/inventory/components/StorageLocationTree';
 import { WarehouseStockTab } from '@/modules/inventory/components/WarehouseStockTab';
-import { useWarehouse, useWarehouses } from '@/modules/inventory/hooks/useWarehouses';
 import { useBranches } from '@/modules/inventory/hooks/useBranches';
 import { useStorageLocations } from '@/modules/inventory/hooks/useStorageLocations';
 import { useUpdateWarehouse } from '@/modules/inventory/hooks/useUpdateWarehouse';
+import { useWarehouse, useWarehouses } from '@/modules/inventory/hooks/useWarehouses';
+import { BranchDetailView } from '@/modules/inventory/views/BranchDetailView';
+import { BranchListView } from '@/modules/inventory/views/BranchListView';
+import { WarehouseDetailView } from '@/modules/inventory/views/WarehouseDetailView';
+import { WarehouseListView } from '@/modules/inventory/views/WarehouseListView';
+import api from '@/shared/lib/api/client';
 
 vi.mock('@/shared/lib/api/client', () => ({
   default: { get: vi.fn(), patch: vi.fn(), post: vi.fn(), delete: vi.fn() },

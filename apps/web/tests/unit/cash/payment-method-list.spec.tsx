@@ -2,6 +2,7 @@ import '@testing-library/jest-dom/vitest';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+
 import { PaymentMethodListView } from '@/modules/cash/views/PaymentMethodListView';
 
 const state = vi.hoisted(() => ({

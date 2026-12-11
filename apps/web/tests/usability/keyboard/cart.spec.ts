@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+
 import { setupMocks, openPOS, addProductToCart } from './helpers';
 
 test.describe('Keyboard: Cart Navigation', () => {

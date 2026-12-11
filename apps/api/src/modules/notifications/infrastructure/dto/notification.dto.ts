@@ -1,5 +1,6 @@
 import { Type } from 'class-transformer';
 import { IsIn, IsInt, IsOptional, Max, Min } from 'class-validator';
+
 import { NotificationCategory } from '../../domain/notification.entity';
 
 export class NotificationQueryDto {

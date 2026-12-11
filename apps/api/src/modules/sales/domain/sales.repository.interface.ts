@@ -1,9 +1,7 @@
-import type { SalesOrder } from './sales-order.entity';
-
-import type { SalesInvoice } from './sales-invoice.entity';
-
 import type { CustomerSnapshot } from './customer-snapshot.vo';
+import type { SalesInvoice } from './sales-invoice.entity';
 import type { SalesOrderStatus } from './sales-order-status';
+import type { SalesOrder } from './sales-order.entity';
 
 export interface CreateOrderData {
   tenantId: string;

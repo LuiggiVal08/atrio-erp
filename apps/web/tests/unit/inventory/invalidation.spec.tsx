@@ -1,24 +1,25 @@
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { act, renderHook, waitFor } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { act, renderHook, waitFor } from '@testing-library/react';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import api from '@/shared/lib/api/client';
+
 import { useTenantStore } from '@/core/tenant/store';
+import { useUploadBrandLogo } from '@/modules/inventory/hooks/useBrands';
+import { useCreateProduct } from '@/modules/inventory/hooks/useCreateProduct';
+import { useCreateWarehouse } from '@/modules/inventory/hooks/useCreateWarehouse';
 import {
   useDeleteProductImage,
   useDeleteProductImageById,
   useUploadProductImage,
   useUploadProductImages,
 } from '@/modules/inventory/hooks/useProductImage';
-import { useCreateProduct } from '@/modules/inventory/hooks/useCreateProduct';
-import { useCreateWarehouse } from '@/modules/inventory/hooks/useCreateWarehouse';
 import {
   useCreateStorageLocation,
   useDeleteStorageLocation,
   useGenerateStorageLocations,
   useUpdateStorageLocation,
 } from '@/modules/inventory/hooks/useStorageLocations';
-import { useUploadBrandLogo } from '@/modules/inventory/hooks/useBrands';
+import api from '@/shared/lib/api/client';
 
 vi.mock('@/shared/lib/api/client', () => ({
   default: {

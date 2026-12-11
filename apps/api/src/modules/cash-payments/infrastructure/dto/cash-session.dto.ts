@@ -13,6 +13,7 @@ import {
   Min,
   ValidateNested,
 } from 'class-validator';
+
 import { CASH_MOVEMENT_TYPES } from '../../domain/cash-session.entity';
 
 export class OpeningBalanceDto {

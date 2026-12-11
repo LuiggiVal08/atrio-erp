@@ -1,6 +1,6 @@
-import { useRef, useState } from 'react';
 import { useForm } from '@tanstack/react-form';
-import { useTranslation } from '@/shared/hooks/useTranslation';
+import { useRef, useState } from 'react';
+
 import {
   applyServerErrors,
   clearServerErrors,
@@ -8,10 +8,12 @@ import {
   FormSelect,
   resolveServerErrorMessage,
 } from '@/shared/form';
+import { useTranslation } from '@/shared/hooks/useTranslation';
 import {
   stockAdjustmentSchema,
   type StockAdjustmentValues,
 } from '@/shared/validation/stock-adjustment';
+
 import { useAdjustStock, type StockBalance } from '../hooks/useStockMovements';
 
 interface Props {

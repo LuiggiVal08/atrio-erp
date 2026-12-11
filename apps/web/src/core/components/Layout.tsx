@@ -1,7 +1,7 @@
-import { Sidebar } from './Sidebar';
-import { Header } from './Header';
-import { StatusBar } from './StatusBar';
 import { BackdropAtmosphere } from './BackdropAtmosphere';
+import { Header } from './Header';
+import { Sidebar } from './Sidebar';
+import { StatusBar } from './StatusBar';
 interface LayoutProps {
   children: React.ReactNode;
 }

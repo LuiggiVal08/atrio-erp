@@ -1,8 +1,9 @@
-import { SalesReturnService } from '../../../src/modules/sales/application/sales-return.service';
-import { SalesReturnRepository } from '../../../src/modules/sales/domain/sales-return.repository.interface';
-import { CommissionService } from '../../../src/modules/sales/application/commission.service';
 import { NotFoundException, BadRequestException } from '@nestjs/common';
 import { EventEmitter2 } from '@nestjs/event-emitter';
+
+import { CommissionService } from '../../../src/modules/sales/application/commission.service';
+import { SalesReturnService } from '../../../src/modules/sales/application/sales-return.service';
+import { SalesReturnRepository } from '../../../src/modules/sales/domain/sales-return.repository.interface';
 
 describe('SalesReturnService', () => {
   let service: SalesReturnService;

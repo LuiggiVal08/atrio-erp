@@ -1,5 +1,6 @@
-import type { PaymentMethod } from '../store/pos-store';
 import { normalizeCurrency } from '@/shared/lib/currency';
+
+import type { PaymentMethod } from '../store/pos-store';
 
 export type PaymentDestinationType = 'CASH_DRAWER' | 'BANK_ACCOUNT' | 'WALLET';
 

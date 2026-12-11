@@ -1,14 +1,14 @@
 import { createHash } from 'node:crypto';
+
 import type { CanonicalFiscalPayload } from '@/modules/fiscal/domain/canonical-fiscal-document';
 import type {
   FiscalDriver,
   FiscalDriverOutcome,
   FiscalSubmissionContext,
 } from '@/modules/fiscal/domain/fiscal-driver.interface';
+import type { FiscalArtifactInput } from '@/modules/fiscal/domain/fiscal-driver.interface';
 import type { FiscalDriverKey } from '@/modules/fiscal/domain/fiscal-driver.resolver';
 import { FiscalStatus } from '@/modules/fiscal/domain/fiscal-state-machine';
-
-import type { FiscalArtifactInput } from '@/modules/fiscal/domain/fiscal-driver.interface';
 
 export interface VePrinterResponse {
   controlNumber?: string;

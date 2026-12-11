@@ -1,11 +1,13 @@
 import { Module } from '@nestjs/common';
-import { TenantController } from './tenant.controller';
+
+import { PlatformAdminGuard } from '@/common/auth/platform-admin.guard';
+
 import { CreateTenantUseCase } from '../application/create-tenant.use-case';
 import { GetTenantUseCase } from '../application/get-tenant.use-case';
-import { UpdateTenantUseCase } from '../application/update-tenant.use-case';
 import { TenantModuleService } from '../application/tenant-module.service';
+import { UpdateTenantUseCase } from '../application/update-tenant.use-case';
 import { PrismaTenantRepository } from './prisma-tenant.repository';
-import { PlatformAdminGuard } from '@/common/auth/platform-admin.guard';
+import { TenantController } from './tenant.controller';
 
 export const TENANT_REPOSITORY = 'TENANT_REPOSITORY';
 

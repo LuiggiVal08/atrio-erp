@@ -1,5 +1,5 @@
-import { Position } from './position.entity';
 import { PositionAssignment } from './position-assignment.entity';
+import { Position } from './position.entity';
 
 export interface CreatePositionData {
   tenantId: string;

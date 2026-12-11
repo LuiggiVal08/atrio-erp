@@ -14,6 +14,7 @@ import {
   Trash2,
   X,
 } from 'lucide-react';
+
 import { useTranslation } from '@/shared/hooks/useTranslation';
 
 type Tone = 'neutral' | 'success' | 'accent' | 'warning' | 'error';

@@ -1,4 +1,5 @@
 import { BadRequestException, Logger } from '@nestjs/common';
+
 import { GlobalExceptionFilter } from '../../../src/common/filters/http-exception.filter';
 
 function createHost() {

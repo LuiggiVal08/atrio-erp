@@ -1,16 +1,18 @@
+import { Bell, ChevronDown, CircleHelp, LogOut, Settings, User, UserCircle } from 'lucide-react';
 import { useState, useEffect } from 'react';
+import { NavLink, useLocation, useNavigate } from 'react-router-dom';
+
+import { useAuthStore } from '@/core/auth/store';
+import { useNotifications } from '@/core/hooks/useNotifications';
 import { useSidebarStore } from '@/core/store/sidebar-store';
 import { useTranslation } from '@/shared/hooks/useTranslation';
-import { Bell, ChevronDown, CircleHelp, LogOut, Settings, User, UserCircle } from 'lucide-react';
-import { ThemeSwitcher } from './ThemeSwitcher';
-import { SearchModal } from './SearchModal';
-import { BrandLockup } from '@/shared/ui/BrandLockup';
-import { Avatar } from '@/shared/ui/Avatar';
-import { NavLink, useLocation, useNavigate } from 'react-router-dom';
-import { useAuthStore } from '@/core/auth/store';
 import api from '@/shared/lib/api/client';
-import { useNotifications } from '@/core/hooks/useNotifications';
+import { Avatar } from '@/shared/ui/Avatar';
+import { BrandLockup } from '@/shared/ui/BrandLockup';
+
 import { NotificationsPopover } from './NotificationsPopover';
+import { SearchModal } from './SearchModal';
+import { ThemeSwitcher } from './ThemeSwitcher';
 
 export function Header() {
   const { modules, setActiveModule } = useSidebarStore();

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { productFormSchema, productDefaults, productPayload } from '@/shared/validation/product';
+
 import { brandFormSchema } from '@/shared/validation/brand';
+import { productFormSchema, productDefaults, productPayload } from '@/shared/validation/product';
 
 const valid = {
   ...productDefaults,

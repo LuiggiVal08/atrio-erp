@@ -1,4 +1,3 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Banknote,
   CreditCard,
@@ -9,9 +8,32 @@ import {
   Trash2,
   Wallet,
 } from 'lucide-react';
-import { usePosStore, usePosTotals, type PaymentMethod } from '../store/pos-store';
+import { useEffect, useMemo, useRef, useState } from 'react';
+
+import { useAuthStore } from '@/core/auth/store';
+import { Drawer } from '@/core/components/Drawer';
+import { useBankAccounts } from '@/modules/cash/hooks/useBankAccounts';
+import { useAvailableCashDenominations } from '@/modules/cash/hooks/useCashSession';
+import {
+  usePaymentMethods,
+  type PaymentMethod as CatalogPaymentMethod,
+  type PaymentMethodType,
+} from '@/modules/cash/hooks/usePaymentMethods';
+import { useWallets } from '@/modules/cash/hooks/useWallets';
+import {
+  useEffectiveCurrencies,
+  useTenantCurrencies,
+} from '@/modules/localization/hooks/useCurrencyConfig';
+import { useCurrencyRates } from '@/modules/localization/hooks/useCurrencyRates';
+import { useTaxes } from '@/modules/localization/hooks/useTaxes';
+import { useTenant } from '@/modules/settings/hooks/useTenant';
+import { useBaseCurrency } from '@/shared/hooks/useBaseCurrency';
+import { useTranslation } from '@/shared/hooks/useTranslation';
+import { getCurrencyOptions, normalizeCurrency } from '@/shared/lib/currency';
+
 import type { ChangeLineInput, PaymentAllocationInput } from '../hooks/usePosCheckout';
 import { usePosPricingCurrency } from '../hooks/usePosPricingCurrency';
+import { formatMoney } from '../lib/format';
 import {
   DESTINATION_FOR_METHOD,
   PAYMENT_METHODS,
@@ -24,27 +46,7 @@ import {
   type PaymentDestinationType,
   type PaymentDraft,
 } from '../lib/payment';
-import { Drawer } from '@/core/components/Drawer';
-import { formatMoney } from '../lib/format';
-import { useTranslation } from '@/shared/hooks/useTranslation';
-import { getCurrencyOptions, normalizeCurrency } from '@/shared/lib/currency';
-import { useBaseCurrency } from '@/shared/hooks/useBaseCurrency';
-import {
-  useEffectiveCurrencies,
-  useTenantCurrencies,
-} from '@/modules/localization/hooks/useCurrencyConfig';
-import { useCurrencyRates } from '@/modules/localization/hooks/useCurrencyRates';
-import { useBankAccounts } from '@/modules/cash/hooks/useBankAccounts';
-import { useWallets } from '@/modules/cash/hooks/useWallets';
-import { useAvailableCashDenominations } from '@/modules/cash/hooks/useCashSession';
-import { useAuthStore } from '@/core/auth/store';
-import { useTenant } from '@/modules/settings/hooks/useTenant';
-import { useTaxes } from '@/modules/localization/hooks/useTaxes';
-import {
-  usePaymentMethods,
-  type PaymentMethod as CatalogPaymentMethod,
-  type PaymentMethodType,
-} from '@/modules/cash/hooks/usePaymentMethods';
+import { usePosStore, usePosTotals, type PaymentMethod } from '../store/pos-store';
 
 interface Props {
   onConfirm: (

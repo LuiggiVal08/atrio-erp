@@ -1,7 +1,10 @@
-import { Injectable } from '@nestjs/common';
 import { createHash } from 'node:crypto';
+
+import { Injectable } from '@nestjs/common';
+
 import type { CanonicalFiscalPayload } from '@/modules/fiscal/domain/canonical-fiscal-document';
 import type { FiscalArtifactInput } from '@/modules/fiscal/domain/fiscal-driver.interface';
+
 import type { VePrintGateway, VePrinterResponse } from './ve-printer.fiscal-driver';
 
 interface VeAgentHealth {

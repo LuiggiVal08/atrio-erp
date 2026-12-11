@@ -1,23 +1,24 @@
+import { Drawer } from '@heroui/react';
+import { useIsMutating } from '@tanstack/react-query';
+import { ArrowDownLeft, ArrowUpRight, SlidersHorizontal, X } from 'lucide-react';
 import { useDeferredValue, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { useIsMutating } from '@tanstack/react-query';
+
 import { usePermission } from '@/core/auth/usePermission';
-import { formatMoney } from '@/shared/lib/format';
-import { useInventoryProducts } from '../hooks/useInventoryList';
-import { StockAdjustmentForm } from '../components/StockAdjustmentForm';
-import { ArrowDownLeft, ArrowUpRight, SlidersHorizontal, X } from 'lucide-react';
-import { Drawer } from '@heroui/react';
-import { VirtualGrid, type GridColumn } from '@/core/components/VirtualGrid';
 import { ListPage } from '@/core/components/ListPage';
 import { ListPagination } from '@/core/components/ListPagination';
 import { Tabs } from '@/core/components/Tabs';
-import { usePagination } from '@/shared/hooks/usePagination';
+import { VirtualGrid, type GridColumn } from '@/core/components/VirtualGrid';
 import { toastService } from '@/core/services/toast-service';
-import { useTranslation } from '@/shared/hooks/useTranslation';
 import { useTenantStore } from '@/core/tenant/store';
+import { usePagination } from '@/shared/hooks/usePagination';
 import { useReferenceCurrency } from '@/shared/hooks/useReferenceCurrency';
+import { useTranslation } from '@/shared/hooks/useTranslation';
+import { formatMoney } from '@/shared/lib/format';
+
+import { StockAdjustmentForm } from '../components/StockAdjustmentForm';
 import { useBranches } from '../hooks/useBranches';
-import { useWarehouses } from '../hooks/useWarehouses';
+import { useInventoryProducts } from '../hooks/useInventoryList';
 import {
   useAllStockLots,
   useAllStockMovements,
@@ -27,6 +28,7 @@ import {
   type StockLot,
   type StockLotExpirationStatus,
 } from '../hooks/useStockMovements';
+import { useWarehouses } from '../hooks/useWarehouses';
 
 const LOT_EXPIRATION_STATUS_KEYS: Record<StockLotExpirationStatus, string> = {
   ACTIVE: 'inventory.stockView.statusActive',

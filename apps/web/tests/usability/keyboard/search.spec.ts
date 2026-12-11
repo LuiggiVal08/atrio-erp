@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+
 import { setupMocks, openPOS } from './helpers';
 
 test.describe('Keyboard: Product Search', () => {

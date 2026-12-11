@@ -1,4 +1,5 @@
 import { BadRequestException } from '@nestjs/common';
+
 import { DestinationSummaryService } from '../../../src/modules/cash-payments/application/destination-summary.service';
 
 describe('DestinationSummaryService', () => {

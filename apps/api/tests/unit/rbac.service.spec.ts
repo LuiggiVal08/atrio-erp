@@ -1,7 +1,7 @@
 import { CreateRoleUseCase } from '../../src/modules/rbac/application/create-role.use-case';
 import { ManageRoleUseCase } from '../../src/modules/rbac/application/manage-role.use-case';
-import { RoleRepository } from '../../src/modules/rbac/domain/role.repository.interface';
 import { PermissionRepository } from '../../src/modules/rbac/domain/permission.repository.interface';
+import { RoleRepository } from '../../src/modules/rbac/domain/role.repository.interface';
 
 describe('CreateRoleUseCase', () => {
   let createRoleUseCase: CreateRoleUseCase;

@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+
 import { buildCashCurrencyOptions } from '@/modules/cash/hooks/useCashCurrencyOptions';
 import type { TenantCurrency } from '@/modules/localization/hooks/useCurrencyConfig';
 

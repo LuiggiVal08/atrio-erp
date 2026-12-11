@@ -1,6 +1,7 @@
 import { render, screen } from '@testing-library/react';
-import { describe, expect, it } from 'vitest';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
+import { describe, expect, it } from 'vitest';
+
 import { LegacyRouteRedirect } from '@/routes/LegacyRouteRedirect';
 
 function CurrentLocation() {

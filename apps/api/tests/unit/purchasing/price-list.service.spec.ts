@@ -1,4 +1,5 @@
 import { BadRequestException, NotFoundException } from '@nestjs/common';
+
 import { PriceListService } from '../../../src/modules/purchasing/application/price-list.service';
 
 describe('PriceListService', () => {

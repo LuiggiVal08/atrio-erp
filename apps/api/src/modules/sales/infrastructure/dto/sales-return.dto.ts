@@ -1,3 +1,4 @@
+import { Type } from 'class-transformer';
 import {
   IsString,
   IsNumber,
@@ -8,7 +9,6 @@ import {
   ValidateNested,
   IsDateString,
 } from 'class-validator';
-import { Type } from 'class-transformer';
 
 export class SalesReturnLineDto {
   @IsUUID() productId!: string;

@@ -1,3 +1,5 @@
+import { IdentificationType } from '@prisma/client';
+import { Transform, Type } from 'class-transformer';
 import {
   IsString,
   IsNotEmpty,
@@ -14,8 +16,7 @@ import {
   ValidateNested,
   IsUUID,
 } from 'class-validator';
-import { Transform, Type } from 'class-transformer';
-import { IdentificationType } from '@prisma/client';
+
 import { PARTNER_TAX_REGIMES } from '@/core/business-partners/domain/partner.entity';
 
 const emptyToUndefined = ({ value }: { value: unknown }) =>

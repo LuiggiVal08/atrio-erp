@@ -5,7 +5,15 @@ import {
   NotFoundException,
   BadRequestException,
 } from '@nestjs/common';
+
 import { PrismaService } from '@/infrastructure/database/prisma.service';
+
+import type {
+  Partner,
+  PartnerWithRelations,
+  PartnerRoleType,
+  TaxIdentifier,
+} from '../domain/partner.entity';
 import { PARTNER_REPOSITORY } from '../domain/partner.repository.interface';
 import type {
   PartnerRepository,
@@ -13,12 +21,6 @@ import type {
   UpdatePartnerData,
   PartnerFilters,
 } from '../domain/partner.repository.interface';
-import type {
-  Partner,
-  PartnerWithRelations,
-  PartnerRoleType,
-  TaxIdentifier,
-} from '../domain/partner.entity';
 
 @Injectable()
 export class PartnerService {

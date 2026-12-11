@@ -1,7 +1,8 @@
-import { Test, TestingModule } from '@nestjs/testing';
 import { getQueueToken } from '@nestjs/bullmq';
-import { ReportScheduleProcessor } from '../../../src/modules/reports/jobs/report-schedule.processor';
+import { Test, TestingModule } from '@nestjs/testing';
+
 import { REPORTS_REPOSITORY } from '../../../src/modules/reports/domain/report.repository.interface';
+import { ReportScheduleProcessor } from '../../../src/modules/reports/jobs/report-schedule.processor';
 
 describe('ReportScheduleProcessor', () => {
   let processor: ReportScheduleProcessor;

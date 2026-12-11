@@ -1,8 +1,14 @@
-import { useEffect, useMemo, useState } from 'react';
 import { useForm, useStore } from '@tanstack/react-form';
-import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { Eye, Plus, Star, Trash2, Warehouse as WarehouseIcon } from 'lucide-react';
-import { useTranslation } from '@/shared/hooks/useTranslation';
+import { useEffect, useMemo, useState } from 'react';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
+
+import { ListPage } from '@/core/components/ListPage';
+import { ListPagination } from '@/core/components/ListPagination';
+import { Modal } from '@/core/components/Modal';
+import { VirtualGrid, type GridColumn } from '@/core/components/VirtualGrid';
+import { useCreateWarehouse } from '@/modules/inventory/hooks/useCreateWarehouse';
+import { useUpdateWarehouse } from '@/modules/inventory/hooks/useUpdateWarehouse';
 import {
   useDefaultWarehouse,
   useDeleteWarehouse,
@@ -10,14 +16,6 @@ import {
   useWarehouses,
   type Warehouse,
 } from '@/modules/inventory/hooks/useWarehouses';
-import { useCreateWarehouse } from '@/modules/inventory/hooks/useCreateWarehouse';
-import { useUpdateWarehouse } from '@/modules/inventory/hooks/useUpdateWarehouse';
-import { useBranches } from '../hooks/useBranches';
-import { VirtualGrid, type GridColumn } from '@/core/components/VirtualGrid';
-import { ListPage } from '@/core/components/ListPage';
-import { ListPagination } from '@/core/components/ListPagination';
-import { Modal } from '@/core/components/Modal';
-import { usePagination } from '@/shared/hooks/usePagination';
 import {
   applyServerErrors,
   resolveServerErrorMessage,
@@ -25,7 +23,11 @@ import {
   FormInput,
   FormSelect,
 } from '@/shared/form';
+import { usePagination } from '@/shared/hooks/usePagination';
+import { useTranslation } from '@/shared/hooks/useTranslation';
 import { warehouseFormSchema, type WarehouseFormValues } from '@/shared/validation/warehouse';
+
+import { useBranches } from '../hooks/useBranches';
 
 export function WarehouseListView() {
   const { t, locale } = useTranslation();

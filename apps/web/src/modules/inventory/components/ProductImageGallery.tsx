@@ -1,4 +1,3 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   ChevronLeft,
   ChevronRight,
@@ -8,6 +7,11 @@ import {
   Upload,
   X,
 } from 'lucide-react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+
+import { toastService } from '@/core/services/toast-service';
+import { useTranslation } from '@/shared/hooks/useTranslation';
+
 import {
   useDeleteProductImage,
   useDeleteProductImageById,
@@ -17,8 +21,6 @@ import {
   isSupportedProductImage,
   type ProductImage,
 } from '../hooks/useProductImage';
-import { useTranslation } from '@/shared/hooks/useTranslation';
-import { toastService } from '@/core/services/toast-service';
 
 const MAX_IMAGES = 3;
 

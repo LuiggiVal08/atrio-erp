@@ -5,6 +5,7 @@ import {
   BadRequestException,
   ConflictException,
 } from '@nestjs/common';
+
 import { InventoryRepository } from '../domain/inventory.repository.interface';
 import { ProductInventoryBehavior } from '../domain/product.entity';
 

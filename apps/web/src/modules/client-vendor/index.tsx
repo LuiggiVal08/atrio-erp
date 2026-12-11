@@ -1,8 +1,9 @@
 import { Navigate, Route, Routes, useParams } from 'react-router-dom';
-import { ClientListView } from '@/modules/client-vendor/views/ClientListView';
-import { VendorListView } from '@/modules/client-vendor/views/VendorListView';
-import { FichaTerceroView } from '@/modules/client-vendor/views/FichaTerceroView';
+
 import type { ThirdPartyKind } from '@/modules/client-vendor/hooks/useFichaTercero';
+import { ClientListView } from '@/modules/client-vendor/views/ClientListView';
+import { FichaTerceroView } from '@/modules/client-vendor/views/FichaTerceroView';
+import { VendorListView } from '@/modules/client-vendor/views/VendorListView';
 
 export function ClientsModule() {
   return (

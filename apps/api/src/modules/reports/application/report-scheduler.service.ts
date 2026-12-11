@@ -1,8 +1,9 @@
-import { Injectable, Logger } from '@nestjs/common';
 import { InjectQueue } from '@nestjs/bullmq';
-import { Queue } from 'bullmq';
-import { IReportsRepository, REPORTS_REPOSITORY } from '../domain/report.repository.interface';
+import { Injectable, Logger } from '@nestjs/common';
 import { Inject } from '@nestjs/common';
+import { Queue } from 'bullmq';
+
+import { IReportsRepository, REPORTS_REPOSITORY } from '../domain/report.repository.interface';
 
 @Injectable()
 export class ReportSchedulerService {

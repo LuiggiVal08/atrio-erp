@@ -1,5 +1,6 @@
-import { useId } from 'react';
 import { Switch } from '@heroui/react';
+import { useId } from 'react';
+
 import { FormField } from './form-field';
 import type { FormControlBaseProps } from './types';
 

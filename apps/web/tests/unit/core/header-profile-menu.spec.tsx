@@ -3,8 +3,9 @@ import { cleanup, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { Header } from '@/core/components/Header';
+
 import { useAuthStore } from '@/core/auth/store';
+import { Header } from '@/core/components/Header';
 
 vi.mock('@/core/hooks/useNotifications', () => ({
   useNotifications: () => ({ data: { unread: 0, items: [] } }),

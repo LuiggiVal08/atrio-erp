@@ -10,11 +10,13 @@ import {
   BadRequestException,
 } from '@nestjs/common';
 import { ApiTags, ApiBearerAuth, ApiOperation } from '@nestjs/swagger';
-import { ManageContractUseCase } from '../application/manage-contract.use-case';
-import { CreateContractDto, RenewContractDto, TerminateContractDto } from './dto/contract.dto';
+
 import { JwtAuthGuard } from '@/common/auth/jwt-auth.guard';
 import { CurrentUser } from '@/common/decorators/current-user.decorator';
+
 import { EmployeeTenantGuard } from '../../employee/infrastructure/employee-tenant.guard';
+import { ManageContractUseCase } from '../application/manage-contract.use-case';
+import { CreateContractDto, RenewContractDto, TerminateContractDto } from './dto/contract.dto';
 
 @ApiTags('Contracts')
 @UseGuards(JwtAuthGuard, EmployeeTenantGuard)

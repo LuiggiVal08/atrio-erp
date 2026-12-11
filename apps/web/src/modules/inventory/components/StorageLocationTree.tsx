@@ -1,11 +1,12 @@
-import { useMemo, useState, type ReactNode } from 'react';
 import { useForm, useStore } from '@tanstack/react-form';
 import { ChevronRight, Pencil, Plus, Power, Sparkles, Trash2 } from 'lucide-react';
-import { useTranslation } from '@/shared/hooks/useTranslation';
+import { useMemo, useState, type ReactNode } from 'react';
+
 import { Modal } from '@/core/components/Modal';
 import { Skeleton } from '@/core/components/Skeleton';
 import { toastService } from '@/core/services/toast-service';
 import { applyServerErrors, resolveServerErrorMessage, FormInput } from '@/shared/form';
+import { useTranslation } from '@/shared/hooks/useTranslation';
 import {
   generateLocationsFormSchema,
   GENERATE_LOCATION_LIMITS,
@@ -13,6 +14,7 @@ import {
   type GenerateLocationsFormValues,
   type StorageLocationFormValues,
 } from '@/shared/validation/storage-location';
+
 import {
   useCreateStorageLocation,
   useDeleteStorageLocation,

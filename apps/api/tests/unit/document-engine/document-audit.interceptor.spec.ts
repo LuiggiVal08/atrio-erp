@@ -1,4 +1,5 @@
 import { of } from 'rxjs';
+
 import { DocumentAuditInterceptor } from '../../../src/modules/document-engine/infrastructure/document-audit.interceptor';
 import { DocumentEventEmitter } from '../../../src/modules/document-engine/infrastructure/document-event-emitter';
 

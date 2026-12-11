@@ -1,6 +1,7 @@
 import { BadRequestException, ConflictException } from '@nestjs/common';
-import { BaseCurrencyChangeService } from '../../../src/modules/localization/application/base-currency-change.service';
+
 import { PrismaService } from '../../../src/infrastructure/database/prisma.service';
+import { BaseCurrencyChangeService } from '../../../src/modules/localization/application/base-currency-change.service';
 
 const NOW = new Date('2026-11-24T12:00:00Z');
 

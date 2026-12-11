@@ -1,21 +1,23 @@
 import { Module } from '@nestjs/common';
 import { APP_INTERCEPTOR } from '@nestjs/core';
 import { EventEmitterModule } from '@nestjs/event-emitter';
+
 import { PrismaService } from '@/infrastructure/database/prisma.service';
-import { LocalizationModule } from '@/modules/localization/localization.module';
 import { CurrencyRateService } from '@/modules/localization/application/currency-rate.service';
-import { DocumentController } from './document.controller';
-import { DocumentAuditInterceptor } from './document-audit.interceptor';
-import { DocumentStateMachine } from '../domain/document-state-machine';
-import { CreateDocumentUseCase } from '../application/create-document.use-case';
-import { SubmitDocumentUseCase } from '../application/submit-document.use-case';
+import { LocalizationModule } from '@/modules/localization/localization.module';
+
 import { ApproveDocumentUseCase } from '../application/approve-document.use-case';
 import { CreateCounterDocumentUseCase } from '../application/create-counter-document.use-case';
-import { TransitionDocumentUseCase } from '../application/transition-document.use-case';
+import { CreateDocumentUseCase } from '../application/create-document.use-case';
 import { QueryDocumentUseCase } from '../application/query-document.use-case';
-import { PrismaDocumentRepository } from './prisma-document.repository';
-import { PrismaDocumentEventRepository } from './prisma-document-event.repository';
+import { SubmitDocumentUseCase } from '../application/submit-document.use-case';
+import { TransitionDocumentUseCase } from '../application/transition-document.use-case';
+import { DocumentStateMachine } from '../domain/document-state-machine';
+import { DocumentAuditInterceptor } from './document-audit.interceptor';
 import { DocumentEventEmitter } from './document-event-emitter';
+import { DocumentController } from './document.controller';
+import { PrismaDocumentEventRepository } from './prisma-document-event.repository';
+import { PrismaDocumentRepository } from './prisma-document.repository';
 
 export const DOCUMENT_REPOSITORY = 'DOCUMENT_REPOSITORY';
 export const DOCUMENT_EVENT_REPOSITORY = 'DOCUMENT_EVENT_REPOSITORY';

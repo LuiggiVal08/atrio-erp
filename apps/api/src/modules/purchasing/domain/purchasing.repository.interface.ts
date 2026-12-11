@@ -1,12 +1,13 @@
 import type { Prisma } from '@prisma/client';
-import { PurchaseOrder } from './purchase-order.entity';
-import { PurchaseReturn } from './purchase-return.entity';
+
 import {
   PurchaseInvoice,
   PurchaseInvoiceLineData,
   PurchaseInvoiceMatchStatus,
   PurchaseInvoiceStatus,
 } from './purchase-invoice.entity';
+import { PurchaseOrder } from './purchase-order.entity';
+import { PurchaseReturn } from './purchase-return.entity';
 
 export interface ReceiptContext {
   tenantId: string;

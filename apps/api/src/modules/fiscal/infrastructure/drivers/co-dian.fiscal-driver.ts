@@ -1,4 +1,5 @@
 import { createHash } from 'node:crypto';
+
 import type { CanonicalFiscalPayload } from '@/modules/fiscal/domain/canonical-fiscal-document';
 import type {
   FiscalDriver,

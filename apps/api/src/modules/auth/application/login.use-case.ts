@@ -1,11 +1,13 @@
-import * as bcrypt from 'bcryptjs';
 import { Injectable, BadRequestException, UnauthorizedException } from '@nestjs/common';
-import { AuthRepository, LoginData } from '../domain/auth.repository.interface';
-import { PrismaService } from '@/infrastructure/database/prisma.service';
-import { validateUuid } from '@/common/utils/validation';
-import { resolveSessionTimeoutMinutes } from '@/common/auth/session-timeout';
+import * as bcrypt from 'bcryptjs';
+
 import { LoginHistoryService } from '@/common/audit/login-history.service';
 import { SystemEventService } from '@/common/audit/system-event.service';
+import { resolveSessionTimeoutMinutes } from '@/common/auth/session-timeout';
+import { validateUuid } from '@/common/utils/validation';
+import { PrismaService } from '@/infrastructure/database/prisma.service';
+
+import { AuthRepository, LoginData } from '../domain/auth.repository.interface';
 
 const LOCK_THRESHOLD = 5;
 const LOCK_DURATION_MS = 15 * 60 * 1000;

@@ -1,9 +1,9 @@
-import { CompensationRepository } from '../domain/compensation.repository.interface';
 import {
   type CompensationAgreement,
   type CreateCompensationData,
   type AdjustCompensationData,
 } from '../domain/compensation.entity';
+import { CompensationRepository } from '../domain/compensation.repository.interface';
 import { EmploymentRepository } from '../domain/employment.repository.interface';
 
 export class ManageCompensationUseCase {

@@ -1,13 +1,14 @@
-import { useMemo } from 'react';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
-import api from '@/shared/lib/api/client';
+import { useMemo } from 'react';
+
 import {
   usePricingCurrency,
   type PricingCurrency,
 } from '@/modules/localization/hooks/useCurrencyConfig';
 import { useCurrencyRates, type CurrencyRate } from '@/modules/localization/hooks/useCurrencyRates';
-import { normalizeCurrency } from '@/shared/lib/currency';
 import { useBaseCurrency } from '@/shared/hooks/useBaseCurrency';
+import api from '@/shared/lib/api/client';
+import { normalizeCurrency } from '@/shared/lib/currency';
 
 export type ProductInventoryBehavior = 'RESALE' | 'INPUT' | 'ELABORATED' | 'SERVICE';
 

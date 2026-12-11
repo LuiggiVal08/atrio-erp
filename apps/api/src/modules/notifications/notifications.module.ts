@@ -1,11 +1,13 @@
 import { Module } from '@nestjs/common';
+
 import { AuditModule } from '@/common/audit/audit.module';
+
+import { NotificationEventListener } from './application/notification-event.listener';
 import { NotificationsService } from './application/notifications.service';
 import { OperationalAlertsService } from './application/operational-alerts.service';
-import { NotificationEventListener } from './application/notification-event.listener';
-import { PrismaNotificationsRepository } from './infrastructure/prisma-notifications.repository';
-import { NotificationsController } from './infrastructure/notifications.controller';
 import { NOTIFICATIONS_REPOSITORY } from './domain/notifications.repository.interface';
+import { NotificationsController } from './infrastructure/notifications.controller';
+import { PrismaNotificationsRepository } from './infrastructure/prisma-notifications.repository';
 
 @Module({
   imports: [AuditModule],

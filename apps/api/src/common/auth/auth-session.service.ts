@@ -1,4 +1,5 @@
 import { Injectable } from '@nestjs/common';
+
 import { RedisService } from '@/infrastructure/redis/redis.service';
 
 export interface AuthSession {

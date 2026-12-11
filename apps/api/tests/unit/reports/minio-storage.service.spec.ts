@@ -1,4 +1,5 @@
 import { Test, TestingModule } from '@nestjs/testing';
+
 import { MinioStorageService } from '../../../src/modules/reports/infrastructure/minio-storage.service';
 
 describe('MinioStorageService', () => {

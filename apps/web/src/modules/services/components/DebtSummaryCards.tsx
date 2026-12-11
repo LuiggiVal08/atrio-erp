@@ -1,6 +1,8 @@
 import { AlertTriangle, CalendarClock, Wallet } from 'lucide-react';
+
 import { useTranslation } from '@/shared/hooks/useTranslation';
 import { formatMoney } from '@/shared/lib/format';
+
 import { serviceDueLabel, type ServiceDebtSummary } from '../lib/service-debts';
 import { CurrencyAmounts } from './CurrencyAmounts';
 

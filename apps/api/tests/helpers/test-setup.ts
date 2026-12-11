@@ -1,10 +1,12 @@
 import * as crypto from 'crypto';
+
 import { INestApplication, ValidationPipe } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import { Test, TestingModule } from '@nestjs/testing';
+
 import { AppModule } from '../../src/app.module';
-import { PrismaService } from '../../src/infrastructure/database/prisma.service';
 import { TenantAccessGuard } from '../../src/common/guards/tenant-access.guard';
+import { PrismaService } from '../../src/infrastructure/database/prisma.service';
 
 export interface TestSeed {
   tenantId: string;

@@ -1,7 +1,9 @@
-import { Injectable, Inject } from '@nestjs/common';
 import { InjectQueue } from '@nestjs/bullmq';
+import { Injectable, Inject } from '@nestjs/common';
 import { Queue } from 'bullmq';
+
 import { PrismaService } from '@/infrastructure/database/prisma.service';
+
 import { IReportsRepository, REPORTS_REPOSITORY } from '../domain/report.repository.interface';
 
 @Injectable()

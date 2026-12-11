@@ -1,10 +1,12 @@
 import { Controller, Get, Param, Query, Req, UseGuards } from '@nestjs/common';
-import type { Request } from 'express';
 import { ApiTags, ApiOperation, ApiBearerAuth } from '@nestjs/swagger';
 import { LoginStatus, SystemEventSeverity } from '@prisma/client';
-import { PrismaService } from '@/infrastructure/database/prisma.service';
+import type { Request } from 'express';
+
 import { JwtAuthGuard } from '@/common/auth/jwt-auth.guard';
 import { RequirePermission } from '@/common/auth/require-permission.decorator';
+import { PrismaService } from '@/infrastructure/database/prisma.service';
+
 import { ActivityFeedService, ActivityKind } from './activity-feed.service';
 import { LoginHistoryService } from './login-history.service';
 import { SystemEventService } from './system-event.service';

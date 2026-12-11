@@ -1,5 +1,6 @@
 import { plainToInstance } from 'class-transformer';
 import { validate } from 'class-validator';
+
 import { UpdateDashboardKpisDto } from '../../../src/modules/reports/infrastructure/dto/update-dashboard-kpis.dto';
 
 async function validatePayload(payload: unknown) {

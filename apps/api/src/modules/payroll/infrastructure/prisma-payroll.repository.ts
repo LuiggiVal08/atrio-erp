@@ -1,6 +1,16 @@
 import { Injectable } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
+
 import { PrismaService } from '@/infrastructure/database/prisma.service';
+
+import {
+  EmployeeLoan,
+  PayrollConcept,
+  PayrollInput,
+  PayrollPeriod,
+  Payslip,
+  PayrollPeriodStatus,
+} from '../domain/payroll-period.entity';
 import {
   CreatePayrollConceptData,
   CreatePayrollInputData,
@@ -12,14 +22,6 @@ import {
   PersistEmployeeLoanData,
   UpdatePayrollConceptData,
 } from '../domain/payroll.repository.interface';
-import {
-  EmployeeLoan,
-  PayrollConcept,
-  PayrollInput,
-  PayrollPeriod,
-  Payslip,
-  PayrollPeriodStatus,
-} from '../domain/payroll-period.entity';
 
 @Injectable()
 export class PrismaPayrollRepository implements PayrollRepository {

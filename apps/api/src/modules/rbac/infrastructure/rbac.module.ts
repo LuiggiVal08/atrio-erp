@@ -1,10 +1,11 @@
 import { Module } from '@nestjs/common';
-import { RoleController } from './role.controller';
+
 import { CreateRoleUseCase } from '../application/create-role.use-case';
-import { ManageRoleUseCase } from '../application/manage-role.use-case';
 import { ListPermissionsUseCase } from '../application/list-permissions.use-case';
-import { PrismaRoleRepository } from './prisma-role.repository';
+import { ManageRoleUseCase } from '../application/manage-role.use-case';
 import { PrismaPermissionRepository } from './prisma-permission.repository';
+import { PrismaRoleRepository } from './prisma-role.repository';
+import { RoleController } from './role.controller';
 
 export const ROLE_REPOSITORY = 'ROLE_REPOSITORY';
 export const PERMISSION_REPOSITORY = 'PERMISSION_REPOSITORY';

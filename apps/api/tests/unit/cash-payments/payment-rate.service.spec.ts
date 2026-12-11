@@ -1,7 +1,8 @@
 import { BadRequestException } from '@nestjs/common';
+
 import { PrismaService } from '../../../src/infrastructure/database/prisma.service';
-import { CurrencyRateService } from '../../../src/modules/localization/application/currency-rate.service';
 import { PaymentRateService } from '../../../src/modules/cash-payments/application/payment-rate.service';
+import { CurrencyRateService } from '../../../src/modules/localization/application/currency-rate.service';
 
 describe('PaymentRateService', () => {
   let service: PaymentRateService;

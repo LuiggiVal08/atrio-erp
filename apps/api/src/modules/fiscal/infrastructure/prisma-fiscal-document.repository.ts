@@ -1,7 +1,10 @@
 import { createHash } from 'node:crypto';
+
 import { Injectable } from '@nestjs/common';
 import { FiscalDocumentStatus, Prisma } from '@prisma/client';
+
 import { PrismaService } from '@/infrastructure/database/prisma.service';
+
 import type { FiscalDocumentSource } from '../domain/canonical-fiscal-document';
 import type {
   CreateFiscalDocumentInput,

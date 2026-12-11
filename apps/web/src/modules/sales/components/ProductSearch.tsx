@@ -1,9 +1,10 @@
 import { useRef, useEffect, useCallback, useState } from 'react';
+
+import { useProductSearch } from '@/modules/sales/hooks/useProductSearch';
+import { usePOSStore, type ProductSearchResult } from '@/modules/sales/store/pos-store';
+import { useReferenceCurrency } from '@/shared/hooks/useReferenceCurrency';
 import { useTranslation } from '@/shared/hooks/useTranslation';
 import { formatMoney } from '@/shared/lib/format';
-import { useReferenceCurrency } from '@/shared/hooks/useReferenceCurrency';
-import { usePOSStore, type ProductSearchResult } from '@/modules/sales/store/pos-store';
-import { useProductSearch } from '@/modules/sales/hooks/useProductSearch';
 
 interface ProductSearchProps {
   onSelect: (product: ProductSearchResult) => void;

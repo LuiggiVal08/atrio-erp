@@ -1,5 +1,5 @@
-import { PayrollController } from '../../../src/modules/payroll/infrastructure/payroll.controller';
 import { ManagePayrollUseCase } from '../../../src/modules/payroll/application/manage-payroll.use-case';
+import { PayrollController } from '../../../src/modules/payroll/infrastructure/payroll.controller';
 import { PdfGeneratorService } from '../../../src/modules/reports/infrastructure/pdf-generator.service';
 
 describe('PayrollController receipt download', () => {

@@ -1,26 +1,28 @@
 import { Banknote } from 'lucide-react';
-import { useTranslation } from '@/shared/hooks/useTranslation';
 import { useNavigate } from 'react-router-dom';
+
+import { CashTurnSummary, type MovementGroup } from '@/modules/cash/components/CashTurnSummary';
+import { useTranslation } from '@/shared/hooks/useTranslation';
 import api from '@/shared/lib/api/client';
 import { getCurrencyOptions, normalizeCurrency } from '@/shared/lib/currency';
 import { formatMoney } from '@/shared/lib/format';
-import { CashTurnSummary, type MovementGroup } from '@/modules/cash/components/CashTurnSummary';
 
 type MovementFilter = 'all' | 'cash' | 'digital';
+import { useForm, useStore } from '@tanstack/react-form';
+import { useEffect, useMemo, useState } from 'react';
+
+import { useAuthStore } from '@/core/auth/store';
+import { Drawer } from '@/core/components/Drawer';
 import { AuditStartDrawer } from '@/modules/cash/components/AuditStartDrawer';
 import { CashSessionReportsModal } from '@/modules/cash/components/CashSessionReportsModal';
-import { useCashRegisters } from '@/modules/cash/hooks/useCashRegisters';
-import { useCashRegisterDetail } from '@/modules/cash/hooks/useCashRegisterDetail';
-import { useEffect, useMemo, useState } from 'react';
-import { useForm, useStore } from '@tanstack/react-form';
-import { Drawer } from '@/core/components/Drawer';
-import { useAuthStore } from '@/core/auth/store';
-import { usePosSessions } from '@/modules/sales/hooks/usePosSessions';
-import { useCreateCashMovement } from '@/modules/cash/hooks/useCashMovements';
 import { useCashCurrencyOptions } from '@/modules/cash/hooks/useCashCurrencyOptions';
+import { useCreateCashMovement } from '@/modules/cash/hooks/useCashMovements';
+import { useCashRegisterDetail } from '@/modules/cash/hooks/useCashRegisterDetail';
+import { useCashRegisters } from '@/modules/cash/hooks/useCashRegisters';
 import { useCurrencyRates } from '@/modules/localization/hooks/useCurrencyRates';
-import { useBaseCurrency } from '@/shared/hooks/useBaseCurrency';
+import { usePosSessions } from '@/modules/sales/hooks/usePosSessions';
 import { FormInput, FormSelect, applyServerErrors, resolveServerErrorMessage } from '@/shared/form';
+import { useBaseCurrency } from '@/shared/hooks/useBaseCurrency';
 import { cashMovementSchema, type CashMovementValues } from '@/shared/validation/cash-movement';
 
 export function CashAuditView() {

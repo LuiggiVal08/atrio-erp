@@ -1,4 +1,5 @@
 import { describe, it, expect, beforeEach } from 'vitest';
+
 import { useCashAuditStore } from '@/modules/cash/store/cash-audit-store';
 
 describe('cash audit store', () => {

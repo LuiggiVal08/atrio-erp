@@ -7,10 +7,12 @@ import {
   XAxis,
   YAxis,
 } from 'recharts';
+
 import { CardSkeleton } from '@/core/components/CardSkeleton';
-import { formatMoney } from '@/shared/lib/format';
 import { useBaseCurrency } from '@/shared/hooks/useBaseCurrency';
 import { useTranslation } from '@/shared/hooks/useTranslation';
+import { formatMoney } from '@/shared/lib/format';
+
 import type { DestinationSummary, DestinationType } from '../hooks/useDestinationSummary';
 
 const COLORS: Record<DestinationType, string> = {

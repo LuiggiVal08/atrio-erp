@@ -1,3 +1,6 @@
+import * as crypto from 'crypto';
+import { extname } from 'path';
+
 import {
   BadRequestException,
   Controller,
@@ -10,19 +13,19 @@ import {
   UseInterceptors,
   NotFoundException,
 } from '@nestjs/common';
-import { ApiConsumes, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { FileInterceptor } from '@nestjs/platform-express';
+import { ApiConsumes, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { memoryStorage } from 'multer';
-import { extname } from 'path';
 import { v4 as uuid } from 'uuid';
-import * as crypto from 'crypto';
+
 import { JwtAuthGuard } from '@/common/auth/jwt-auth.guard';
 import { RbacGuard } from '@/common/auth/rbac.guard';
-import { ModuleEnabledGuard } from '@/common/guards/module-enabled.guard';
 import { RequirePermission } from '@/common/auth/require-permission.decorator';
-import { RequireModule } from '@/common/guards/require-module.decorator';
 import { CurrentUser } from '@/common/decorators/current-user.decorator';
+import { ModuleEnabledGuard } from '@/common/guards/module-enabled.guard';
+import { RequireModule } from '@/common/guards/require-module.decorator';
 import { PrismaService } from '@/infrastructure/database/prisma.service';
+
 import { MinioStorageService } from '../../reports/infrastructure/minio-storage.service';
 
 const logoFileSelect = {

@@ -14,16 +14,18 @@ import {
   Query,
 } from '@nestjs/common';
 import { ApiTags, ApiBearerAuth, ApiOperation } from '@nestjs/swagger';
-import { CreateTenantUseCase } from '../application/create-tenant.use-case';
-import { GetTenantUseCase } from '../application/get-tenant.use-case';
-import { UpdateTenantUseCase } from '../application/update-tenant.use-case';
-import { TenantModuleService } from '../application/tenant-module.service';
-import { CreateTenantDto } from './dto/create-tenant.dto';
-import { UpdateTenantDto } from './dto/update-tenant.dto';
-import { UpdateModulesDto } from './dto/update-modules.dto';
+
 import { JwtAuthGuard } from '@/common/auth/jwt-auth.guard';
 import { PlatformAdminGuard } from '@/common/auth/platform-admin.guard';
 import { PrismaService } from '@/infrastructure/database/prisma.service';
+
+import { CreateTenantUseCase } from '../application/create-tenant.use-case';
+import { GetTenantUseCase } from '../application/get-tenant.use-case';
+import { TenantModuleService } from '../application/tenant-module.service';
+import { UpdateTenantUseCase } from '../application/update-tenant.use-case';
+import { CreateTenantDto } from './dto/create-tenant.dto';
+import { UpdateModulesDto } from './dto/update-modules.dto';
+import { UpdateTenantDto } from './dto/update-tenant.dto';
 
 @ApiTags('Tenants')
 @Controller()

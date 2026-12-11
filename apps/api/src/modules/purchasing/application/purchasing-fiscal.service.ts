@@ -1,5 +1,6 @@
 import { BadRequestException, Injectable } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
+
 import { normalizeCurrency } from '@/common/utils/currency';
 import type { PartnerTaxRegime } from '@/core/business-partners/domain/partner.entity';
 import { PrismaService } from '@/infrastructure/database/prisma.service';

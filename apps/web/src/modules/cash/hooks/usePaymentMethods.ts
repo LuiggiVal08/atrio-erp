@@ -1,4 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
+
 import api from '@/shared/lib/api/client';
 
 export type PaymentMethodType = 'CASH' | 'TRANSFER' | 'CARD_POS' | 'DIGITAL' | 'OTHER';

@@ -1,8 +1,9 @@
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import api from '@/shared/lib/api/client';
+
 import { ProductImageGallery } from '@/modules/inventory/components/ProductImageGallery';
+import api from '@/shared/lib/api/client';
 
 const toastError = vi.hoisted(() => vi.fn());
 

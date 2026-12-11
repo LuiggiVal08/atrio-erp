@@ -1,3 +1,7 @@
+import * as crypto from 'crypto';
+import * as fs from 'fs';
+import { extname, join } from 'path';
+
 import {
   Controller,
   Post,
@@ -11,21 +15,20 @@ import {
   NotFoundException,
   BadRequestException,
 } from '@nestjs/common';
-import { ApiTags, ApiOperation, ApiBearerAuth, ApiConsumes } from '@nestjs/swagger';
 import { FileInterceptor, FilesInterceptor } from '@nestjs/platform-express';
+import { ApiTags, ApiOperation, ApiBearerAuth, ApiConsumes } from '@nestjs/swagger';
 import { diskStorage, memoryStorage } from 'multer';
-import { extname, join } from 'path';
 import { v4 as uuid } from 'uuid';
-import * as crypto from 'crypto';
+
 import { JwtAuthGuard } from '@/common/auth/jwt-auth.guard';
 import { RbacGuard } from '@/common/auth/rbac.guard';
-import { ModuleEnabledGuard } from '@/common/guards/module-enabled.guard';
 import { RequirePermission } from '@/common/auth/require-permission.decorator';
-import { RequireModule } from '@/common/guards/require-module.decorator';
 import { CurrentUser } from '@/common/decorators/current-user.decorator';
+import { ModuleEnabledGuard } from '@/common/guards/module-enabled.guard';
+import { RequireModule } from '@/common/guards/require-module.decorator';
 import { PrismaService } from '@/infrastructure/database/prisma.service';
+
 import { MinioStorageService } from '../../reports/infrastructure/minio-storage.service';
-import * as fs from 'fs';
 
 const UPLOAD_DIR = join(__dirname, '..', '..', '..', '..', 'uploads', 'products');
 const MAX_PRODUCT_IMAGES = 3;

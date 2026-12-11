@@ -1,7 +1,7 @@
+import { BankAccount } from './bank-account.entity';
+import { CashMovement } from './cash-movement.entity';
 import { CashRegister } from './cash-register.entity';
 import { PaymentMethod } from './payment-method.entity';
-import { CashMovement } from './cash-movement.entity';
-import { BankAccount } from './bank-account.entity';
 
 export interface CashPaymentsRepository {
   createRegister(data: {

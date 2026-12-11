@@ -1,13 +1,16 @@
+import { createHash } from 'node:crypto';
+
 import {
   Injectable,
   BadRequestException,
   ConflictException,
   NotFoundException,
 } from '@nestjs/common';
-import { createHash } from 'node:crypto';
 import { Prisma } from '@prisma/client';
+
 import { PrismaService } from '@/infrastructure/database/prisma.service';
 import { GeoService } from '@/modules/geo/application/geo.service';
+
 import { SetupEmployeeDto } from './dto/setup-employee.dto';
 
 function canonical(value: unknown): string {

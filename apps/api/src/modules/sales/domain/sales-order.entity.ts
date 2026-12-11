@@ -1,5 +1,5 @@
-import { CustomerSnapshot } from './customer-snapshot.vo';
 import { CurrencySnapshot } from './currency-snapshot.vo';
+import { CustomerSnapshot } from './customer-snapshot.vo';
 import { OrderLine } from './order-line.entity';
 import { SalesOrderStatus, salesOrderStateMachine } from './sales-order-status';
 

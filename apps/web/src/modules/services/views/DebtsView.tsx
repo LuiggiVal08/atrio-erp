@@ -1,13 +1,15 @@
 import { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+
 import { EmptyState } from '@/core/components/EmptyState';
 import { ListPage } from '@/core/components/ListPage';
 import { ModuleSkeleton } from '@/core/components/ModuleSkeleton';
 import { ReadErrorAlert } from '@/core/components/ReadErrorAlert';
 import { useTranslation } from '@/shared/hooks/useTranslation';
+
 import { BranchDebtSection } from '../components/BranchDebtSection';
-import { CatalogButton, NewBillButton, QuickPayButton } from '../components/NavigationButtons';
 import { DebtSummaryCards } from '../components/DebtSummaryCards';
+import { CatalogButton, NewBillButton, QuickPayButton } from '../components/NavigationButtons';
 import { useServiceDebts } from '../hooks/useServiceDebts';
 
 const FIELD_CLASS =

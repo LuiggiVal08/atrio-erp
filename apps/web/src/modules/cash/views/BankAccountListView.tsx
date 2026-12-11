@@ -1,22 +1,19 @@
-import { useEffect, useMemo, useState } from 'react';
-import { useForm, useStore } from '@tanstack/react-form';
 import { Drawer, Switch } from '@heroui/react';
+import { useForm, useStore } from '@tanstack/react-form';
 import { ArrowDown, ArrowUp, Landmark, Wallet, X } from 'lucide-react';
-import { useTranslation } from '@/shared/hooks/useTranslation';
-import { useBankAccounts } from '@/modules/cash/hooks/useBankAccounts';
-import { useCreateBankAccount } from '@/modules/cash/hooks/useCreateBankAccount';
-import { useUpdateBankAccount } from '@/modules/cash/hooks/useUpdateBankAccount';
-import { useWallets } from '@/modules/cash/hooks/useWallets';
-import { useCreateWallet } from '@/modules/cash/hooks/useCreateWallet';
-import { useUpdateWallet } from '@/modules/cash/hooks/useUpdateWallet';
-import { usePaymentMethods, type PaymentMethod } from '@/modules/cash/hooks/usePaymentMethods';
-import { Modal } from '@/core/components/Modal';
+import { useEffect, useMemo, useState } from 'react';
+
 import { ListPage } from '@/core/components/ListPage';
+import { Modal } from '@/core/components/Modal';
 import { AccountDetailDrawer } from '@/modules/cash/components/AccountDetailDrawer';
 import { DestinationMixPanel } from '@/modules/cash/components/DestinationMixPanel';
-import { getCurrencyOptions, normalizeCurrency } from '@/shared/lib/currency';
-import { formatMoney } from '@/shared/lib/format';
-import { useBaseCurrency } from '@/shared/hooks/useBaseCurrency';
+import { useBankAccounts } from '@/modules/cash/hooks/useBankAccounts';
+import { useCreateBankAccount } from '@/modules/cash/hooks/useCreateBankAccount';
+import { useCreateWallet } from '@/modules/cash/hooks/useCreateWallet';
+import { usePaymentMethods, type PaymentMethod } from '@/modules/cash/hooks/usePaymentMethods';
+import { useUpdateBankAccount } from '@/modules/cash/hooks/useUpdateBankAccount';
+import { useUpdateWallet } from '@/modules/cash/hooks/useUpdateWallet';
+import { useWallets } from '@/modules/cash/hooks/useWallets';
 import {
   applyServerErrors,
   clearServerErrors,
@@ -24,6 +21,10 @@ import {
   FormSelect,
   resolveServerErrorMessage,
 } from '@/shared/form';
+import { useBaseCurrency } from '@/shared/hooks/useBaseCurrency';
+import { useTranslation } from '@/shared/hooks/useTranslation';
+import { getCurrencyOptions, normalizeCurrency } from '@/shared/lib/currency';
+import { formatMoney } from '@/shared/lib/format';
 import {
   bankAccountFormSchema,
   type BankAccountFormValues,

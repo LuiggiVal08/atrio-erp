@@ -1,5 +1,6 @@
-import type { ReactNode } from 'react';
 import { RotateCw } from 'lucide-react';
+import type { ReactNode } from 'react';
+
 import { useTranslation } from '@/shared/hooks/useTranslation';
 
 interface ListPageProps {

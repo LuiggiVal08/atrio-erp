@@ -1,4 +1,5 @@
 import { describe, it, expect, beforeEach } from 'vitest';
+
 import { useInventoryStore } from '@/modules/inventory/store/inventory-store';
 
 describe('inventory store', () => {

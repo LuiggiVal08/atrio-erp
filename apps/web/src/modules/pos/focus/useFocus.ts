@@ -1,4 +1,5 @@
 import { useRef, useEffect, useCallback } from 'react';
+
 import { focusManager, type FocusTarget } from './focus-manager';
 
 export function useFocus(target: FocusTarget) {

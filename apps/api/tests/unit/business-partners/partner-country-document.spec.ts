@@ -1,4 +1,5 @@
 import { BadRequestException } from '@nestjs/common';
+
 import { PartnerService } from '../../../src/core/business-partners/application/partner.service';
 
 describe('PartnerService country document validation', () => {

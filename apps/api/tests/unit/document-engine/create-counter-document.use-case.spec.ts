@@ -1,12 +1,12 @@
 import { CreateCounterDocumentUseCase } from '../../../src/modules/document-engine/application/create-counter-document.use-case';
-import { DocumentRepository } from '../../../src/modules/document-engine/domain/document.repository.interface';
 import { DocumentEventRepository } from '../../../src/modules/document-engine/domain/document-event.repository.interface';
 import { DocumentStateMachine } from '../../../src/modules/document-engine/domain/document-state-machine';
-import { DocumentEventEmitter } from '../../../src/modules/document-engine/infrastructure/document-event-emitter';
 import {
   DocumentType,
   DocumentStatus,
 } from '../../../src/modules/document-engine/domain/document.entity';
+import { DocumentRepository } from '../../../src/modules/document-engine/domain/document.repository.interface';
+import { DocumentEventEmitter } from '../../../src/modules/document-engine/infrastructure/document-event-emitter';
 
 describe('CreateCounterDocumentUseCase', () => {
   let useCase: CreateCounterDocumentUseCase;

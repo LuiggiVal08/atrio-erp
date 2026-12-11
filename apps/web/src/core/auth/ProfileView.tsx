@@ -1,8 +1,5 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
-import type { ChangeEvent, ReactNode } from 'react';
 import { useForm } from '@tanstack/react-form';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { useSearchParams } from 'react-router-dom';
 import {
   User,
   Camera,
@@ -17,16 +14,15 @@ import {
   LogOut,
   type LucideIcon,
 } from 'lucide-react';
-import { useTranslation } from '@/shared/hooks/useTranslation';
-import { Avatar } from '@/shared/ui/Avatar';
-import api from '@/shared/lib/api/client';
-import { useAuthStore } from './store';
-import { employeeDisplayName, useEmployees } from '@/shared/hooks/useEmployees';
-import { refQueryOptions, txQueryOptions } from '@/core/lib/query-defaults';
-import { toastService } from '@/core/services/toast-service';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import type { ChangeEvent, ReactNode } from 'react';
+import { useSearchParams } from 'react-router-dom';
+
 import { ReadErrorAlert } from '@/core/components/ReadErrorAlert';
 import { Skeleton } from '@/core/components/Skeleton';
 import { Tabs } from '@/core/components/Tabs';
+import { refQueryOptions, txQueryOptions } from '@/core/lib/query-defaults';
+import { toastService } from '@/core/services/toast-service';
 import {
   applyServerErrors,
   clearServerErrors,
@@ -36,6 +32,10 @@ import {
   FormSelect,
   type AnyReactForm,
 } from '@/shared/form';
+import { employeeDisplayName, useEmployees } from '@/shared/hooks/useEmployees';
+import { useTranslation } from '@/shared/hooks/useTranslation';
+import api from '@/shared/lib/api/client';
+import { Avatar } from '@/shared/ui/Avatar';
 import {
   passwordChangeSchema,
   profileInfoSchema,
@@ -45,6 +45,8 @@ import {
   type SecurityQuestionsValues,
   type VerifyPasswordValues,
 } from '@/shared/validation/profile';
+
+import { useAuthStore } from './store';
 
 type TabKey = 'profile' | 'security';
 

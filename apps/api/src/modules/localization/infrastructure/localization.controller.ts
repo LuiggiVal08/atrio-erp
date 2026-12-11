@@ -11,15 +11,19 @@ import {
   UseGuards,
 } from '@nestjs/common';
 import { ApiTags, ApiOperation } from '@nestjs/swagger';
+
 import { JwtAuthGuard } from '@/common/auth/jwt-auth.guard';
 import { RbacGuard } from '@/common/auth/rbac.guard';
-import { ModuleEnabledGuard } from '@/common/guards/module-enabled.guard';
 import { RequirePermission } from '@/common/auth/require-permission.decorator';
-import { RequireModule } from '@/common/guards/require-module.decorator';
 import { CurrentUser } from '@/common/decorators/current-user.decorator';
-import { LocalizationTaxService } from '../application/localization-tax.service';
-import { CurrencyRateService } from '../application/currency-rate.service';
+import { ModuleEnabledGuard } from '@/common/guards/module-enabled.guard';
+import { RequireModule } from '@/common/guards/require-module.decorator';
+
+import { BaseCurrencyChangeService } from '../application/base-currency-change.service';
 import { CurrencyConfigService } from '../application/currency-config.service';
+import { CurrencyRateService } from '../application/currency-rate.service';
+import { ExchangeRateSyncService } from '../application/exchange-rate-sync.service';
+import { LocalizationTaxService } from '../application/localization-tax.service';
 import {
   CreateTaxDto,
   UpdateTaxDto,
@@ -32,8 +36,6 @@ import {
   PreviewBaseCurrencyChangeDto,
   ChangeBaseCurrencyDto,
 } from './dto/localization.dto';
-import { ExchangeRateSyncService } from '../application/exchange-rate-sync.service';
-import { BaseCurrencyChangeService } from '../application/base-currency-change.service';
 
 @ApiTags('Localization')
 @Controller('localization')

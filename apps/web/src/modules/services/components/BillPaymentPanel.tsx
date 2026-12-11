@@ -1,8 +1,9 @@
+import { type AnyReactForm } from '@/shared/form';
 import { useTranslation } from '@/shared/hooks/useTranslation';
 import { formatMoney } from '@/shared/lib/format';
-import { type AnyReactForm } from '@/shared/form';
-import { PaymentFields } from './PaymentFields';
+
 import type { ServiceBill } from '../hooks/useServices';
+import { PaymentFields } from './PaymentFields';
 
 interface Option {
   value: string;

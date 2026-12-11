@@ -1,11 +1,13 @@
 import { Module } from '@nestjs/common';
-import { GeoModule } from '@/modules/geo/geo.module';
 import { EventEmitter2 } from '@nestjs/event-emitter';
-import { EmployeeController } from './employee.controller';
+
+import { GeoModule } from '@/modules/geo/geo.module';
+
 import { ManageEmployeeUseCase } from '../application/manage-employee.use-case';
-import { PrismaEmployeeRepository } from './prisma-employee.repository';
-import { EmployeeTenantGuard } from './employee-tenant.guard';
 import { EmployeeSetupService } from './employee-setup.service';
+import { EmployeeTenantGuard } from './employee-tenant.guard';
+import { EmployeeController } from './employee.controller';
+import { PrismaEmployeeRepository } from './prisma-employee.repository';
 
 export const EMPLOYEE_REPOSITORY = 'EMPLOYEE_REPOSITORY';
 

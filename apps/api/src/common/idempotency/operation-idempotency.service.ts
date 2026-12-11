@@ -1,5 +1,7 @@
-import { ConflictException, Injectable } from '@nestjs/common';
 import { createHash } from 'node:crypto';
+
+import { ConflictException, Injectable } from '@nestjs/common';
+
 import { PrismaService } from '@/infrastructure/database/prisma.service';
 
 export interface OperationIdClaim {

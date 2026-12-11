@@ -1,11 +1,12 @@
-import { useEffect } from 'react';
-import { useLocation } from 'react-router-dom';
 import { QueryClientProvider } from '@tanstack/react-query';
 import axios from 'axios';
-import { queryClient } from '@/core/lib/query-client';
+import { useEffect } from 'react';
+import { useLocation } from 'react-router-dom';
 import { Toaster } from 'sileo';
-import { useThemeStore } from '@/core/store/theme-store';
+
 import { useAuthStore } from '@/core/auth/store';
+import { queryClient } from '@/core/lib/query-client';
+import { useThemeStore } from '@/core/store/theme-store';
 import api, { refreshAccessToken } from '@/shared/lib/api/client';
 
 interface AppProviderProps {

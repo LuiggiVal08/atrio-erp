@@ -1,6 +1,7 @@
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+
 import { BrandListView } from '@/modules/inventory/views/BrandListView';
 import { CategoryListView } from '@/modules/inventory/views/CategoryListView';
 

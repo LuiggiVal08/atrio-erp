@@ -1,7 +1,8 @@
 import { useAuthStore } from '@/core/auth/store';
-import { useTranslation } from '@/shared/hooks/useTranslation';
 import { DestinationMixChart } from '@/modules/cash/components/DestinationMixChart';
 import { useDestinationSummary } from '@/modules/cash/hooks/useDestinationSummary';
+import { useTranslation } from '@/shared/hooks/useTranslation';
+
 import { useReportsStore } from '../store/reports-store';
 
 export function DestinationMixWidget() {

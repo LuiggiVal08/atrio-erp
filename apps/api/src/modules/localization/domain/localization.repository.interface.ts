@@ -1,3 +1,4 @@
+import { CurrencyRate } from './currency-rate.entity';
 import {
   LocalizationTax,
   TaxCalculationBaseValue,
@@ -5,7 +6,6 @@ import {
   TaxTypeValue,
 } from './localization-tax.entity';
 import { TaxRegime } from './tax-regime.entity';
-import { CurrencyRate } from './currency-rate.entity';
 
 export interface CreateTaxData {
   tenantId: string;

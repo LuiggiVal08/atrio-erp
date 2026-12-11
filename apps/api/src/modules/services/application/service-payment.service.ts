@@ -5,6 +5,7 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
+
 import { AuditService } from '@/common/audit/audit.service';
 import { normalizeCurrency } from '@/common/utils/currency';
 import { PrismaService } from '@/infrastructure/database/prisma.service';
@@ -13,6 +14,7 @@ import { PaymentDestinationService } from '@/modules/cash-payments/application/p
 import { PaymentLineService } from '@/modules/cash-payments/application/payment-line.service';
 import { PaymentRateService } from '@/modules/cash-payments/application/payment-rate.service';
 import { CurrencyConfigService } from '@/modules/localization/application/currency-config.service';
+
 import { roundMoney, type ServiceBillStatus } from '../domain/service.entity';
 import {
   SERVICES_REPOSITORY,

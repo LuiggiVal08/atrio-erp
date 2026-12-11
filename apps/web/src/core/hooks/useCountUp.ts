@@ -1,5 +1,5 @@
-import { useEffect, useRef, useState } from 'react';
 import { animate, useReducedMotion } from 'framer-motion';
+import { useEffect, useRef, useState } from 'react';
 
 interface CountUpOptions {
   duration?: number;

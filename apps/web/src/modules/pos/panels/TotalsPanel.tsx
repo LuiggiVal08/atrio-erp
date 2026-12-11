@@ -1,8 +1,9 @@
-import { ivaLabel, usePosStore, usePosTotals } from '../store/pos-store';
+import { usePricingCurrency } from '@/modules/localization/hooks/useCurrencyConfig';
+import { useBaseCurrency } from '@/shared/hooks/useBaseCurrency';
+
 import { BaseAmount } from '../components/BaseAmount';
 import { formatMoney } from '../lib/format';
-import { useBaseCurrency } from '@/shared/hooks/useBaseCurrency';
-import { usePricingCurrency } from '@/modules/localization/hooks/useCurrencyConfig';
+import { ivaLabel, usePosStore, usePosTotals } from '../store/pos-store';
 
 export function TotalsPanel() {
   const baseCurrency = useBaseCurrency();

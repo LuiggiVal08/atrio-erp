@@ -1,9 +1,10 @@
 import { Processor, WorkerHost } from '@nestjs/bullmq';
-import { Job } from 'bullmq';
-import { Injectable, Inject, Logger } from '@nestjs/common';
-import { IReportsRepository, REPORTS_REPOSITORY } from '../domain/report.repository.interface';
 import { InjectQueue } from '@nestjs/bullmq';
+import { Injectable, Inject, Logger } from '@nestjs/common';
+import { Job } from 'bullmq';
 import { Queue } from 'bullmq';
+
+import { IReportsRepository, REPORTS_REPOSITORY } from '../domain/report.repository.interface';
 
 @Processor('report-schedule')
 @Injectable()

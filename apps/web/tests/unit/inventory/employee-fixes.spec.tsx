@@ -1,12 +1,13 @@
-import { cleanup, fireEvent, render, renderHook, screen, waitFor } from '@testing-library/react';
-import '@testing-library/jest-dom/vitest';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import '@testing-library/jest-dom/vitest';
+import { cleanup, fireEvent, render, renderHook, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import api from '@/shared/lib/api/client';
+
 import { useTenantStore } from '@/core/tenant/store';
 import { useSetupEmployee, useUpdateEmployee } from '@/modules/hr/hooks/useEmployees';
 import { EmployeeFormView } from '@/modules/hr/views/EmployeeFormView';
+import api from '@/shared/lib/api/client';
 
 vi.mock('@/shared/lib/api/client', () => ({
   default: { get: vi.fn(), post: vi.fn(), patch: vi.fn() },

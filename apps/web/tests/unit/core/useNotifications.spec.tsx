@@ -1,15 +1,16 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
-import '@testing-library/jest-dom/vitest';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import '@testing-library/jest-dom/vitest';
 import { renderHook, waitFor } from '@testing-library/react';
 import type { ReactNode } from 'react';
-import api from '@/shared/lib/api/client';
-import { useTenantStore } from '@/core/tenant/store';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+
 import {
   useMarkAllNotificationsRead,
   useMarkNotificationRead,
   useNotifications,
 } from '@/core/hooks/useNotifications';
+import { useTenantStore } from '@/core/tenant/store';
+import api from '@/shared/lib/api/client';
 
 vi.mock('@/shared/lib/api/client', () => ({
   default: { get: vi.fn(), patch: vi.fn() },

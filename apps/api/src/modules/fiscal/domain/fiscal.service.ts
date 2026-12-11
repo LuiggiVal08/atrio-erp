@@ -1,7 +1,7 @@
-import { Injectable, Logger } from '@nestjs/common';
 import { FiscalRegistry, type FiscalStrategy } from '@atrio/core-accounting';
-import { VeFiscalStrategy } from '@atrio/l10n_ve';
 import { CoFiscalStrategy } from '@atrio/l10n_co';
+import { VeFiscalStrategy } from '@atrio/l10n_ve';
+import { Injectable, Logger } from '@nestjs/common';
 
 @Injectable()
 export class FiscalService {

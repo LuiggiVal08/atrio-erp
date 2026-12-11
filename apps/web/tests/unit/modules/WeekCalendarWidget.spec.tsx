@@ -1,8 +1,9 @@
 import { render, screen, cleanup } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it } from 'vitest';
-import { WeekCalendarWidget } from '@/modules/reports/components/WeekCalendarWidget';
+
 import { getEventsForDate, isSameDay } from '@/modules/reports/components/calendar-events.mock';
+import { WeekCalendarWidget } from '@/modules/reports/components/WeekCalendarWidget';
 
 afterEach(cleanup);
 

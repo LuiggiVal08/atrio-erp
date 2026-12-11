@@ -1,4 +1,5 @@
 import { BadRequestException, Inject, Injectable } from '@nestjs/common';
+
 import { LocalizationRepository } from '../domain/localization.repository.interface';
 
 export interface ResolvedTax {

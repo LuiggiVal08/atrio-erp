@@ -1,9 +1,10 @@
+import { ArrowLeft, RotateCw } from 'lucide-react';
 import { useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
-import { ArrowLeft, RotateCw } from 'lucide-react';
-import { useTranslation } from '@/shared/hooks/useTranslation';
-import { normalizeCurrency } from '@/shared/lib/currency';
-import { formatMoney } from '@/shared/lib/format';
+
+import { useInventoryProducts } from '@/modules/inventory/hooks/useInventoryList';
+import type { InventoryProduct } from '@/modules/inventory/store/inventory-store';
+import { PriceListItemFormDrawer } from '@/modules/purchases/components/PriceListItemFormDrawer';
 import {
   usePriceList,
   usePriceListItems,
@@ -13,10 +14,10 @@ import {
   useUpdatePriceListItem,
   type PriceListItem,
 } from '@/modules/purchases/hooks/usePriceLists';
-import { PriceListItemFormDrawer } from '@/modules/purchases/components/PriceListItemFormDrawer';
 import { useSupplierProductPrices } from '@/modules/purchases/hooks/useSupplierProductPrices';
-import { useInventoryProducts } from '@/modules/inventory/hooks/useInventoryList';
-import type { InventoryProduct } from '@/modules/inventory/store/inventory-store';
+import { useTranslation } from '@/shared/hooks/useTranslation';
+import { normalizeCurrency } from '@/shared/lib/currency';
+import { formatMoney } from '@/shared/lib/format';
 
 interface PriceItemRowProps {
   item: PriceListItem;

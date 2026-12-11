@@ -1,18 +1,19 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
 import { useForm, useStore } from '@tanstack/react-form';
+import { useEffect, useMemo, useRef, useState } from 'react';
+
 import { Drawer } from '@/core/components/Drawer';
+import type { InventoryProduct } from '@/modules/inventory/store/inventory-store';
 import { useAddPriceListItem } from '@/modules/purchases/hooks/usePriceLists';
 import { useSupplierProductPrices } from '@/modules/purchases/hooks/useSupplierProductPrices';
-import type { InventoryProduct } from '@/modules/inventory/store/inventory-store';
-import { useTranslation } from '@/shared/hooks/useTranslation';
-import { normalizeCurrency } from '@/shared/lib/currency';
-import { formatMoney } from '@/shared/lib/format';
 import {
   applyServerErrors,
   FormCombobox,
   FormInput,
   resolveServerErrorMessage,
 } from '@/shared/form';
+import { useTranslation } from '@/shared/hooks/useTranslation';
+import { normalizeCurrency } from '@/shared/lib/currency';
+import { formatMoney } from '@/shared/lib/format';
 import {
   priceListItemFormSchema,
   type PriceListItemFormValues,

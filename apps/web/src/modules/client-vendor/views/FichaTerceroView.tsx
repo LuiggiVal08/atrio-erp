@@ -1,14 +1,27 @@
+import { useForm } from '@tanstack/react-form';
 import { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { useForm } from '@tanstack/react-form';
-import { useTranslation } from '@/shared/hooks/useTranslation';
-import { getCurrencyOptions } from '@/shared/lib/currency';
-import { useCategories } from '@/shared/hooks/useCategories';
-import { useBrands } from '@/modules/inventory/hooks/useBrands';
-import { useUpdateVendor } from '@/modules/client-vendor/hooks/useUpdateVendor';
-import { useUpdateClient } from '@/modules/client-vendor/hooks/useUpdateClient';
+
+import { ModuleSkeleton } from '@/core/components/ModuleSkeleton';
+import { ReadErrorAlert } from '@/core/components/ReadErrorAlert';
 import { toastService } from '@/core/services/toast-service';
-import { MultiSelect } from '@/shared/ui/MultiSelect';
+import { ClientInsightsSection } from '@/modules/client-vendor/components/ClientInsightsSection';
+import {
+  useFichaTercero,
+  type ThirdPartyKind,
+} from '@/modules/client-vendor/hooks/useFichaTercero';
+import { useUpdateClient } from '@/modules/client-vendor/hooks/useUpdateClient';
+import { useUpdateVendor } from '@/modules/client-vendor/hooks/useUpdateVendor';
+import { useBrands } from '@/modules/inventory/hooks/useBrands';
+import { useTenantCurrencies } from '@/modules/localization/hooks/useCurrencyConfig';
+import {
+  usePartnerPaymentCurrencies,
+  useUpsertPartnerPaymentCurrency,
+  useDeletePartnerPaymentCurrency,
+  type PartnerPaymentCurrency,
+  type RateBasis,
+  type SettlementMode,
+} from '@/modules/purchases/hooks/usePartnerPaymentCurrencies';
 import {
   applyServerErrors,
   clearServerErrors,
@@ -18,26 +31,14 @@ import {
   FormSelect,
   resolveServerErrorMessage,
 } from '@/shared/form';
+import { useCategories } from '@/shared/hooks/useCategories';
+import { useTranslation } from '@/shared/hooks/useTranslation';
+import { getCurrencyOptions } from '@/shared/lib/currency';
+import { MultiSelect } from '@/shared/ui/MultiSelect';
 import {
   fichaTerceroFormSchema,
   type FichaTerceroFormValues,
 } from '@/shared/validation/ficha-tercero';
-import {
-  useFichaTercero,
-  type ThirdPartyKind,
-} from '@/modules/client-vendor/hooks/useFichaTercero';
-import {
-  usePartnerPaymentCurrencies,
-  useUpsertPartnerPaymentCurrency,
-  useDeletePartnerPaymentCurrency,
-  type PartnerPaymentCurrency,
-  type RateBasis,
-  type SettlementMode,
-} from '@/modules/purchases/hooks/usePartnerPaymentCurrencies';
-import { useTenantCurrencies } from '@/modules/localization/hooks/useCurrencyConfig';
-import { ModuleSkeleton } from '@/core/components/ModuleSkeleton';
-import { ReadErrorAlert } from '@/core/components/ReadErrorAlert';
-import { ClientInsightsSection } from '@/modules/client-vendor/components/ClientInsightsSection';
 
 interface FichaTerceroViewProps {
   id: string;

@@ -1,6 +1,8 @@
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
+
 import { PrismaService } from '@/infrastructure/database/prisma.service';
+
 import { ProductSupplier } from '../domain/product-supplier.entity';
 import {
   CreateProductSupplierData,

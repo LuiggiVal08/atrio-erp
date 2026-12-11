@@ -6,6 +6,7 @@ import type {
   FiscalRegistryResult,
   TaxDetailLine,
 } from '@atrio/core-accounting';
+
 import type { DianClient, DianInvoiceXmlBuilder } from './dian-client.interface';
 import { calculateReteIva, calculateReteFuente, calculateReteIca } from './withholding-engine';
 

@@ -1,7 +1,8 @@
 import { NotFoundException } from '@nestjs/common';
+
 import { PrepareFiscalDocumentUseCase } from '@/modules/fiscal/application/prepare-fiscal-document.use-case';
-import type { FiscalDocumentRepository } from '@/modules/fiscal/domain/fiscal-document.repository.interface';
 import type { FiscalDocumentSource } from '@/modules/fiscal/domain/canonical-fiscal-document';
+import type { FiscalDocumentRepository } from '@/modules/fiscal/domain/fiscal-document.repository.interface';
 
 const source: FiscalDocumentSource = {
   tenantId: '11111111-1111-1111-1111-111111111111',

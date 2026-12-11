@@ -1,8 +1,8 @@
 import { useAuthStore } from '@/core/auth/store';
 import { Drawer } from '@/core/components/Drawer';
-import { useCashRegisters } from '@/modules/cash/hooks/useCashRegisters';
-import { useCashRegisterDetail } from '@/modules/cash/hooks/useCashRegisterDetail';
 import { CashTurnSummary } from '@/modules/cash/components/CashTurnSummary';
+import { useCashRegisterDetail } from '@/modules/cash/hooks/useCashRegisterDetail';
+import { useCashRegisters } from '@/modules/cash/hooks/useCashRegisters';
 import { usePosSessions } from '@/modules/sales/hooks/usePosSessions';
 import { useTranslation } from '@/shared/hooks/useTranslation';
 

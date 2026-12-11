@@ -10,7 +10,9 @@ import {
   Max,
   Min,
 } from 'class-validator';
+
 import { normalizeCurrency } from '@/common/utils/currency';
+
 import {
   PAYMENT_DESTINATION_TYPES,
   PAYMENT_METHOD_TYPES,

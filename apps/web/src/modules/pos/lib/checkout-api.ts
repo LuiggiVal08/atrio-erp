@@ -1,4 +1,5 @@
 import api from '@/shared/lib/api/client';
+
 import { CHANGE_ROUNDING_MODE } from './payment';
 
 export interface PaymentAllocationInput {

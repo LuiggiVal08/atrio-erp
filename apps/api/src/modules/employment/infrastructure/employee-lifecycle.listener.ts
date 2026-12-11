@@ -1,7 +1,8 @@
 import { Inject, Injectable, Logger } from '@nestjs/common';
 import { OnEvent } from '@nestjs/event-emitter';
-import { ManageEmploymentUseCase } from '../application/manage-employment.use-case';
+
 import { PositionRepository } from '../../organization/domain/position.repository.interface';
+import { ManageEmploymentUseCase } from '../application/manage-employment.use-case';
 import { EmploymentRepository } from '../domain/employment.repository.interface';
 
 const TERMINABLE = new Set(['PENDING', 'ACTIVE', 'SUSPENDED', 'ON_LEAVE']);

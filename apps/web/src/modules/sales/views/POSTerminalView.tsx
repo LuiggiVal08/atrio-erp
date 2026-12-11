@@ -1,14 +1,15 @@
 import { useState, useEffect, useCallback } from 'react';
-import { useTranslation } from '@/shared/hooks/useTranslation';
+import { useNavigate } from 'react-router-dom';
+
 import { toastService } from '@/core/services/toast-service';
-import { usePOSStore, type ProductSearchResult } from '@/modules/sales/store/pos-store';
-import { ProductSearch } from '@/modules/sales/components/ProductSearch';
+import { useCashRegisters } from '@/modules/cash/hooks/useCashRegisters';
 import { CartView } from '@/modules/sales/components/CartView';
 import { PaymentSelector } from '@/modules/sales/components/PaymentSelector';
+import { ProductSearch } from '@/modules/sales/components/ProductSearch';
 import { useCurrentSession } from '@/modules/sales/hooks/usePosSessions';
 import { useQuickSale } from '@/modules/sales/hooks/useQuickSale';
-import { useCashRegisters } from '@/modules/cash/hooks/useCashRegisters';
-import { useNavigate } from 'react-router-dom';
+import { usePOSStore, type ProductSearchResult } from '@/modules/sales/store/pos-store';
+import { useTranslation } from '@/shared/hooks/useTranslation';
 
 export function POSTerminalView() {
   const { t } = useTranslation();

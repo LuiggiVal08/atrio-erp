@@ -1,5 +1,5 @@
-import { RoleRepository, CreateRoleData } from '../domain/role.repository.interface';
 import { PermissionRepository } from '../domain/permission.repository.interface';
+import { RoleRepository, CreateRoleData } from '../domain/role.repository.interface';
 
 export class CreateRoleUseCase {
   constructor(

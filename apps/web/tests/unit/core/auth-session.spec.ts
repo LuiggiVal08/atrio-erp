@@ -1,7 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+
 import { useAuthStore, type AuthUser } from '@/core/auth/store';
-import { useTenantStore } from '@/core/tenant/store';
 import { queryClient } from '@/core/lib/query-client';
+import { useTenantStore } from '@/core/tenant/store';
 import api from '@/shared/lib/api/client';
 
 vi.mock('@/shared/lib/api/client', () => ({ default: { post: vi.fn(), get: vi.fn() } }));

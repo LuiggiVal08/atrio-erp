@@ -1,3 +1,5 @@
+import { Prisma } from '@prisma/client';
+
 import {
   EmployeeLoan,
   PayrollConcept,
@@ -9,7 +11,6 @@ import {
   PayrollLineSource,
   PayrollLineType,
 } from './payroll-period.entity';
-import { Prisma } from '@prisma/client';
 
 export interface PayrollPeriodCreateData {
   tenantId: string;

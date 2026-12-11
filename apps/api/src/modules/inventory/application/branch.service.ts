@@ -5,8 +5,9 @@ import {
   Inject,
   NotFoundException,
 } from '@nestjs/common';
-import { InventoryRepository } from '../domain/inventory.repository.interface';
+
 import { Branch } from '../domain/branch.entity';
+import { InventoryRepository } from '../domain/inventory.repository.interface';
 
 export interface CreateBranchData {
   tenantId: string;

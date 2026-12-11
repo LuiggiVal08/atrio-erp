@@ -1,30 +1,32 @@
-import { Logger, Module, OnModuleDestroy, OnModuleInit } from '@nestjs/common';
 import { BullModule, InjectQueue } from '@nestjs/bullmq';
+import { Logger, Module, OnModuleDestroy, OnModuleInit } from '@nestjs/common';
 import { Queue } from 'bullmq';
-import { DocumentModule } from '@/modules/document-engine/infrastructure/document.module';
+
 import { AuditModule } from '@/common/audit/audit.module';
 import { OperationIdempotencyService } from '@/common/idempotency/operation-idempotency.service';
-import { LocalizationModule } from '@/modules/localization/localization.module';
-import { InventoryModule } from '@/modules/inventory/inventory.module';
 import { CashPaymentsModule } from '@/modules/cash-payments/cash-payments.module';
-import { PurchasingController } from './infrastructure/purchasing.controller';
-import { PriceListController } from './infrastructure/price-list.controller';
-import { SupplierProductPriceController } from './infrastructure/supplier-product-price.controller';
-import { PrismaPurchasingRepository } from './infrastructure/prisma-purchasing.repository';
-import { PrismaPriceListRepository } from './infrastructure/prisma-price-list.repository';
-import { PURCHASING_REPOSITORY } from './domain/purchasing.repository.interface';
-import { PurchaseOrderService } from './application/purchase-order.service';
-import { PurchasingFxService } from './application/purchasing-fx.service';
-import { PurchasingFiscalService } from './application/purchasing-fiscal.service';
-import { PurchaseReturnService } from './application/purchase-return.service';
-import { PurchaseReceiveEventHandler } from './application/purchase-receive-event-handler';
-import { PurchasingOutboxProcessor } from './application/purchasing-outbox.processor';
+import { DocumentModule } from '@/modules/document-engine/infrastructure/document.module';
+import { InventoryModule } from '@/modules/inventory/inventory.module';
+import { LocalizationModule } from '@/modules/localization/localization.module';
+
 import { PriceListService } from './application/price-list.service';
-import { PurchasingMetricsService } from './application/purchasing-metrics.service';
 import { PurchaseInvoiceService } from './application/purchase-invoice.service';
+import { PurchaseOrderService } from './application/purchase-order.service';
+import { PurchaseReceiveEventHandler } from './application/purchase-receive-event-handler';
+import { PurchaseReturnService } from './application/purchase-return.service';
+import { PurchasingFiscalService } from './application/purchasing-fiscal.service';
+import { PurchasingFxService } from './application/purchasing-fx.service';
+import { PurchasingMetricsService } from './application/purchasing-metrics.service';
+import { PurchasingOutboxProcessor } from './application/purchasing-outbox.processor';
 import { SupplierPaymentPolicyService } from './application/supplier-payment-policy.service';
-import { ThreeWayMatchService } from './application/three-way-match.service';
 import { SupplierProductPriceService } from './application/supplier-product-price.service';
+import { ThreeWayMatchService } from './application/three-way-match.service';
+import { PURCHASING_REPOSITORY } from './domain/purchasing.repository.interface';
+import { PriceListController } from './infrastructure/price-list.controller';
+import { PrismaPriceListRepository } from './infrastructure/prisma-price-list.repository';
+import { PrismaPurchasingRepository } from './infrastructure/prisma-purchasing.repository';
+import { PurchasingController } from './infrastructure/purchasing.controller';
+import { SupplierProductPriceController } from './infrastructure/supplier-product-price.controller';
 
 @Module({
   imports: [

@@ -1,6 +1,7 @@
 import { cleanup, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+
 import { StatusBar, formatRateUpdatedAt } from '@/core/components/StatusBar';
 import { useSyncStatus } from '@/core/hooks/useSyncStatus';
 import { toastService } from '@/core/services/toast-service';

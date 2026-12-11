@@ -1,14 +1,16 @@
 import { Injectable } from '@nestjs/common';
+
 import { PrismaService } from '@/infrastructure/database/prisma.service';
-import {
-  EmploymentRepository,
-  CreateRelationshipData,
-} from '../domain/employment.repository.interface';
+
 import {
   EmploymentRelationship,
   EmploymentChange,
   type EmploymentStatus,
 } from '../domain/employment-relationship.entity';
+import {
+  EmploymentRepository,
+  CreateRelationshipData,
+} from '../domain/employment.repository.interface';
 
 @Injectable()
 export class PrismaEmploymentRepository implements EmploymentRepository {

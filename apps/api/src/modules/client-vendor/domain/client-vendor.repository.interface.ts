@@ -1,4 +1,5 @@
 import type { PartnerTaxRegime } from '@/core/business-partners/domain/partner.entity';
+
 import { Client } from './client.entity';
 import { Vendor } from './vendor.entity';
 

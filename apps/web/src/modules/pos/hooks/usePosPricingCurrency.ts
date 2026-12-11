@@ -1,6 +1,7 @@
 import { usePricingCurrency } from '@/modules/localization/hooks/useCurrencyConfig';
 import { useBaseCurrency } from '@/shared/hooks/useBaseCurrency';
 import { normalizeCurrency } from '@/shared/lib/currency';
+
 import { usePosBranchId } from './usePosBranchId';
 
 export function usePosPricingCurrency() {

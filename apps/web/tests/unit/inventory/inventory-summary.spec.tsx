@@ -1,10 +1,11 @@
-import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import api from '@/shared/lib/api/client';
+
 import { useAuthStore } from '@/core/auth/store';
 import { InventorySummaryCards } from '@/modules/inventory/components/InventorySummaryCards';
 import type { InventorySummary } from '@/modules/inventory/hooks/useInventorySummary';
+import api from '@/shared/lib/api/client';
 import { formatMoney } from '@/shared/lib/format';
 
 vi.mock('@/shared/lib/api/client', () => ({ default: { get: vi.fn() } }));

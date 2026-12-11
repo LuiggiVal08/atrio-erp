@@ -1,5 +1,7 @@
 import { Injectable } from '@nestjs/common';
+
 import type { PartnerWithRelations } from '@/core/business-partners/domain/partner.entity';
+
 import type { CreateVendorData } from '../domain/client-vendor.repository.interface';
 import { Vendor } from '../domain/vendor.entity';
 

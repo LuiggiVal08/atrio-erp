@@ -5,6 +5,7 @@ import type {
   WithholdingResult,
   FiscalRegistryResult,
 } from '@atrio/core-accounting';
+
 import type { DianClient, DianInvoiceXmlBuilder } from './dian-client.interface';
 export declare class CoFiscalStrategy implements FiscalStrategy {
   readonly countryCode = 'CO';

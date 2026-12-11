@@ -1,4 +1,5 @@
 import { BadRequestException, Injectable } from '@nestjs/common';
+
 import { PrismaService } from '@/infrastructure/database/prisma.service';
 
 export const DESTINATION_TYPES = ['CASH_DRAWER', 'BANK_ACCOUNT', 'WALLET'] as const;

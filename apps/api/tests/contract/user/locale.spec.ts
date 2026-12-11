@@ -1,5 +1,6 @@
 import { INestApplication } from '@nestjs/common';
 import * as request from 'supertest';
+
 import { createTestApp, seedTestData, cleanupTestData } from '../../helpers/test-setup';
 
 describe('User Locale API (contract)', () => {

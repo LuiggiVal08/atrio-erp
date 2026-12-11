@@ -1,8 +1,9 @@
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { CategoryListView } from '@/modules/inventory/views/CategoryListView';
+
 import { BrandListView } from '@/modules/inventory/views/BrandListView';
+import { CategoryListView } from '@/modules/inventory/views/CategoryListView';
 
 const auth = vi.hoisted(() => ({ enabled: false }));
 const uploadLogo = vi.hoisted(() => vi.fn());

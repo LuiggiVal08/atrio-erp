@@ -1,6 +1,8 @@
 import { useQuery } from '@tanstack/react-query';
-import api from '@/shared/lib/api/client';
+
 import { listQueryOptions, txQueryOptions } from '@/core/lib/query-defaults';
+import api from '@/shared/lib/api/client';
+
 import type {
   ActivityItem,
   AuditLogItem,

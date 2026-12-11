@@ -10,7 +10,7 @@
   "insertFinalNewline": true,
   "objectWrap": "preserve",
   "proseWrap": "preserve",
-  "sortImports": false,
+  "sortImports": { "sortSideEffects": false },
   "sortTailwindcss": false,
   "sortPackageJson": false,
   "jsdoc": false,

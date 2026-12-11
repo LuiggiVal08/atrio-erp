@@ -1,4 +1,5 @@
 import { describe, it, expect, beforeEach } from 'vitest';
+
 import { usePOSStore } from '@/modules/sales/store/pos-store';
 
 const mockProduct = (overrides?: Record<string, unknown>) => ({

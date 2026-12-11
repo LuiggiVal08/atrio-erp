@@ -1,4 +1,5 @@
 import { ServiceUnavailableException } from '@nestjs/common';
+
 import { HealthController } from '../../../src/modules/health/infrastructure/health.controller';
 
 describe('HealthController', () => {

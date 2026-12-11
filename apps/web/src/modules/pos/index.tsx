@@ -1,9 +1,11 @@
 import { Route, Routes, Navigate } from 'react-router-dom';
+
+import { SalesHistoryView } from '@/modules/sales/views/SalesHistoryView';
+import { SalesReturnListView } from '@/modules/sales/views/SalesReturnListView';
+
 import { PosShell } from './shell/PosShell';
 import { PaymentView } from './views/PaymentView';
 import { ReceiptView } from './views/ReceiptView';
-import { SalesReturnListView } from '@/modules/sales/views/SalesReturnListView';
-import { SalesHistoryView } from '@/modules/sales/views/SalesHistoryView';
 
 export function PosModule() {
   return (

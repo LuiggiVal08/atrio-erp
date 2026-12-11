@@ -1,8 +1,8 @@
+import { DocumentStateBadge } from '@/core/components/DocumentStateBadge';
+import { usePOSStore } from '@/modules/sales/store/pos-store';
+import { useReferenceCurrency } from '@/shared/hooks/useReferenceCurrency';
 import { useTranslation } from '@/shared/hooks/useTranslation';
 import { formatMoney } from '@/shared/lib/format';
-import { useReferenceCurrency } from '@/shared/hooks/useReferenceCurrency';
-import { usePOSStore } from '@/modules/sales/store/pos-store';
-import { DocumentStateBadge } from '@/core/components/DocumentStateBadge';
 
 export function CartView() {
   const { t } = useTranslation();

@@ -1,6 +1,7 @@
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+
 import { ReorderPointListView } from '@/modules/inventory/views/ReorderPointListView';
 
 function LocationProbe() {

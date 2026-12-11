@@ -1,5 +1,7 @@
 import { useMutation } from '@tanstack/react-query';
+
 import { useBaseCurrency } from '@/shared/hooks/useBaseCurrency';
+
 import { checkoutPos, type CheckoutInput } from '../lib/checkout-api';
 
 export type {

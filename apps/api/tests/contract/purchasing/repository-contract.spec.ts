@@ -1,9 +1,10 @@
 import 'reflect-metadata';
 import { existsSync } from 'node:fs';
 import { resolve } from 'node:path';
+
 import { InventoryModule } from '../../../src/modules/inventory/inventory.module';
-import { PurchasingModule } from '../../../src/modules/purchasing/purchasing.module';
 import { PURCHASING_REPOSITORY } from '../../../src/modules/purchasing/domain/purchasing.repository.interface';
+import { PurchasingModule } from '../../../src/modules/purchasing/purchasing.module';
 
 describe('Purchasing repository contract', () => {
   it('registers exactly one purchasing repository provider and exports its token', () => {

@@ -1,13 +1,13 @@
 import { Test, TestingModule } from '@nestjs/testing';
 
-import { ReportExportProcessor } from '../../../src/modules/reports/jobs/report-export.processor';
-import { REPORTS_REPOSITORY } from '../../../src/modules/reports/domain/report.repository.interface';
 import { PrismaService } from '../../../src/infrastructure/database/prisma.service';
-import { PdfGeneratorService } from '../../../src/modules/reports/infrastructure/pdf-generator.service';
-import { ExcelGeneratorService } from '../../../src/modules/reports/infrastructure/excel-generator.service';
-import { CsvGeneratorService } from '../../../src/modules/reports/infrastructure/csv-generator.service';
-import { MinioStorageService } from '../../../src/modules/reports/infrastructure/minio-storage.service';
 import { MainGateway } from '../../../src/infrastructure/websocket/main.gateway';
+import { REPORTS_REPOSITORY } from '../../../src/modules/reports/domain/report.repository.interface';
+import { CsvGeneratorService } from '../../../src/modules/reports/infrastructure/csv-generator.service';
+import { ExcelGeneratorService } from '../../../src/modules/reports/infrastructure/excel-generator.service';
+import { MinioStorageService } from '../../../src/modules/reports/infrastructure/minio-storage.service';
+import { PdfGeneratorService } from '../../../src/modules/reports/infrastructure/pdf-generator.service';
+import { ReportExportProcessor } from '../../../src/modules/reports/jobs/report-export.processor';
 
 describe('ReportExportProcessor', () => {
   let processor: ReportExportProcessor;

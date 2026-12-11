@@ -1,8 +1,10 @@
 import { Injectable, Inject, NotFoundException, BadRequestException } from '@nestjs/common';
-import { normalizeCurrency, LEGACY_VES_CODES } from '@/common/utils/currency';
-import { CashPaymentsRepository } from '../domain/cash-payments.repository.interface';
-import { PrismaService } from '@/infrastructure/database/prisma.service';
 import { Prisma } from '@prisma/client';
+
+import { normalizeCurrency, LEGACY_VES_CODES } from '@/common/utils/currency';
+import { PrismaService } from '@/infrastructure/database/prisma.service';
+
+import { CashPaymentsRepository } from '../domain/cash-payments.repository.interface';
 
 export interface PurchaseInvoicePaymentRate {
   exchangeRate: number;

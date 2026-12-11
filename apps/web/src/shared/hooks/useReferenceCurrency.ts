@@ -1,5 +1,5 @@
-import { useBaseCurrency } from '@/shared/hooks/useBaseCurrency';
 import { usePricingCurrency } from '@/modules/localization/hooks/useCurrencyConfig';
+import { useBaseCurrency } from '@/shared/hooks/useBaseCurrency';
 import { normalizeCurrency } from '@/shared/lib/currency';
 
 export function useReferenceCurrency(): string {

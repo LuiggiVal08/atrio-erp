@@ -5,6 +5,7 @@ import {
   BadRequestException,
   Optional,
 } from '@nestjs/common';
+
 import { normalizeCurrency } from '@/common/utils/currency';
 import { PrismaService } from '@/infrastructure/database/prisma.service';
 import {
@@ -12,9 +13,10 @@ import {
   type PaymentDestination,
 } from '@/modules/cash-payments/application/payment-destination.service';
 import { PaymentLineService } from '@/modules/cash-payments/application/payment-line.service';
+
 import { SalesRepository } from '../domain/sales.repository.interface';
-import { CommissionService } from './commission.service';
 import { AdvancePaymentService } from './advance-payment.service';
+import { CommissionService } from './commission.service';
 
 @Injectable()
 export class SalesInvoiceService {

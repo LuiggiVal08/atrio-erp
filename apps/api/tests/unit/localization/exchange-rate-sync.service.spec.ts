@@ -1,9 +1,10 @@
 import { BadRequestException } from '@nestjs/common';
-import { ExchangeRateSyncService } from '../../../src/modules/localization/application/exchange-rate-sync.service';
-import { OpenErApiProvider } from '../../../src/modules/localization/application/open-er-api-provider';
-import { FrankfurterProvider } from '../../../src/modules/localization/application/frankfurter-provider';
-import { LocalizationRepository } from '../../../src/modules/localization/domain/localization.repository.interface';
+
 import { PrismaService } from '../../../src/infrastructure/database/prisma.service';
+import { ExchangeRateSyncService } from '../../../src/modules/localization/application/exchange-rate-sync.service';
+import { FrankfurterProvider } from '../../../src/modules/localization/application/frankfurter-provider';
+import { OpenErApiProvider } from '../../../src/modules/localization/application/open-er-api-provider';
+import { LocalizationRepository } from '../../../src/modules/localization/domain/localization.repository.interface';
 
 describe('ExchangeRateSyncService', () => {
   const repo: Partial<LocalizationRepository> = {

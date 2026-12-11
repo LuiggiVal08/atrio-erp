@@ -1,6 +1,6 @@
-import { DocumentRepository } from '../domain/document.repository.interface';
 import { DocumentStateMachine } from '../domain/document-state-machine';
 import { DocumentStatus } from '../domain/document.entity';
+import { DocumentRepository } from '../domain/document.repository.interface';
 
 export interface SubmitDocumentContext {
   tenantId: string;

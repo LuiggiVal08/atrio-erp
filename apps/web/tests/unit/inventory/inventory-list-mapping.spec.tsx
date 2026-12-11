@@ -1,11 +1,12 @@
-import type { ReactNode } from 'react';
-import { renderHook, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { renderHook, waitFor } from '@testing-library/react';
+import type { ReactNode } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import api from '@/shared/lib/api/client';
+
 import { useTenantStore } from '@/core/tenant/store';
-import { useInventoryStore } from '@/modules/inventory/store/inventory-store';
 import { useInventoryList, useInventoryProducts } from '@/modules/inventory/hooks/useInventoryList';
+import { useInventoryStore } from '@/modules/inventory/store/inventory-store';
+import api from '@/shared/lib/api/client';
 
 vi.mock('@/shared/lib/api/client', () => ({ default: { get: vi.fn() } }));
 

@@ -1,5 +1,6 @@
-import { IsEnum, IsOptional, IsDateString, IsNumber, Min, Max } from 'class-validator';
 import { Type } from 'class-transformer';
+import { IsEnum, IsOptional, IsDateString, IsNumber, Min, Max } from 'class-validator';
+
 import { DocumentStatus, DocumentType } from '../../domain/document.entity';
 
 export class QueryDocumentDto {

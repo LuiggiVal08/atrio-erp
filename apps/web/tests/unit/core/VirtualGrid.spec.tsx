@@ -1,5 +1,5 @@
-import { afterEach, describe, it, expect, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { afterEach, describe, it, expect, vi } from 'vitest';
 
 afterEach(cleanup);
 import { VirtualGrid } from '@/core/components/VirtualGrid';

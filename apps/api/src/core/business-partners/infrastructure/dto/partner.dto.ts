@@ -1,3 +1,4 @@
+import { Type } from 'class-transformer';
 import {
   IsString,
   IsNotEmpty,
@@ -13,7 +14,7 @@ import {
   ArrayMinSize,
   IsUUID,
 } from 'class-validator';
-import { Type } from 'class-transformer';
+
 import { PARTNER_TAX_REGIMES } from '@/core/business-partners/domain/partner.entity';
 
 export class TaxIdDto {

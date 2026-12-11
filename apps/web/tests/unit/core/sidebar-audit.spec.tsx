@@ -1,8 +1,9 @@
 import '@testing-library/jest-dom/vitest';
 import { cleanup, render } from '@testing-library/react';
+import { ScrollText } from 'lucide-react';
 import { MemoryRouter } from 'react-router-dom';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { ScrollText } from 'lucide-react';
+
 import { Sidebar } from '@/core/components/Sidebar';
 import { useSidebarStore } from '@/core/store/sidebar-store';
 

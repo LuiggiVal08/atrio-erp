@@ -1,6 +1,3 @@
-import { useMemo, useState } from 'react';
-import { useTranslation } from '@/shared/hooks/useTranslation';
-import { useNavigate } from 'react-router-dom';
 import {
   ChevronDown,
   ChevronUp,
@@ -10,10 +7,15 @@ import {
   Shield,
   RotateCw,
 } from 'lucide-react';
+import { useMemo, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
+
 import { ListPagination } from '@/core/components/ListPagination';
 import { StatusPill } from '@/core/components/StatusPill';
 import { usePagination } from '@/shared/hooks/usePagination';
 import { compareSortValues } from '@/shared/hooks/useTableSort';
+import { useTranslation } from '@/shared/hooks/useTranslation';
+
 import { useRoles, useDeleteRole } from '../hooks/useRoles';
 
 type SortKey = 'name' | 'description' | 'permissions';

@@ -11,16 +11,20 @@ import {
   HttpStatus,
 } from '@nestjs/common';
 import { ApiTags, ApiOperation } from '@nestjs/swagger';
+
 import { JwtAuthGuard } from '@/common/auth/jwt-auth.guard';
 import { RbacGuard } from '@/common/auth/rbac.guard';
-import { ModuleEnabledGuard } from '@/common/guards/module-enabled.guard';
 import { RequirePermission } from '@/common/auth/require-permission.decorator';
-import { RequireModule } from '@/common/guards/require-module.decorator';
 import { CurrentUser } from '@/common/decorators/current-user.decorator';
-import { SalesOrderService } from '../application/sales-order.service';
-import { SalesInvoiceService } from '../application/sales-invoice.service';
+import { ModuleEnabledGuard } from '@/common/guards/module-enabled.guard';
+import { RequireModule } from '@/common/guards/require-module.decorator';
+
 import { CommissionService } from '../application/commission.service';
+import { SalesInvoiceService } from '../application/sales-invoice.service';
+import { SalesOrderService } from '../application/sales-order.service';
 import { SalesReturnService } from '../application/sales-return.service';
+import { PayCommissionDto } from './dto/commission.dto';
+import { CreateSalesReturnDto, UpdateSalesReturnStatusDto } from './dto/sales-return.dto';
 import {
   CreateSalesOrderDto,
   AddSalesOrderLineDto,
@@ -30,8 +34,6 @@ import {
   UpdateSalesInvoiceDto,
   PayInvoiceDto,
 } from './dto/sales.dto';
-import { PayCommissionDto } from './dto/commission.dto';
-import { CreateSalesReturnDto, UpdateSalesReturnStatusDto } from './dto/sales-return.dto';
 
 @ApiTags('Sales')
 @Controller('sales')

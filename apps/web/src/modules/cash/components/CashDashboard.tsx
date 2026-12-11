@@ -1,8 +1,8 @@
+import { CashTurnSummary, type MovementGroup } from '@/modules/cash/components/CashTurnSummary';
+import { useCashRegisterDetail } from '@/modules/cash/hooks/useCashRegisterDetail';
+import { useBaseCurrency } from '@/shared/hooks/useBaseCurrency';
 import { useTranslation } from '@/shared/hooks/useTranslation';
 import { formatMoney } from '@/shared/lib/format';
-import { useCashRegisterDetail } from '@/modules/cash/hooks/useCashRegisterDetail';
-import { CashTurnSummary, type MovementGroup } from '@/modules/cash/components/CashTurnSummary';
-import { useBaseCurrency } from '@/shared/hooks/useBaseCurrency';
 
 interface CashDashboardProps {
   registerName?: string;

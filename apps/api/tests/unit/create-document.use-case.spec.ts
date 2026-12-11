@@ -3,8 +3,8 @@ import {
   CreateDocumentInput,
   CreateDocumentContext,
 } from '../../src/modules/document-engine/application/create-document.use-case';
-import { DocumentRepository } from '../../src/modules/document-engine/domain/document.repository.interface';
 import { DocumentType } from '../../src/modules/document-engine/domain/document.entity';
+import { DocumentRepository } from '../../src/modules/document-engine/domain/document.repository.interface';
 
 describe('CreateDocumentUseCase', () => {
   let useCase: CreateDocumentUseCase;

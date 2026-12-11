@@ -1,23 +1,13 @@
-import { useMemo, useState } from 'react';
-import { useForm } from '@tanstack/react-form';
-import { Link, useNavigate } from 'react-router-dom';
-import { Building2, Eye, Plus, Trash2, X } from 'lucide-react';
 import { Drawer } from '@heroui/react';
-import { useTranslation } from '@/shared/hooks/useTranslation';
-import { useEmployees, employeeDisplayName } from '@/shared/hooks/useEmployees';
-import {
-  useBranches,
-  useCreateBranch,
-  useDeleteBranch,
-  useUpdateBranch,
-  type Branch,
-} from '../hooks/useBranches';
-import { useWarehouses } from '../hooks/useWarehouses';
-import { VirtualGrid, type GridColumn } from '@/core/components/VirtualGrid';
+import { useForm } from '@tanstack/react-form';
+import { Building2, Eye, Plus, Trash2, X } from 'lucide-react';
+import { useMemo, useState } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
+
 import { ListPage } from '@/core/components/ListPage';
 import { ListPagination } from '@/core/components/ListPagination';
 import { Modal } from '@/core/components/Modal';
-import { usePagination } from '@/shared/hooks/usePagination';
+import { VirtualGrid, type GridColumn } from '@/core/components/VirtualGrid';
 import { toastService } from '@/core/services/toast-service';
 import {
   applyServerErrors,
@@ -29,7 +19,19 @@ import {
   FormPhoneInput,
   FormCombobox,
 } from '@/shared/form';
+import { useEmployees, employeeDisplayName } from '@/shared/hooks/useEmployees';
+import { usePagination } from '@/shared/hooks/usePagination';
+import { useTranslation } from '@/shared/hooks/useTranslation';
 import { branchFormSchema, type BranchFormValues } from '@/shared/validation/branch';
+
+import {
+  useBranches,
+  useCreateBranch,
+  useDeleteBranch,
+  useUpdateBranch,
+  type Branch,
+} from '../hooks/useBranches';
+import { useWarehouses } from '../hooks/useWarehouses';
 
 export function BranchListView() {
   const { t, locale } = useTranslation();

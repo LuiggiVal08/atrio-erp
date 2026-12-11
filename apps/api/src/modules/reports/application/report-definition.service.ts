@@ -1,6 +1,7 @@
 import { Injectable, Inject, NotFoundException } from '@nestjs/common';
-import { IReportsRepository, REPORTS_REPOSITORY } from '../domain/report.repository.interface';
 import { ReportDefinition } from '@prisma/client';
+
+import { IReportsRepository, REPORTS_REPOSITORY } from '../domain/report.repository.interface';
 
 @Injectable()
 export class ReportDefinitionService {

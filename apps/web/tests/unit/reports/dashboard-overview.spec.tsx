@@ -1,7 +1,8 @@
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { BarChart3 } from 'lucide-react';
 import { MemoryRouter } from 'react-router-dom';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { BarChart3 } from 'lucide-react';
+
 import { KpiCard } from '@/modules/reports/components/KpiCard';
 import { ReportBanner } from '@/modules/reports/components/ReportBanner';
 

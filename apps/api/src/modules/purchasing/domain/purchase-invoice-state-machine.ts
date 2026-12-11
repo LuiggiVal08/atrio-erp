@@ -1,4 +1,5 @@
 import { createStateMachine } from '@/common/state-machine/state-machine';
+
 import type { PurchaseInvoiceStatus } from './purchase-invoice.entity';
 
 export const purchaseInvoiceStateMachine = createStateMachine<PurchaseInvoiceStatus>({

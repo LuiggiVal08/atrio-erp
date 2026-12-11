@@ -1,9 +1,10 @@
+import JsBarcode from 'jsbarcode';
+import QRCode from 'qrcode';
 import { useEffect, useRef, useState } from 'react';
+
 import { useTranslation } from '@/shared/hooks/useTranslation';
 import { formatMoney } from '@/shared/lib/format';
 import { printableBarcode } from '@/shared/validation/product';
-import JsBarcode from 'jsbarcode';
-import QRCode from 'qrcode';
 
 interface ProductBarcodeLabelProps {
   name: string;

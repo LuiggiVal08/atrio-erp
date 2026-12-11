@@ -1,4 +1,5 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+
 import api from '@/shared/lib/api/client';
 
 export type AccountKind = 'BANK' | 'WALLET';

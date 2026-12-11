@@ -1,5 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { OnEvent } from '@nestjs/event-emitter';
+
 import { OperationalAlertsService } from './operational-alerts.service';
 
 interface TenantEvent {

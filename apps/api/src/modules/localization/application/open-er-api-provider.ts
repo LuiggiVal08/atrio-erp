@@ -1,4 +1,5 @@
 import { Injectable } from '@nestjs/common';
+
 import { ExchangeRateProvider, ExchangeRateQuote } from './exchange-rate-provider.interface';
 
 @Injectable()

@@ -1,6 +1,7 @@
 import { cleanup, render, screen } from '@testing-library/react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
 import { MemoryRouter } from 'react-router-dom';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+
 import { SalesHistoryView } from '@/modules/sales/views/SalesHistoryView';
 
 vi.mock('@/shared/hooks/useTranslation', () => ({

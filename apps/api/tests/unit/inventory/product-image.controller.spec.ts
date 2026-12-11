@@ -1,5 +1,7 @@
-import { BadRequestException } from '@nestjs/common';
 import * as crypto from 'crypto';
+
+import { BadRequestException } from '@nestjs/common';
+
 import { ProductImageController } from '../../../src/modules/inventory/infrastructure/product-image.controller';
 
 function makeContext() {

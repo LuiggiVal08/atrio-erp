@@ -1,5 +1,6 @@
 import { BadRequestException } from '@nestjs/common';
 import { ValidationError } from 'class-validator';
+
 import { validationExceptionFactory } from '../../../src/common/validation/validation-exception.factory';
 
 function validationError(

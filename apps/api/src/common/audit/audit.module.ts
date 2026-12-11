@@ -1,9 +1,10 @@
 import { Module } from '@nestjs/common';
 import { APP_INTERCEPTOR } from '@nestjs/core';
-import { AuditInterceptor } from './audit.interceptor';
-import { AuditController } from './audit.controller';
-import { AuditService } from './audit.service';
+
 import { ActivityFeedService } from './activity-feed.service';
+import { AuditController } from './audit.controller';
+import { AuditInterceptor } from './audit.interceptor';
+import { AuditService } from './audit.service';
 import { LoginHistoryService } from './login-history.service';
 import { SystemEventService } from './system-event.service';
 

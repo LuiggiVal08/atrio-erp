@@ -3,6 +3,7 @@ import {
   offlineQueue,
   type OfflineTransaction,
 } from '@/modules/sales/services/offline-queue';
+
 import { checkoutPos } from '../lib/checkout-api';
 
 export interface OfflineCheckoutSyncResult {

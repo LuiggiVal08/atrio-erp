@@ -1,13 +1,15 @@
 import { Injectable } from '@nestjs/common';
+
 import { PrismaService } from '@/infrastructure/database/prisma.service';
+
+import { CurrencyRate } from '../domain/currency-rate.entity';
+import { LocalizationTax } from '../domain/localization-tax.entity';
 import {
   CreateTaxData,
   LocalizationRepository,
   UpdateTaxData,
 } from '../domain/localization.repository.interface';
-import { LocalizationTax } from '../domain/localization-tax.entity';
 import { TaxRegime } from '../domain/tax-regime.entity';
-import { CurrencyRate } from '../domain/currency-rate.entity';
 
 @Injectable()
 export class PrismaLocalizationRepository implements LocalizationRepository {

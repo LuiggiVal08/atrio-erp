@@ -1,20 +1,22 @@
+import { useForm, useStore } from '@tanstack/react-form';
 import { useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { useForm, useStore } from '@tanstack/react-form';
+
 import { ListPage } from '@/core/components/ListPage';
 import { ModuleSkeleton } from '@/core/components/ModuleSkeleton';
 import { ReadErrorAlert } from '@/core/components/ReadErrorAlert';
-import { applyServerErrors, resolveServerErrorMessage } from '@/shared/form';
-import { useTranslation } from '@/shared/hooks/useTranslation';
-import { useBaseCurrency } from '@/shared/hooks/useBaseCurrency';
-import { getCurrencyOptions } from '@/shared/lib/currency';
 import { useBranches } from '@/modules/inventory/hooks/useBranches';
+import { applyServerErrors, resolveServerErrorMessage } from '@/shared/form';
+import { useBaseCurrency } from '@/shared/hooks/useBaseCurrency';
+import { useTranslation } from '@/shared/hooks/useTranslation';
+import { getCurrencyOptions } from '@/shared/lib/currency';
 import {
   billFormSchema,
   serviceFormSchema,
   type BillFormValues,
   type ServiceFormValues,
 } from '@/shared/validation/services';
+
 import { BillsButton, NewBillButton, NewServiceButton } from '../components/NavigationButtons';
 import { ServiceCatalogTable } from '../components/ServiceCatalogTable';
 import { ServiceForms } from '../components/ServiceForms';

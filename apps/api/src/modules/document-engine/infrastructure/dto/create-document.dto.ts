@@ -1,3 +1,4 @@
+import { Type } from 'class-transformer';
 import {
   IsString,
   IsEnum,
@@ -10,7 +11,7 @@ import {
   ValidateNested,
   IsUUID,
 } from 'class-validator';
-import { Type } from 'class-transformer';
+
 import { DocumentType } from '../../domain/document.entity';
 
 export class DocumentTaxDto {

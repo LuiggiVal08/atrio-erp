@@ -1,7 +1,8 @@
+import * as bcrypt from 'bcryptjs';
+
 import { LoginUseCase } from '../../src/modules/auth/application/login.use-case';
 import { LogoutUseCase } from '../../src/modules/auth/application/logout.use-case';
 import { AuthRepository } from '../../src/modules/auth/domain/auth.repository.interface';
-import * as bcrypt from 'bcryptjs';
 
 describe('LoginUseCase', () => {
   let loginUseCase: LoginUseCase;

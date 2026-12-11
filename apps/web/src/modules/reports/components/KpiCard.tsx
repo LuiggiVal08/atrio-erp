@@ -1,10 +1,11 @@
-import { memo } from 'react';
-import { Link } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { type LucideIcon } from 'lucide-react';
+import { memo } from 'react';
+import { Link } from 'react-router-dom';
+
 import { AnimatedNumber } from '@/core/components/AnimatedNumber';
-import { formatMoney } from '@/shared/lib/format';
 import { useBaseCurrency } from '@/shared/hooks/useBaseCurrency';
+import { formatMoney } from '@/shared/lib/format';
 
 interface KpiCardProps {
   title: string;

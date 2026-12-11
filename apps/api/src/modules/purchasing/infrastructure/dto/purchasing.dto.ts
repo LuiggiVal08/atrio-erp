@@ -1,3 +1,4 @@
+import { Type } from 'class-transformer';
 import {
   IsString,
   IsNumber,
@@ -16,7 +17,7 @@ import {
   IsBoolean,
   ValidateIf,
 } from 'class-validator';
-import { Type } from 'class-transformer';
+
 import { PARTNER_TAX_REGIMES } from '@/core/business-partners/domain/partner.entity';
 
 const PURCHASE_INVOICE_PAYMENT_METHODS = [

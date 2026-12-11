@@ -1,9 +1,11 @@
 import { PieChart, Pie, Cell, Tooltip, ResponsiveContainer } from 'recharts';
-import { useTranslation } from '@/shared/hooks/useTranslation';
-import { formatMoney } from '@/shared/lib/format';
+
 import { AnimatedBar } from '@/core/components/AnimatedBar';
 import { AnimatedNumber } from '@/core/components/AnimatedNumber';
 import { Skeleton } from '@/core/components/Skeleton';
+import { useTranslation } from '@/shared/hooks/useTranslation';
+import { formatMoney } from '@/shared/lib/format';
+
 import type { WarehouseSummary } from '../hooks/useWarehouses';
 
 const HEALTH_SEGMENTS = [

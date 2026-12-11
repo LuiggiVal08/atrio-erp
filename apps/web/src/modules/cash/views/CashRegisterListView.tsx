@@ -1,26 +1,22 @@
-import { useEffect, useMemo, useState } from 'react';
-import { isAxiosError } from 'axios';
 import { useForm } from '@tanstack/react-form';
 import { useQueries } from '@tanstack/react-query';
+import { isAxiosError } from 'axios';
 import { Banknote, ChevronDown } from 'lucide-react';
-import { useTranslation } from '@/shared/hooks/useTranslation';
-import { formatMoney } from '@/shared/lib/format';
-import { getCurrencyDigits, getCurrencyName, getCurrencySymbol } from '@/shared/lib/currency';
-import { useCashRegisters, type CashRegister } from '@/modules/cash/hooks/useCashRegisters';
-import { useCreateCashRegister } from '@/modules/cash/hooks/useCreateCashRegister';
-import { useUpdateCashRegister } from '@/modules/cash/hooks/useUpdateCashRegister';
-import { useManualCashMovement, useOpenCashSession } from '@/modules/cash/hooks/useCashSession';
-import { useCashCurrencyOptions } from '@/modules/cash/hooks/useCashCurrencyOptions';
-import { toastService } from '@/core/services/toast-service';
-import type { CashRegisterDetail } from '@/modules/cash/hooks/useCashRegisterDetail';
-import { VirtualGrid, type GridColumn } from '@/core/components/VirtualGrid';
+import { useEffect, useMemo, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
+
+import { Drawer } from '@/core/components/Drawer';
 import { ListPage } from '@/core/components/ListPage';
 import { ListPagination } from '@/core/components/ListPagination';
-import { usePagination } from '@/shared/hooks/usePagination';
-import { compareSortValues } from '@/shared/hooks/useTableSort';
-import { Drawer } from '@/core/components/Drawer';
-import { useNavigate } from 'react-router-dom';
-import api from '@/shared/lib/api/client';
+import { VirtualGrid, type GridColumn } from '@/core/components/VirtualGrid';
+import { toastService } from '@/core/services/toast-service';
+import { useCashCurrencyOptions } from '@/modules/cash/hooks/useCashCurrencyOptions';
+import type { CashRegisterDetail } from '@/modules/cash/hooks/useCashRegisterDetail';
+import { useCashRegisters, type CashRegister } from '@/modules/cash/hooks/useCashRegisters';
+import { useManualCashMovement, useOpenCashSession } from '@/modules/cash/hooks/useCashSession';
+import { useCreateCashRegister } from '@/modules/cash/hooks/useCreateCashRegister';
+import { useUpdateCashRegister } from '@/modules/cash/hooks/useUpdateCashRegister';
+import { useBranches } from '@/modules/inventory/hooks/useBranches';
 import {
   applyServerErrors,
   resolveServerErrorMessage,
@@ -28,7 +24,12 @@ import {
   FormInput,
   FormSelect,
 } from '@/shared/form';
-import { useBranches } from '@/modules/inventory/hooks/useBranches';
+import { usePagination } from '@/shared/hooks/usePagination';
+import { compareSortValues } from '@/shared/hooks/useTableSort';
+import { useTranslation } from '@/shared/hooks/useTranslation';
+import api from '@/shared/lib/api/client';
+import { getCurrencyDigits, getCurrencyName, getCurrencySymbol } from '@/shared/lib/currency';
+import { formatMoney } from '@/shared/lib/format';
 import {
   cashRegisterFormSchema,
   type CashRegisterFormValues,

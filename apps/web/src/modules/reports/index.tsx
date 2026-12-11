@@ -1,9 +1,11 @@
-import { Routes, Route, Navigate } from 'react-router-dom';
 import { BarChart3, History, Clock } from 'lucide-react';
+import { Routes, Route, Navigate } from 'react-router-dom';
+
 import { Tabs } from '@/core/components/Tabs';
+
 import { DashboardView } from './views/DashboardView';
-import { ReportHistoryView } from './views/ReportHistoryView';
 import { ReportDefinitionsView } from './views/ReportDefinitionsView';
+import { ReportHistoryView } from './views/ReportHistoryView';
 
 const tabs = [
   { id: 'dashboard', label: 'Dashboard', icon: BarChart3, path: '/reports/dashboard' },

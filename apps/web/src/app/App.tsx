@@ -1,4 +1,5 @@
 import { BrowserRouter } from 'react-router-dom';
+
 import { AppProvider } from '@/core/components/AppProvider';
 import { AppRoutes } from '@/routes/AppRoutes';
 

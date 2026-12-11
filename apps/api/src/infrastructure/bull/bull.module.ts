@@ -1,5 +1,5 @@
-import { Global, Module } from '@nestjs/common';
 import { BullModule } from '@nestjs/bullmq';
+import { Global, Module } from '@nestjs/common';
 
 @Global()
 @Module({

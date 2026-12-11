@@ -1,3 +1,6 @@
+import * as fs from 'fs';
+import { extname, join } from 'path';
+
 import {
   Controller,
   Get,
@@ -13,23 +16,23 @@ import {
   UseInterceptors,
   UploadedFile,
 } from '@nestjs/common';
-import { ApiTags, ApiBearerAuth, ApiOperation, ApiConsumes } from '@nestjs/swagger';
 import { FileInterceptor } from '@nestjs/platform-express';
+import { ApiTags, ApiBearerAuth, ApiOperation, ApiConsumes } from '@nestjs/swagger';
+import * as bcrypt from 'bcryptjs';
 import { diskStorage } from 'multer';
-import { extname, join } from 'path';
 import { v4 as uuid } from 'uuid';
-import * as fs from 'fs';
-import { CreateUserUseCase } from '../application/create-user.use-case';
-import { ManageUserUseCase } from '../application/manage-user.use-case';
-import { CreateUserDto } from './dto/create-user.dto';
-import { UpdateLocaleDto } from './dto/update-locale.dto';
-import { UpdateProfileDto } from './dto/update-profile.dto';
-import { ChangePasswordDto } from './dto/change-password.dto';
-import { UpdateSecurityQuestionsDto, VerifyPasswordDto } from './dto/security-questions.dto';
+
 import { JwtAuthGuard } from '@/common/auth/jwt-auth.guard';
 import { CurrentUser } from '@/common/decorators/current-user.decorator';
 import { PrismaService } from '@/infrastructure/database/prisma.service';
-import * as bcrypt from 'bcryptjs';
+
+import { CreateUserUseCase } from '../application/create-user.use-case';
+import { ManageUserUseCase } from '../application/manage-user.use-case';
+import { ChangePasswordDto } from './dto/change-password.dto';
+import { CreateUserDto } from './dto/create-user.dto';
+import { UpdateSecurityQuestionsDto, VerifyPasswordDto } from './dto/security-questions.dto';
+import { UpdateLocaleDto } from './dto/update-locale.dto';
+import { UpdateProfileDto } from './dto/update-profile.dto';
 
 const PROFILE_UPLOAD_DIR = join(__dirname, '..', '..', '..', '..', 'uploads', 'profiles');
 

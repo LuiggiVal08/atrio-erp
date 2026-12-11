@@ -1,6 +1,6 @@
+import { PrismaService } from '../../../src/infrastructure/database/prisma.service';
 import { CashMovementService } from '../../../src/modules/cash-payments/application/cash-movement.service';
 import { CashPaymentsRepository } from '../../../src/modules/cash-payments/domain/cash-payments.repository.interface';
-import { PrismaService } from '../../../src/infrastructure/database/prisma.service';
 
 describe('CashMovementService', () => {
   let service: CashMovementService;

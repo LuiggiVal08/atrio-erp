@@ -7,6 +7,7 @@ import {
   UnauthorizedException,
   BadRequestException,
 } from '@nestjs/common';
+
 import { PrismaService } from '@/infrastructure/database/prisma.service';
 
 /** Applied after JWT authentication to every people/organization/employment route. */

@@ -1,16 +1,19 @@
-import type { INestApplication } from '@nestjs/common';
 import { randomUUID } from 'node:crypto';
+
+import type { INestApplication } from '@nestjs/common';
+
 import { PrismaService } from '@/infrastructure/database/prisma.service';
+import { CheckFiscalDocumentStatusUseCase } from '@/modules/fiscal/application/check-fiscal-document-status.use-case';
 import { PrepareFiscalDocumentUseCase } from '@/modules/fiscal/application/prepare-fiscal-document.use-case';
 import { SubmitFiscalDocumentUseCase } from '@/modules/fiscal/application/submit-fiscal-document.use-case';
-import { CheckFiscalDocumentStatusUseCase } from '@/modules/fiscal/application/check-fiscal-document-status.use-case';
 import { FISCAL_DOCUMENT_REPOSITORY } from '@/modules/fiscal/domain/fiscal-document.repository.interface';
 import { FiscalDriverRegistry } from '@/modules/fiscal/domain/fiscal-driver.interface';
 import { CoDianFiscalDriver } from '@/modules/fiscal/infrastructure/drivers/co-dian.fiscal-driver';
 import { DianGatewayService } from '@/modules/fiscal/infrastructure/drivers/dian/dian-gateway.service';
 import { NoopDianSigner } from '@/modules/fiscal/infrastructure/drivers/dian/noop.dian-signer';
-import { createTestApp, seedTestData, cleanupTestData, type TestSeed } from '../helpers/test-setup';
+
 import { startDianSoapStub } from '../helpers/dian-soap-stub';
+import { createTestApp, seedTestData, cleanupTestData, type TestSeed } from '../helpers/test-setup';
 
 describe('CO DIAN SOAP integration', () => {
   let app: INestApplication;

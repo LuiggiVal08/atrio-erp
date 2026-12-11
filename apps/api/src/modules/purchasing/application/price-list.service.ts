@@ -1,5 +1,7 @@
 import { BadRequestException, Inject, Injectable, NotFoundException } from '@nestjs/common';
+
 import { PrismaService } from '@/infrastructure/database/prisma.service';
+
 import { PriceListRepository } from '../domain/price-list.repository.interface';
 import { toBaseUnitCost } from '../domain/unit-cost';
 

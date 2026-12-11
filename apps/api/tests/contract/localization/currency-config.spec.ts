@@ -1,5 +1,6 @@
 import { INestApplication } from '@nestjs/common';
 import * as request from 'supertest';
+
 import { createTestApp, seedTestData, cleanupTestData, TestSeed } from '../../helpers/test-setup';
 
 describe('Currency Config API (contract)', () => {

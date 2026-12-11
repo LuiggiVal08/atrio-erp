@@ -13,22 +13,32 @@ import {
   UseGuards,
 } from '@nestjs/common';
 import { ApiOperation, ApiTags } from '@nestjs/swagger';
+
 import { JwtAuthGuard } from '@/common/auth/jwt-auth.guard';
 import { RbacGuard } from '@/common/auth/rbac.guard';
+import { CurrentUser } from '@/common/decorators/current-user.decorator';
 import { ModuleEnabledGuard } from '@/common/guards/module-enabled.guard';
 import { RequireModule } from '@/common/guards/require-module.decorator';
-import { CurrentUser } from '@/common/decorators/current-user.decorator';
-import { CashRegisterService } from '../application/cash-register.service';
-import { CashMovementService } from '../application/cash-movement.service';
-import { CashSessionService } from '../application/cash-session.service';
+import { PrismaService } from '@/infrastructure/database/prisma.service';
+
+import { BankAccountService } from '../application/bank-account.service';
 import { CashDenominationService } from '../application/cash-denomination.service';
+import { CashMovementService } from '../application/cash-movement.service';
+import { CashRegisterService } from '../application/cash-register.service';
+import { CashSessionService } from '../application/cash-session.service';
+import { DestinationSummaryService } from '../application/destination-summary.service';
 import {
   PaymentLineService,
   normalizeDenominationBreakdown,
 } from '../application/payment-line.service';
-import { DestinationSummaryService } from '../application/destination-summary.service';
-import { BankAccountService } from '../application/bank-account.service';
 import { WalletService } from '../application/wallet.service';
+import { CASH_MOVEMENT_DIRECTION } from '../domain/cash-session.entity';
+import {
+  DESTINATIONS_FOR_METHOD_TYPE,
+  DEFAULT_DESTINATION_FOR_METHOD_TYPE,
+  normalizePaymentDestinationType,
+  normalizePaymentMethodType,
+} from '../domain/payment-method.entity';
 import {
   CreateAccountOutflowDto,
   CreateBankAccountDto,
@@ -50,14 +60,6 @@ import {
   SubmitCountsDto,
 } from './dto/cash-session.dto';
 import { PrismaCashPaymentsRepository } from './prisma-cash-payments.repository';
-import { PrismaService } from '@/infrastructure/database/prisma.service';
-import {
-  DESTINATIONS_FOR_METHOD_TYPE,
-  DEFAULT_DESTINATION_FOR_METHOD_TYPE,
-  normalizePaymentDestinationType,
-  normalizePaymentMethodType,
-} from '../domain/payment-method.entity';
-import { CASH_MOVEMENT_DIRECTION } from '../domain/cash-session.entity';
 
 @ApiTags('Cash & Payments')
 @Controller('cash-payments')

@@ -1,9 +1,9 @@
+import type { CashRegisterDetail } from '@/modules/cash/hooks/useCashRegisterDetail';
+import { useCashAuditStore } from '@/modules/cash/store/cash-audit-store';
+import { useBaseCurrency } from '@/shared/hooks/useBaseCurrency';
 import { useTranslation } from '@/shared/hooks/useTranslation';
 import { getCurrencyLabel, normalizeCurrency } from '@/shared/lib/currency';
 import { formatMoney } from '@/shared/lib/format';
-import { useCashAuditStore } from '@/modules/cash/store/cash-audit-store';
-import type { CashRegisterDetail } from '@/modules/cash/hooks/useCashRegisterDetail';
-import { useBaseCurrency } from '@/shared/hooks/useBaseCurrency';
 
 export type MovementGroup = 'cash' | 'digital';
 export type CashTurnSummarySection = 'all' | 'kpis' | 'summary';

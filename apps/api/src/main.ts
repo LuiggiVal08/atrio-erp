@@ -1,12 +1,14 @@
+import { join } from 'path';
+
+import { ValidationPipe } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
 import { NestExpressApplication } from '@nestjs/platform-express';
-import { ValidationPipe } from '@nestjs/common';
 import { SwaggerModule, DocumentBuilder } from '@nestjs/swagger';
-import { join } from 'path';
+
 import { AppModule } from './app.module';
 import { GlobalExceptionFilter } from './common/filters/http-exception.filter';
-import { validationExceptionFactory } from './common/validation/validation-exception.factory';
 import { TenantAccessGuard } from './common/guards/tenant-access.guard';
+import { validationExceptionFactory } from './common/validation/validation-exception.factory';
 import { PrismaService } from './infrastructure/database/prisma.service';
 
 async function bootstrap() {

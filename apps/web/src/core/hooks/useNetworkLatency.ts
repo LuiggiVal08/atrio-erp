@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+
 import api from '@/shared/lib/api/client';
 
 const PING_INTERVAL_MS = 15_000;

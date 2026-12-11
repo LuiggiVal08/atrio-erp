@@ -1,9 +1,9 @@
-import { useCallback, useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
-
-import { Link } from 'react-router-dom';
 import { Moon, Send, Sun, X } from 'lucide-react';
-import { getCurrencySymbol } from '@/shared/lib/currency';
+import { useCallback, useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
+import { Link } from 'react-router-dom';
+
 import { useThemeStore, type ThemeMode } from '@/core/store/theme-store';
+import { getCurrencySymbol } from '@/shared/lib/currency';
 import { BrandLockup } from '@/shared/ui/BrandLockup';
 
 type Locale = 'es' | 'en';

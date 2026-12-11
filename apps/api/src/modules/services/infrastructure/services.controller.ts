@@ -11,13 +11,15 @@ import {
   UseGuards,
 } from '@nestjs/common';
 import { ApiOperation, ApiTags } from '@nestjs/swagger';
+
 import { JwtAuthGuard } from '@/common/auth/jwt-auth.guard';
-import { RequirePermission } from '@/common/auth/require-permission.decorator';
 import { RbacGuard } from '@/common/auth/rbac.guard';
+import { RequirePermission } from '@/common/auth/require-permission.decorator';
 import { CurrentUser } from '@/common/decorators/current-user.decorator';
 import { ModuleEnabledGuard } from '@/common/guards/module-enabled.guard';
 import { RequireModule } from '@/common/guards/require-module.decorator';
 import { PaymentLineService } from '@/modules/cash-payments/application/payment-line.service';
+
 import { ServiceCatalogService } from '../application/service-catalog.service';
 import { ServicePaymentService } from '../application/service-payment.service';
 import {

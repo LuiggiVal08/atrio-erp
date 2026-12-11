@@ -1,10 +1,11 @@
-import { useDeferredValue } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import api from '@/shared/lib/api/client';
-import { useTenantStore } from '@/core/tenant/store';
+import { useDeferredValue } from 'react';
+
 import { listQueryOptions, refQueryOptions } from '@/core/lib/query-defaults';
-import { useBaseCurrency } from '@/shared/hooks/useBaseCurrency';
+import { useTenantStore } from '@/core/tenant/store';
 import type { InventoryProduct } from '@/modules/inventory/store/inventory-store';
+import { useBaseCurrency } from '@/shared/hooks/useBaseCurrency';
+import api from '@/shared/lib/api/client';
 
 export interface PriceList {
   id: string;
