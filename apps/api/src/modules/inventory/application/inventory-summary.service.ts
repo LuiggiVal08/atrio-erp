@@ -91,7 +91,7 @@ export class InventorySummaryService {
       else if (quantity <= Math.max(product.minStock, product.reorderPoint)) stockHealth.low += 1;
       else stockHealth.healthy += 1;
 
-      const value = quantity * product.costPrice;
+      const value = quantity * Number(product.costPrice);
       totalValue += value;
       const key = product.categoryId;
       const entry = categoryValues.get(key) ?? { categoryId: key, name: product.category?.name ?? null, value: 0 };

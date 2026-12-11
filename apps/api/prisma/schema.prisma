@@ -569,9 +569,9 @@ model PurchaseInvoiceLineTax {
   tenantId       String   @map("tenant_id") @db.Uuid
   lineId         String   @map("line_id") @db.Uuid
   taxType        String   @map("tax_type")
-  baseImponible  Float    @map("base_imponible")
+  baseImponible  Decimal  @map("base_imponible") @db.Decimal(18, 2)
   percentage     Float
-  amount         Float
+  amount         Decimal  @db.Decimal(18, 2)
   isWithholding  Boolean  @default(false) @map("is_withholding")
   isCreditFiscal Boolean  @default(false) @map("is_credit_fiscal")
   createdAt      DateTime @default(now()) @map("created_at")
@@ -839,8 +839,8 @@ model Product {
   name              String
   description       String?
   categoryId        String?                  @map("category_id") @db.Uuid
-  unitPrice         Float                    @default(0) @map("unit_price")
-  costPrice         Float                    @default(0) @map("cost_price")
+  unitPrice         Decimal                  @default(0) @map("unit_price") @db.Decimal(18, 6)
+  costPrice         Decimal                  @default(0) @map("cost_price") @db.Decimal(18, 6)
   costCurrency      String                   @default("USD") @map("cost_currency") @db.VarChar(8)
   unitOfMeasure     ProductUnitOfMeasure     @default(UND) @map("unit_of_measure")
   valuationMethod   ProductValuationMethod   @default(WEIGHTED_AVERAGE) @map("valuation_method")
@@ -986,9 +986,9 @@ model ProductCostHistory {
   id          String   @id @default(uuid()) @db.Uuid
   tenantId    String   @map("tenant_id") @db.Uuid
   productId   String   @map("product_id") @db.Uuid
-  unitCost    Float    @map("unit_cost")
-  averageCost Float    @default(0) @map("average_cost")
-  lastCost    Float    @default(0) @map("last_cost")
+  unitCost    Decimal  @map("unit_cost") @db.Decimal(18, 6)
+  averageCost Decimal  @default(0) @map("average_cost") @db.Decimal(18, 6)
+  lastCost    Decimal  @default(0) @map("last_cost") @db.Decimal(18, 6)
   supplierId  String?  @map("supplier_id") @db.Uuid
   referenceId String?  @map("reference_id")
   createdAt   DateTime @default(now()) @map("created_at")
@@ -1013,7 +1013,7 @@ model StockLot {
   purchaseOrderId     String?   @map("purchase_order_id") @db.Uuid
   purchaseLineId      String?   @map("purchase_line_id") @db.Uuid
   purchaseOperationId String?   @map("purchase_operation_id")
-  unitCost            Float?    @map("unit_cost")
+  unitCost            Decimal?  @map("unit_cost") @db.Decimal(18, 6)
   currency            String?   @map("currency") @db.VarChar(8)
   conversionFactor    Float?    @map("conversion_factor")
   receivedQuantity    Float?    @map("received_quantity")
@@ -1875,7 +1875,7 @@ model SalesPriceListItem {
   tenantId    String    @map("tenant_id") @db.Uuid
   priceListId String    @map("price_list_id") @db.Uuid
   productId   String    @map("product_id") @db.Uuid
-  price       Float     @map("price")
+  price       Decimal   @map("price") @db.Decimal(18, 6)
   minQuantity Float?    @map("min_quantity")
   validFrom   DateTime? @map("valid_from")
   validTo     DateTime? @map("valid_to")
@@ -2110,7 +2110,7 @@ model PriceListItem {
   id          String   @id @default(uuid()) @db.Uuid
   priceListId String   @map("price_list_id") @db.Uuid
   productId   String   @map("product_id") @db.Uuid
-  unitPrice   Float    @map("unit_price")
+  unitPrice   Decimal  @map("unit_price") @db.Decimal(18, 6)
   createdAt   DateTime @default(now()) @map("created_at")
 
   priceList PriceList @relation(fields: [priceListId], references: [id], onDelete: Cascade)
@@ -2150,11 +2150,11 @@ model PriceRevisionItem {
   tenantId         String   @map("tenant_id") @db.Uuid
   revisionId       String   @map("revision_id") @db.Uuid
   productId        String   @map("product_id") @db.Uuid
-  unitPrice        Float    @map("unit_price")
+  unitPrice        Decimal  @map("unit_price") @db.Decimal(18, 6)
   purchaseUnit     String   @map("purchase_unit")
   conversionFactor Float    @map("conversion_factor")
   minQuantity      Float?   @map("min_quantity")
-  baseUnitCost     Float    @map("base_unit_cost")
+  baseUnitCost     Decimal  @map("base_unit_cost") @db.Decimal(18, 6)
   createdAt        DateTime @default(now()) @map("created_at")
 
   revision PriceRevision @relation(fields: [revisionId], references: [id], onDelete: Cascade)
@@ -2761,7 +2761,7 @@ model ProductionEntryLine {
   entryId            String                        @map("entry_id") @db.Uuid
   productId          String                        @map("product_id") @db.Uuid
   quantity           Float
-  unitCost           Float                         @default(0) @map("unit_cost")
+  unitCost           Decimal                       @default(0) @map("unit_cost") @db.Decimal(18, 6)
   batchCode          String?                       @map("batch_code")
   costEstimateSource ProductionCostEstimateSource? @map("cost_estimate_source")
   approvedByUserId   String?                       @map("approved_by_user_id") @db.Uuid

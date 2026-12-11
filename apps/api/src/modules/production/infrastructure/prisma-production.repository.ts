@@ -271,7 +271,7 @@ export class PrismaProductionRepository implements ProductionRepository {
         id: line.id,
         productId: line.productId,
         quantity: line.quantity,
-        unitCost: line.unitCost,
+        unitCost: Number(line.unitCost),
         costEstimateSource: line.costEstimateSource as ProductionEntryData['lines'][number]['costEstimateSource'],
         approvedByUserId: line.approvedByUserId,
       })),

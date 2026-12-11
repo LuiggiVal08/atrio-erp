@@ -148,7 +148,7 @@ export class PrismaInventoryRepository implements InventoryRepository {
             rate: data.rate ?? null,
           },
           });
-          if (created.costPrice > 0) await tx.productCostHistory.create({
+          if (Number(created.costPrice) > 0) await tx.productCostHistory.create({
             data: { tenantId: data.tenantId, productId: created.id, unitCost: created.costPrice, supplierId: data.primarySupplierId ?? null, referenceId: created.sku },
           });
           return created;
@@ -160,7 +160,7 @@ export class PrismaInventoryRepository implements InventoryRepository {
         if (barcode || !barcodeConflict || attempt >= 9) throw error;
       }
     }
-    return Object.assign(new Product(record.id, record.tenantId, record.sku, record.name, record.description, record.categoryId, record.unitPrice, record.costPrice, record.taxId, record.isService, record.isActive, record.createdAt, record.updatedAt, record.deletedAt, record.barcode, record.inventoryBehavior, record.blockOnNoStock), {
+    return Object.assign(new Product(record.id, record.tenantId, record.sku, record.name, record.description, record.categoryId, Number(record.unitPrice), Number(record.costPrice), record.taxId, record.isService, record.isActive, record.createdAt, record.updatedAt, record.deletedAt, record.barcode, record.inventoryBehavior, record.blockOnNoStock), {
       inputBehavior: record.inputBehavior,
       isSellable: record.isSellable,
     });
@@ -232,7 +232,7 @@ export class PrismaInventoryRepository implements InventoryRepository {
     const items = records.map(r => {
       const stockQty = r.stock?.reduce?.((sum, s) => sum + s.quantity, 0) ?? 0;
       const supplierLink = (r as any).supplierLinks?.[0];
-      return Object.assign(new Product(r.id, r.tenantId, r.sku, r.name, r.description, r.categoryId, r.unitPrice, r.costPrice, r.taxId, r.isService, r.isActive, r.createdAt, r.updatedAt, r.deletedAt, r.barcode, r.inventoryBehavior, r.blockOnNoStock), {
+      return Object.assign(new Product(r.id, r.tenantId, r.sku, r.name, r.description, r.categoryId, Number(r.unitPrice), Number(r.costPrice), r.taxId, r.isService, r.isActive, r.createdAt, r.updatedAt, r.deletedAt, r.barcode, r.inventoryBehavior, r.blockOnNoStock), {
         inputBehavior: r.inputBehavior,
         isSellable: r.isSellable,
         brandId: r.brandId,
@@ -322,7 +322,7 @@ export class PrismaInventoryRepository implements InventoryRepository {
   }
 
   private toProduct(record: ProductRecord): Product {
-    return Object.assign(new Product(record.id, record.tenantId, record.sku, record.name, record.description, record.categoryId, record.unitPrice, record.costPrice, record.taxId, record.isService, record.isActive, record.createdAt, record.updatedAt, record.deletedAt, record.barcode, record.inventoryBehavior, record.blockOnNoStock), {
+    return Object.assign(new Product(record.id, record.tenantId, record.sku, record.name, record.description, record.categoryId, Number(record.unitPrice), Number(record.costPrice), record.taxId, record.isService, record.isActive, record.createdAt, record.updatedAt, record.deletedAt, record.barcode, record.inventoryBehavior, record.blockOnNoStock), {
       inputBehavior: record.inputBehavior,
       isSellable: record.isSellable,
       brandId: record.brandId,
@@ -431,7 +431,7 @@ export class PrismaInventoryRepository implements InventoryRepository {
       else if (quantity <= minThreshold) health.low += 1;
       else health.healthy += 1;
 
-      const value = quantity * product.costPrice;
+      const value = quantity * Number(product.costPrice);
       skuCount += 1;
       totalUnits = new Prisma.Decimal(totalUnits).plus(quantity).toNumber();
       totalValue += value;
