@@ -34,8 +34,11 @@ const fixedDate = new Date('2026-12-09T12:00:00Z');
 const realDate = Date;
 (global as any).Date = class extends realDate {
   constructor(...args: any[]) {
-    if (args.length === 0) return new realDate('2026-12-09T12:00:00Z');
-    return new realDate(...args);
+    if (args.length === 0) {
+      super('2026-12-09T12:00:00Z');
+      return;
+    }
+    super(...(args as ConstructorParameters<DateConstructor>));
   }
 } as any;
 vi.spyOn(Date, 'now').mockReturnValue(fixedDate.getTime());

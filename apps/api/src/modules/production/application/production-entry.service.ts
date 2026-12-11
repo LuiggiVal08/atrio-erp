@@ -7,7 +7,6 @@ import {
 import {
   ProductionCostEstimateSource,
   ProductionEntry,
-  ProductionEntryData,
   ProductionEntryKind,
   calculateOutputUnitCost,
 } from '../domain/production-entry.entity';

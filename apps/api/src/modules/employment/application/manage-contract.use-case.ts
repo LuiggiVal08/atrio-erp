@@ -23,8 +23,6 @@ export class ManageContractUseCase {
     );
     if (overlapping.length > 0) throw new Error('Overlapping contracts are not allowed');
 
-    const startDate = new Date(data.startDate);
-    const endDate = data.endDate ? new Date(data.endDate) : null;
     const contract = await this.contractRepository.create(data);
 
     await this.employmentRepository.addChange({

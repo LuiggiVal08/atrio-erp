@@ -150,7 +150,7 @@ export function ProductSuppliersSection({
     try {
       await action();
       toastService.success(successMessage);
-    } catch (error) {
+    } catch {
       setFormError('No se pudo completar la operación. Inténtalo de nuevo.');
     }
   };

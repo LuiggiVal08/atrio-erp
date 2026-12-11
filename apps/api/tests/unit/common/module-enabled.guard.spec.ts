@@ -6,7 +6,7 @@ describe('ModuleEnabledGuard', () => {
   let guard: ModuleEnabledGuard;
   let reflector: Reflector;
 
-  const mockContext = (user: any, modules?: string[]) =>
+  const mockContext = (user: any, _modules?: string[]) =>
     ({
       switchToHttp: () => ({
         getRequest: () => ({

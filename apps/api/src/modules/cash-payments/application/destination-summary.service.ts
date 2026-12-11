@@ -79,26 +79,6 @@ function dateStringToUtcStartOfDay(dateStr: string, timeZone: string): Date {
 }
 
 /**
- * Parsea 'from' y 'to' (cadenas 'YYYY-MM-DD') como días locales en la zona
- * horaria del tenant y devuelve los instantes UTC de inicio y fin de rango.
- */
-function parseMovementDateRangeInTimezone(
-  from?: string,
-  to?: string,
-  timeZone: string = 'UTC',
-): { start: Date | undefined; end: Date | undefined } {
-  const start = from ? dateStringToUtcStartOfDay(from, timeZone) : undefined;
-  const end = to
-    ? new Date(dateStringToUtcStartOfDay(to, timeZone).getTime() + DAY_MS - 1)
-    : undefined;
-
-  if (start && end && start > end) {
-    throw new BadRequestException('Invalid date range');
-  }
-  return { start, end };
-}
-
-/**
  * Fin del día local en la zona horaria dada, expresado como instante UTC.
  * date es cualquier instante UTC; se interpreta su fecha local en la zona y
  * se devuelve el último milisegundo de ese día local como fecha UTC.
@@ -143,8 +123,7 @@ export class DestinationSummaryService {
       ? dateStringToUtcStartOfDay(from, timeZone)
       : new Date(endDate.getTime() - 29 * DAY_MS);
 
-    const [rows] = await Promise.all([
-      this.prisma.$queryRaw<RawRow[]>`
+    const rows = await this.prisma.$queryRaw<RawRow[]>`
         SELECT TO_CHAR(DATE_TRUNC('day', created_at AT TIME ZONE ${timeZone}), 'YYYY-MM-DD') AS day,
           destination_type,
           COALESCE(SUM(CASE
@@ -163,8 +142,7 @@ export class DestinationSummaryService {
           AND document_type IN ('sales_order', 'sales_invoice', 'service_bill')
           AND destination_type IN ('CASH_DRAWER', 'BANK_ACCOUNT', 'WALLET')
         GROUP BY day, destination_type
-      `,
-    ]);
+      `;
 
     const byDay = new Map<string, DayAccumulator>();
     for (const row of rows) {

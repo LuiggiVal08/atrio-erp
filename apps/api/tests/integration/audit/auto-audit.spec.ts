@@ -5,13 +5,13 @@ import { createTestApp, seedTestData, cleanupTestData, TestSeed } from '../../he
 
 describe('Auto Audit (integration)', () => {
   let app: INestApplication;
-  let prisma: PrismaService;
+  let _prisma: PrismaService;
   let seed: TestSeed;
   let categoryId: string;
 
   beforeAll(async () => {
     app = await createTestApp();
-    prisma = app.get(PrismaService);
+    _prisma = app.get(PrismaService);
   });
 
   afterAll(async () => {

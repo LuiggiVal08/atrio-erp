@@ -187,9 +187,10 @@ export function useApprovePurchaseInvoice() {
   const invalidate = useInvalidateInvoice();
   return useMutation({
     mutationFn: async ({ id, varianceReason }: { id: string; varianceReason?: string }) => {
-      const res = await api.patch(`/purchasing/invoices/${id}/approve`, {
-        ...(varianceReason?.trim() ? { varianceReason: varianceReason.trim() } : {}),
-      });
+      const res = await api.patch(
+        `/purchasing/invoices/${id}/approve`,
+        varianceReason?.trim() ? { varianceReason: varianceReason.trim() } : {},
+      );
       return res.data;
     },
     onSuccess: (_data, input) => invalidate(input.id),

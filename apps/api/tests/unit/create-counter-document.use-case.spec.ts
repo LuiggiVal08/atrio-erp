@@ -110,7 +110,7 @@ describe('CreateCounterDocumentUseCase', () => {
   it('should create a counter-document for an approved document', async () => {
     mockRepo.findById.mockResolvedValue(mockApprovedDoc as any);
 
-    const result = await useCase.execute('doc-1', mockInput, mockContext);
+    const _result = await useCase.execute('doc-1', mockInput, mockContext);
 
     expect(mockRepo.findById).toHaveBeenCalledWith('doc-1', 'tenant-1');
     expect(mockTx.document.create).toHaveBeenCalledTimes(1);

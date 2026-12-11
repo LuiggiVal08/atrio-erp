@@ -1,5 +1,4 @@
 import { ServicePaymentService } from '../../../src/modules/services/application/service-payment.service';
-import { SERVICES_REPOSITORY } from '../../../src/modules/services/domain/services.repository.interface';
 
 const bill = {
   id: 'bill-1',

@@ -48,7 +48,7 @@ export class VeFiscalPrinterDriver implements FiscalDriver {
       status: response.authorized === false ? FiscalStatus.SUBMITTED : FiscalStatus.AUTHORIZED,
       fiscalNumber: response.fiscalNumber,
       controlNumber: response.controlNumber,
-      metadata: { modality: this.key, ...(response.metadata ?? {}) },
+      metadata: { modality: this.key, ...response.metadata },
       artifacts,
     };
   }

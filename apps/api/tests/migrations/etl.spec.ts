@@ -5,10 +5,7 @@ import { BusinessPartnersModule } from '@/core/business-partners/infrastructure/
 import { PartnerMigrationService } from '@/core/business-partners/application/partner-migration.service';
 import { PARTNER_REPOSITORY } from '@/core/business-partners/domain/partner.repository.interface';
 import type { PartnerRepository } from '@/core/business-partners/domain/partner.repository.interface';
-import type {
-  NormalizedPartner,
-  ValidationResult,
-} from '@/core/business-partners/domain/migration.types';
+import type { NormalizedPartner } from '@/core/business-partners/domain/migration.types';
 
 describe('PartnerMigrationService (ETL)', () => {
   let service: PartnerMigrationService;
@@ -355,7 +352,7 @@ describe('PartnerMigrationService (ETL)', () => {
       },
     });
 
-    const report1 = await service.runMigration(testTenantId, batchId);
+    await service.runMigration(testTenantId, batchId);
     const report2 = await service.runMigration(testTenantId, batchId);
 
     expect(report2.partnersCreated).toBe(0);

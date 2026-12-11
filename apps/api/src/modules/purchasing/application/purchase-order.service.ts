@@ -34,7 +34,6 @@ import {
 } from '../domain/purchase-order-state-machine';
 import { OperationIdempotencyService } from '@/common/idempotency/operation-idempotency.service';
 import { PriceListService } from './price-list.service';
-import type { ResolvedSupplierPrice } from '../domain/price-list.repository.interface';
 
 export interface CreatePurchaseOrderLineInput {
   productId: string;
@@ -491,7 +490,7 @@ export class PurchaseOrderService {
     return this.repo.updateOrder(id, { ...updateData, updatedById });
   }
 
-  async transitionStatus(id: string, status: string, tenantId?: string, userId?: string) {
+  async transitionStatus(id: string, status: string, tenantId?: string, _userId?: string) {
     const order = await this.repo.findOrderById(id);
     if (!order || (tenantId && order.tenantId !== tenantId))
       throw new NotFoundException('Purchase order not found');
@@ -544,7 +543,7 @@ export class PurchaseOrderService {
     await this.repo.deleteOrder(id);
   }
 
-  async approve(id: string, tenantId?: string, userId?: string) {
+  async approve(id: string, tenantId?: string, _userId?: string) {
     const order = await this.repo.findOrderById(id);
     if (!order || (tenantId && order.tenantId !== tenantId))
       throw new NotFoundException('Purchase order not found');

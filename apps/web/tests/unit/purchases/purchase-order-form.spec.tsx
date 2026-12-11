@@ -89,11 +89,6 @@ async function openCreateModal() {
   return screen.findByRole('dialog', { name: 'Crear orden de compra' });
 }
 
-async function confirmCreateOrder() {
-  await openCreateModal();
-  fireEvent.click(screen.getByRole('button', { name: 'Crear orden' }));
-}
-
 afterEach(() => {
   cleanup();
   vi.clearAllMocks();

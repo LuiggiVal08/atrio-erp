@@ -17,12 +17,11 @@ import { FiscalService } from '../domain/fiscal.service';
 import { FiscalProcessorService } from '../application/fiscal-processor.service';
 import { PrepareFiscalDocumentUseCase } from '../application/prepare-fiscal-document.use-case';
 import { SubmitFiscalDocumentUseCase } from '../application/submit-fiscal-document.use-case';
-import { CheckFiscalDocumentStatusUseCase } from '../application/check-fiscal-document-status.use-case';
+
 import {
   FISCAL_DOCUMENT_REPOSITORY,
   type FiscalDocumentRepository,
 } from '../domain/fiscal-document.repository.interface';
-import type { FiscalInvoiceData, ContributorType } from '@atrio/core-accounting';
 
 @ApiTags('Fiscal')
 @Controller('fiscal')
@@ -40,14 +39,14 @@ export class FiscalController {
   @Post('calculate')
   @RequirePermission('sales:invoice:fiscal')
   @ApiOperation({ summary: 'Calcular impuestos y retenciones para una factura' })
-  calculateTaxes(@Body() body: { invoiceId: string }, @CurrentUser() user: any) {
+  calculateTaxes(@Body() body: { invoiceId: string }, @CurrentUser() _user: any) {
     return this.processor.processInvoice(body.invoiceId);
   }
 
   @Post('submit')
   @RequirePermission('sales:invoice:fiscal')
   @ApiOperation({ summary: 'Enviar factura al ente fiscal (DIAN/SENIAT)' })
-  submitToFiscal(@Body() body: { invoiceId: string }, @CurrentUser() user: any) {
+  submitToFiscal(@Body() body: { invoiceId: string }, @CurrentUser() _user: any) {
     return this.processor.submitToFiscalEntity(body.invoiceId);
   }
 

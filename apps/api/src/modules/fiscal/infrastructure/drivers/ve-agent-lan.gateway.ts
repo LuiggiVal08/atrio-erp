@@ -188,7 +188,7 @@ export class VeAgentLanGateway implements VePrintGateway {
           'X-Fiscal-Agent-Key': this.apiKey,
           ...extraHeaders,
         },
-        body: body ? JSON.stringify(body) : undefined,
+        ...(method === 'POST' && body ? { body: JSON.stringify(body) } : {}),
         signal: controller.signal,
       });
       const text = await response.text();

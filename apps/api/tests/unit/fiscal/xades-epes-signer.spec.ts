@@ -1,11 +1,4 @@
-import { generateKeyPairSync, createHash } from 'node:crypto';
 import { XadesEpesSigner } from '@/modules/fiscal/infrastructure/drivers/dian/xades-epes-signer';
-
-function makeCertAndKey() {
-  // Self-signed cert via openssl-like fallback isn't available; use node keypair and a minimal PEM cert approach by signing CSR not trivial.
-  // Instead generate key and create a fake cert using X509Certificate is not possible. We'll create via openssl command.
-  return null;
-}
 
 describe('XadesEpesSigner', () => {
   it('injects ds:Signature into unsigned invoice xml', async () => {

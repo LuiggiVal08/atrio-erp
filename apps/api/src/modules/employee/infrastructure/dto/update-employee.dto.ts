@@ -8,7 +8,7 @@ import {
   ValidateNested,
 } from 'class-validator';
 import { Type } from 'class-transformer';
-import { EmployeeStatus } from '../../domain/employee.entity';
+
 import { IdentificationType } from '@prisma/client';
 import { AddressInputDto } from '@/modules/geo/infrastructure/dto/address-input.dto';
 

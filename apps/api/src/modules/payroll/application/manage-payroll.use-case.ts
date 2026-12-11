@@ -10,7 +10,6 @@ import {
   UpdatePayrollConceptData,
 } from '../domain/payroll.repository.interface';
 import {
-  PayrollCalculationMode,
   PayrollFrequency,
   PayrollLineSource,
   PayrollLineType,

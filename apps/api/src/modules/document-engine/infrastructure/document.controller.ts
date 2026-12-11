@@ -4,7 +4,6 @@ import {
   Body,
   Get,
   Param,
-  Patch,
   Delete,
   UseGuards,
   HttpCode,
@@ -25,8 +24,6 @@ import { DocumentStatus } from '../domain/document.entity';
 import { CreateDocumentDto } from './dto/create-document.dto';
 import {
   TransitionDocumentDto,
-  SubmitDocumentDto,
-  ApproveDocumentDto,
   RejectDocumentDto,
   CreateCounterDocumentDto,
 } from './dto/transition-document.dto';

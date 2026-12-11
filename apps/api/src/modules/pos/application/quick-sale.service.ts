@@ -252,7 +252,7 @@ export class QuickSaleService {
         primaryChange?.currency ?? data.changeCurrency ?? documentCurrency,
       );
       const changeAmount = round2(primaryChange?.deliveredAmount ?? 0);
-      const changeExchangeRate = primaryChange?.exchangeRate ?? documentToBaseRate;
+      const _changeExchangeRate = primaryChange?.exchangeRate ?? documentToBaseRate;
       const changeBaseAmount = round2(
         payableChangeLines.reduce((sum, line) => sum + line.deliveredBaseAmount, 0),
       );

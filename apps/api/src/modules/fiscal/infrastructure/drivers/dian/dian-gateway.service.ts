@@ -59,7 +59,7 @@ export class DianGatewayService {
 
   async submit(
     payload: CanonicalFiscalPayload,
-    idempotencyKey: string,
+    _idempotencyKey: string,
   ): Promise<DianSubmissionResponse> {
     const issueDate = payload.issuedAt.slice(0, 10);
     const issueTime = `${payload.issuedAt.slice(11, 19)}-00:00`;

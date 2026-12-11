@@ -188,7 +188,7 @@ describe('PosSaleService', () => {
       mockRepo.findOrderById.mockResolvedValue(makeSale());
       mockRepo.updateOrder.mockResolvedValue(makeSale({ id: 'sale-1' }));
 
-      const result = await service.updateDraft('sale-1', {
+      const _result = await service.updateDraft('sale-1', {
         userId: 'u1',
         partnerName: 'New Name',
       });
@@ -318,7 +318,7 @@ describe('PosSaleService', () => {
     }
 
     it('should checkout a draft sale', async () => {
-      const { sale } = setupCheckoutMocks();
+      setupCheckoutMocks();
 
       const result = await service.checkout('sale-1', 'u1', 't1', 'wh-1');
 

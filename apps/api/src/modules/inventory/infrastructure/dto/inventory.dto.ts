@@ -1,4 +1,4 @@
-import { Transform, Type } from 'class-transformer';
+import { Type } from 'class-transformer';
 import {
   IsString,
   IsNumber,
@@ -175,7 +175,7 @@ export class CreateBranchDto {
   @IsOptional() @IsUUID() taxRegimeId?: string;
   @IsOptional()
   @Matches(
-    /^(UTC|(America|Europe|Asia|Africa|Australia|Pacific|Atlantic|Indian|Antarctica|Arctic|Etc)\/[A-Za-z_+\-]+(?:\/[A-Za-z_+\-]+)?)$/,
+    /^(UTC|(America|Europe|Asia|Africa|Australia|Pacific|Atlantic|Indian|Antarctica|Arctic|Etc)\/[A-Za-z_+-]+(?:\/[A-Za-z_+-]+)?)$/,
   )
   timezone?: string;
   @IsOptional() @Matches(/^([01]\d|2[0-3]):[0-5]\d$/) fiscalCutoffTime?: string;
@@ -193,7 +193,7 @@ export class UpdateBranchDto {
   @IsOptional() @IsUUID() taxRegimeId?: string | null;
   @IsOptional()
   @Matches(
-    /^(UTC|(America|Europe|Asia|Africa|Australia|Pacific|Atlantic|Indian|Antarctica|Arctic|Etc)\/[A-Za-z_+\-]+(?:\/[A-Za-z_+\-]+)?)$/,
+    /^(UTC|(America|Europe|Asia|Africa|Australia|Pacific|Atlantic|Indian|Antarctica|Arctic|Etc)\/[A-Za-z_+-]+(?:\/[A-Za-z_+-]+)?)$/,
   )
   timezone?: string | null;
   @IsOptional() @Matches(/^([01]\d|2[0-3]):[0-5]\d$/) fiscalCutoffTime?: string | null;

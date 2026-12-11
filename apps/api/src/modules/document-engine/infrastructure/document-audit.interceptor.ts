@@ -42,7 +42,7 @@ export class DocumentAuditInterceptor implements NestInterceptor {
     );
   }
 
-  private mapRouteToEventType(method: string, url: string, responseBody: any): string {
+  private mapRouteToEventType(method: string, url: string, _responseBody: any): string {
     if (url.includes('/submit')) return 'document.submitted';
     if (url.includes('/approve')) return 'document.approved';
     if (url.includes('/reject')) return 'document.rejected';

@@ -4,7 +4,7 @@ import { OnEvent } from '@nestjs/event-emitter';
 @Injectable()
 export class PurchaseReceiveEventHandler {
   @OnEvent('document.received')
-  async handleDocumentReceived(payload: {
+  async handleDocumentReceived(_payload: {
     eventType: string;
     tenantId: string;
     documentId: string;

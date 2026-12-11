@@ -5,7 +5,6 @@ import {
   Get,
   Param,
   Patch,
-  Delete,
   UseGuards,
   HttpCode,
   HttpStatus,

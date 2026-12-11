@@ -1,12 +1,4 @@
-import {
-  IsIn,
-  IsNotEmpty,
-  IsOptional,
-  IsString,
-  MaxLength,
-  MinLength,
-  ValidateIf,
-} from 'class-validator';
+import { IsIn, IsNotEmpty, IsString, MaxLength, MinLength, ValidateIf } from 'class-validator';
 
 export class EmployeePaymentDetailsDto {
   @IsIn(['BANK', 'MOBILE_PAYMENT']) method!: 'BANK' | 'MOBILE_PAYMENT';
