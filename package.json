@@ -14,10 +14,12 @@
     "lint:fix": "oxlint --fix apps/api apps/web packages",
     "format": "oxfmt apps/api apps/web packages",
     "format:check": "oxfmt --check apps/api apps/web packages",
-    "format:list": "oxfmt --list-different apps/api apps/web packages"
+    "format:list": "oxfmt --list-different apps/api apps/web packages",
+    "lint:type-aware": "oxlint --type-aware apps/api"
   },
   "devDependencies": {
     "oxfmt": "0.82.0",
-    "oxlint": "1.97.0"
+    "oxlint": "1.97.0",
+    "tsrs": "7.1.0-rc.3"
   }
 }

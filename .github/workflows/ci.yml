@@ -68,6 +68,9 @@ jobs:
       - name: Generate Prisma client
         run: npx prisma generate
 
+      - name: Oxlint (type-aware, API)
+        run: npx oxlint --type-aware .
+
       - name: Run migrations
         run: npx prisma migrate deploy
         env:

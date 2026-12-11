@@ -9,7 +9,6 @@
     "target": "ES2022",
     "sourceMap": true,
     "outDir": "./dist",
-    "baseUrl": ".",
     "incremental": true,
     "skipLibCheck": true,
     "allowJs": true,
@@ -19,7 +18,7 @@
     "forceConsistentCasingInFileNames": true,
     "noFallthroughCasesInSwitch": true,
     "paths": {
-      "@/*": ["src/*"],
+      "@/*": ["./src/*"],
       "@atrio/core-accounting": ["../../packages/core-accounting/dist"],
       "@atrio/l10n_ve": ["../../packages/l10n_ve/dist"],
       "@atrio/l10n_co": ["../../packages/l10n_co/dist"]
