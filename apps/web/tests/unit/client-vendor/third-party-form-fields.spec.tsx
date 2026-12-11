@@ -18,6 +18,7 @@ vi.mock('@/shared/lib/api/client', () => ({
 }));
 vi.mock('@/core/components/VirtualGrid', () => ({ VirtualGrid: () => null }));
 vi.mock('@/shared/hooks/useClients', () => ({
+  useClients: () => ({ data: [] }),
   useClientsPage: () => ({
     data: { data: [], total: 0 },
     isLoading: false,
@@ -80,7 +81,7 @@ describe('client-vendor module boundaries', () => {
 
   it('renders contact labels and errors through the shared field component', async () => {
     renderView(VendorListView);
-    fireEvent.click(screen.getByRole('button', { name: /crear/i }));
+    fireEvent.click(screen.getByRole('button', { name: /registrar proveedor/i }));
     fireEvent.click(screen.getByRole('button', { name: /agregar contacto/i }));
     fireEvent.change(screen.getByLabelText('Nombre completo'), { target: { value: 'Ana' } });
 
@@ -105,7 +106,7 @@ describe('client-vendor module boundaries', () => {
     );
 
     renderView(VendorListView);
-    fireEvent.click(screen.getByRole('button', { name: /crear/i }));
+    fireEvent.click(screen.getByRole('button', { name: /registrar proveedor/i }));
     const legalName = screen.getByLabelText(/Razón Social/) as HTMLInputElement;
     fireEvent.change(legalName, { target: { value: 'Proveedor de prueba' } });
     fireEvent.change(screen.getAllByLabelText('Documento')[0], { target: { value: 'J123456789' } });

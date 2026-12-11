@@ -3,14 +3,24 @@ import { useNavigate } from 'react-router-dom';
 import { useForm, useStore } from '@tanstack/react-form';
 import { Switch } from '@heroui/react';
 import { Cell, Pie, PieChart, ResponsiveContainer, Tooltip } from 'recharts';
-import { Building2, ChevronDown, ChevronUp, ChevronsUpDown, UserCheck, UserMinus } from 'lucide-react';
+import { Building2, ChevronDown, ChevronUp, ChevronsUpDown, CreditCard, Download, Filter, MoreVertical, Wallet } from 'lucide-react';
 import { useTranslation } from '@/shared/hooks/useTranslation';
 import { getCurrencyOptions } from '@/shared/lib/currency';
 import { useVendors, useVendorsPage } from '@/shared/hooks/useVendors';
+import { useClients, type Client } from '@/shared/hooks/useClients';
 import { useCategories } from '@/shared/hooks/useCategories';
 import { useBrands } from '@/modules/inventory/hooks/useBrands';
 import { useCreateVendor } from '@/modules/client-vendor/hooks/useCreateVendor';
-import { Drawer } from '@heroui/react';
+import { usePurchaseInvoices, type PurchaseInvoice } from '@/modules/purchases/hooks/usePurchaseInvoices';
+import { formatMoney } from '@/shared/lib/format';
+import {
+  Drawer,
+  Dropdown,
+  DropdownItem,
+  DropdownMenu,
+  DropdownPopover,
+  DropdownTrigger,
+} from '@heroui/react';
 import { ListPage } from '@/core/components/ListPage';
 import { ListPagination } from '@/core/components/ListPagination';
 import { StatusPill } from '@/core/components/StatusPill';
@@ -35,10 +45,15 @@ import {
 interface VendorRow {
   id: string;
   legalName: string;
+  commercialName: string;
   documentId: string;
   email: string;
   phone: string;
   isActive: boolean;
+  conditions: string;
+  orderCount: number;
+  debt: number;
+  debtCurrency: string;
 }
 
 const defaultValues: VendorFormValues = {
@@ -114,10 +129,13 @@ export function VendorListView() {
   const [search, setSearch] = useState('');
   const deferredSearch = useDeferredValue(search);
   const [showForm, setShowForm] = useState(false);
+  const [showFilters, setShowFilters] = useState(false);
+  const [statusFilter, setStatusFilter] = useState<'all' | 'active' | 'inactive'>('all');
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(25);
   const { data: vendorPage, isLoading, refetch, isFetching } = useVendorsPage(deferredSearch || undefined, page, pageSize);
   const { data: allVendors, isPending: metricsPending } = useVendors();
+  const { data: allClients = [] } = useClients();
   const vendors = vendorPage?.data ?? [];
   const total = vendorPage?.total ?? 0;
   const totalPages = Math.max(1, Math.ceil(total / pageSize));
@@ -127,6 +145,13 @@ export function VendorListView() {
     return { total: list.length, active, inactive: list.length - active };
   }, [allVendors]);
   const activeRate = metrics.total > 0 ? Math.round((metrics.active / metrics.total) * 100) : 0;
+  const inactiveRate = metrics.total > 0 ? 100 - activeRate : 0;
+  const paymentConditions = useMemo(() => summarizePaymentConditions(allVendors ?? []), [allVendors]);
+  const purchaseInvoicesQuery = usePurchaseInvoices();
+  const payableSummary = useMemo(
+    () => summarizePayable(purchaseInvoicesQuery.data ?? []),
+    [purchaseInvoicesQuery.data],
+  );
   const distribution = useMemo(
     () => [
       { name: t('vendors.metricsActive'), value: metrics.active, color: 'var(--status-success)' },
@@ -280,18 +305,31 @@ export function VendorListView() {
   const [sortColumn, setSortColumn] = useState<keyof VendorRow | null>('legalName');
   const [sortDirection, setSortDirection] = useState<'asc' | 'desc'>('asc');
   const rows: VendorRow[] = useMemo(() => {
-    const base = vendors.map((v: any) => ({
-      id: v.id,
-      legalName: v.legalName,
-      documentId: v.documentId,
-      email: v.email ?? '',
-      phone: v.phone ?? '',
-      isActive: v.isActive !== false,
-    }));
+    const invoices = purchaseInvoicesQuery.data ?? [];
+    const base = vendors.map((v: any) => {
+      const payable = summarizePayable(invoices.filter((invoice) => invoice.vendorId === v.id));
+      return {
+        id: v.id,
+        legalName: v.legalName,
+        commercialName: v.commercialName ?? '',
+        documentId: v.documentId ?? v.taxId ?? '',
+        email: v.email ?? '',
+        phone: v.phone ?? '',
+        isActive: v.isActive !== false,
+        conditions: vendorPaymentCondition(v.paymentTerms),
+        orderCount: payable.activeOrders,
+        debt: payable.total,
+        debtCurrency: payable.currency,
+      };
+    });
     if (!sortColumn) return base;
     const dir = sortDirection === 'asc' ? 1 : -1;
     return [...base].sort((a, b) => dir * compareSortValues(a[sortColumn], b[sortColumn]));
-  }, [vendors, sortColumn, sortDirection]);
+  }, [vendors, purchaseInvoicesQuery.data, sortColumn, sortDirection]);
+
+  const filteredRows = statusFilter === 'all'
+    ? rows
+    : rows.filter((row) => row.isActive === (statusFilter === 'active'));
 
   const toggleSort = (key: keyof VendorRow) => {
     if (sortColumn === key) setSortDirection((d) => (d === 'asc' ? 'desc' : 'asc'));
@@ -665,16 +703,26 @@ export function VendorListView() {
               type="text"
               value={search}
               onChange={(e) => { setSearch(e.target.value); setPage(1); }}
-              placeholder={t('common.search')}
-              aria-label={t('common.search')}
+              placeholder={t('vendors.searchPlaceholder')}
+              aria-label={t('vendors.searchPlaceholder')}
               className="w-full rounded-lg border border-border bg-surface px-3 py-1.5 text-xs text-text-primary placeholder:text-text-secondary focus:border-accent focus:outline-none sm:w-56"
             />
+            <button
+              type="button"
+              onClick={() => setShowFilters((value) => !value)}
+              aria-expanded={showFilters}
+              className="inline-flex items-center gap-1.5 rounded-lg border border-border px-3 py-1.5 text-xs font-medium text-text-secondary hover:bg-surface-hover hover:text-text-primary"
+            >
+              <Filter size={13} aria-hidden="true" />
+              Filtros
+            </button>
             {!isLoading && (
               <span className="text-xs text-text-secondary">
                 {t('vendors.count').replace('{count}', String(total))}
               </span>
             )}
             <button
+              type="button"
               onClick={() => {
                 clearServerErrors(form);
                 setServerError('');
@@ -682,22 +730,83 @@ export function VendorListView() {
               }}
               className="rounded-lg bg-accent px-3 py-1.5 text-xs font-semibold text-on-accent hover:bg-accent-hover"
             >
-              + {t('common.create')}
+              {t('vendors.create')}
             </button>
+            <button
+              type="button"
+              onClick={() => downloadClientsCsv(allClients)}
+              aria-label="Descargar CSV"
+              title="Descargar listado de clientes en CSV"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-border px-3 py-1.5 text-xs font-medium text-text-secondary hover:bg-surface-hover hover:text-text-primary"
+            >
+              <Download size={13} aria-hidden="true" />
+              Descargar CSV
+            </button>
+            <Dropdown>
+              <DropdownTrigger
+                aria-label="Más opciones"
+                className="inline-flex h-7 w-7 items-center justify-center rounded-lg border border-border text-text-secondary hover:bg-surface-hover hover:text-text-primary"
+              >
+                <MoreVertical size={14} aria-hidden="true" />
+              </DropdownTrigger>
+              <DropdownPopover placement="bottom end" className="border border-border bg-overlay text-text-primary">
+                <DropdownMenu
+                  aria-label="Más opciones"
+                  onAction={(key) => {
+                    if (key === 'refresh') void refetch();
+                    if (key === 'export-csv') downloadClientsCsv(allClients);
+                    if (key === 'create-vendor') {
+                      clearServerErrors(form);
+                      setServerError('');
+                      setShowForm(true);
+                    }
+                  }}
+                >
+                  <DropdownItem id="refresh" key="refresh" textValue="Recargar">Recargar</DropdownItem>
+                  <DropdownItem id="export-csv" key="export-csv" textValue="Descargar CSV">Descargar CSV</DropdownItem>
+                  <DropdownItem id="create-vendor" key="create-vendor" textValue="Registrar proveedor">Registrar proveedor</DropdownItem>
+                </DropdownMenu>
+              </DropdownPopover>
+            </Dropdown>
           </>
         }
       >
-        <div className="mb-4 grid shrink-0 grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
-          <div className="flex min-h-[132px] flex-col rounded-xl border border-accent-secondary/40 bg-accent-secondary-alpha p-4 ring-1 ring-accent-secondary/20 shadow-[0_0_0_1px_var(--accent-secondary-alpha),0_12px_32px_-16px_var(--accent-secondary-glow)]">
+        {showFilters && (
+          <div className="mb-[16px] flex shrink-0 flex-wrap items-end gap-3 rounded-xl border border-border bg-surface p-4">
+            <label className="min-w-[12rem] text-xs font-medium text-text-secondary">
+              Estado
+              <select
+                value={statusFilter}
+                onChange={(event) => setStatusFilter(event.target.value as 'all' | 'active' | 'inactive')}
+                className="mt-1 w-full rounded-lg border border-border bg-canvas px-3 py-2 text-sm text-text-primary focus:border-accent focus:outline-none"
+              >
+                <option value="all">Todos</option>
+                <option value="active">Activos</option>
+                <option value="inactive">Inactivos</option>
+              </select>
+            </label>
+            <button type="button" onClick={() => setStatusFilter('all')} className="rounded-lg border border-border px-3 py-2 text-xs text-text-secondary hover:bg-surface-hover">Limpiar</button>
+          </div>
+        )}
+        <div className="mb-[16px] grid shrink-0 grid-cols-1 gap-[16px] sm:grid-cols-2 xl:grid-cols-4">
+          <MetricCard
+            label={t('vendors.metricsTotal')}
+            value={metrics.total}
+            loading={metricsPending}
+            icon={Building2}
+            tone="secondary"
+            featuredHint={`${activeRate}% ${t('vendors.metricsActive').toLowerCase()}`}
+          />
+          <div className="flex min-h-[132px] flex-col rounded-[12px] border border-accent-secondary/40 bg-accent-secondary-alpha p-[16px] ring-1 ring-accent-secondary/20 shadow-[0_0_0_1px_var(--accent-secondary-alpha),0_12px_32px_-16px_var(--accent-secondary-glow)]">
             <div className="flex items-center justify-between gap-2">
-              <p className="text-[11px] font-medium uppercase tracking-wide text-accent-secondary">
+              <p className="text-[13px] font-semibold text-accent-secondary">
                 {t('vendors.metricsDistribution')}
               </p>
               <span className="rounded-md bg-surface/70 px-1.5 py-0.5 font-mono text-[10px] font-semibold tabular-nums text-accent-secondary">
                 {activeRate}%
               </span>
             </div>
-            <div className="mt-3 flex items-center gap-4">
+            <div className="mt-[12px] flex items-center gap-[12px]">
               <div className="relative h-20 w-20 shrink-0">
                 {metricsPending ? (
                   <div className="h-full w-full animate-pulse rounded-full bg-surface-hover" />
@@ -736,62 +845,61 @@ export function VendorListView() {
                       </PieChart>
                     </ResponsiveContainer>
                     <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center">
-                      <span className="font-mono text-sm font-bold tabular-nums text-text-primary">{metrics.total}</span>
-                      <span className="text-[9px] uppercase tracking-wide text-text-secondary">{t('vendors.metricsTotal')}</span>
+                      <span className="text-sm font-bold tabular-nums text-text-primary">{metrics.total}</span>
                     </div>
                   </>
                 )}
               </div>
-              <ul className="min-w-0 flex-1 space-y-2 text-[11px]">
-                <li className="flex min-w-0 items-center gap-1.5 text-text-secondary">
-                  <span className="h-2 w-2 shrink-0 rounded-full bg-success" aria-hidden="true" />
-                  <span className="min-w-0 truncate" title={t('vendors.metricsActive')}>{t('vendors.metricsActive')}</span>
-                  <span className="ml-auto font-mono font-semibold tabular-nums text-text-primary">{metrics.active}</span>
-                </li>
-                <li className="flex min-w-0 items-center gap-1.5 text-text-secondary">
-                  <span className="h-2 w-2 shrink-0 rounded-full bg-error" aria-hidden="true" />
-                  <span className="min-w-0 truncate" title={t('vendors.metricsInactive')}>{t('vendors.metricsInactive')}</span>
-                  <span className="ml-auto font-mono font-semibold tabular-nums text-text-primary">{metrics.inactive}</span>
-                </li>
-                <li className="pt-1">
-                  <div role="img" aria-label={`${t('vendors.metricsActive')}: ${activeRate}%`} className="h-1.5 w-full overflow-hidden rounded-full bg-surface-hover">
+              <ul className="min-w-0 flex-1 space-y-[8px] text-[11px]">
+                <li>
+                  <div className="flex min-w-0 items-center gap-1.5 text-text-secondary">
+                    <span className="h-2 w-2 shrink-0 rounded-full bg-success" aria-hidden="true" />
+                    <span className="min-w-0 truncate" title={t('vendors.metricsActive')}>{t('vendors.metricsActive')}</span>
+                    <span className="ml-auto tabular-nums text-text-primary">{metrics.active}</span>
+                  </div>
+                  <div className="mt-1 h-[4px] w-full overflow-hidden rounded-full bg-surface-hover">
                     <div className="h-full rounded-full bg-success" style={{ width: `${activeRate}%` }} />
+                  </div>
+                </li>
+                <li>
+                  <div className="flex min-w-0 items-center gap-1.5 text-text-secondary">
+                    <span className="h-2 w-2 shrink-0 rounded-full bg-error" aria-hidden="true" />
+                    <span className="min-w-0 truncate" title={t('vendors.metricsInactive')}>{t('vendors.metricsInactive')}</span>
+                    <span className="ml-auto tabular-nums text-text-primary">{metrics.inactive}</span>
+                  </div>
+                  <div className="mt-1 h-[4px] w-full overflow-hidden rounded-full bg-surface-hover">
+                    <div className="h-full rounded-full bg-error" style={{ width: `${inactiveRate}%` }} />
                   </div>
                 </li>
               </ul>
             </div>
           </div>
           <MetricCard
-            label={t('vendors.metricsTotal')}
-            value={metrics.total}
+            label="Condiciones de pago"
+            subtitle="Días crédito promedio"
+            value={paymentConditions.value}
             loading={metricsPending}
-            icon={Building2}
+            icon={CreditCard}
             tone="secondary"
-            featuredHint={`${activeRate}% ${t('vendors.metricsActive').toLowerCase()}`}
+            featuredHint={paymentConditions.footer}
           />
           <MetricCard
-            label={t('vendors.metricsActive')}
-            value={metrics.active}
-            loading={metricsPending}
-            icon={UserCheck}
-            tone="success"
-            featuredHint={metrics.total > 0 ? `${metrics.active}/${metrics.total}` : undefined}
-          />
-          <MetricCard
-            label={t('vendors.metricsInactive')}
-            value={metrics.inactive}
-            loading={metricsPending}
-            icon={UserMinus}
-            tone={metrics.inactive > 0 ? 'error' : 'neutral'}
+            label="Cuentas por pagar"
+            subtitle={`${formatMoney(payableSummary.overdue, payableSummary.currency)} Vencido`}
+            value={formatMoney(payableSummary.total, payableSummary.currency)}
+            loading={purchaseInvoicesQuery.isPending}
+            icon={Wallet}
+            tone={payableSummary.overdue > 0 ? 'error' : 'neutral'}
+            featuredHint={`Ordenes activas: ${payableSummary.activeOrders} ${payableSummary.activeOrders === 1 ? 'orden' : 'órdenes'}`}
           />
         </div>
         <div className="overflow-x-auto rounded-xl border border-border bg-surface">
-          <table className="w-full min-w-[920px] text-left text-sm">
+          <table className="w-full min-w-[1100px] text-left text-sm">
             <thead>
               <tr className="border-b border-border text-xs font-semibold text-text-secondary">
                 <th className="px-4 py-3" aria-sort={sortColumn==='legalName' ? (sortDirection==='asc'?'ascending':'descending') : 'none'}>
                   <button type="button" onClick={() => toggleSort('legalName')} className="inline-flex items-center gap-1 hover:text-text-primary">
-                    <span>{t('vendors.legalName')}</span><SortIcon col="legalName" />
+                    <span>Proveedor</span><SortIcon col="legalName" />
                   </button>
                 </th>
                 <th className="px-4 py-3" aria-sort={sortColumn==='documentId' ? (sortDirection==='asc'?'ascending':'descending') : 'none'}>
@@ -801,17 +909,22 @@ export function VendorListView() {
                 </th>
                 <th className="px-4 py-3" aria-sort={sortColumn==='email' ? (sortDirection==='asc'?'ascending':'descending') : 'none'}>
                   <button type="button" onClick={() => toggleSort('email')} className="inline-flex items-center gap-1 hover:text-text-primary">
-                    <span>Email</span><SortIcon col="email" />
+                    <span>Contacto</span><SortIcon col="email" />
                   </button>
                 </th>
-                <th className="px-4 py-3" aria-sort={sortColumn==='phone' ? (sortDirection==='asc'?'ascending':'descending') : 'none'}>
-                  <button type="button" onClick={() => toggleSort('phone')} className="inline-flex items-center gap-1 hover:text-text-primary">
-                    <span>Phone</span><SortIcon col="phone" />
+                <th className="px-4 py-3" aria-sort={sortColumn==='conditions' ? (sortDirection==='asc'?'ascending':'descending') : 'none'}>
+                  <button type="button" onClick={() => toggleSort('conditions')} className="inline-flex items-center gap-1 hover:text-text-primary">
+                    <span>Condiciones / Plazo</span><SortIcon col="conditions" />
+                  </button>
+                </th>
+                <th className="px-4 py-3" aria-sort={sortColumn==='orderCount' ? (sortDirection==='asc'?'ascending':'descending') : 'none'}>
+                  <button type="button" onClick={() => toggleSort('orderCount')} className="inline-flex items-center gap-1 hover:text-text-primary">
+                    <span>Órdenes / Deuda</span><SortIcon col="orderCount" />
                   </button>
                 </th>
                 <th className="px-4 py-3" aria-sort={sortColumn==='isActive' ? (sortDirection==='asc'?'ascending':'descending') : 'none'}>
                   <button type="button" onClick={() => toggleSort('isActive')} className="inline-flex items-center gap-1 hover:text-text-primary">
-                    <span>{t('common.status')}</span><SortIcon col="isActive" />
+                    <span>Estado</span><SortIcon col="isActive" />
                   </button>
                 </th>
               </tr>
@@ -820,46 +933,38 @@ export function VendorListView() {
               {isLoading ? (
                 Array.from({ length: 6 }).map((_, i) => (
                   <tr key={i} className="border-b border-border last:border-b-0">
-                    {Array.from({ length: 5 }).map((__, j) => (
+                    {Array.from({ length: 6 }).map((__, j) => (
                       <td key={j} className="px-4 py-3"><div className="h-4 animate-pulse rounded bg-surface-hover" /></td>
                     ))}
                   </tr>
                 ))
-              ) : rows.length === 0 ? (
+              ) : filteredRows.length === 0 ? (
                 <tr>
-                  <td colSpan={5} className="px-4 py-8 text-center text-text-secondary">
-                    {t('common.noResults')}
-                  </td>
+                  <td colSpan={6} className="px-4 py-8 text-center text-text-secondary">{t('common.noResults')}</td>
                 </tr>
               ) : (
-                rows.map((row) => (
-                  <tr
-                    key={row.id}
-                    className="cursor-pointer border-b border-border last:border-b-0 hover:bg-surface-hover"
-                    onClick={() => navigate(`/vendors/${row.id}`)}
-                  >
-                    <td className="max-w-[16rem] px-4 py-3">
+                filteredRows.map((row) => (
+                  <tr key={row.id} className="cursor-pointer border-b border-border last:border-b-0 hover:bg-surface-hover" onClick={() => navigate(`/vendors/${row.id}`)}>
+                    <td className="max-w-[18rem] px-4 py-3">
                       <div className="flex min-w-0 items-center gap-2">
-                        <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-accent/10 text-xs font-bold text-accent">
-                          {(row.legalName || '?').charAt(0).toUpperCase()}
-                        </div>
-                        <span className="truncate text-text-primary" title={row.legalName}>{row.legalName}</span>
+                        <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-accent/10 text-xs font-bold text-accent">{(row.legalName || '?').charAt(0).toUpperCase()}</div>
+                        <span className="min-w-0">
+                          <span className="block truncate text-text-primary" title={row.legalName}>{row.legalName}</span>
+                          {row.commercialName && <span className="block truncate text-xs text-text-secondary" title={row.commercialName}>{row.commercialName}</span>}
+                        </span>
                       </div>
                     </td>
-                    <td className="max-w-[10rem] px-4 py-3 font-mono text-xs text-text-secondary">
-                      <span className="block truncate" title={row.documentId}>{row.documentId || '—'}</span>
-                    </td>
+                    <td className="max-w-[10rem] px-4 py-3 font-mono text-xs text-text-secondary"><span className="block truncate" title={row.documentId}>{row.documentId || '—'}</span></td>
                     <td className="max-w-[14rem] px-4 py-3 text-text-secondary">
-                      <span className="block truncate" title={row.email}>{row.email || '—'}</span>
+                      <span className="block truncate text-xs" title={row.email}>{row.email || '—'}</span>
+                      <span className="block truncate text-xs tabular-nums" title={row.phone}>{row.phone || '—'}</span>
                     </td>
-                    <td className="max-w-[10rem] px-4 py-3 font-mono text-xs tabular-nums text-text-secondary">
-                      <span className="block truncate" title={row.phone}>{row.phone || '—'}</span>
+                    <td className="px-4 py-3 text-text-secondary">{row.conditions}</td>
+                    <td className="px-4 py-3 text-text-secondary">
+                      <span className="block text-text-primary">{row.orderCount} {row.orderCount === 1 ? 'orden' : 'órdenes'}</span>
+                      <span className="block text-xs tabular-nums">{formatMoney(row.debt, row.debtCurrency)}</span>
                     </td>
-                    <td className="px-4 py-3">
-                      <StatusPill tone={row.isActive ? 'success' : 'neutral'} dot>
-                        {row.isActive ? t('vendors.metricsActive') : t('vendors.metricsInactive')}
-                      </StatusPill>
-                    </td>
+                    <td className="px-4 py-3"><StatusPill tone={row.isActive ? 'success' : 'neutral'} dot>{row.isActive ? t('vendors.metricsActive') : t('vendors.metricsInactive')}</StatusPill></td>
                   </tr>
                 ))
               )}
@@ -896,6 +1001,121 @@ export function VendorListView() {
   );
 }
 
+function csvCell(value: unknown): string {
+  const text = value === null || value === undefined ? '' : String(value);
+  return `"${text.replace(/"/g, '""')}"`;
+}
+
+function triggerCsvDownload(content: string, filename: string): void {
+  const blob = new Blob([content], { type: 'text/csv;charset=utf-8;' });
+  const url = URL.createObjectURL(blob);
+  const anchor = document.createElement('a');
+  anchor.href = url;
+  anchor.download = filename;
+  anchor.style.display = 'none';
+  document.body.appendChild(anchor);
+  anchor.click();
+  anchor.remove();
+  URL.revokeObjectURL(url);
+}
+
+export function buildClientsCsv(rows: Client[]): string {
+  const headers = ['Cliente', 'RIF / CI', 'Email', 'Teléfono', 'ID'];
+  const records = rows.map((row) => [row.legalName, row.documentId ?? row.taxId, row.email, row.phone, row.id]);
+  return `\uFEFF${[headers, ...records].map((record) => record.map(csvCell).join(',')).join('\r\n')}`;
+}
+
+function downloadClientsCsv(rows: Client[]): void {
+  triggerCsvDownload(buildClientsCsv(rows), `clientes-${new Date().toISOString().slice(0, 10)}.csv`);
+}
+
+function paymentTermDays(value?: string | null): number | null {
+  const normalized = value?.trim().toLowerCase() ?? '';
+  if (!normalized) return null;
+  if (normalized === 'contado' || normalized === 'cash' || normalized === '0' || normalized.includes('contado')) return 0;
+
+  const match =
+    normalized.match(/(?:credito|crédito|credit)[-_\s]*(\d+)/) ??
+    normalized.match(/(\d+)\s*(?:días|dias|days)/);
+  if (match) return Number(match[1]);
+  return null;
+}
+
+function summarizePaymentConditions(vendors: Array<{ paymentTerms?: string | null }>) {
+  const terms = vendors.map((vendor) => vendor.paymentTerms?.trim()).filter((value): value is string => Boolean(value));
+  const days = vendors
+    .map((vendor) => paymentTermDays(vendor.paymentTerms))
+    .filter((value): value is number => value !== null);
+  const creditDays = days.filter((value) => value > 0);
+  const creditCount = creditDays.length;
+  const cashCount = days.filter((value) => value === 0).length;
+
+  let value = 'Sin datos';
+  if (creditDays.length > 0) {
+    const min = Math.min(...creditDays);
+    const max = Math.max(...creditDays);
+    value = min === max ? `${min} días` : `${min}-${max} días`;
+  } else if (cashCount > 0) {
+    value = 'Contado';
+  } else if (terms[0]) {
+    value = terms[0];
+  }
+
+  return {
+    value,
+    footer: `Plazo promedio: ${creditCount} Crédito ${cashCount} Contado`,
+  };
+}
+
+function vendorPaymentCondition(value?: string | null): string {
+  const days = paymentTermDays(value);
+  if (days === 0) return 'Contado';
+  if (days !== null) return `${days} días`;
+  return value?.trim() || '—';
+}
+
+function roundMoney(value: number): number {
+  return Math.round((value + Number.EPSILON) * 100) / 100;
+}
+
+function invoiceOutstanding(invoice: PurchaseInvoice): number {
+  return Math.max(0, Number(invoice.total ?? 0) - Number(invoice.paidAmount ?? 0) - Number(invoice.creditedAmount ?? 0));
+}
+
+function summarizePayable(invoices: PurchaseInvoice[]) {
+  const relevant = invoices.filter((invoice) => invoice.status !== 'cancelled' && invoice.status !== 'draft');
+  const payable = relevant
+    .map((invoice) => {
+      const outstanding = invoiceOutstanding(invoice);
+      const exchangeRate = Number(invoice.exchangeRate ?? 1);
+      const baseOutstanding = outstanding * (Number.isFinite(exchangeRate) && exchangeRate > 0 ? exchangeRate : 1);
+      return { invoice, outstanding, baseOutstanding };
+    })
+    .filter((entry) => entry.outstanding > 0);
+
+  const now = Date.now();
+  const overdue = payable
+    .filter(({ invoice }) => {
+      if (!invoice.dueDate) return false;
+      const dueDate = new Date(invoice.dueDate).getTime();
+      return Number.isFinite(dueDate) && dueDate < now;
+    })
+    .reduce((sum, entry) => sum + entry.baseOutstanding, 0);
+
+  const currency =
+    payable[0]?.invoice.baseCurrency ||
+    relevant.find((invoice) => invoice.baseCurrency)?.baseCurrency ||
+    invoices.find((invoice) => invoice.baseCurrency)?.baseCurrency ||
+    'VES';
+
+  return {
+    total: roundMoney(payable.reduce((sum, entry) => sum + entry.baseOutstanding, 0)),
+    overdue: roundMoney(overdue),
+    activeOrders: payable.length,
+    currency,
+  };
+}
+
 type MetricTone = 'secondary' | 'success' | 'error' | 'neutral';
 
 const metricToneStyles: Record<MetricTone, { icon: string; chip: string; ring: string }> = {
@@ -907,6 +1127,7 @@ const metricToneStyles: Record<MetricTone, { icon: string; chip: string; ring: s
 
 function MetricCard({
   label,
+  subtitle,
   value,
   loading,
   icon: Icon,
@@ -914,7 +1135,8 @@ function MetricCard({
   featuredHint,
 }: {
   label: string;
-  value: number;
+  subtitle?: string;
+  value: React.ReactNode;
   loading: boolean;
   icon: React.ComponentType<{ size?: number; className?: string; 'aria-hidden'?: boolean | 'true' | 'false' }>;
   tone?: MetricTone;
@@ -922,20 +1144,19 @@ function MetricCard({
 }) {
   const toneStyle = metricToneStyles[tone];
   return (
-    <div className={`flex min-h-[132px] flex-col rounded-xl border border-border bg-surface p-4 ring-1 ${toneStyle.ring}`}>
-      <div className="flex items-start justify-between gap-3">
-        <p className="min-w-0 truncate text-[11px] font-medium uppercase tracking-wide text-text-secondary" title={label}>
-          {label}
-        </p>
+    <div className={`flex min-h-[132px] flex-col rounded-[12px] border border-border bg-surface p-[16px] ring-1 ${toneStyle.ring}`}>
+      <div className="flex items-start justify-between gap-[12px]">
+        <div className="min-w-0">
+          <p className="truncate text-[13px] font-semibold text-text-primary" title={label}>{label}</p>
+          {subtitle && <p className="mt-0.5 truncate text-[11px] font-normal text-text-secondary" title={subtitle}>{subtitle}</p>}
+        </div>
         <span className={`shrink-0 rounded-lg p-1.5 ${toneStyle.icon}`}>
-          <Icon size={15} aria-hidden={true} />
+          <Icon size={14} aria-hidden={true} />
         </span>
       </div>
-      <p className="mt-auto pt-4 font-mono text-2xl font-bold tabular-nums text-text-primary">
-        {loading ? '—' : value}
-      </p>
+      <p className="mt-auto pt-[12px] text-[24px] font-bold tabular-nums text-text-primary">{loading ? '—' : value}</p>
       {featuredHint && (
-        <p className={`mt-1 truncate font-mono text-[10px] tabular-nums ${toneStyle.chip}`} title={featuredHint}>
+        <p className={`mt-[8px] truncate text-[11px] tabular-nums ${toneStyle.chip}`} title={featuredHint}>
           {featuredHint}
         </p>
       )}

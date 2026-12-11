@@ -36,38 +36,83 @@ afterEach(() => {
 });
 
 describe('inventory summary cards', () => {
-  it('shows proportional stock segments and counts with labels', async () => {
+  it('shows three proportional stock segments and counts with labels', async () => {
     vi.mocked(api.get).mockResolvedValue({ data: summary });
     renderCards();
     const card = await screen.findByRole('region', { name: 'Salud del stock' });
-    for (const label of ['Saludable', 'Bajo', 'Sin stock', 'Sobrestock']) {
-      expect(within(card).getByText(label)).toBeTruthy();
+    for (const label of ['Saludable', 'Bajo', 'Sin stock']) {
+      expect(within(card).getAllByText(label).length).toBeGreaterThan(0);
     }
+    expect(within(card).queryByText('Sobrestock')).toBeNull();
     expect(within(card).getByText('1.846')).toBeTruthy();
     expect(within(card).getByText('444')).toBeTruthy();
     expect(within(card).getByText('6')).toBeTruthy();
-    expect(within(card).getByText('190')).toBeTruthy();
-    expect(within(card).getByText('74% Saludable')).toBeTruthy();
+    expect(within(card).queryByText('190')).toBeNull();
+    expect(within(card).getByText('74%')).toBeTruthy();
+    expect(within(card).getAllByText('Saludable').length).toBeGreaterThan(1);
     const bar = within(card).getByRole('img', { name: /Saludable: 74/ });
     const segments = Array.from(bar.children) as HTMLElement[];
-    expect(segments).toHaveLength(4);
+    expect(segments).toHaveLength(3);
     expect(parseFloat(segments[0].style.width)).toBeCloseTo(1846 / 2486 * 100);
     expect(parseFloat(segments[2].style.width)).toBeCloseTo(6 / 2486 * 100);
     expect(api.get).toHaveBeenCalledWith('/inventory/products/summary');
   });
 
-  it('displays category values in descending order and relative bar widths', async () => {
+  it('displays category values in descending order and proportional bar widths', async () => {
     vi.mocked(api.get).mockResolvedValue({ data: summary });
     renderCards();
-    const card = await screen.findByRole('region', { name: 'Valor por categoría' });
-    const rows = within(card).getAllByRole('listitem');
+    const card = await screen.findByRole('region', { name: 'Valor del inventario por categoría' });
+    const list = within(card).getByRole('list');
+    const rows = within(list).getAllByRole('listitem');
     expect(rows.map((row) => row.textContent)).toEqual([
       expect.stringContaining('Herramientas'), expect.stringContaining('Plomería'), expect.stringContaining('Sin categoría'),
     ]);
-    const bars = within(card).getAllByRole('img');
-    expect((bars[0].firstElementChild as HTMLElement).style.width).toBe('100%');
-    expect(parseFloat((bars[1].firstElementChild as HTMLElement).style.width)).toBeCloseTo(100 / 3);
+    const bars = within(list).getAllByRole('img');
+    expect(parseFloat((bars[0].firstElementChild as HTMLElement).style.width)).toBeCloseTo(30000 / 45000 * 100);
+    expect(parseFloat((bars[1].firstElementChild as HTMLElement).style.width)).toBeCloseTo(10000 / 45000 * 100);
     expect(within(card).getByTitle('Herramientas')).toBeTruthy();
+  });
+
+  it('places total valuation beside title and subtitle in the KPI header', async () => {
+    vi.mocked(api.get).mockResolvedValue({ data: summary });
+    renderCards();
+    const card = await screen.findByRole('region', { name: 'Valor del inventario por categoría' });
+    const title = within(card).getByRole('heading', { name: 'Valor del inventario por categoría' });
+    const header = title.parentElement?.parentElement?.parentElement;
+    expect(header).toBeTruthy();
+    expect(header!.textContent).toContain(formatMoney(summary.valuation.totalValue, summary.valuation.currency));
+    expect(within(header!).getByText('Costo total de compra · 3 categorías')).toBeTruthy();
+    const total = within(header!).getByText('45,000.00');
+    expect(total.className).toContain('text-[22px]');
+  });
+
+  it('places each KPI1 percentage to the right of its bar', async () => {
+    vi.mocked(api.get).mockResolvedValue({ data: summary });
+    renderCards();
+    const card = await screen.findByRole('region', { name: 'Valor del inventario por categoría' });
+    const list = within(card).getByRole('list');
+    const firstBar = within(list).getAllByRole('img')[0];
+    const row = firstBar.parentElement;
+    expect(row?.className).toContain('flex');
+    const percentage = within(row!).getByText('67%');
+    expect(percentage.className).toContain('shrink-0');
+    expect(percentage.className).toContain('text-right');
+    expect(firstBar.className).toContain('flex-1');
+    expect(firstBar.className).not.toContain('w-full');
+  });
+
+  it('renders a responsive bold KPI1 donut without removing breakdown content', async () => {
+    vi.mocked(api.get).mockResolvedValue({ data: summary });
+    renderCards();
+    const card = await screen.findByRole('region', { name: 'Valor del inventario por categoría' });
+    const donut = Array.from(card.querySelectorAll('svg')).find((svg) => svg.querySelector('circle[pathLength="100"]'));
+    expect(donut?.getAttribute('width')).toBe('96');
+    expect(donut?.getAttribute('height')).toBe('96');
+    expect(donut?.getAttribute('class')).toContain('w-[72px]');
+    expect(donut?.getAttribute('class')).toContain('h-[72px]');
+    expect(donut?.getAttribute('class')).toContain('lg:w-[96px]');
+    expect(donut?.getAttribute('class')).toContain('lg:h-[96px]');
+    expect(donut?.querySelector('circle[pathLength="100"]')?.getAttribute('stroke-width')).toBe('4');
   });
 
   it('limits category rows to four and reports the hidden ones', async () => {
@@ -85,14 +130,14 @@ describe('inventory summary cards', () => {
       },
     } });
     renderCards();
-    const card = await screen.findByRole('region', { name: 'Valor por categoría' });
+    const card = await screen.findByRole('region', { name: 'Valor del inventario por categoría' });
     const rows = within(card).getAllByRole('listitem');
     expect(rows).toHaveLength(4);
     expect(rows[0].textContent).toContain('Categoría 1');
     expect(rows[3].textContent).toContain('Categoría 4');
     expect(within(card).getByText('+3 más')).toBeTruthy();
     expect(within(card).queryByText('Categoría 5')).toBeNull();
-    expect(within(card).getByText(formatMoney(6790, 'USD'))).toBeTruthy();
+    expect(card.textContent).toContain(formatMoney(6790, 'USD'));
   });
 
   it('formats valuation values with the decimals of their currency', async () => {
@@ -105,9 +150,9 @@ describe('inventory summary cards', () => {
       },
     } });
     renderCards();
-    const card = await screen.findByRole('region', { name: 'Valor por categoría' });
-    expect(within(card).getByText('Bs. 11.451,70')).toBeTruthy();
-    expect(within(card).getByText('Bs. 652,50')).toBeTruthy();
+    const card = await screen.findByRole('region', { name: 'Valor del inventario por categoría' });
+    expect(card.textContent).toContain('Bs. 11.451,70');
+    expect(card.textContent).toContain('Bs. 652,50');
   });
 
   it('omits categories with zero value from the valuation breakdown', async () => {
@@ -124,7 +169,7 @@ describe('inventory summary cards', () => {
       },
     } });
     renderCards();
-    const card = await screen.findByRole('region', { name: 'Valor por categoría' });
+    const card = await screen.findByRole('region', { name: 'Valor del inventario por categoría' });
     const rows = within(card).getAllByRole('listitem');
     expect(rows.map((row) => row.textContent)).toEqual([
       expect.stringContaining('Herramientas'),
@@ -133,27 +178,37 @@ describe('inventory summary cards', () => {
     expect(within(card).queryByText('Sin movimiento')).toBeNull();
   });
 
-  it('aligns category bars in one shared grid', async () => {
+  it('lays out four category items in two columns', async () => {
     vi.mocked(api.get).mockResolvedValue({ data: summary });
     renderCards();
-    const card = await screen.findByRole('region', { name: 'Valor por categoría' });
+    const card = await screen.findByRole('region', { name: 'Valor del inventario por categoría' });
     const list = within(card).getByRole('list');
     expect(list.className).toContain('grid');
+    expect(list.className).toContain('grid-cols-2');
     for (const row of within(list).getAllByRole('listitem')) {
-      expect(row.className).toContain('col-span-3');
-      expect(row.className).toContain('grid-cols-subgrid');
+      expect(row.className).toContain('min-w-0');
     }
   });
 
-  it('shows median coverage and sales period without mixing stock units', async () => {
+  it('uses a flexible inner layout without overflowing card tracks', async () => {
+    vi.mocked(api.get).mockResolvedValue({ data: summary });
+    renderCards();
+    const card = await screen.findByRole('region', { name: 'Días de cobertura' });
+    expect(card.className).toContain('min-w-0');
+    expect(card.children[1]?.className).toContain('flex-1');
+  });
+
+  it('shows median coverage and the two summary stats without mixing stock units', async () => {
     vi.mocked(api.get).mockResolvedValue({ data: summary });
     renderCards();
     const card = await screen.findByRole('region', { name: 'Días de cobertura' });
     expect(within(card).getByText('24,5')).toBeTruthy();
     expect(within(card).getByText('días')).toBeTruthy();
-    expect(within(card).getByText('Mediana · ventas aprobadas de los últimos 30 días')).toBeTruthy();
-    expect(within(card).getByText('Sin ventas')).toBeTruthy();
-    expect(within(card).getByText('2.146')).toBeTruthy();
+    expect(within(card).getByText('Mediana últimos 30 días')).toBeTruthy();
+    expect(within(card).getByText('200 items > 30d')).toBeTruthy();
+    expect(within(card).getByText('2.146 Sin ventas')).toBeTruthy();
+    expect(within(card).queryByText('Menos de 7 días')).toBeNull();
+    expect(within(card).queryByText('7 a 30 días')).toBeNull();
   });
 
   it('shows empty valuation and unavailable coverage without fabricated data', async () => {
@@ -190,7 +245,7 @@ describe('inventory summary cards', () => {
     vi.mocked(api.get).mockResolvedValue({ data: summary });
     renderCards();
     expect(await screen.findByText('1,846')).toBeTruthy();
-    expect(screen.getByText('On hand at cost')).toBeTruthy();
+    expect(screen.getByText('Total purchase cost · 3 categories')).toBeTruthy();
     expect(screen.getByText('24.5')).toBeTruthy();
   });
 

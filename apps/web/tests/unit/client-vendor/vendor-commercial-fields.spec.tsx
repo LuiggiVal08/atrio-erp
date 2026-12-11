@@ -9,6 +9,7 @@ const { mutateAsync } = vi.hoisted(() => ({ mutateAsync: vi.fn() }));
 vi.mock('@/modules/client-vendor/hooks/useCreateVendor', () => ({
   useCreateVendor: () => ({ mutateAsync, isPending: false }),
 }));
+vi.mock('@/shared/hooks/useClients', () => ({ useClients: () => ({ data: [] }) }));
 vi.mock('@/shared/hooks/useVendors', () => ({
   useVendors: () => ({ data: [], isPending: false, isFetching: false }),
   useVendorsPage: () => ({ data: { data: [], total: 0 }, isLoading: false, isFetching: false, refetch: vi.fn() }),
@@ -62,7 +63,7 @@ describe('vendor commercial fields', () => {
     mutateAsync.mockResolvedValueOnce({});
     renderView();
 
-    fireEvent.click(screen.getByRole('button', { name: /crear/i }));
+    fireEvent.click(screen.getByRole('button', { name: /registrar proveedor/i }));
     const companySection = screen.getByRole('heading', { name: 'Datos de la empresa' }).parentElement?.parentElement;
     expect(companySection?.textContent).toContain('Nombre comercial');
     expect(companySection?.textContent?.indexOf('Nombre comercial')).toBeLessThan(

@@ -55,7 +55,13 @@ async function openForm(form: typeof forms[number]) {
       <QueryClientProvider client={client}><form.Component /></QueryClientProvider>
     </MemoryRouter>,
   );
-  const createLabel = form.name === 'product' ? 'Crear producto' : form.name === 'branch' ? 'Nueva sucursal' : '+ Crear';
+  const createLabel = form.name === 'product'
+    ? 'Crear producto'
+    : form.name === 'branch'
+      ? 'Nueva sucursal'
+      : form.name === 'vendor'
+        ? 'Registrar proveedor'
+        : '+ Crear';
   fireEvent.click(screen.getByRole('button', { name: createLabel }));
   const inputs = document.querySelectorAll('input');
   if (form.name === 'vendor') {
