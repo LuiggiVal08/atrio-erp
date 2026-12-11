@@ -12,6 +12,10 @@ import {
 import { buildZReportNumber, type CashReportType } from '../domain/cash-report.entity';
 
 const round2 = (value: number) => Math.round((value + Number.EPSILON) * 100) / 100;
+const asReportSession = <T extends { closeTolerance: unknown }>(session: T): Omit<T, 'closeTolerance'> & { closeTolerance: number } => ({
+  ...session,
+  closeTolerance: Number(session.closeTolerance),
+});
 
 interface SessionReportSource {
   id: string;
@@ -136,7 +140,7 @@ export class CashSessionService {
     if (!session) throw new NotFoundException('Session not found');
     if (session.status !== 'open') throw new BadRequestException('Session is not open');
 
-    const data = await this.computeReportData(session, {
+    const data = await this.computeReportData(asReportSession(session), {
       countedFallback: input.countedBalances,
     });
     if (session.blindClose && !session.countsSubmittedAt) {
@@ -191,7 +195,7 @@ export class CashSessionService {
         type: 'Z',
         number,
         sequence,
-        session,
+        session: asReportSession(session),
         register: session.register,
         data,
         revealExpected: true,
@@ -243,13 +247,13 @@ export class CashSessionService {
     if (session.status !== 'open') throw new BadRequestException('Session is not open');
 
     const generatedAt = new Date();
-    const data = await this.computeReportData(session);
+    const data = await this.computeReportData(asReportSession(session));
     const revealExpected = !session.blindClose || !!session.countsSubmittedAt;
     const snapshot = this.buildReportSnapshot({
       type: 'X',
       number: null,
       sequence: null,
-      session,
+      session: asReportSession(session),
       register: session.register,
       data,
       revealExpected,
@@ -419,9 +423,9 @@ export class CashSessionService {
       closingDenominations,
       counts: counts.map((row) => ({
         currency: row.currency,
-        denomValue: row.denomValue,
+        denomValue: Number(row.denomValue),
         quantity: row.quantity,
-        subtotal: row.subtotal,
+        subtotal: Number(row.subtotal),
         countType: row.countType,
       })),
     };
@@ -562,12 +566,17 @@ export class CashSessionService {
     openingByCurrency: unknown;
   }): Promise<CurrencyMap> {
     const opening = (session.openingByCurrency as CurrencyMap | null) ?? {};
-    const openingCounts = Object.keys(opening).length === 0
+    const openingCountRows = Object.keys(opening).length === 0
       ? await this.prisma.cashDenominationCount.findMany({
         where: { sessionId: session.id, countType: 'OPENING' },
       })
       : [];
-    const movements = await this.prisma.cashMovement.findMany({
+    const openingCounts = openingCountRows.map((row) => ({
+      ...row,
+      denomValue: Number(row.denomValue),
+      subtotal: Number(row.subtotal),
+    }));
+    const movementRows = await this.prisma.cashMovement.findMany({
       where: {
         registerId: session.cashRegisterId,
         OR: [
@@ -576,6 +585,11 @@ export class CashSessionService {
         ],
       },
     });
+    const movements = movementRows.map((movement) => ({
+      ...movement,
+      amount: Number(movement.amount),
+      baseAmount: Number(movement.baseAmount ?? movement.amount),
+    }));
     return computeExpectedByCurrency(opening, openingCounts, movements);
   }
 
@@ -590,7 +604,7 @@ export class CashSessionService {
     if (counts.length === 0) return fallback ?? {};
     return counts.reduce<CurrencyMap>((acc, count) => {
       const code = normalizeCurrency(count.currency);
-      acc[code] = round2((acc[code] ?? 0) + count.subtotal);
+      acc[code] = round2((acc[code] ?? 0) + Number(count.subtotal));
       return acc;
     }, {});
   }
@@ -636,8 +650,8 @@ export class CashSessionService {
           destinationId: line.destinationId,
           destinationName,
           currency: line.currency,
-          received: isRefund ? 0 : round2(line.amount),
-          paid: isRefund ? round2(line.amount) : 0,
+          received: isRefund ? 0 : round2(Number(line.amount)),
+          paid: isRefund ? round2(Number(line.amount)) : 0,
           paymentReference: line.paymentReference,
           createdAt: line.createdAt,
         };
@@ -662,7 +676,7 @@ export class CashSessionService {
           catalog.some(
             (entry) =>
               entry.currency === normalizeCurrency(rawCurrency) &&
-              Math.abs(entry.denomValue - denomination) < 1e-6,
+              Math.abs(Number(entry.denomValue) - denomination) < 1e-6,
           )
         ) {
           total += denomination * quantity;

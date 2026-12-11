@@ -631,7 +631,7 @@ async function seedDemoTransactionScenarios(input: {
           },
         },
       });
-      if (!stock || stock.quantity < quantity) {
+      if (!stock || Number(stock.quantity) < quantity) {
         throw new Error(`Insufficient seed stock for sale scenario (${product.sku})`);
       }
       const updatedStock = await tx.stock.update({

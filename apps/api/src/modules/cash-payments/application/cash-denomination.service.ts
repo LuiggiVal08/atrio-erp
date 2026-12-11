@@ -14,7 +14,7 @@ export class CashDenominationService {
   constructor(private readonly prisma: PrismaService) {}
 
   async listCatalog(tenantId: string, currency?: string, includeInactive = false) {
-    return this.prisma.cashDenomination.findMany({
+    const rows = await this.prisma.cashDenomination.findMany({
       where: {
         tenantId,
         ...(currency ? { currency: normalizeCurrency(currency) } : {}),
@@ -22,6 +22,7 @@ export class CashDenominationService {
       },
       orderBy: [{ currency: 'asc' }, { denomValue: 'desc' }],
     });
+    return rows.map((row) => ({ ...row, denomValue: Number(row.denomValue) }));
   }
 
   async upsertCatalogEntry(
@@ -32,7 +33,7 @@ export class CashDenominationService {
     if (!(input.denomination > 0)) {
       throw new BadRequestException('Denomination must be positive');
     }
-    return this.prisma.cashDenomination.upsert({
+    const row = await this.prisma.cashDenomination.upsert({
       where: {
         tenantId_currency_denomValue: { tenantId, currency, denomValue: input.denomination },
       },
@@ -44,10 +45,11 @@ export class CashDenominationService {
       },
       update: { isActive: input.isActive ?? true },
     });
+    return { ...row, denomValue: Number(row.denomValue) };
   }
 
   async getCounts(tenantId: string, sessionId: string, countType?: CountType) {
-    return this.prisma.cashDenominationCount.findMany({
+    const rows = await this.prisma.cashDenominationCount.findMany({
       where: {
         tenantId,
         sessionId,
@@ -55,6 +57,11 @@ export class CashDenominationService {
       },
       orderBy: [{ currency: 'asc' }, { denomValue: 'desc' }],
     });
+    return rows.map((row) => ({
+      ...row,
+      denomValue: Number(row.denomValue),
+      subtotal: Number(row.subtotal),
+    }));
   }
 
   async listAvailableForSession(tenantId: string, sessionId: string) {

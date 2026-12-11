@@ -154,7 +154,7 @@ export class PurchasingMetricsService {
 
       entry.orders += 1;
       entry.actualDaysSum += actualDays;
-      entry.totalSpend += order.total;
+      entry.totalSpend += Number(order.total);
       if (timing === 'EARLY') {
         entry.early += 1;
         entry.earlyDaysSum += Math.abs(delayDays!);
@@ -253,7 +253,7 @@ export class PurchasingMetricsService {
         expectedDate: order.expectedDate ? order.expectedDate.toISOString() : null,
         receivedAt: order.receivedAt ? order.receivedAt.toISOString() : null,
         createdAt: order.createdAt.toISOString(),
-        total: order.total,
+        total: Number(order.total),
         currency: order.currency,
         delayDays,
         timing,
@@ -315,7 +315,7 @@ export class PurchasingMetricsService {
           status: order.status,
           expectedDate: order.expectedDate ? order.expectedDate.toISOString() : null,
           daysUntilDue,
-          total: order.total,
+          total: Number(order.total),
           currency: order.currency,
         };
       })
@@ -367,11 +367,11 @@ export class PurchasingMetricsService {
     for (const order of orders) {
       const categories = categoriesByPartner.get(order.vendorId);
       if (!categories?.length) {
-        addSpend(null, 'Sin categoría', order.total);
+        addSpend(null, 'Sin categoría', Number(order.total));
         continue;
       }
       for (const category of categories) {
-        addSpend(category.id, category.name, order.total);
+        addSpend(category.id, category.name, Number(order.total));
       }
     }
 

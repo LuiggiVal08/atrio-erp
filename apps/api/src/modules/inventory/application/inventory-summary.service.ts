@@ -82,7 +82,7 @@ export class InventorySummaryService {
 
     for (const product of products) {
       // Negative balances are treated as out of stock and excluded from valuation.
-      const quantity = Math.max(0, product.stock.reduce((sum, s) => sum + s.quantity, 0));
+      const quantity = Math.max(0, product.stock.reduce((sum, s) => sum + Number(s.quantity), 0));
 
       // Global health intentionally uses product-level limits. A warehouse-specific
       // reorder point, when present, overrides them in the warehouse summary.
@@ -91,7 +91,7 @@ export class InventorySummaryService {
       else if (quantity <= Math.max(product.minStock, product.reorderPoint)) stockHealth.low += 1;
       else stockHealth.healthy += 1;
 
-      const value = quantity * product.costPrice;
+      const value = quantity * Number(product.costPrice);
       totalValue += value;
       const key = product.categoryId;
       const entry = categoryValues.get(key) ?? { categoryId: key, name: product.category?.name ?? null, value: 0 };

@@ -155,7 +155,7 @@ export class PrismaSalesRepository implements SalesRepository {
       include: { lines: { orderBy: { lineNumber: 'asc' } } },
     });
     if (!sale) throw new Error('Sale not found');
-    const newSubtotal = sale.lines.reduce((s, l) => s + l.lineTotal, 0);
+    const newSubtotal = sale.lines.reduce((s, l) => s + Number(l.lineTotal), 0);
     await this.prisma.salesOrder.update({
       where: { id: saleId },
       data: { subtotal: newSubtotal, total: newSubtotal, taxAmount: 0 },
@@ -174,7 +174,7 @@ export class PrismaSalesRepository implements SalesRepository {
       include: { lines: { orderBy: { lineNumber: 'asc' } } },
     });
     if (!sale) throw new Error('Sale not found');
-    const newSubtotal = sale.lines.reduce((s, l) => s + l.lineTotal, 0);
+    const newSubtotal = sale.lines.reduce((s, l) => s + Number(l.lineTotal), 0);
     await this.prisma.salesOrder.update({
       where: { id: saleId },
       data: { subtotal: newSubtotal, total: newSubtotal, taxAmount: 0 },
@@ -196,7 +196,7 @@ export class PrismaSalesRepository implements SalesRepository {
       include: { lines: { orderBy: { lineNumber: 'asc' } } },
     });
     if (!sale) throw new Error('Sale not found');
-    const newSubtotal = sale.lines.reduce((s, l) => s + l.lineTotal, 0);
+    const newSubtotal = sale.lines.reduce((s, l) => s + Number(l.lineTotal), 0);
     await this.prisma.salesOrder.update({
       where: { id: saleId },
       data: { subtotal: newSubtotal, total: newSubtotal, taxAmount: 0 },
@@ -230,28 +230,28 @@ export class PrismaSalesRepository implements SalesRepository {
         creditDueDate: data.creditDueDate ?? null,
       },
     });
-    return new SalesInvoice(r.id, r.tenantId, r.documentId, r.salesOrderId, r.clientId, r.status, r.subtotal, r.taxAmount, r.total, r.currency, r.currencyRate, r.notes, r.salespersonId, r.commissionRate, r.paidAt, r.paymentMethodId, r.createdAt, r.updatedAt, r.advanceAppliedTotal, r.receivableTotal, r.creditDueDate);
+    return new SalesInvoice(r.id, r.tenantId, r.documentId, r.salesOrderId, r.clientId, r.status, Number(r.subtotal), Number(r.taxAmount), Number(r.total), r.currency, r.currencyRate, r.notes, r.salespersonId, r.commissionRate, r.paidAt, r.paymentMethodId, r.createdAt, r.updatedAt, Number(r.advanceAppliedTotal), Number(r.receivableTotal), r.creditDueDate);
   }
 
   async findInvoicesByTenant(tenantId: string): Promise<SalesInvoice[]> {
     const records = await this.prisma.salesInvoice.findMany({ where: { tenantId }, orderBy: { createdAt: 'desc' } });
-    return records.map(r => new SalesInvoice(r.id, r.tenantId, r.documentId, r.salesOrderId, r.clientId, r.status, r.subtotal, r.taxAmount, r.total, r.currency, r.currencyRate, r.notes, r.salespersonId, r.commissionRate, r.paidAt, r.paymentMethodId, r.createdAt, r.updatedAt, r.advanceAppliedTotal, r.receivableTotal, r.creditDueDate));
+    return records.map(r => new SalesInvoice(r.id, r.tenantId, r.documentId, r.salesOrderId, r.clientId, r.status, Number(r.subtotal), Number(r.taxAmount), Number(r.total), r.currency, r.currencyRate, r.notes, r.salespersonId, r.commissionRate, r.paidAt, r.paymentMethodId, r.createdAt, r.updatedAt, Number(r.advanceAppliedTotal), Number(r.receivableTotal), r.creditDueDate));
   }
 
   async findInvoiceById(id: string): Promise<SalesInvoice | null> {
     const r = await this.prisma.salesInvoice.findUnique({ where: { id } });
     if (!r) return null;
-    return new SalesInvoice(r.id, r.tenantId, r.documentId, r.salesOrderId, r.clientId, r.status, r.subtotal, r.taxAmount, r.total, r.currency, r.currencyRate, r.notes, r.salespersonId, r.commissionRate, r.paidAt, r.paymentMethodId, r.createdAt, r.updatedAt, r.advanceAppliedTotal, r.receivableTotal, r.creditDueDate);
+    return new SalesInvoice(r.id, r.tenantId, r.documentId, r.salesOrderId, r.clientId, r.status, Number(r.subtotal), Number(r.taxAmount), Number(r.total), r.currency, r.currencyRate, r.notes, r.salespersonId, r.commissionRate, r.paidAt, r.paymentMethodId, r.createdAt, r.updatedAt, Number(r.advanceAppliedTotal), Number(r.receivableTotal), r.creditDueDate);
   }
 
   async updateInvoiceStatus(id: string, status: string): Promise<SalesInvoice> {
     const r = await this.prisma.salesInvoice.update({ where: { id }, data: { status } });
-    return new SalesInvoice(r.id, r.tenantId, r.documentId, r.salesOrderId, r.clientId, r.status, r.subtotal, r.taxAmount, r.total, r.currency, r.currencyRate, r.notes, r.salespersonId, r.commissionRate, r.paidAt, r.paymentMethodId, r.createdAt, r.updatedAt, r.advanceAppliedTotal, r.receivableTotal, r.creditDueDate);
+    return new SalesInvoice(r.id, r.tenantId, r.documentId, r.salesOrderId, r.clientId, r.status, Number(r.subtotal), Number(r.taxAmount), Number(r.total), r.currency, r.currencyRate, r.notes, r.salespersonId, r.commissionRate, r.paidAt, r.paymentMethodId, r.createdAt, r.updatedAt, Number(r.advanceAppliedTotal), Number(r.receivableTotal), r.creditDueDate);
   }
 
   async updateInvoice(id: string, data: Partial<{ clientId: string; subtotal: number; taxAmount: number; total: number; currency: string; currencyRate: number | null; notes: string | null }>): Promise<SalesInvoice> {
     const r = await this.prisma.salesInvoice.update({ where: { id }, data });
-    return new SalesInvoice(r.id, r.tenantId, r.documentId, r.salesOrderId, r.clientId, r.status, r.subtotal, r.taxAmount, r.total, r.currency, r.currencyRate, r.notes, r.salespersonId, r.commissionRate, r.paidAt, r.paymentMethodId, r.createdAt, r.updatedAt, r.advanceAppliedTotal, r.receivableTotal, r.creditDueDate);
+    return new SalesInvoice(r.id, r.tenantId, r.documentId, r.salesOrderId, r.clientId, r.status, Number(r.subtotal), Number(r.taxAmount), Number(r.total), r.currency, r.currencyRate, r.notes, r.salespersonId, r.commissionRate, r.paidAt, r.paymentMethodId, r.createdAt, r.updatedAt, Number(r.advanceAppliedTotal), Number(r.receivableTotal), r.creditDueDate);
   }
 
   async deleteInvoice(id: string): Promise<void> {
@@ -263,7 +263,7 @@ export class PrismaSalesRepository implements SalesRepository {
       where: { id },
       data: { status: 'paid', paidAt: new Date(), paymentMethodId },
     });
-    return new SalesInvoice(r.id, r.tenantId, r.documentId, r.salesOrderId, r.clientId, r.status, r.subtotal, r.taxAmount, r.total, r.currency, r.currencyRate, r.notes, r.salespersonId, r.commissionRate, r.paidAt, r.paymentMethodId, r.createdAt, r.updatedAt, r.advanceAppliedTotal, r.receivableTotal, r.creditDueDate);
+    return new SalesInvoice(r.id, r.tenantId, r.documentId, r.salesOrderId, r.clientId, r.status, Number(r.subtotal), Number(r.taxAmount), Number(r.total), r.currency, r.currencyRate, r.notes, r.salespersonId, r.commissionRate, r.paidAt, r.paymentMethodId, r.createdAt, r.updatedAt, Number(r.advanceAppliedTotal), Number(r.receivableTotal), r.creditDueDate);
   }
 
   // --- Private helper ---
@@ -272,8 +272,8 @@ export class PrismaSalesRepository implements SalesRepository {
     const status = isValidStatus(r.status) ? r.status as SalesOrderStatus : SalesOrderStatus.DRAFT;
     const lines = (r.lines ?? []).map((l: any) => new OrderLine(
       l.id, l.lineNumber, l.productId, l.productName, l.productSku, l.quantity,
-      new Money(l.unitPrice, r.currency),
-      new Money(l.lineTotal, r.currency),
+      new Money(Number(l.unitPrice), r.currency),
+      new Money(Number(l.lineTotal), r.currency),
       l.createdAt,
     ));
     return SalesOrder.fromPersistence({
@@ -290,9 +290,9 @@ export class PrismaSalesRepository implements SalesRepository {
       ),
       currencySnapshot: new CurrencySnapshot(r.currency, r.exchangeRate ?? null),
       lines,
-      subtotal: r.subtotal,
-      taxAmount: r.taxAmount,
-      total: r.total,
+      subtotal: Number(r.subtotal),
+      taxAmount: Number(r.taxAmount),
+      total: Number(r.total),
       notes: r.notes,
       type: r.type,
       documentId: r.documentId ?? null,
