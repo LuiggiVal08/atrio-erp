@@ -24,7 +24,7 @@ export class MainGateway implements OnGatewayConnection, OnGatewayDisconnect {
     }
 
     client.data.tenantId = tenantId;
-    client.join(`tenant:${tenantId}`);
+    void client.join(`tenant:${tenantId}`);
     console.log(`WS client connected: ${client.id} (tenant: ${tenantId})`);
   }
 

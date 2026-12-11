@@ -68,6 +68,12 @@ jobs:
       - name: Generate Prisma client
         run: npx prisma generate
 
+      - name: Install repo-level Oxlint + tsrs
+        run: npm ci --prefix ../..
+
+      - name: Oxlint (type-aware, API)
+        run: ../../node_modules/.bin/oxlint --type-aware .
+
       - name: Run migrations
         run: npx prisma migrate deploy
         env:
