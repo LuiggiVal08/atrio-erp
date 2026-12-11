@@ -241,3 +241,12 @@ These are not rules — they are ideas captured for team discussion.
 - **Workforce** (Attendance, Leave, Vacation) is a separate bounded context.
 - **Payroll** never knows Employee directly — solo EmploymentRelationshipId.
 - **Localization** consumes Employment events; Employment never imports Localization.
+
+## Linting & Formatting (Oxc)
+
+- `npm run lint` / `npm run lint:fix` (desde la raíz del repo)
+- `npm run format` / `npm run format:check`
+- Editor: extensión **Oxc**, formatear al guardar con Oxfmt.
+- Versiones pinneadas: actualizar `oxlint` / `oxfmt` solo en PR dedicado.
+- `*.hbs`, `docs/`, `specs/`, `@docs/`, `design-system/`, `apps/web/tmp/**`, `dist/`, lockfiles están fuera de alcance.
+- Rescatar `git blame` sobre la baseline: `git config blame.ignoreRevsFile .git-blame-ignore-revs`.
