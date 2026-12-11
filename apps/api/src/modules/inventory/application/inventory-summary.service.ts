@@ -61,7 +61,7 @@ export class InventorySummaryService {
             tenantId,
             deletedAt: null,
             documentType: 'sales_invoice',
-            status: { in: ['approved', 'paid'] },
+            status: { in: ['approved', 'paid', 'posted'] },
             approvedAt: { gte: since, lte: now },
           },
         },
