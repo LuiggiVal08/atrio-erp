@@ -39,11 +39,7 @@ import { ReportBanner } from '../components/ReportBanner';
 import { WeekCalendarWidget } from '../components/WeekCalendarWidget';
 import { DashboardSectionShell } from '../components/DashboardSectionShell';
 import { formatMoney } from '@/shared/lib/format';
-import {
-  DASHBOARD_COLS,
-  kpiGridClassName,
-  toDashboardLayout,
-} from '../lib/dashboard-layout';
+import { DASHBOARD_COLS, kpiGridClassName, toDashboardLayout } from '../lib/dashboard-layout';
 import {
   DEFAULT_DASHBOARD_KPIS,
   KPI_CATALOG_BY_ID,

@@ -3,7 +3,13 @@ import api from '@/shared/lib/api/client';
 import { useTenantStore } from '@/core/tenant/store';
 import { refQueryOptions } from '@/core/lib/query-defaults';
 
-export const TAX_TYPES = ['VAT', 'TRANSACTION_TAX', 'CONSUMPTION_TAX', 'RETENTION', 'OTHER'] as const;
+export const TAX_TYPES = [
+  'VAT',
+  'TRANSACTION_TAX',
+  'CONSUMPTION_TAX',
+  'RETENTION',
+  'OTHER',
+] as const;
 export type TaxType = (typeof TAX_TYPES)[number];
 
 export interface Tax {

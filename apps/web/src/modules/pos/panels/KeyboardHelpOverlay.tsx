@@ -47,7 +47,9 @@ export function KeyboardHelpOverlay({ onClose }: Props) {
     <div
       className="fixed inset-0 z-50 flex items-center justify-center bg-black/50"
       onClick={onClose}
-      onKeyDown={(e) => { if (e.key === 'Escape') onClose(); }}
+      onKeyDown={(e) => {
+        if (e.key === 'Escape') onClose();
+      }}
       tabIndex={-1}
     >
       <div
@@ -70,7 +72,10 @@ export function KeyboardHelpOverlay({ onClose }: Props) {
             </h3>
             <div className="space-y-1">
               {group.keys.map((k) => (
-                <div key={k.combo} className="flex items-center justify-between rounded px-2 py-1.5 hover:bg-surface-hover">
+                <div
+                  key={k.combo}
+                  className="flex items-center justify-between rounded px-2 py-1.5 hover:bg-surface-hover"
+                >
                   <span className="text-sm text-text-secondary">{k.desc}</span>
                   <kbd className="rounded border border-border bg-surface-hover px-2 py-0.5 font-mono text-xs text-text-primary">
                     {k.combo}

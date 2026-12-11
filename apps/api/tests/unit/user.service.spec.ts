@@ -39,8 +39,17 @@ describe('ManageUserUseCase', () => {
 
   describe('softDelete', () => {
     it('should soft delete user without affecting employee', async () => {
-      (mockUserRepo.findById as jest.Mock).mockResolvedValue({ id: 'user-1', employeeId: 'emp-1', deletedAt: null });
-      (mockUserRepo.update as jest.Mock).mockResolvedValue({ id: 'user-1', deletedAt: new Date(), status: 'inactive', employeeId: 'emp-1' });
+      (mockUserRepo.findById as jest.Mock).mockResolvedValue({
+        id: 'user-1',
+        employeeId: 'emp-1',
+        deletedAt: null,
+      });
+      (mockUserRepo.update as jest.Mock).mockResolvedValue({
+        id: 'user-1',
+        deletedAt: new Date(),
+        status: 'inactive',
+        employeeId: 'emp-1',
+      });
 
       const result = await manageUserUseCase.softDelete('user-1');
       expect(result.deletedAt).toBeDefined();

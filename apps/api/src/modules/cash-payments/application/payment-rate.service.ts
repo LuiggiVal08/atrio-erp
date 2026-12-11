@@ -62,23 +62,34 @@ export class PaymentRateService {
       await this.currencies.assertCurrencyEnabled(input.tenantId, lineCurrency, input.branchId);
     }
 
-    const registered = lineCurrency === baseCurrency
-      ? { id: null, rate: 1 }
-      : input.currencyRateId
-        ? await this.findRateById(input.tenantId, input.currencyRateId, lineCurrency, baseCurrency)
-        : await this.findRate(input.tenantId, lineCurrency, baseCurrency);
+    const registered =
+      lineCurrency === baseCurrency
+        ? { id: null, rate: 1 }
+        : input.currencyRateId
+          ? await this.findRateById(
+              input.tenantId,
+              input.currencyRateId,
+              lineCurrency,
+              baseCurrency,
+            )
+          : await this.findRate(input.tenantId, lineCurrency, baseCurrency);
 
     const submitted = input.exchangeRate;
     if (
-      submitted !== undefined && submitted !== null
-      && Math.abs(submitted - registered.rate) > EPSILON
-      && !input.rateReason?.trim()
+      submitted !== undefined &&
+      submitted !== null &&
+      Math.abs(submitted - registered.rate) > EPSILON &&
+      !input.rateReason?.trim()
     ) {
       throw new BadRequestException(
         'La tasa enviada difiere de la tasa registrada; indique el motivo del ajuste (rateReason)',
       );
     }
-    if (submitted !== undefined && submitted !== null && (!Number.isFinite(submitted) || submitted <= 0)) {
+    if (
+      submitted !== undefined &&
+      submitted !== null &&
+      (!Number.isFinite(submitted) || submitted <= 0)
+    ) {
       throw new BadRequestException('La tasa debe ser mayor que cero');
     }
 
@@ -87,13 +98,18 @@ export class PaymentRateService {
     const baseAmount = roundCurrencyAmount(debtAmount * exchangeRate, baseCurrency);
 
     const rateToDocument = await this.rateBetween(
-      input.tenantId, lineCurrency, documentCurrency, baseCurrency, exchangeRate,
+      input.tenantId,
+      lineCurrency,
+      documentCurrency,
+      baseCurrency,
+      exchangeRate,
     );
     const transactionTax = await this.resolveTransactionTax({
       tenantId: input.tenantId,
       country: String(tenant?.country ?? '').toUpperCase(),
       lineCurrency,
-      issuerIsSpecialTaxpayer: input.issuerIsSpecialTaxpayer ?? Boolean((tenant as any)?.isSpecialTaxpayer),
+      issuerIsSpecialTaxpayer:
+        input.issuerIsSpecialTaxpayer ?? Boolean((tenant as any)?.isSpecialTaxpayer),
       paymentMethodId: input.paymentMethodId ?? null,
       applyTransactionTax: input.applyTransactionTax,
       transactionTaxId: input.transactionTaxId ?? null,
@@ -113,9 +129,10 @@ export class PaymentRateService {
       baseAmount,
       appliedDocumentAmount,
       baseCurrency,
-      documentToBaseRate: documentCurrency === baseCurrency
-        ? 1
-        : (await this.findRate(input.tenantId, documentCurrency, baseCurrency)).rate,
+      documentToBaseRate:
+        documentCurrency === baseCurrency
+          ? 1
+          : (await this.findRate(input.tenantId, documentCurrency, baseCurrency)).rate,
       igtfRate,
       igtfAmount,
       igtfBaseAmount,
@@ -132,7 +149,12 @@ export class PaymentRateService {
     amount: number;
     fromCurrency: string;
     toCurrency: string;
-  }): Promise<{ amount: number; exchangeRate: number; currencyRateId: string | null; rate: number }> {
+  }): Promise<{
+    amount: number;
+    exchangeRate: number;
+    currencyRateId: string | null;
+    rate: number;
+  }> {
     const tenant = await this.prisma.tenant.findUnique({
       where: { id: input.tenantId },
       select: { baseCurrency: true },
@@ -142,9 +164,10 @@ export class PaymentRateService {
     const to = normalizeCurrency(input.toCurrency);
 
     if (from === to) {
-      const baseRate = from === baseCurrency
-        ? { id: null, rate: 1 }
-        : await this.findRate(input.tenantId, from, baseCurrency);
+      const baseRate =
+        from === baseCurrency
+          ? { id: null, rate: 1 }
+          : await this.findRate(input.tenantId, from, baseCurrency);
       return {
         amount: roundCurrencyAmount(input.amount, from),
         exchangeRate: baseRate.rate,
@@ -154,9 +177,8 @@ export class PaymentRateService {
     }
 
     const converted = await this.findRate(input.tenantId, from, to);
-    const toBase = to === baseCurrency
-      ? converted
-      : await this.findRate(input.tenantId, to, baseCurrency);
+    const toBase =
+      to === baseCurrency ? converted : await this.findRate(input.tenantId, to, baseCurrency);
 
     return {
       amount: roundCurrencyAmount(input.amount * converted.rate, to),
@@ -238,7 +260,8 @@ export class PaymentRateService {
         select: { applyTransactionTax: true, transactionTaxId: true },
       });
       if (method) {
-        if (applyTransactionTax === undefined) applyTransactionTax = Boolean((method as any).applyTransactionTax);
+        if (applyTransactionTax === undefined)
+          applyTransactionTax = Boolean((method as any).applyTransactionTax);
         if (!transactionTaxId) transactionTaxId = (method as any).transactionTaxId ?? null;
       }
     }
@@ -261,7 +284,11 @@ export class PaymentRateService {
             country: input.country,
             isActive: true,
             type: 'TRANSACTION_TAX',
-            OR: [{ localCode: 'IGTF' }, { code: 'VE_IGTF_3' }, { name: { contains: 'IGTF', mode: 'insensitive' } }],
+            OR: [
+              { localCode: 'IGTF' },
+              { code: 'VE_IGTF_3' },
+              { name: { contains: 'IGTF', mode: 'insensitive' } },
+            ],
           },
           orderBy: { validFrom: 'desc' },
         });

@@ -50,22 +50,51 @@ vi.mock('@/shared/lib/api/client', () => ({
         return Promise.resolve({ data: { baseCurrency: 'VES', referenceCurrency: 'USD' } });
       }
       if (url === '/localization/pricing-currency') {
-        return Promise.resolve({ data: { baseCurrency: 'VES', currency: 'USD', source: 'tenant' } });
+        return Promise.resolve({
+          data: { baseCurrency: 'VES', currency: 'USD', source: 'tenant' },
+        });
       }
       if (url === '/inventory/categories') {
-        return Promise.resolve({ data: [{ id: 'cat-1', name: 'Herramientas' }, { id: 'cat-2', name: 'Electricidad' }] });
+        return Promise.resolve({
+          data: [
+            { id: 'cat-1', name: 'Herramientas' },
+            { id: 'cat-2', name: 'Electricidad' },
+          ],
+        });
       }
       if (url === '/inventory/brands') {
-        return Promise.resolve({ data: [{ id: 'brand-1', name: 'Truper', isActive: true, logoUrl: 'https://cdn.test/truper.png' }, { id: 'brand-2', name: 'Bosch', isActive: true, logoUrl: null }] });
+        return Promise.resolve({
+          data: [
+            {
+              id: 'brand-1',
+              name: 'Truper',
+              isActive: true,
+              logoUrl: 'https://cdn.test/truper.png',
+            },
+            { id: 'brand-2', name: 'Bosch', isActive: true, logoUrl: null },
+          ],
+        });
       }
       if (url === '/localization/taxes') {
         return Promise.resolve({ data: [{ id: 'tax-1', name: 'IVA', rate: 0.16 }] });
       }
       if (url === '/client-vendor/vendors') {
-        return Promise.resolve({ data: [{ id: '11111111-1111-4111-8111-111111111111', legalName: 'Ferretería Central' }] });
+        return Promise.resolve({
+          data: [{ id: '11111111-1111-4111-8111-111111111111', legalName: 'Ferretería Central' }],
+        });
       }
       if (url === '/inventory/stock') {
-        return Promise.resolve({ data: [{ id: 'balance-1', productId: 'p-1', warehouseId: 'wh-1', quantity: 5, warehouse: { name: 'Depósito principal' } }] });
+        return Promise.resolve({
+          data: [
+            {
+              id: 'balance-1',
+              productId: 'p-1',
+              warehouseId: 'wh-1',
+              quantity: 5,
+              warehouse: { name: 'Depósito principal' },
+            },
+          ],
+        });
       }
       return Promise.resolve({ data: [] });
     }),
@@ -87,7 +116,9 @@ vi.mock('@/modules/inventory/components/ProductBarcodeLabel', () => ({
 }));
 
 function renderDetail(id = 'p-1') {
-  const client = new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } });
+  const client = new QueryClient({
+    defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
+  });
   return render(
     <MemoryRouter initialEntries={[`/inventory/${id}`]}>
       <QueryClientProvider client={client}>
@@ -165,18 +196,23 @@ describe('product detail and edit', () => {
     fireEvent.change(screen.getByLabelText('Precio'), { target: { value: '30' } });
 
     fireEvent.click(screen.getByRole('button', { name: 'Guardar' }));
-    await waitFor(() => expect(api.patch).toHaveBeenCalledWith('/inventory/products/p-1', expect.objectContaining({
-      sku: 'SKU-001',
-      name: 'Taladro percutor',
-      brandId: 'brand-2',
-      categoryId: 'cat-1',
-      taxId: 'tax-1',
-      minStock: 5,
-      unitPrice: 30,
-      conversionFactor: 4,
-      reorderPoint: 5,
-      supplierSku: 'TR-500',
-    })));
+    await waitFor(() =>
+      expect(api.patch).toHaveBeenCalledWith(
+        '/inventory/products/p-1',
+        expect.objectContaining({
+          sku: 'SKU-001',
+          name: 'Taladro percutor',
+          brandId: 'brand-2',
+          categoryId: 'cat-1',
+          taxId: 'tax-1',
+          minStock: 5,
+          unitPrice: 30,
+          conversionFactor: 4,
+          reorderPoint: 5,
+          supplierSku: 'TR-500',
+        }),
+      ),
+    );
   });
 
   it('sends zero for cleared mandatory stock limits and null for maximum', async () => {
@@ -186,9 +222,16 @@ describe('product detail and edit', () => {
       fireEvent.change(screen.getByLabelText(name), { target: { value: '' } });
     }
     fireEvent.click(screen.getByRole('button', { name: 'Guardar' }));
-    await waitFor(() => expect(api.patch).toHaveBeenCalledWith('/inventory/products/p-1', expect.objectContaining({
-      minStock: 0, reorderPoint: 0, maxStock: null,
-    })));
+    await waitFor(() =>
+      expect(api.patch).toHaveBeenCalledWith(
+        '/inventory/products/p-1',
+        expect.objectContaining({
+          minStock: 0,
+          reorderPoint: 0,
+          maxStock: null,
+        }),
+      ),
+    );
     expect(vi.mocked(api.patch).mock.calls[0][1]).not.toHaveProperty('costPrice');
   });
 
@@ -210,9 +253,14 @@ describe('product detail and edit', () => {
     fireEvent.click(within(brand.closest('div')!).getByRole('button', { name: 'Limpiar' }));
 
     fireEvent.click(screen.getByRole('button', { name: 'Guardar' }));
-    await waitFor(() => expect(api.patch).toHaveBeenCalledWith('/inventory/products/p-1', expect.objectContaining({
-      brandId: null,
-    })));
+    await waitFor(() =>
+      expect(api.patch).toHaveBeenCalledWith(
+        '/inventory/products/p-1',
+        expect.objectContaining({
+          brandId: null,
+        }),
+      ),
+    );
   });
 
   it('shows save failures with the error text token', async () => {
@@ -282,22 +330,29 @@ describe('product with empty optional fields', () => {
     fireEvent.click(await screen.findByRole('option', { name: 'Truper' }));
 
     fireEvent.click(screen.getByRole('button', { name: 'Guardar' }));
-    await waitFor(() => expect(api.patch).toHaveBeenCalledWith('/inventory/products/p-2', expect.objectContaining({
-      supplierSku: 'STA-PRO-6P',
-      purchaseUnit: 'Caja x6',
-      minStock: 5,
-      maxStock: 50,
-      reorderPoint: 8,
-      conversionFactor: 1,
-      baseUnit: 'unidad',
-      brandId: 'brand-1',
-    })));
+    await waitFor(() =>
+      expect(api.patch).toHaveBeenCalledWith(
+        '/inventory/products/p-2',
+        expect.objectContaining({
+          supplierSku: 'STA-PRO-6P',
+          purchaseUnit: 'Caja x6',
+          minStock: 5,
+          maxStock: 50,
+          reorderPoint: 8,
+          conversionFactor: 1,
+          baseUnit: 'unidad',
+          brandId: 'brand-1',
+        }),
+      ),
+    );
   });
 
   it('shows the saved values in read mode without reloading', async () => {
     renderDetail('p-2');
     fireEvent.click(await screen.findByRole('button', { name: 'Editar' }));
-    fireEvent.change(screen.getByLabelText('Referencia del proveedor'), { target: { value: 'STA-PRO-6P' } });
+    fireEvent.change(screen.getByLabelText('Referencia del proveedor'), {
+      target: { value: 'STA-PRO-6P' },
+    });
     fireEvent.change(screen.getByLabelText('Stock máximo'), { target: { value: '50' } });
 
     fireEvent.click(screen.getByRole('button', { name: 'Guardar' }));
@@ -341,11 +396,17 @@ describe('product input behavior in the edit form', () => {
   it('edits and saves consumption-only inputs without changing the cost', async () => {
     vi.mocked(api.get).mockImplementation((url: string) => {
       if (url === '/inventory/products/p-3') return Promise.resolve({ data: stored.product });
-      if (url === '/tenants/tenant-1') return Promise.resolve({ data: { baseCurrency: 'VES', referenceCurrency: 'USD' } });
-      if (url === '/localization/pricing-currency') return Promise.resolve({ data: { baseCurrency: 'VES', currency: 'USD', source: 'tenant' } });
-      if (url === '/inventory/categories') return Promise.resolve({ data: [{ id: 'cat-1', name: 'Herramientas' }] });
+      if (url === '/tenants/tenant-1')
+        return Promise.resolve({ data: { baseCurrency: 'VES', referenceCurrency: 'USD' } });
+      if (url === '/localization/pricing-currency')
+        return Promise.resolve({
+          data: { baseCurrency: 'VES', currency: 'USD', source: 'tenant' },
+        });
+      if (url === '/inventory/categories')
+        return Promise.resolve({ data: [{ id: 'cat-1', name: 'Herramientas' }] });
       if (url === '/inventory/brands') return Promise.resolve({ data: [] });
-      if (url === '/localization/taxes') return Promise.resolve({ data: [{ id: 'tax-1', name: 'IVA', rate: 0.16 }] });
+      if (url === '/localization/taxes')
+        return Promise.resolve({ data: [{ id: 'tax-1', name: 'IVA', rate: 0.16 }] });
       if (url === '/client-vendor/vendors') return Promise.resolve({ data: [] });
       if (url === '/inventory/stock') return Promise.resolve({ data: [] });
       return Promise.resolve({ data: [] });
@@ -359,23 +420,38 @@ describe('product input behavior in the edit form', () => {
     fireEvent.change(inputBehavior, { target: { value: 'AMBOS' } });
     fireEvent.click(screen.getByRole('button', { name: 'Guardar' }));
 
-    await waitFor(() => expect(api.patch).toHaveBeenCalledWith('/inventory/products/p-3', expect.objectContaining({
-      inputBehavior: 'AMBOS',
-      inventoryBehavior: 'INPUT',
-      unitPrice: 0,
-    })));
+    await waitFor(() =>
+      expect(api.patch).toHaveBeenCalledWith(
+        '/inventory/products/p-3',
+        expect.objectContaining({
+          inputBehavior: 'AMBOS',
+          inventoryBehavior: 'INPUT',
+          unitPrice: 0,
+        }),
+      ),
+    );
     expect(vi.mocked(api.patch).mock.calls[0][1]).not.toHaveProperty('costPrice');
   });
 
   it('hides purchase and stock fields when editing a service', async () => {
-    Object.assign(stored.product!, { inventoryBehavior: 'SERVICE', inputBehavior: 'AMBOS', isService: true });
+    Object.assign(stored.product!, {
+      inventoryBehavior: 'SERVICE',
+      inputBehavior: 'AMBOS',
+      isService: true,
+    });
     vi.mocked(api.get).mockImplementation((url: string) => {
       if (url === '/inventory/products/p-3') return Promise.resolve({ data: stored.product });
-      if (url === '/tenants/tenant-1') return Promise.resolve({ data: { baseCurrency: 'VES', referenceCurrency: 'USD' } });
-      if (url === '/localization/pricing-currency') return Promise.resolve({ data: { baseCurrency: 'VES', currency: 'USD', source: 'tenant' } });
-      if (url === '/inventory/categories') return Promise.resolve({ data: [{ id: 'cat-1', name: 'Herramientas' }] });
+      if (url === '/tenants/tenant-1')
+        return Promise.resolve({ data: { baseCurrency: 'VES', referenceCurrency: 'USD' } });
+      if (url === '/localization/pricing-currency')
+        return Promise.resolve({
+          data: { baseCurrency: 'VES', currency: 'USD', source: 'tenant' },
+        });
+      if (url === '/inventory/categories')
+        return Promise.resolve({ data: [{ id: 'cat-1', name: 'Herramientas' }] });
       if (url === '/inventory/brands') return Promise.resolve({ data: [] });
-      if (url === '/localization/taxes') return Promise.resolve({ data: [{ id: 'tax-1', name: 'IVA', rate: 0.16 }] });
+      if (url === '/localization/taxes')
+        return Promise.resolve({ data: [{ id: 'tax-1', name: 'IVA', rate: 0.16 }] });
       if (url === '/client-vendor/vendors') return Promise.resolve({ data: [] });
       if (url === '/inventory/stock') return Promise.resolve({ data: [] });
       return Promise.resolve({ data: [] });

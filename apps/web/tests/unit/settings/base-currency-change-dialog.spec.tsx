@@ -18,7 +18,11 @@ const mocks = vi.hoisted(() => ({
 
 vi.mock('@/core/components/Modal', () => ({
   Modal: ({ open, title, children }: { open: boolean; title: string; children: React.ReactNode }) =>
-    open ? <div role="dialog" aria-label={title}>{children}</div> : null,
+    open ? (
+      <div role="dialog" aria-label={title}>
+        {children}
+      </div>
+    ) : null,
 }));
 
 vi.mock('@/modules/localization/hooks/useCurrencyConfig', () => ({
@@ -116,7 +120,9 @@ describe('BaseCurrencyChangeDialog', () => {
       isPending: false,
       isFetching: false,
       isError: true,
-      error: { response: { data: { message: 'No hay una tasa vigente para convertir VES a COP.' } } },
+      error: {
+        response: { data: { message: 'No hay una tasa vigente para convertir VES a COP.' } },
+      },
     };
 
     render(

@@ -27,12 +27,23 @@ describe('Migration Performance', () => {
       const fs = require('fs');
       const path = require('path');
       const sql: string = fs.readFileSync(
-        path.resolve(__dirname, '../../prisma/migrations/20260707000001_add_business_partners/migration.sql'),
+        path.resolve(
+          __dirname,
+          '../../prisma/migrations/20260707000001_add_business_partners/migration.sql',
+        ),
         'utf-8',
       );
-      const statements = sql.replace(/^-- .*\n/gm, '').split(';').map((s) => s.trim()).filter((s) => s.length > 0);
+      const statements = sql
+        .replace(/^-- .*\n/gm, '')
+        .split(';')
+        .map((s) => s.trim())
+        .filter((s) => s.length > 0);
       for (const stmt of statements) {
-        try { await prisma.$executeRawUnsafe(stmt + ';'); } catch { /* skip if exists */ }
+        try {
+          await prisma.$executeRawUnsafe(stmt + ';');
+        } catch {
+          /* skip if exists */
+        }
       }
     }
 
@@ -40,26 +51,44 @@ describe('Migration Performance', () => {
       where: { id: testTenantId },
       update: {},
       create: {
-        id: testTenantId, slug: 'migration-perf', legalName: 'Perf Test',
-        taxId: 'J-000000003', baseCurrency: 'VED', country: 'VE', timezone: 'UTC',
+        id: testTenantId,
+        slug: 'migration-perf',
+        legalName: 'Perf Test',
+        taxId: 'J-000000003',
+        baseCurrency: 'VED',
+        country: 'VE',
+        timezone: 'UTC',
       },
     });
     await prisma.user.upsert({
       where: { id: testUserId },
       update: {},
       create: {
-        id: testUserId, tenantId: testTenantId, email: 'perf@test.com',
-        passwordHash: '$2a$10$test', name: 'Perf Test',
+        id: testUserId,
+        tenantId: testTenantId,
+        email: 'perf@test.com',
+        passwordHash: '$2a$10$test',
+        name: 'Perf Test',
       },
     });
   });
 
   afterAll(async () => {
-    await prisma.partnerEvent.deleteMany({ where: { partner: { tenantId: testTenantId } } }).catch(() => {});
-    await prisma.partnerAddress.deleteMany({ where: { partner: { tenantId: testTenantId } } }).catch(() => {});
-    await prisma.contact.deleteMany({ where: { partner: { tenantId: testTenantId } } }).catch(() => {});
-    await prisma.partnerTag.deleteMany({ where: { partner: { tenantId: testTenantId } } }).catch(() => {});
-    await prisma.partnerRole.deleteMany({ where: { partner: { tenantId: testTenantId } } }).catch(() => {});
+    await prisma.partnerEvent
+      .deleteMany({ where: { partner: { tenantId: testTenantId } } })
+      .catch(() => {});
+    await prisma.partnerAddress
+      .deleteMany({ where: { partner: { tenantId: testTenantId } } })
+      .catch(() => {});
+    await prisma.contact
+      .deleteMany({ where: { partner: { tenantId: testTenantId } } })
+      .catch(() => {});
+    await prisma.partnerTag
+      .deleteMany({ where: { partner: { tenantId: testTenantId } } })
+      .catch(() => {});
+    await prisma.partnerRole
+      .deleteMany({ where: { partner: { tenantId: testTenantId } } })
+      .catch(() => {});
     await prisma.partner.deleteMany({ where: { tenantId: testTenantId } }).catch(() => {});
     await prisma.user.deleteMany({ where: { tenantId: testTenantId } });
     await prisma.tenant.delete({ where: { id: testTenantId } });
@@ -110,8 +139,11 @@ describe('Migration Performance', () => {
 
   it('should query partners by tenant under 500ms', async () => {
     const partner = await repository.create({
-      tenantId: testTenantId, type: 'COMPANY', legalName: 'Query Perf',
-      createdById: testUserId, updatedById: testUserId,
+      tenantId: testTenantId,
+      type: 'COMPANY',
+      legalName: 'Query Perf',
+      createdById: testUserId,
+      updatedById: testUserId,
     });
 
     const start = Date.now();
@@ -127,14 +159,20 @@ describe('Migration Performance', () => {
 
   it('should lookup partner by tax ID under 500ms', async () => {
     const partner = await repository.create({
-      tenantId: testTenantId, type: 'COMPANY',
+      tenantId: testTenantId,
+      type: 'COMPANY',
       legalName: 'TaxId Perf',
       taxId: { value: 'J-123456789', country: 'VE', type: 'RIF' },
-      createdById: testUserId, updatedById: testUserId,
+      createdById: testUserId,
+      updatedById: testUserId,
     });
 
     const start = Date.now();
-    const found = await repository.findByTaxId(testTenantId, { value: 'J-123456789', country: 'VE', type: 'RIF' });
+    const found = await repository.findByTaxId(testTenantId, {
+      value: 'J-123456789',
+      country: 'VE',
+      type: 'RIF',
+    });
     const elapsed = Date.now() - start;
 
     expect(found).not.toBeNull();

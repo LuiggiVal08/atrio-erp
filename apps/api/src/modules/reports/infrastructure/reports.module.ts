@@ -57,10 +57,14 @@ export class ReportsModule implements OnModuleInit, OnModuleDestroy {
   async onModuleInit(): Promise<void> {
     try {
       await this.schedulerService.loadAndRegisterAllEnabled();
-      await this.cleanupQueue.add('cleanup', {}, {
-        repeat: { pattern: '0 3 * * *' },
-        jobId: 'cleanup:daily',
-      });
+      await this.cleanupQueue.add(
+        'cleanup',
+        {},
+        {
+          repeat: { pattern: '0 3 * * *' },
+          jobId: 'cleanup:daily',
+        },
+      );
       this.logger.log('Registered daily cleanup job at 3:00 AM');
     } catch (err) {
       this.logger.warn('Module init partially failed', err);

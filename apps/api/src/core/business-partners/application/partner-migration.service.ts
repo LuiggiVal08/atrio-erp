@@ -1,7 +1,11 @@
 import { Injectable, Logger, Inject } from '@nestjs/common';
 import { PrismaService } from '@/infrastructure/database/prisma.service';
 import { PARTNER_REPOSITORY } from '../domain/partner.repository.interface';
-import type { PartnerRepository, CreatePartnerData, CreateContactData } from '../domain/partner.repository.interface';
+import type {
+  PartnerRepository,
+  CreatePartnerData,
+  CreateContactData,
+} from '../domain/partner.repository.interface';
 import type {
   LegacyClient,
   LegacyVendor,
@@ -120,11 +124,22 @@ export class PartnerMigrationService {
   normalizeClient(client: LegacyClient, tenantId: string): NormalizedPartner {
     const changes: NormalizationChange[] = [];
     const type = this.determineType(client.legalName, client.firstName, client.lastName);
-    const legalName = this.buildLegalName(client.legalName, client.firstName, client.lastName, client.middleName, client.secondLastName);
+    const legalName = this.buildLegalName(
+      client.legalName,
+      client.firstName,
+      client.lastName,
+      client.middleName,
+      client.secondLastName,
+    );
     const tenantCountry = 'VE';
 
     if (client.legalName !== legalName) {
-      changes.push({ field: 'legalName', from: client.legalName || null, to: legalName, reason: 'built_from_person_parts' });
+      changes.push({
+        field: 'legalName',
+        from: client.legalName || null,
+        to: legalName,
+        reason: 'built_from_person_parts',
+      });
     }
 
     if (!client.legalName && client.firstName) {
@@ -132,11 +147,21 @@ export class PartnerMigrationService {
     }
 
     if (client.taxId && client.taxId !== client.taxId?.trim()) {
-      changes.push({ field: 'taxIdValue', from: client.taxId, to: client.taxId.trim(), reason: 'trimmed_whitespace' });
+      changes.push({
+        field: 'taxIdValue',
+        from: client.taxId,
+        to: client.taxId.trim(),
+        reason: 'trimmed_whitespace',
+      });
     }
 
     if (client.contributorType) {
-      changes.push({ field: 'metadataNotes', from: null, to: `Contributor: ${client.contributorType}`, reason: 'mapped_contributor_type' });
+      changes.push({
+        field: 'metadataNotes',
+        from: null,
+        to: `Contributor: ${client.contributorType}`,
+        reason: 'mapped_contributor_type',
+      });
     }
 
     return {
@@ -162,11 +187,22 @@ export class PartnerMigrationService {
   normalizeVendor(vendor: LegacyVendor, tenantId: string): NormalizedPartner {
     const changes: NormalizationChange[] = [];
     const type = this.determineType(vendor.legalName, vendor.firstName, vendor.lastName);
-    const legalName = this.buildLegalName(vendor.legalName, vendor.firstName, vendor.lastName, vendor.middleName, vendor.secondLastName);
+    const legalName = this.buildLegalName(
+      vendor.legalName,
+      vendor.firstName,
+      vendor.lastName,
+      vendor.middleName,
+      vendor.secondLastName,
+    );
     const tenantCountry = 'VE';
 
     if (vendor.legalName !== legalName) {
-      changes.push({ field: 'legalName', from: vendor.legalName || null, to: legalName, reason: 'built_from_person_parts' });
+      changes.push({
+        field: 'legalName',
+        from: vendor.legalName || null,
+        to: legalName,
+        reason: 'built_from_person_parts',
+      });
     }
 
     if (!vendor.legalName && vendor.firstName) {
@@ -244,8 +280,8 @@ export class PartnerMigrationService {
         search: record.email,
         pageSize: 10,
       });
-      const matched = existing.data.find((p) =>
-        p.primaryContact?.email?.toLowerCase() === record.email?.toLowerCase(),
+      const matched = existing.data.find(
+        (p) => p.primaryContact?.email?.toLowerCase() === record.email?.toLowerCase(),
       );
       if (matched) {
         return {
@@ -304,7 +340,15 @@ export class PartnerMigrationService {
       await this.partnerRepository.addContact(contactData);
     }
 
-    await this.recordMap(r.legacyType, r.legacyId, partner.id, r, result.matchedBy, result.matchConfidence, batchId);
+    await this.recordMap(
+      r.legacyType,
+      r.legacyId,
+      partner.id,
+      r,
+      result.matchedBy,
+      result.matchConfidence,
+      batchId,
+    );
   }
 
   // ── Load: merge into existing partner ────────────────────────────
@@ -315,7 +359,15 @@ export class PartnerMigrationService {
     const existingRole = r.legacyType === 'client' ? 'CUSTOMER' : 'SUPPLIER';
     await this.partnerRepository.assignRole(result.matchedPartnerId, existingRole);
 
-    await this.recordMap(r.legacyType, r.legacyId, result.matchedPartnerId, r, result.matchedBy, result.matchConfidence, batchId);
+    await this.recordMap(
+      r.legacyType,
+      r.legacyId,
+      result.matchedPartnerId,
+      r,
+      result.matchedBy,
+      result.matchConfidence,
+      batchId,
+    );
   }
 
   // ── Helpers ──────────────────────────────────────────────────────
@@ -334,7 +386,11 @@ export class PartnerMigrationService {
     });
   }
 
-  private async enqueueReview(batchId: string, record: NormalizedPartner, reason: string): Promise<void> {
+  private async enqueueReview(
+    batchId: string,
+    record: NormalizedPartner,
+    reason: string,
+  ): Promise<void> {
     await this.prisma.partnerMigrationReview.create({
       data: {
         batchId,
@@ -382,13 +438,28 @@ export class PartnerMigrationService {
     return contacts;
   }
 
-  private determineType(legalName: string, firstName?: string | null, lastName?: string | null): 'PERSON' | 'COMPANY' {
+  private determineType(
+    legalName: string,
+    firstName?: string | null,
+    lastName?: string | null,
+  ): 'PERSON' | 'COMPANY' {
     if (!legalName && firstName) return 'PERSON';
     if (!legalName) return 'COMPANY';
-    return legalName.includes(',') || legalName.includes('S.A.') || legalName.includes('C.A.') || legalName.includes('Ltda.') ? 'COMPANY' : 'PERSON';
+    return legalName.includes(',') ||
+      legalName.includes('S.A.') ||
+      legalName.includes('C.A.') ||
+      legalName.includes('Ltda.')
+      ? 'COMPANY'
+      : 'PERSON';
   }
 
-  private buildLegalName(legalName: string, firstName?: string | null, lastName?: string | null, middleName?: string | null, secondLastName?: string | null): string {
+  private buildLegalName(
+    legalName: string,
+    firstName?: string | null,
+    lastName?: string | null,
+    middleName?: string | null,
+    secondLastName?: string | null,
+  ): string {
     if (legalName?.trim()) return legalName.trim();
     const parts = [firstName, middleName, lastName, secondLastName].filter(Boolean);
     return parts.join(' ') || 'UNKNOWN';

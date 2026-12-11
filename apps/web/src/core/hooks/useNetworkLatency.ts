@@ -5,10 +5,12 @@ const PING_INTERVAL_MS = 15_000;
 const PING_TIMEOUT_MS = 5_000;
 
 function hasHttpResponse(error: unknown): boolean {
-  return typeof error === 'object'
-    && error !== null
-    && 'response' in error
-    && Boolean((error as { response?: unknown }).response);
+  return (
+    typeof error === 'object' &&
+    error !== null &&
+    'response' in error &&
+    Boolean((error as { response?: unknown }).response)
+  );
 }
 
 export function useNetworkLatency(isOnline: boolean): number | null {
@@ -19,7 +21,9 @@ export function useNetworkLatency(isOnline: boolean): number | null {
 
     if (!isOnline) {
       setLatencyMs(null);
-      return () => { cancelled = true; };
+      return () => {
+        cancelled = true;
+      };
     }
 
     const measure = async () => {
@@ -48,7 +52,9 @@ export function useNetworkLatency(isOnline: boolean): number | null {
     };
 
     void measure();
-    const interval = window.setInterval(() => { void measure(); }, PING_INTERVAL_MS);
+    const interval = window.setInterval(() => {
+      void measure();
+    }, PING_INTERVAL_MS);
     return () => {
       cancelled = true;
       window.clearInterval(interval);

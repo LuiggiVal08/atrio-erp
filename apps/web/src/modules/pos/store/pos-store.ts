@@ -117,8 +117,14 @@ interface PosStore {
   setTrainingMode: (on: boolean) => void;
 
   addProduct: (product: {
-    id: string; name: string; sku: string; barcode: string; price: number;
-    basePrice?: number; currency?: string; catalogRate?: number;
+    id: string;
+    name: string;
+    sku: string;
+    barcode: string;
+    price: number;
+    basePrice?: number;
+    currency?: string;
+    catalogRate?: number;
     inventoryBehavior?: 'RESALE' | 'INPUT' | 'ELABORATED' | 'SERVICE';
     blockOnNoStock?: boolean;
     stock?: number;
@@ -165,7 +171,9 @@ export function calculatePosTotals(lines: CartLine[]) {
     lines.reduce((sum, line) => {
       const unitPriceInBase =
         line.basePrice ??
-        (line.catalogRate && line.catalogRate > 0 ? roundMoney(line.price * line.catalogRate) : line.price);
+        (line.catalogRate && line.catalogRate > 0
+          ? roundMoney(line.price * line.catalogRate)
+          : line.price);
       return sum + roundMoney(line.quantity * unitPriceInBase * (line.taxRate / 100));
     }, 0),
   );
@@ -180,8 +188,9 @@ export function calculatePosTotals(lines: CartLine[]) {
 }
 
 export function ivaLabel(lines: CartLine[]) {
-  const rates = [...new Set(lines.map((line) => line.taxRate).filter((rate) => rate > 0))]
-    .sort((a, b) => b - a);
+  const rates = [...new Set(lines.map((line) => line.taxRate).filter((rate) => rate > 0))].sort(
+    (a, b) => b - a,
+  );
   return rates.length > 0 ? rates.map((rate) => `IVA ${rate}%`).join(' / ') : 'IVA';
 }
 
@@ -224,7 +233,12 @@ export const usePosStore = create<PosStore>()(
           if (existing) {
             const cart = s.cart.map((l) =>
               l.productId === product.id
-                ? { ...l, quantity: l.quantity + 1, subtotal: (l.quantity + 1) * l.price, taxRate: product.taxRate ?? l.taxRate }
+                ? {
+                    ...l,
+                    quantity: l.quantity + 1,
+                    subtotal: (l.quantity + 1) * l.price,
+                    taxRate: product.taxRate ?? l.taxRate,
+                  }
                 : l,
             );
             return { cart };
@@ -256,7 +270,9 @@ export const usePosStore = create<PosStore>()(
       updateQuantity: (lineId, qty) =>
         set((s) => ({
           cart: s.cart.map((l) =>
-            l.id === lineId ? { ...l, quantity: Math.max(1, qty), subtotal: Math.max(1, qty) * l.price } : l,
+            l.id === lineId
+              ? { ...l, quantity: Math.max(1, qty), subtotal: Math.max(1, qty) * l.price }
+              : l,
           ),
         })),
 

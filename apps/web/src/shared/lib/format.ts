@@ -1,8 +1,17 @@
-import { getCurrencyDigits, getCurrencyLocale, getCurrencySymbol, normalizeCurrency } from './currency';
+import {
+  getCurrencyDigits,
+  getCurrencyLocale,
+  getCurrencySymbol,
+  normalizeCurrency,
+} from './currency';
 
 const DEFAULT_LOCALE = 'en-US';
 
-export function formatNumber(value: number, fractionDigits = 2, locale: string = DEFAULT_LOCALE): string {
+export function formatNumber(
+  value: number,
+  fractionDigits = 2,
+  locale: string = DEFAULT_LOCALE,
+): string {
   return new Intl.NumberFormat(locale, {
     minimumFractionDigits: fractionDigits,
     maximumFractionDigits: fractionDigits,
@@ -25,6 +34,10 @@ export function formatMoney(
   return symbol ? `${symbol} ${formatted}` : formatted;
 }
 
-export function formatRate(value: number, fractionDigits = 6, locale: string = DEFAULT_LOCALE): string {
+export function formatRate(
+  value: number,
+  fractionDigits = 6,
+  locale: string = DEFAULT_LOCALE,
+): string {
   return formatNumber(value, fractionDigits, locale);
 }

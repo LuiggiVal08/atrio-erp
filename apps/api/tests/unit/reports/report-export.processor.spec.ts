@@ -12,7 +12,10 @@ import { MainGateway } from '../../../src/infrastructure/websocket/main.gateway'
 describe('ReportExportProcessor', () => {
   let processor: ReportExportProcessor;
 
-  const mockRepo = { createExecution: jest.fn().mockResolvedValue({ id: 'exec-1' }), updateExecution: jest.fn() };
+  const mockRepo = {
+    createExecution: jest.fn().mockResolvedValue({ id: 'exec-1' }),
+    updateExecution: jest.fn(),
+  };
   const mockPrisma = { $queryRaw: jest.fn().mockResolvedValue([]) };
   const mockPdf = { generate: jest.fn().mockResolvedValue(Buffer.from('pdf')) };
   const mockExcel = { generate: jest.fn().mockResolvedValue(Buffer.from('xlsx')) };

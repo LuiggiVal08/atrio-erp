@@ -8,12 +8,14 @@ export class Money {
   }
 
   add(other: Money): Money {
-    if (this.currency !== other.currency) throw new Error(`Currency mismatch: cannot add ${other.currency} to ${this.currency}`);
+    if (this.currency !== other.currency)
+      throw new Error(`Currency mismatch: cannot add ${other.currency} to ${this.currency}`);
     return new Money(this.amount + other.amount, this.currency);
   }
 
   subtract(other: Money): Money {
-    if (this.currency !== other.currency) throw new Error(`Currency mismatch: cannot subtract ${other.currency} from ${this.currency}`);
+    if (this.currency !== other.currency)
+      throw new Error(`Currency mismatch: cannot subtract ${other.currency} from ${this.currency}`);
     return new Money(this.amount - other.amount, this.currency);
   }
 

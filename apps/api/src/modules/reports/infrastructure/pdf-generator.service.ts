@@ -11,10 +11,7 @@ export class PdfGeneratorService {
     this.templatesDir = path.join(__dirname, 'templates');
   }
 
-  async generate(
-    templateName: string,
-    data: Record<string, any>,
-  ): Promise<Buffer> {
+  async generate(templateName: string, data: Record<string, any>): Promise<Buffer> {
     const templatePath = path.join(this.templatesDir, `${templateName}.hbs`);
     const templateSource = fs.readFileSync(templatePath, 'utf-8');
     const template = Handlebars.compile(templateSource);

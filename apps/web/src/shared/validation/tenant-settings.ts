@@ -3,12 +3,16 @@ import { z } from 'zod';
 const optionalNonNegative = (message: string) =>
   z
     .union([z.number(), z.undefined()])
-    .refine((value) => typeof value === 'number' && Number.isFinite(value) && value >= 0, { message });
+    .refine((value) => typeof value === 'number' && Number.isFinite(value) && value >= 0, {
+      message,
+    });
 
 const optionalPositive = (message: string) =>
   z
     .union([z.number(), z.undefined()])
-    .refine((value) => typeof value === 'number' && Number.isFinite(value) && value > 0, { message });
+    .refine((value) => typeof value === 'number' && Number.isFinite(value) && value > 0, {
+      message,
+    });
 
 const optionalPercentage = z
   .union([z.number(), z.undefined()])
@@ -48,12 +52,18 @@ export const fiscalSettingsSchema = z.object({
   defaultVatRate: optionalPercentage,
   autoWithholding: z.boolean(),
   defaultContributorType: z.string().min(1),
-  country: z.string().trim().regex(/^[A-Za-z]{2}$/, 'Código de país de 2 letras'),
+  country: z
+    .string()
+    .trim()
+    .regex(/^[A-Za-z]{2}$/, 'Código de país de 2 letras'),
   isSpecialTaxpayer: z.boolean(),
 });
 
 export const financialSettingsSchema = z.object({
-  foreignCurrency: z.string().trim().regex(/^[A-Z]{3}$/, 'Código de moneda inválido'),
+  foreignCurrency: z
+    .string()
+    .trim()
+    .regex(/^[A-Z]{3}$/, 'Código de moneda inválido'),
   exchangeRateProviders: z.string().min(1),
 });
 

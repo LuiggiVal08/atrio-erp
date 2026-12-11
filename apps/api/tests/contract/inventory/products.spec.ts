@@ -14,8 +14,6 @@ describe('Products API (contract)', () => {
   });
 
   it('GET /api/v1/inventory/products should return 401 without auth', async () => {
-    await request(app.getHttpServer())
-      .get('/api/v1/inventory/products')
-      .expect(401);
+    await request(app.getHttpServer()).get('/api/v1/inventory/products').expect(401);
   });
 });

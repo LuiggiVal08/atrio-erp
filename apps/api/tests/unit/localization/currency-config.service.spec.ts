@@ -141,9 +141,9 @@ describe('CurrencyConfigService pricing currency', () => {
     prisma.branchCurrency.findMany.mockResolvedValue([{ currency: 'COP' }]);
     prisma.branch.findFirst.mockResolvedValue({ id: 'branch-1', referenceCurrency: null });
 
-    await expect(service.setBranchReferenceCurrency('tenant-1', 'branch-1', 'COP')).rejects.toBeInstanceOf(
-      BadRequestException,
-    );
+    await expect(
+      service.setBranchReferenceCurrency('tenant-1', 'branch-1', 'COP'),
+    ).rejects.toBeInstanceOf(BadRequestException);
     expect(prisma.branch.update).not.toHaveBeenCalled();
   });
 
@@ -154,7 +154,9 @@ describe('CurrencyConfigService pricing currency', () => {
     ]);
     prisma.branch.findFirst.mockResolvedValue({ id: 'branch-1', referenceCurrency: 'COP' });
 
-    await expect(service.setBranchReferenceCurrency('tenant-1', 'branch-1', 'USD')).resolves.toEqual({
+    await expect(
+      service.setBranchReferenceCurrency('tenant-1', 'branch-1', 'USD'),
+    ).resolves.toEqual({
       baseCurrency: 'VES',
       currency: 'USD',
       source: 'tenant',
@@ -187,13 +189,19 @@ describe('CurrencyConfigService pricing currency', () => {
     prisma.cashDenomination.upsert.mockResolvedValue({});
     prisma.branchCurrency.upsert.mockResolvedValue({ currency: 'BRL', isEnabled: true });
 
-    await expect(service.setBranchCurrency('tenant-1', 'branch-1', 'BRL', true)).resolves.toMatchObject({
+    await expect(
+      service.setBranchCurrency('tenant-1', 'branch-1', 'BRL', true),
+    ).resolves.toMatchObject({
       currency: 'BRL',
       isEnabled: true,
     });
     expect(prisma.tenantCurrency.upsert).toHaveBeenCalledWith(
       expect.objectContaining({
-        create: expect.objectContaining({ tenantId: 'tenant-1', currency: 'BRL', isEnabled: false }),
+        create: expect.objectContaining({
+          tenantId: 'tenant-1',
+          currency: 'BRL',
+          isEnabled: false,
+        }),
       }),
     );
     expect(prisma.cashDenomination.upsert).toHaveBeenCalled();
@@ -225,8 +233,8 @@ describe('CurrencyConfigService pricing currency', () => {
     ]);
     prisma.branch.findFirst.mockResolvedValue(null);
 
-    await expect(service.setBranchReferenceCurrency('tenant-1', 'branch-1', 'USD')).rejects.toBeInstanceOf(
-      NotFoundException,
-    );
+    await expect(
+      service.setBranchReferenceCurrency('tenant-1', 'branch-1', 'USD'),
+    ).rejects.toBeInstanceOf(NotFoundException);
   });
 });

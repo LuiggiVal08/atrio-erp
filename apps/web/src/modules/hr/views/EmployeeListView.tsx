@@ -38,21 +38,31 @@ export function EmployeeListView() {
 
   const toggleSort = (key: SortKey) => {
     if (sortKey === key) setSortDir((d) => (d === 'asc' ? 'desc' : 'asc'));
-    else { setSortKey(key); setSortDir('asc'); }
+    else {
+      setSortKey(key);
+      setSortDir('asc');
+    }
   };
 
   const SortIcon = ({ col }: { col: SortKey }) => {
-    if (sortKey !== col) return <ChevronsUpDown size={12} className="text-text-secondary" aria-hidden="true" />;
-    return sortDir === 'asc'
-      ? <ChevronUp size={12} className="text-accent" aria-hidden="true" />
-      : <ChevronDown size={12} className="text-accent" aria-hidden="true" />;
+    if (sortKey !== col)
+      return <ChevronsUpDown size={12} className="text-text-secondary" aria-hidden="true" />;
+    return sortDir === 'asc' ? (
+      <ChevronUp size={12} className="text-accent" aria-hidden="true" />
+    ) : (
+      <ChevronDown size={12} className="text-accent" aria-hidden="true" />
+    );
   };
 
   if (isLoading) {
     return <ModuleSkeleton moduleName={t('hr.employees')} />;
   }
   if (isError && employees.length === 0) {
-    return <div className="p-6"><ReadErrorAlert error={error} onRetry={() => void refetch()} retrying={isFetching} /></div>;
+    return (
+      <div className="p-6">
+        <ReadErrorAlert error={error} onRetry={() => void refetch()} retrying={isFetching} />
+      </div>
+    );
   }
 
   return (
@@ -84,34 +94,110 @@ export function EmployeeListView() {
           <table className="w-full min-w-[880px] text-left text-sm">
             <thead>
               <tr className="border-b border-border text-xs font-semibold text-text-secondary">
-                <th className="px-4 py-3" aria-sort={sortKey==='name' ? (sortDir==='asc'?'ascending':'descending') : 'none'}>
-                  <button type="button" onClick={() => toggleSort('name')} className="inline-flex items-center gap-1 hover:text-text-primary">
-                    <span>{t('hr.employee.name')}</span><SortIcon col="name" />
+                <th
+                  className="px-4 py-3"
+                  aria-sort={
+                    sortKey === 'name' ? (sortDir === 'asc' ? 'ascending' : 'descending') : 'none'
+                  }
+                >
+                  <button
+                    type="button"
+                    onClick={() => toggleSort('name')}
+                    className="inline-flex items-center gap-1 hover:text-text-primary"
+                  >
+                    <span>{t('hr.employee.name')}</span>
+                    <SortIcon col="name" />
                   </button>
                 </th>
-                <th className="px-4 py-3" aria-sort={sortKey==='identityDoc' ? (sortDir==='asc'?'ascending':'descending') : 'none'}>
-                  <button type="button" onClick={() => toggleSort('identityDoc')} className="inline-flex items-center gap-1 hover:text-text-primary">
-                    <span>{t('hr.employee.identityDoc')}</span><SortIcon col="identityDoc" />
+                <th
+                  className="px-4 py-3"
+                  aria-sort={
+                    sortKey === 'identityDoc'
+                      ? sortDir === 'asc'
+                        ? 'ascending'
+                        : 'descending'
+                      : 'none'
+                  }
+                >
+                  <button
+                    type="button"
+                    onClick={() => toggleSort('identityDoc')}
+                    className="inline-flex items-center gap-1 hover:text-text-primary"
+                  >
+                    <span>{t('hr.employee.identityDoc')}</span>
+                    <SortIcon col="identityDoc" />
                   </button>
                 </th>
-                <th className="px-4 py-3" aria-sort={sortKey==='department' ? (sortDir==='asc'?'ascending':'descending') : 'none'}>
-                  <button type="button" onClick={() => toggleSort('department')} className="inline-flex items-center gap-1 hover:text-text-primary">
-                    <span>{t('hr.employee.department')}</span><SortIcon col="department" />
+                <th
+                  className="px-4 py-3"
+                  aria-sort={
+                    sortKey === 'department'
+                      ? sortDir === 'asc'
+                        ? 'ascending'
+                        : 'descending'
+                      : 'none'
+                  }
+                >
+                  <button
+                    type="button"
+                    onClick={() => toggleSort('department')}
+                    className="inline-flex items-center gap-1 hover:text-text-primary"
+                  >
+                    <span>{t('hr.employee.department')}</span>
+                    <SortIcon col="department" />
                   </button>
                 </th>
-                <th className="px-4 py-3" aria-sort={sortKey==='position' ? (sortDir==='asc'?'ascending':'descending') : 'none'}>
-                  <button type="button" onClick={() => toggleSort('position')} className="inline-flex items-center gap-1 hover:text-text-primary">
-                    <span>{t('hr.employee.position')}</span><SortIcon col="position" />
+                <th
+                  className="px-4 py-3"
+                  aria-sort={
+                    sortKey === 'position'
+                      ? sortDir === 'asc'
+                        ? 'ascending'
+                        : 'descending'
+                      : 'none'
+                  }
+                >
+                  <button
+                    type="button"
+                    onClick={() => toggleSort('position')}
+                    className="inline-flex items-center gap-1 hover:text-text-primary"
+                  >
+                    <span>{t('hr.employee.position')}</span>
+                    <SortIcon col="position" />
                   </button>
                 </th>
-                <th className="px-4 py-3 text-right" aria-sort={sortKey==='baseSalary' ? (sortDir==='asc'?'ascending':'descending') : 'none'}>
-                  <button type="button" onClick={() => toggleSort('baseSalary')} className="ml-auto inline-flex items-center gap-1 hover:text-text-primary">
-                    <span>{t('hr.employee.baseSalary')}</span><SortIcon col="baseSalary" />
+                <th
+                  className="px-4 py-3 text-right"
+                  aria-sort={
+                    sortKey === 'baseSalary'
+                      ? sortDir === 'asc'
+                        ? 'ascending'
+                        : 'descending'
+                      : 'none'
+                  }
+                >
+                  <button
+                    type="button"
+                    onClick={() => toggleSort('baseSalary')}
+                    className="ml-auto inline-flex items-center gap-1 hover:text-text-primary"
+                  >
+                    <span>{t('hr.employee.baseSalary')}</span>
+                    <SortIcon col="baseSalary" />
                   </button>
                 </th>
-                <th className="px-4 py-3" aria-sort={sortKey==='status' ? (sortDir==='asc'?'ascending':'descending') : 'none'}>
-                  <button type="button" onClick={() => toggleSort('status')} className="inline-flex items-center gap-1 hover:text-text-primary">
-                    <span>{t('hr.employee.status')}</span><SortIcon col="status" />
+                <th
+                  className="px-4 py-3"
+                  aria-sort={
+                    sortKey === 'status' ? (sortDir === 'asc' ? 'ascending' : 'descending') : 'none'
+                  }
+                >
+                  <button
+                    type="button"
+                    onClick={() => toggleSort('status')}
+                    className="inline-flex items-center gap-1 hover:text-text-primary"
+                  >
+                    <span>{t('hr.employee.status')}</span>
+                    <SortIcon col="status" />
                   </button>
                 </th>
                 <th className="px-4 py-3 text-right">{t('common.actions')}</th>
@@ -146,20 +232,28 @@ export function EmployeeListView() {
                       </div>
                     </td>
                     <td className="max-w-[10rem] px-4 py-3 font-mono text-xs text-text-secondary">
-                      <span className="block truncate" title={emp.identityDoc}>{emp.identityDoc}</span>
+                      <span className="block truncate" title={emp.identityDoc}>
+                        {emp.identityDoc}
+                      </span>
                     </td>
                     <td className="max-w-[12rem] px-4 py-3 text-text-secondary">
-                      <span className="block truncate" title={emp.department}>{emp.department}</span>
+                      <span className="block truncate" title={emp.department}>
+                        {emp.department}
+                      </span>
                     </td>
                     <td className="max-w-[12rem] px-4 py-3 text-text-secondary">
-                      <span className="block truncate" title={emp.position}>{emp.position}</span>
+                      <span className="block truncate" title={emp.position}>
+                        {emp.position}
+                      </span>
                     </td>
                     <td className="px-4 py-3 text-right font-mono tabular-nums text-text-primary">
                       {formatMoney(Number(emp.baseSalary), baseCurrency)}
                     </td>
                     <td className="px-4 py-3">
                       <StatusPill tone={emp.status === 'active' ? 'success' : 'neutral'} dot>
-                        {emp.status === 'active' ? t('hr.employee.active') : t('hr.employee.inactive')}
+                        {emp.status === 'active'
+                          ? t('hr.employee.active')
+                          : t('hr.employee.inactive')}
                       </StatusPill>
                     </td>
                     <td className="px-4 py-3 text-right" onClick={(e) => e.stopPropagation()}>

@@ -19,7 +19,13 @@ const options = [
 function Harness({ initial = '' }: { initial?: string }) {
   const [value, setValue] = useState(initial);
   return (
-    <Combobox id="test-combobox" value={value} onChange={setValue} options={options} aria-label="Categorías" />
+    <Combobox
+      id="test-combobox"
+      value={value}
+      onChange={setValue}
+      options={options}
+      aria-label="Categorías"
+    />
   );
 }
 

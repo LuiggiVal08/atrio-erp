@@ -113,19 +113,53 @@ vi.mock('@/modules/purchases/hooks/usePriceLists', () => ({
 vi.mock('@/modules/purchases/hooks/useSupplierProductPrices', () => ({
   useSupplierProductPrices: () => ({
     data: [
-      { id: 'h1', supplierId: 'v1', productId: 'p1', currency: 'VED', unitCost: 11, validFrom: '2026-01-01T00:00:00.000Z', validTo: null, isActive: true },
-      { id: 'h2', supplierId: 'v1', productId: 'p1', currency: 'USD', unitCost: 9, validFrom: '2026-02-01T00:00:00.000Z', validTo: null, isActive: true },
-      { id: 'h3', supplierId: 'v1', productId: 'p2', currency: 'VED', unitCost: 11, validFrom: '2026-01-01T00:00:00.000Z', validTo: null, isActive: true },
-      { id: 'h4', supplierId: 'v1', productId: 'p2', currency: 'USD', unitCost: 9, validFrom: '2026-02-01T00:00:00.000Z', validTo: null, isActive: true },
+      {
+        id: 'h1',
+        supplierId: 'v1',
+        productId: 'p1',
+        currency: 'VED',
+        unitCost: 11,
+        validFrom: '2026-01-01T00:00:00.000Z',
+        validTo: null,
+        isActive: true,
+      },
+      {
+        id: 'h2',
+        supplierId: 'v1',
+        productId: 'p1',
+        currency: 'USD',
+        unitCost: 9,
+        validFrom: '2026-02-01T00:00:00.000Z',
+        validTo: null,
+        isActive: true,
+      },
+      {
+        id: 'h3',
+        supplierId: 'v1',
+        productId: 'p2',
+        currency: 'VED',
+        unitCost: 11,
+        validFrom: '2026-01-01T00:00:00.000Z',
+        validTo: null,
+        isActive: true,
+      },
+      {
+        id: 'h4',
+        supplierId: 'v1',
+        productId: 'p2',
+        currency: 'USD',
+        unitCost: 9,
+        validFrom: '2026-02-01T00:00:00.000Z',
+        validTo: null,
+        isActive: true,
+      },
     ],
   }),
 }));
 
 vi.mock('@/modules/inventory/hooks/useInventoryList', () => ({
   useInventoryProducts: (supplierId?: string) => ({
-    data: supplierId
-      ? catalogProducts.slice(0, 2)
-      : catalogProducts,
+    data: supplierId ? catalogProducts.slice(0, 2) : catalogProducts,
   }),
 }));
 
@@ -194,7 +228,9 @@ describe('PriceListDetailView', () => {
 
     await selectProduct(drawer, /SKU-3/);
     fireEvent.change(within(drawer).getByLabelText(/Precio unitario/), { target: { value: '20' } });
-    fireEvent.change(within(drawer).getByLabelText(/Conversión a unidad base/), { target: { value: '4' } });
+    fireEvent.change(within(drawer).getByLabelText(/Conversión a unidad base/), {
+      target: { value: '4' },
+    });
     fireEvent.change(within(drawer).getByLabelText(/Cantidad mínima/), { target: { value: '2' } });
     fireEvent.submit(
       within(screen.getByRole('dialog', { name: 'Agregar producto' }))
@@ -236,7 +272,9 @@ describe('PriceListDetailView', () => {
     await user.click(within(drawer).getByRole('option', { name: /SKU-1 · Tubo PVC/ }));
 
     await waitFor(() =>
-      expect((within(drawer).getByLabelText(/Precio unitario/) as HTMLInputElement).value).toBe('11'),
+      expect((within(drawer).getByLabelText(/Precio unitario/) as HTMLInputElement).value).toBe(
+        '11',
+      ),
     );
   });
 
@@ -246,7 +284,9 @@ describe('PriceListDetailView', () => {
 
     await selectProduct(drawer, /SKU-2/);
     fireEvent.change(within(drawer).getByLabelText(/Precio unitario/), { target: { value: '20' } });
-    fireEvent.change(within(drawer).getByLabelText(/Conversión a unidad base/), { target: { value: '4' } });
+    fireEvent.change(within(drawer).getByLabelText(/Conversión a unidad base/), {
+      target: { value: '4' },
+    });
 
     expect(within(drawer).getByText('Bs. 5,00')).toBeTruthy();
   });
@@ -256,7 +296,9 @@ describe('PriceListDetailView', () => {
     const row = screen.getByText(/SKU-1/).closest('tr') as HTMLElement;
 
     fireEvent.click(within(row).getByTitle('Editar precio'));
-    fireEvent.change(within(row).getByLabelText('Conversión a unidad base'), { target: { value: '0' } });
+    fireEvent.change(within(row).getByLabelText('Conversión a unidad base'), {
+      target: { value: '0' },
+    });
     fireEvent.click(within(row).getByRole('button', { name: 'Guardar' }));
 
     await waitFor(() => expect(within(row).getByRole('alert')).toBeTruthy());
@@ -270,7 +312,9 @@ describe('PriceListDetailView', () => {
 
     fireEvent.click(within(row).getByTitle('Editar precio'));
     fireEvent.change(within(row).getByLabelText('Precio unitario'), { target: { value: '30' } });
-    fireEvent.change(within(row).getByLabelText('Conversión a unidad base'), { target: { value: '4' } });
+    fireEvent.change(within(row).getByLabelText('Conversión a unidad base'), {
+      target: { value: '4' },
+    });
     fireEvent.change(within(row).getByLabelText('Cantidad mínima'), { target: { value: '3' } });
     fireEvent.click(within(row).getByRole('button', { name: 'Guardar' }));
 

@@ -1,7 +1,13 @@
-import { SubmitDocumentUseCase, SubmitDocumentContext } from '../../src/modules/document-engine/application/submit-document.use-case';
+import {
+  SubmitDocumentUseCase,
+  SubmitDocumentContext,
+} from '../../src/modules/document-engine/application/submit-document.use-case';
 import { DocumentRepository } from '../../src/modules/document-engine/domain/document.repository.interface';
 import { DocumentStateMachine } from '../../src/modules/document-engine/domain/document-state-machine';
-import { DocumentStatus, DocumentType } from '../../src/modules/document-engine/domain/document.entity';
+import {
+  DocumentStatus,
+  DocumentType,
+} from '../../src/modules/document-engine/domain/document.entity';
 
 describe('SubmitDocumentUseCase', () => {
   let useCase: SubmitDocumentUseCase;
@@ -49,13 +55,18 @@ describe('SubmitDocumentUseCase', () => {
 
   it('should submit a draft document', async () => {
     mockRepo.findById.mockResolvedValue(mockDraftDoc as any);
-    mockRepo.updateStatus.mockResolvedValue({ ...mockDraftDoc, status: DocumentStatus.PENDING_APPROVAL } as any);
+    mockRepo.updateStatus.mockResolvedValue({
+      ...mockDraftDoc,
+      status: DocumentStatus.PENDING_APPROVAL,
+    } as any);
 
     const result = await useCase.execute('doc-1', mockContext);
 
     expect(mockRepo.findById).toHaveBeenCalledWith('doc-1', 'tenant-1');
     expect(mockRepo.updateStatus).toHaveBeenCalledWith(
-      'doc-1', 'tenant-1', DocumentStatus.PENDING_APPROVAL,
+      'doc-1',
+      'tenant-1',
+      DocumentStatus.PENDING_APPROVAL,
     );
     expect(result.status).toBe(DocumentStatus.PENDING_APPROVAL);
   });

@@ -73,22 +73,52 @@ describe('StockService', () => {
     (mockRepo.findWarehouseById as jest.Mock).mockResolvedValue({ tenantId: 'tenant-1' });
   });
 
-  it.each([NaN, Infinity, -Infinity])('rejects non-finite quantity %s before any mutation', async (quantity) => {
-    await expect(service.adjust({ tenantId: 'tenant-1', productId: 'prod-1', warehouseId: 'wh-1', type: 'in', quantity })).rejects.toThrow('Quantity must be positive');
-    expect(mockRepo.adjustStockAtomic).not.toHaveBeenCalled();
-  });
+  it.each([NaN, Infinity, -Infinity])(
+    'rejects non-finite quantity %s before any mutation',
+    async (quantity) => {
+      await expect(
+        service.adjust({
+          tenantId: 'tenant-1',
+          productId: 'prod-1',
+          warehouseId: 'wh-1',
+          type: 'in',
+          quantity,
+        }),
+      ).rejects.toThrow('Quantity must be positive');
+      expect(mockRepo.adjustStockAtomic).not.toHaveBeenCalled();
+    },
+  );
 
   it('requires effective tenant before adjustment', async () => {
-    await expect(service.adjust({ productId: 'prod-1', warehouseId: 'wh-1', type: 'in', quantity: 1 } as any)).rejects.toThrow('Tenant context is required');
+    await expect(
+      service.adjust({ productId: 'prod-1', warehouseId: 'wh-1', type: 'in', quantity: 1 } as any),
+    ).rejects.toThrow('Tenant context is required');
     expect(mockRepo.adjustStockAtomic).not.toHaveBeenCalled();
   });
 
   it('rejects invalid movement type before mutation', async () => {
-    await expect(service.adjust({ tenantId: 'tenant-1', productId: 'prod-1', warehouseId: 'wh-1', type: 'invalid', quantity: 1 } as any)).rejects.toThrow('Invalid adjustment type');
+    await expect(
+      service.adjust({
+        tenantId: 'tenant-1',
+        productId: 'prod-1',
+        warehouseId: 'wh-1',
+        type: 'invalid',
+        quantity: 1,
+      } as any),
+    ).rejects.toThrow('Invalid adjustment type');
   });
 
   it('rejects invalid expiration date before mutation', async () => {
-    await expect(service.adjust({ tenantId: 'tenant-1', productId: 'prod-1', warehouseId: 'wh-1', type: 'in', quantity: 1, expirationDate: 'not-a-date' })).rejects.toThrow('Invalid expiration date');
+    await expect(
+      service.adjust({
+        tenantId: 'tenant-1',
+        productId: 'prod-1',
+        warehouseId: 'wh-1',
+        type: 'in',
+        quantity: 1,
+        expirationDate: 'not-a-date',
+      }),
+    ).rejects.toThrow('Invalid expiration date');
   });
 
   it('preserves the paginated history contract and propagates repository errors', async () => {
@@ -103,13 +133,19 @@ describe('StockService', () => {
   it('preserves the paginated stock-lot contract and rejects missing tenants', async () => {
     const result = { items: [{ id: 'lot-1' }], total: 1, page: 1, pageSize: 25 };
     (mockRepo.findAllStockLots as jest.Mock).mockResolvedValue(result);
-    await expect(service.getAllStockLots('tenant-1', { expirationStatus: 'EXPIRING' })).resolves.toBe(result);
-    expect(mockRepo.findAllStockLots).toHaveBeenCalledWith('tenant-1', { expirationStatus: 'EXPIRING' });
+    await expect(
+      service.getAllStockLots('tenant-1', { expirationStatus: 'EXPIRING' }),
+    ).resolves.toBe(result);
+    expect(mockRepo.findAllStockLots).toHaveBeenCalledWith('tenant-1', {
+      expirationStatus: 'EXPIRING',
+    });
     await expect(service.getAllStockLots('')).rejects.toThrow('Tenant context is required');
   });
 
   it('returns stock-lot details or a domain-level not found error', async () => {
-    (mockRepo.findStockLotById as jest.Mock).mockResolvedValueOnce({ id: 'lot-1' }).mockResolvedValueOnce(null);
+    (mockRepo.findStockLotById as jest.Mock)
+      .mockResolvedValueOnce({ id: 'lot-1' })
+      .mockResolvedValueOnce(null);
     await expect(service.getStockLot('tenant-1', 'lot-1')).resolves.toEqual({ id: 'lot-1' });
     await expect(service.getStockLot('tenant-1', 'foreign')).rejects.toThrow('Stock lot not found');
   });
@@ -134,22 +170,52 @@ describe('StockService', () => {
 
   it('adjusts stock through the atomic repository operation', async () => {
     (mockRepo.adjustStockAtomic as jest.Mock).mockResolvedValue({ quantity: 10 });
-    const result = await service.adjust({ tenantId: 'tenant-1', productId: 'prod-1', warehouseId: 'wh-1', type: 'in', quantity: 5 });
+    const result = await service.adjust({
+      tenantId: 'tenant-1',
+      productId: 'prod-1',
+      warehouseId: 'wh-1',
+      type: 'in',
+      quantity: 5,
+    });
     expect(result).toHaveProperty('quantity', 10);
   });
 
   it('propagates insufficient stock without a separate read/write race', async () => {
     (mockRepo.adjustStockAtomic as jest.Mock).mockRejectedValue(new Error('Insufficient stock'));
-    await expect(service.adjust({ tenantId: 'tenant-1', productId: 'prod-1', warehouseId: 'wh-1', type: 'out', quantity: 5 })).rejects.toThrow('Insufficient stock');
+    await expect(
+      service.adjust({
+        tenantId: 'tenant-1',
+        productId: 'prod-1',
+        warehouseId: 'wh-1',
+        type: 'out',
+        quantity: 5,
+      }),
+    ).rejects.toThrow('Insufficient stock');
     expect(mockRepo.getStock).not.toHaveBeenCalled();
   });
 
   it.each([0, -1])('rejects nonpositive quantity %s', async (quantity) => {
-    await expect(service.adjust({ tenantId: 'tenant-1', productId: 'prod-1', warehouseId: 'wh-1', type: 'in', quantity })).rejects.toThrow('Quantity must be positive');
+    await expect(
+      service.adjust({
+        tenantId: 'tenant-1',
+        productId: 'prod-1',
+        warehouseId: 'wh-1',
+        type: 'in',
+        quantity,
+      }),
+    ).rejects.toThrow('Quantity must be positive');
   });
 
   it('passes actor and stable operation ID to the atomic movement', async () => {
-    const data = { tenantId: 'tenant-1', productId: 'prod-1', warehouseId: 'wh-1', type: 'in' as const, quantity: 0.25, userId: 'user-1', operationId: 'op-1' };
+    const data = {
+      tenantId: 'tenant-1',
+      productId: 'prod-1',
+      warehouseId: 'wh-1',
+      type: 'in' as const,
+      quantity: 0.25,
+      userId: 'user-1',
+      operationId: 'op-1',
+    };
     await service.adjust(data);
     expect(mockRepo.adjustStockAtomic).toHaveBeenCalledWith(data);
   });

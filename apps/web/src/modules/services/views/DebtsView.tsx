@@ -18,22 +18,15 @@ export function DebtsView() {
   const navigate = useNavigate();
   const [search, setSearch] = useState('');
   const [branchFilter, setBranchFilter] = useState('');
-  const {
-    summary,
-    branchOptions,
-    baseCurrency,
-    isPending,
-    isFetching,
-    isError,
-    error,
-    refresh,
-  } = useServiceDebts();
+  const { summary, branchOptions, baseCurrency, isPending, isFetching, isError, error, refresh } =
+    useServiceDebts();
 
   const groups = useMemo(() => {
     const normalizedSearch = search.trim().toLocaleLowerCase(locale || undefined);
     return summary.groups.filter((group) => {
       if (branchFilter === 'company' && group.branchId !== null) return false;
-      if (branchFilter && branchFilter !== 'company' && group.branchId !== branchFilter) return false;
+      if (branchFilter && branchFilter !== 'company' && group.branchId !== branchFilter)
+        return false;
       if (!normalizedSearch) return true;
       return group.rows.some((row) =>
         row.serviceName.toLocaleLowerCase(locale || undefined).includes(normalizedSearch),
@@ -100,7 +93,12 @@ export function DebtsView() {
       <DebtSummaryCards summary={summary} baseCurrency={baseCurrency} locale={locale} />
 
       {isError && (
-        <ReadErrorAlert error={error} onRetry={refresh} retrying={isFetching} className="shrink-0" />
+        <ReadErrorAlert
+          error={error}
+          onRetry={refresh}
+          retrying={isFetching}
+          className="shrink-0"
+        />
       )}
 
       {summary.billCount === 0 ? (

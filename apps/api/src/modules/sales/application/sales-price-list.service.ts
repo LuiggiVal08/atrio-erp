@@ -69,7 +69,9 @@ export class SalesPriceListService {
       };
     }
     if (!input.exchangeRate || !Number.isFinite(input.exchangeRate) || input.exchangeRate <= 0) {
-      throw new BadRequestException('A positive sale exchange rate is required for cross-currency price lists');
+      throw new BadRequestException(
+        'A positive sale exchange rate is required for cross-currency price lists',
+      );
     }
     const price = Number(item.price);
     return {

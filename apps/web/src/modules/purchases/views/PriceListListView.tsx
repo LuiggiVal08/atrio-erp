@@ -15,11 +15,15 @@ import { VirtualGrid, type GridColumn } from '@/core/components/VirtualGrid';
 import { ListPagination } from '@/core/components/ListPagination';
 import { usePagination } from '@/shared/hooks/usePagination';
 import { compareSortValues } from '@/shared/hooks/useTableSort';
-import { applyServerErrors, resolveServerErrorMessage, clearServerErrors, FormCheckbox, FormInput, FormSelect } from '@/shared/form';
 import {
-  priceListFormSchema,
-  type PriceListFormValues,
-} from '@/shared/validation/price-list';
+  applyServerErrors,
+  resolveServerErrorMessage,
+  clearServerErrors,
+  FormCheckbox,
+  FormInput,
+  FormSelect,
+} from '@/shared/form';
+import { priceListFormSchema, type PriceListFormValues } from '@/shared/validation/price-list';
 import { RotateCw } from 'lucide-react';
 
 const defaultValuesFor = (referenceCurrency: string): PriceListFormValues => ({
@@ -36,7 +40,12 @@ export function PriceListListView() {
   const referenceCurrency = useReferenceCurrency();
   const navigate = useNavigate();
   const [vendorFilter, setVendorFilter] = useState('');
-  const { data: priceLists, isLoading, refetch, isFetching } = usePriceLists({
+  const {
+    data: priceLists,
+    isLoading,
+    refetch,
+    isFetching,
+  } = usePriceLists({
     vendorId: vendorFilter || undefined,
   });
   const { data: vendors } = useVendors();
@@ -78,31 +87,39 @@ export function PriceListListView() {
     setShowForm((visible) => !visible);
   };
 
-  
   const [sortColumn, setSortColumn] = useState<string | null>(null);
   const [sortDirection, setSortDirection] = useState<'asc' | 'desc'>('asc');
   const sortedRows = useMemo(() => {
     if (!sortColumn) return priceLists ?? [];
     const dir = sortDirection === 'asc' ? 1 : -1;
-    return [...priceLists ?? []].sort((a: any, b: any) => dir * compareSortValues(a?.[sortColumn], b?.[sortColumn]));
+    return [...(priceLists ?? [])].sort(
+      (a: any, b: any) => dir * compareSortValues(a?.[sortColumn], b?.[sortColumn]),
+    );
   }, [priceLists ?? [], sortColumn, sortDirection]);
-const pagination = usePagination(sortedRows, { resetKey: `${sortColumn}|${sortDirection}` });
+  const pagination = usePagination(sortedRows, { resetKey: `${sortColumn}|${sortDirection}` });
 
   const columns: GridColumn<PriceList>[] = [
     { key: 'name', label: t('purchasing.priceListName'), sortable: true },
     {
       key: 'vendorName',
       label: t('purchasing.priceListVendor'),
-      render: (_, row) => row.vendorName ?? vendorNameById.get(row.vendorId) ?? t('purchasing.priceListNoVendor'),
+      render: (_, row) =>
+        row.vendorName ?? vendorNameById.get(row.vendorId) ?? t('purchasing.priceListNoVendor'),
     },
-    { key: 'currency', label: t('purchasing.priceListCurrency'), width: 80, render: (v) => normalizeCurrency(String(v)) },
+    {
+      key: 'currency',
+      label: t('purchasing.priceListCurrency'),
+      width: 80,
+      render: (v) => normalizeCurrency(String(v)),
+    },
     {
       key: 'revisionNumber',
       label: t('purchasing.priceListRevisionPreview'),
       width: 150,
-      render: (_, row) => t('purchasing.priceListRevisionPreviewCell')
-        .replace('{revision}', String(row.revisionNumber ?? 1))
-        .replace('{count}', String(row.itemCount ?? row.items?.length ?? 0)),
+      render: (_, row) =>
+        t('purchasing.priceListRevisionPreviewCell')
+          .replace('{revision}', String(row.revisionNumber ?? 1))
+          .replace('{count}', String(row.itemCount ?? row.items?.length ?? 0)),
     },
     {
       key: 'validFrom',
@@ -170,11 +187,7 @@ const pagination = usePagination(sortedRows, { resetKey: `${sortColumn}|${sortDi
         </div>
       </div>
       <div className="flex-1 overflow-auto p-6">
-        <Drawer
-          open={showForm}
-          onClose={toggleForm}
-          title={t('purchasing.createPriceList')}
-        >
+        <Drawer open={showForm} onClose={toggleForm} title={t('purchasing.createPriceList')}>
           <form
             onSubmit={(event) => {
               event.preventDefault();
@@ -183,12 +196,7 @@ const pagination = usePagination(sortedRows, { resetKey: `${sortColumn}|${sortDi
             className="space-y-5"
           >
             <div className="space-y-4">
-              <FormInput
-                form={form}
-                name="name"
-                label={t('purchasing.priceListName')}
-                required
-              />
+              <FormInput form={form} name="name" label={t('purchasing.priceListName')} required />
               <FormSelect
                 form={form}
                 name="vendorId"
@@ -249,7 +257,13 @@ const pagination = usePagination(sortedRows, { resetKey: `${sortColumn}|${sortDi
         </Drawer>
 
         <VirtualGrid
-          data={pagination.pageItems} onSort={(col, dir) => { setSortColumn(String(col)); setSortDirection(dir); }} sortColumn={sortColumn ?? undefined} sortDirection={sortDirection}
+          data={pagination.pageItems}
+          onSort={(col, dir) => {
+            setSortColumn(String(col));
+            setSortDirection(dir);
+          }}
+          sortColumn={sortColumn ?? undefined}
+          sortDirection={sortDirection}
           columns={columns}
           loading={isLoading}
           emptyMessage={t('purchasing.priceListEmpty')}

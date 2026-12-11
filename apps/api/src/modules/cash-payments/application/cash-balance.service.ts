@@ -85,7 +85,9 @@ export class CashBalanceService {
         })()
       : await this.getBalance(tenantId, registerId, currency);
     if (available + 1e-9 < amount) {
-      throw new BadRequestException(`Insufficient ${normalizeCurrency(currency)} cash register balance`);
+      throw new BadRequestException(
+        `Insufficient ${normalizeCurrency(currency)} cash register balance`,
+      );
     }
   }
 

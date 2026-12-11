@@ -9,11 +9,9 @@ export function DestinationMixWidget() {
   const dateRange = useReportsStore((state) => state.dateRange);
   const enabledModules = useAuthStore((state) => state.user?.enabledModules ?? []);
   const hasCashPayments = enabledModules.includes('cash-payments');
-  const { data, isPending, isFetching } = useDestinationSummary(
-    dateRange.from,
-    dateRange.to,
-    { enabled: hasCashPayments },
-  );
+  const { data, isPending, isFetching } = useDestinationSummary(dateRange.from, dateRange.to, {
+    enabled: hasCashPayments,
+  });
 
   if (!hasCashPayments) {
     return (

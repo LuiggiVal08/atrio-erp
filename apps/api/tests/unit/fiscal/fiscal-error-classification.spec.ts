@@ -1,4 +1,7 @@
-import { classifyFiscalError, FiscalSubmissionError } from '@/modules/fiscal/domain/fiscal-error-classification';
+import {
+  classifyFiscalError,
+  FiscalSubmissionError,
+} from '@/modules/fiscal/domain/fiscal-error-classification';
 
 describe('fiscal error classification', () => {
   it('classifies network/timeouts as TRANSIENT', () => {

@@ -28,7 +28,8 @@ export function formatMonthLabel(value: string): string {
 export function SalesTrendChart() {
   const baseCurrency = useBaseCurrency();
   const primaryAccent = useThemeStore((state) => state.primary);
-  const accentColor = accentOptions.find((option) => option.id === primaryAccent)?.color ?? '#5B8FF7';
+  const accentColor =
+    accentOptions.find((option) => option.id === primaryAccent)?.color ?? '#5B8FF7';
   const { dateRange } = useReportsStore();
   const { data, isLoading } = useSalesTrend(dateRange.from, dateRange.to);
 
@@ -41,12 +42,7 @@ export function SalesTrendChart() {
       >
         <span className="sr-only">Cargando tendencia de ventas</span>
         {Array.from({ length: 8 }).map((_, i) => (
-          <Skeleton
-            key={i}
-            variant="rect"
-            className="flex-1"
-            height={`${30 + ((i * 37) % 60)}%`}
-          />
+          <Skeleton key={i} variant="rect" className="flex-1" height={`${30 + ((i * 37) % 60)}%`} />
         ))}
       </div>
     );
@@ -81,9 +77,7 @@ export function SalesTrendChart() {
             tick={{ fontSize: 11, fill: 'var(--text-secondary)' }}
             axisLine={{ stroke: 'var(--border-thin)' }}
             tickLine={false}
-            tickFormatter={(v: number) =>
-              v >= 1000 ? `${(v / 1000).toFixed(0)}k` : v.toFixed(0)
-            }
+            tickFormatter={(v: number) => (v >= 1000 ? `${(v / 1000).toFixed(0)}k` : v.toFixed(0))}
           />
           <Tooltip
             cursor={{ fill: accentColor, fillOpacity: 0.12 }}

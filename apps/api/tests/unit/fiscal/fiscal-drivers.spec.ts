@@ -127,7 +127,10 @@ describe('CoDianFiscalDriver', () => {
     });
     expect(result.artifacts).toEqual([
       expect.objectContaining({ kind: 'DIAN_SIGNED_XML', content: '<SignedInvoice/>' }),
-      expect.objectContaining({ kind: 'DIAN_APPLICATION_RESPONSE', content: '<ApplicationResponse/>' }),
+      expect.objectContaining({
+        kind: 'DIAN_APPLICATION_RESPONSE',
+        content: '<ApplicationResponse/>',
+      }),
     ]);
     expect(gateway.submit).toHaveBeenCalledWith(payload, 'operation-1');
   });

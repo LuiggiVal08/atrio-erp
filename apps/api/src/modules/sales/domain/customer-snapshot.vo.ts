@@ -11,7 +11,13 @@ export class CustomerSnapshot {
     if (!name || name.trim().length === 0) throw new Error('Customer name is required');
   }
 
-  update(partial: { name?: string; taxId?: string | null; address?: string | null; email?: string | null; phone?: string | null }): CustomerSnapshot {
+  update(partial: {
+    name?: string;
+    taxId?: string | null;
+    address?: string | null;
+    email?: string | null;
+    phone?: string | null;
+  }): CustomerSnapshot {
     return new CustomerSnapshot(
       this.partnerId,
       partial.name ?? this.name,

@@ -6,14 +6,11 @@ import { BackdropAtmosphere } from '@/core/components/BackdropAtmosphere';
 import { useThemeStore } from '@/core/store/theme-store';
 
 vi.mock('@heroui/react', () => ({
-  Tooltip: Object.assign(
-    ({ children }: { children?: React.ReactNode }) => <>{children}</>,
-    {
-      Trigger: ({ children }: { children?: React.ReactNode }) => <>{children}</>,
-      Content: ({ children }: { children?: React.ReactNode }) => <>{children}</>,
-      Arrow: () => null,
-    },
-  ),
+  Tooltip: Object.assign(({ children }: { children?: React.ReactNode }) => <>{children}</>, {
+    Trigger: ({ children }: { children?: React.ReactNode }) => <>{children}</>,
+    Content: ({ children }: { children?: React.ReactNode }) => <>{children}</>,
+    Arrow: () => null,
+  }),
 }));
 
 describe('ThemeSwitcher and BackdropAtmosphere', () => {
@@ -58,13 +55,19 @@ describe('ThemeSwitcher and BackdropAtmosphere', () => {
     expect(useThemeStore.getState().backdrop).toBe('primary');
     expect(document.documentElement.getAttribute('data-backdrop')).toBe('primary');
     expect(localStorage.getItem('theme-backdrop')).toBe(JSON.stringify('primary'));
-    expect(screen.getByTestId('backdrop-atmosphere')).toHaveAttribute('data-backdrop-source', 'primary');
+    expect(screen.getByTestId('backdrop-atmosphere')).toHaveAttribute(
+      'data-backdrop-source',
+      'primary',
+    );
 
     fireEvent.click(secondaryBtn);
     expect(useThemeStore.getState().backdrop).toBe('secondary');
     expect(document.documentElement.getAttribute('data-backdrop')).toBe('secondary');
     expect(localStorage.getItem('theme-backdrop')).toBe(JSON.stringify('secondary'));
-    expect(screen.getByTestId('backdrop-atmosphere')).toHaveAttribute('data-backdrop-source', 'secondary');
+    expect(screen.getByTestId('backdrop-atmosphere')).toHaveAttribute(
+      'data-backdrop-source',
+      'secondary',
+    );
 
     fireEvent.click(neutralBtn);
     expect(useThemeStore.getState().backdrop).toBe('neutral');

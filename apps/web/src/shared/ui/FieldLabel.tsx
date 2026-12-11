@@ -10,12 +10,14 @@ interface FieldLabelProps {
 export function FieldLabel({ label, description, required, htmlFor }: FieldLabelProps) {
   return (
     <div className="mb-1 flex items-center gap-1.5">
-      <label
-        htmlFor={htmlFor}
-        className="text-xs font-medium text-text-secondary"
-      >
+      <label htmlFor={htmlFor} className="text-xs font-medium text-text-secondary">
         {label}
-        {required && <span aria-hidden="true" className="text-error"> *</span>}
+        {required && (
+          <span aria-hidden="true" className="text-error">
+            {' '}
+            *
+          </span>
+        )}
       </label>
       {description && (
         <Tooltip delay={0}>

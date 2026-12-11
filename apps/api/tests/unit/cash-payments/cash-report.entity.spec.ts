@@ -17,7 +17,11 @@ describe('cash report entity helpers', () => {
 
   it('usa CAJA cuando el código está vacío', () => {
     expect(
-      buildZReportNumber({ registerCode: '   ', date: new Date('2026-01-02T00:00:00Z'), sequence: 1 }),
+      buildZReportNumber({
+        registerCode: '   ',
+        date: new Date('2026-01-02T00:00:00Z'),
+        sequence: 1,
+      }),
     ).toBe('Z-CAJA-20260102-000001');
   });
 

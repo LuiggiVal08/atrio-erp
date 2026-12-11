@@ -1,6 +1,13 @@
 import {
-  Controller, Get, Post, Body, Param, Query, UseGuards,
-  NotFoundException, BadRequestException,
+  Controller,
+  Get,
+  Post,
+  Body,
+  Param,
+  Query,
+  UseGuards,
+  NotFoundException,
+  BadRequestException,
 } from '@nestjs/common';
 import { ApiTags, ApiBearerAuth, ApiOperation } from '@nestjs/swagger';
 import { ManageContractUseCase } from '../application/manage-contract.use-case';
@@ -14,9 +21,7 @@ import { EmployeeTenantGuard } from '../../employee/infrastructure/employee-tena
 @ApiBearerAuth()
 @Controller()
 export class ContractController {
-  constructor(
-    private readonly manageContractUseCase: ManageContractUseCase,
-  ) {}
+  constructor(private readonly manageContractUseCase: ManageContractUseCase) {}
 
   @Post('employment-relationships/:relationshipId/contracts')
   @ApiOperation({ summary: 'Create a contract' })
@@ -27,7 +32,9 @@ export class ContractController {
   ) {
     try {
       return await this.manageContractUseCase.create({
-        ...dto, relationshipId, reason: dto.reason,
+        ...dto,
+        relationshipId,
+        reason: dto.reason,
         changedBy: user?.id || 'system',
       } as any);
     } catch (error: any) {
@@ -45,8 +52,11 @@ export class ContractController {
   ) {
     try {
       return await this.manageContractUseCase.renew({
-        ...dto, relationshipId, previousContractId: contractId,
-        reason: dto.reason, changedBy: user?.id || 'system',
+        ...dto,
+        relationshipId,
+        previousContractId: contractId,
+        reason: dto.reason,
+        changedBy: user?.id || 'system',
       } as any);
     } catch (error: any) {
       throw new BadRequestException(error.message);

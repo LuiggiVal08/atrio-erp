@@ -23,10 +23,7 @@ describe('RequireModule decorator', () => {
       someMethod() {}
     }
 
-    const modules = Reflect.getOwnMetadata(
-      MODULE_KEY,
-      TestController.prototype.someMethod,
-    );
+    const modules = Reflect.getOwnMetadata(MODULE_KEY, TestController.prototype.someMethod);
     expect(modules).toEqual(['cash-payments']);
   });
 });

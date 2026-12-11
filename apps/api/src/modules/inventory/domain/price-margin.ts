@@ -18,7 +18,9 @@ export function assertPriceMargin(input: {
   if (input.minMarginPercent != null && !isApprovedOverride) {
     const margin = ((unitPrice - costPrice) / unitPrice) * 100;
     if (margin < input.minMarginPercent) {
-      throw new BadRequestException(`Unit price must keep a ${input.minMarginPercent}% minimum margin`);
+      throw new BadRequestException(
+        `Unit price must keep a ${input.minMarginPercent}% minimum margin`,
+      );
     }
   }
   if ((input.overrideReason || input.approvedByUserId) && !isApprovedOverride) {

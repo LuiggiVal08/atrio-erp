@@ -4,32 +4,42 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { PurchaseOrderDetailView } from '@/modules/purchases/views/PurchaseOrderDetailView';
 import { PurchaseOrderListView } from '@/modules/purchases/views/PurchaseOrderListView';
 
-const { updateMutateAsync, receiveMutateAsync, markInTransitMutate, issueMutate, order } = vi.hoisted(() => ({
-  updateMutateAsync: vi.fn(),
-  receiveMutateAsync: vi.fn(),
-  markInTransitMutate: vi.fn(),
-  issueMutate: vi.fn(),
-  order: {
-    id: 'po-1',
-    documentId: 'PO-0001',
-    vendorId: 'v1',
-    vendorName: 'Distribuidora Central',
-    subtotal: 100,
-    taxAmount: 0,
-    total: 100,
-    currency: 'VED',
-    status: 'pending',
-    expectedDate: '2030-01-15T00:00:00.000Z',
-    createdAt: '2026-01-01T00:00:00.000Z',
-  },
-}));
+const { updateMutateAsync, receiveMutateAsync, markInTransitMutate, issueMutate, order } =
+  vi.hoisted(() => ({
+    updateMutateAsync: vi.fn(),
+    receiveMutateAsync: vi.fn(),
+    markInTransitMutate: vi.fn(),
+    issueMutate: vi.fn(),
+    order: {
+      id: 'po-1',
+      documentId: 'PO-0001',
+      vendorId: 'v1',
+      vendorName: 'Distribuidora Central',
+      subtotal: 100,
+      taxAmount: 0,
+      total: 100,
+      currency: 'VED',
+      status: 'pending',
+      expectedDate: '2030-01-15T00:00:00.000Z',
+      createdAt: '2026-01-01T00:00:00.000Z',
+    },
+  }));
 
 vi.mock('@/modules/purchases/hooks/usePurchaseOrders', () => ({
-  usePurchaseOrders: () => ({ data: [order], isLoading: false, refetch: vi.fn(), isFetching: false }),
+  usePurchaseOrders: () => ({
+    data: [order],
+    isLoading: false,
+    refetch: vi.fn(),
+    isFetching: false,
+  }),
   usePurchaseOrder: () => ({ data: order, isLoading: false }),
   useApprovePurchaseOrder: () => ({ mutate: vi.fn(), isPending: false }),
   useMarkPurchaseOrderInTransit: () => ({ mutate: markInTransitMutate, isPending: false }),
-  useReceivePurchaseOrder: () => ({ mutate: vi.fn(), mutateAsync: receiveMutateAsync, isPending: false }),
+  useReceivePurchaseOrder: () => ({
+    mutate: vi.fn(),
+    mutateAsync: receiveMutateAsync,
+    isPending: false,
+  }),
   useCompleteReceivePurchaseOrder: () => ({ mutate: vi.fn(), isPending: false }),
   useDeletePurchaseOrder: () => ({ mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false }),
   useUpdatePurchaseOrder: () => ({ mutateAsync: updateMutateAsync, isPending: false }),
@@ -51,7 +61,9 @@ vi.mock('@/core/components/VirtualGrid', () => ({
           <tr key={index}>
             {columns.map((column) => (
               <td key={column.key}>
-                {column.render ? column.render(row[column.key], row) : String(row[column.key] ?? '')}
+                {column.render
+                  ? column.render(row[column.key], row)
+                  : String(row[column.key] ?? '')}
               </td>
             ))}
           </tr>
@@ -203,7 +215,9 @@ describe('PurchaseOrderDetailView receiving', () => {
     renderDetail();
     fireEvent.click(screen.getByRole('button', { name: 'Recibir' }));
     fireEvent.change(document.querySelector('#receipt-line-1')!, { target: { value: '2' } });
-    fireEvent.change(document.querySelector('#receipt-damaged-line-1')!, { target: { value: '0.5' } });
+    fireEvent.change(document.querySelector('#receipt-damaged-line-1')!, {
+      target: { value: '0.5' },
+    });
     fireEvent.change(document.querySelector('#receipt-cost-line-1')!, { target: { value: '14' } });
     fireEvent.click(screen.getByRole('button', { name: 'Confirmar recepción' }));
 
@@ -211,7 +225,16 @@ describe('PurchaseOrderDetailView receiving', () => {
       expect(receiveMutateAsync).toHaveBeenCalledWith({
         id: 'po-1',
         operationId: 'op-1',
-        lines: [{ lineId: 'line-1', productId: 'p1', warehouseId: 'w1', quantity: 2, damagedQuantity: 0.5, unitCost: 14 }],
+        lines: [
+          {
+            lineId: 'line-1',
+            productId: 'p1',
+            warehouseId: 'w1',
+            quantity: 2,
+            damagedQuantity: 0.5,
+            unitCost: 14,
+          },
+        ],
       }),
     );
   });
@@ -234,16 +257,32 @@ describe('PurchaseOrderDetailView receiving', () => {
     renderDetail();
     fireEvent.click(screen.getByRole('button', { name: 'Recibir' }));
     fireEvent.change(document.querySelector('#receipt-line-1')!, { target: { value: '2' } });
-    fireEvent.change(document.querySelector('#receipt-lot-line-1')!, { target: { value: 'L-100' } });
-    fireEvent.change(document.querySelector('#receipt-serial-line-1')!, { target: { value: 'SN-1' } });
-    fireEvent.change(document.querySelector('#receipt-expiration-line-1')!, { target: { value: '2027-06-30' } });
+    fireEvent.change(document.querySelector('#receipt-lot-line-1')!, {
+      target: { value: 'L-100' },
+    });
+    fireEvent.change(document.querySelector('#receipt-serial-line-1')!, {
+      target: { value: 'SN-1' },
+    });
+    fireEvent.change(document.querySelector('#receipt-expiration-line-1')!, {
+      target: { value: '2027-06-30' },
+    });
     fireEvent.click(screen.getByRole('button', { name: 'Confirmar recepción' }));
 
     await waitFor(() =>
       expect(receiveMutateAsync).toHaveBeenCalledWith({
         id: 'po-1',
         operationId: 'op-lot',
-        lines: [{ lineId: 'line-1', productId: 'p1', warehouseId: 'w1', quantity: 2, lotNumber: 'L-100', serialNumber: 'SN-1', expirationDate: '2027-06-30' }],
+        lines: [
+          {
+            lineId: 'line-1',
+            productId: 'p1',
+            warehouseId: 'w1',
+            quantity: 2,
+            lotNumber: 'L-100',
+            serialNumber: 'SN-1',
+            expirationDate: '2027-06-30',
+          },
+        ],
       }),
     );
   });
@@ -268,8 +307,12 @@ describe('PurchaseOrderDetailView receiving', () => {
     fireEvent.change(screen.getByLabelText('Tipo de documento'), { target: { value: 'guide' } });
     fireEvent.change(screen.getByLabelText('N.º de guía/remito'), { target: { value: 'G-100' } });
     fireEvent.change(screen.getByLabelText('País'), { target: { value: 'VE' } });
-    fireEvent.change(screen.getByLabelText('Fecha del documento'), { target: { value: '2026-01-10' } });
-    fireEvent.change(screen.getByLabelText('Nota de la guía'), { target: { value: 'Entrega parcial' } });
+    fireEvent.change(screen.getByLabelText('Fecha del documento'), {
+      target: { value: '2026-01-10' },
+    });
+    fireEvent.change(screen.getByLabelText('Nota de la guía'), {
+      target: { value: 'Entrega parcial' },
+    });
     fireEvent.change(document.querySelector('#receipt-line-1')!, { target: { value: '2' } });
     fireEvent.click(screen.getByRole('button', { name: 'Confirmar recepción' }));
 

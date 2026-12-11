@@ -86,11 +86,14 @@ describe('services i18n', () => {
     }
   });
 
-  it.each(['es', 'en'] as const)('t() resolves keys instead of returning the key in %s', (locale) => {
-    for (const key of keys) {
-      expect(t(key, locale), `${locale}: ${key}`).not.toBe(key);
-    }
-  });
+  it.each(['es', 'en'] as const)(
+    't() resolves keys instead of returning the key in %s',
+    (locale) => {
+      for (const key of keys) {
+        expect(t(key, locale), `${locale}: ${key}`).not.toBe(key);
+      }
+    },
+  );
 
   it('exposes the sidebar entry', () => {
     expect(t('sidebar.services.label', 'es')).toBe('Servicios');

@@ -1,6 +1,6 @@
-@import "sileo/styles.css";
-@import "tailwindcss";
-@import "@heroui/react/styles";
+@import 'sileo/styles.css';
+@import 'tailwindcss';
+@import '@heroui/react/styles';
 
 /* Playwright artifacts contain class-like strings and asset URLs that break the CSS build */
 @source not "../../playwright-report";
@@ -10,36 +10,36 @@
   --color-canvas: var(--bg-canvas, #090909);
   --color-canvas-elevated: var(--bg-overlay, #111111);
   --color-surface: var(--bg-surface, #141414);
-  --color-surface-hover: var(--bg-surface-hover, #1C1C1C);
+  --color-surface-hover: var(--bg-surface-hover, #1c1c1c);
   --color-surface-active: var(--bg-surface-active, #242424);
   --color-overlay: var(--bg-overlay, #111111);
   --color-border: var(--border-thin, #262626);
   --color-border-light: var(--border-light, #333333);
-  --color-focus: var(--border-focus, #D4785C);
-  --color-text-primary: var(--text-primary, #EDEDED);
-  --color-text-secondary: var(--text-secondary, #A1A1A1);
-  --color-text-muted: var(--text-muted, #6E6E6E);
-  --color-accent: var(--accent-main, #D4785C);
-  --color-accent-hover: var(--accent-main-hover, #C06448);
+  --color-focus: var(--border-focus, #d4785c);
+  --color-text-primary: var(--text-primary, #ededed);
+  --color-text-secondary: var(--text-secondary, #a1a1a1);
+  --color-text-muted: var(--text-muted, #6e6e6e);
+  --color-accent: var(--accent-main, #d4785c);
+  --color-accent-hover: var(--accent-main-hover, #c06448);
   --color-accent-alpha: var(--accent-alpha, rgba(212, 120, 92, 0.12));
   --color-accent-glow: var(--accent-glow, rgba(212, 120, 92, 0.25));
   --color-on-accent: var(--on-accent, #090909);
-  --color-accent-secondary: var(--accent-secondary, #2F6F7E);
-  --color-accent-secondary-hover: var(--accent-secondary-hover, #265B67);
-  --color-on-accent-secondary: var(--on-accent-secondary, #FFFFFF);
+  --color-accent-secondary: var(--accent-secondary, #2f6f7e);
+  --color-accent-secondary-hover: var(--accent-secondary-hover, #265b67);
+  --color-on-accent-secondary: var(--on-accent-secondary, #ffffff);
   --color-accent-secondary-alpha: var(--accent-secondary-alpha, rgba(47, 111, 126, 0.12));
   --color-accent-secondary-glow: var(--accent-secondary-glow, rgba(47, 111, 126, 0.2));
-  --color-success: var(--status-success, #3DA06B);
-  --color-error: var(--status-error, #D45C5C);
-  --color-warning: var(--status-warning, #D4A04A);
+  --color-success: var(--status-success, #3da06b);
+  --color-error: var(--status-error, #d45c5c);
+  --color-warning: var(--status-warning, #d4a04a);
   --color-on-warning: var(--on-warning, #090909);
-  --color-info: var(--status-info, #5C8DD4);
+  --color-info: var(--status-info, #5c8dd4);
   --color-featured: var(--featured-bg, rgba(163, 177, 138, 0.14));
   --color-featured-border: var(--featured-border, rgba(163, 177, 138, 0.36));
   --color-urgency: var(--urgency-bg, #111111);
-  --color-urgency-fg: var(--urgency-fg, #EDEDED);
-  --color-urgency-muted: var(--urgency-muted, #6E6E6E);
-  --color-urgency-cta: var(--urgency-cta-bg, #D4785C);
+  --color-urgency-fg: var(--urgency-fg, #ededed);
+  --color-urgency-muted: var(--urgency-muted, #6e6e6e);
+  --color-urgency-cta: var(--urgency-cta-bg, #d4785c);
   --color-urgency-cta-fg: var(--urgency-cta-fg, #090909);
   --font-brand: 'Plus Jakarta Sans', 'Inter', sans-serif;
   --font-mono: 'JetBrains Mono', 'Menlo', monospace;
@@ -49,7 +49,7 @@ html {
   font-family: 'Inter', 'Helvetica Neue', Arial, sans-serif;
   font-size: 14px;
   background-color: var(--bg-canvas, #090909);
-  color: var(--text-primary, #EDEDED);
+  color: var(--text-primary, #ededed);
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }
@@ -61,11 +61,11 @@ body {
 
 ::selection {
   background-color: var(--accent-glow, rgba(212, 120, 92, 0.3));
-  color: var(--text-primary, #EDEDED);
+  color: var(--text-primary, #ededed);
 }
 
 :focus-visible {
-  outline: 2px solid var(--border-focus, var(--accent-main, #D4785C));
+  outline: 2px solid var(--border-focus, var(--accent-main, #d4785c));
   outline-offset: 2px;
 }
 
@@ -149,82 +149,105 @@ body {
   border: 1px solid transparent;
 }
 
-.state-badge[data-state="draft"] {
-  background-color: color-mix(in srgb, var(--text-muted, #6E6E6E) 12%, transparent);
-  color: var(--text-secondary, #A1A1A1);
-  border-color: color-mix(in srgb, var(--text-muted, #6E6E6E) 22%, transparent);
+.state-badge[data-state='draft'] {
+  background-color: color-mix(in srgb, var(--text-muted, #6e6e6e) 12%, transparent);
+  color: var(--text-secondary, #a1a1a1);
+  border-color: color-mix(in srgb, var(--text-muted, #6e6e6e) 22%, transparent);
 }
 
-.state-badge[data-state="pending"] {
-  background-color: color-mix(in srgb, var(--status-info, #5C8DD4) 12%, transparent);
-  color: var(--status-info, #5C8DD4);
-  border-color: color-mix(in srgb, var(--status-info, #5C8DD4) 24%, transparent);
+.state-badge[data-state='pending'] {
+  background-color: color-mix(in srgb, var(--status-info, #5c8dd4) 12%, transparent);
+  color: var(--status-info, #5c8dd4);
+  border-color: color-mix(in srgb, var(--status-info, #5c8dd4) 24%, transparent);
 }
 
-.state-badge[data-state="approved"] {
-  background-color: color-mix(in srgb, var(--accent-main, #D4785C) 12%, transparent);
-  color: var(--accent-main, #D4785C);
-  border-color: color-mix(in srgb, var(--accent-main, #D4785C) 24%, transparent);
+.state-badge[data-state='approved'] {
+  background-color: color-mix(in srgb, var(--accent-main, #d4785c) 12%, transparent);
+  color: var(--accent-main, #d4785c);
+  border-color: color-mix(in srgb, var(--accent-main, #d4785c) 24%, transparent);
 }
 
-.state-badge[data-state="in_transit"] {
-  background-color: color-mix(in srgb, var(--status-info, #5C8DD4) 12%, transparent);
-  color: var(--status-info, #5C8DD4);
-  border-color: color-mix(in srgb, var(--status-info, #5C8DD4) 24%, transparent);
+.state-badge[data-state='in_transit'] {
+  background-color: color-mix(in srgb, var(--status-info, #5c8dd4) 12%, transparent);
+  color: var(--status-info, #5c8dd4);
+  border-color: color-mix(in srgb, var(--status-info, #5c8dd4) 24%, transparent);
 }
 
-.state-badge[data-state="posted"] {
-  background-color: color-mix(in srgb, var(--status-success, #3DA06B) 12%, transparent);
-  color: var(--status-success, #3DA06B);
-  border-color: color-mix(in srgb, var(--status-success, #3DA06B) 24%, transparent);
+.state-badge[data-state='posted'] {
+  background-color: color-mix(in srgb, var(--status-success, #3da06b) 12%, transparent);
+  color: var(--status-success, #3da06b);
+  border-color: color-mix(in srgb, var(--status-success, #3da06b) 24%, transparent);
 }
 
-.state-badge[data-state="paid"] {
-  background-color: color-mix(in srgb, var(--status-success, #3DA06B) 12%, transparent);
-  color: var(--status-success, #3DA06B);
-  border-color: color-mix(in srgb, var(--status-success, #3DA06B) 24%, transparent);
+.state-badge[data-state='paid'] {
+  background-color: color-mix(in srgb, var(--status-success, #3da06b) 12%, transparent);
+  color: var(--status-success, #3da06b);
+  border-color: color-mix(in srgb, var(--status-success, #3da06b) 24%, transparent);
 }
 
-.state-badge[data-state="cancelled"] {
-  background-color: color-mix(in srgb, var(--status-error, #D45C5C) 12%, transparent);
-  color: var(--status-error, #D45C5C);
-  border-color: color-mix(in srgb, var(--status-error, #D45C5C) 24%, transparent);
+.state-badge[data-state='cancelled'] {
+  background-color: color-mix(in srgb, var(--status-error, #d45c5c) 12%, transparent);
+  color: var(--status-error, #d45c5c);
+  border-color: color-mix(in srgb, var(--status-error, #d45c5c) 24%, transparent);
 }
 
-.state-badge[data-state="received"] {
-  background-color: color-mix(in srgb, var(--status-info, #5C8DD4) 12%, transparent);
-  color: var(--status-info, #5C8DD4);
-  border-color: color-mix(in srgb, var(--status-info, #5C8DD4) 24%, transparent);
+.state-badge[data-state='received'] {
+  background-color: color-mix(in srgb, var(--status-info, #5c8dd4) 12%, transparent);
+  color: var(--status-info, #5c8dd4);
+  border-color: color-mix(in srgb, var(--status-info, #5c8dd4) 24%, transparent);
 }
 
-.state-badge[data-state="partial"] {
-  background-color: color-mix(in srgb, var(--status-warning, #D4A04A) 12%, transparent);
-  color: var(--status-warning, #D4A04A);
-  border-color: color-mix(in srgb, var(--status-warning, #D4A04A) 24%, transparent);
+.state-badge[data-state='partial'] {
+  background-color: color-mix(in srgb, var(--status-warning, #d4a04a) 12%, transparent);
+  color: var(--status-warning, #d4a04a);
+  border-color: color-mix(in srgb, var(--status-warning, #d4a04a) 24%, transparent);
 }
 
 @keyframes slideIn {
-  from { opacity: 0; transform: translateY(-4px); }
-  to { opacity: 1; transform: translateY(0); }
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
 }
 
 @keyframes fadeIn {
-  from { opacity: 0; }
-  to { opacity: 1; }
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
 }
 
 @keyframes moduleLoadingEnter {
-  from { opacity: 0; transform: translateY(3px); }
-  to { opacity: 1; transform: translateY(0); }
+  from {
+    opacity: 0;
+    transform: translateY(3px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
 }
 
 @keyframes moduleLoadingSpin {
-  to { transform: rotate(360deg); }
+  to {
+    transform: rotate(360deg);
+  }
 }
 
 @keyframes accentPulse {
-  0%, 100% { box-shadow: 0 0 0 0 var(--accent-glow, rgba(212, 120, 92, 0.4)); }
-  50% { box-shadow: 0 0 0 4px transparent; }
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 var(--accent-glow, rgba(212, 120, 92, 0.4));
+  }
+  50% {
+    box-shadow: 0 0 0 4px transparent;
+  }
 }
 
 .animate-slide-in {
@@ -251,12 +274,17 @@ body {
 }
 
 @keyframes skeletonPulse {
-  0%, 100% { opacity: 1; }
-  50% { opacity: 0.5; }
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.5;
+  }
 }
 
 .skeleton {
-  background-color: var(--bg-surface-hover, #1C1C1C);
+  background-color: var(--bg-surface-hover, #1c1c1c);
   animation: skeletonPulse 1.5s ease-in-out infinite;
 }
 
@@ -271,7 +299,7 @@ body {
   font-family: 'Plus Jakarta Sans', 'Inter', sans-serif;
   font-size: 1.125rem;
   font-weight: 800;
-  color: var(--text-primary, #EDEDED);
+  color: var(--text-primary, #ededed);
   letter-spacing: -0.02em;
 }
 
@@ -279,5 +307,5 @@ body {
   font-family: 'JetBrains Mono', 'Menlo', monospace;
   font-size: 13px;
   font-weight: 500;
-  color: var(--text-primary, #EDEDED);
+  color: var(--text-primary, #ededed);
 }

@@ -21,8 +21,9 @@ export function ThermalReceipt({ sale }: Props) {
     timeStyle: 'short',
   });
   const money = (value: number) => formatMoney(value, sale.baseCurrency);
-  const taxRates = [...new Set(sale.items.map((item) => item.taxRate).filter((rate) => rate > 0))]
-    .sort((a, b) => b - a);
+  const taxRates = [
+    ...new Set(sale.items.map((item) => item.taxRate).filter((rate) => rate > 0)),
+  ].sort((a, b) => b - a);
 
   return (
     <article className="thermal-ticket mx-auto w-full max-w-[80mm] bg-white p-4 font-mono text-[11px] leading-[1.35] text-black">
@@ -52,7 +53,9 @@ export function ThermalReceipt({ sale }: Props) {
             <p className="font-semibold">{item.name}</p>
             {item.sku && <p className="text-[10px]">SKU {item.sku}</p>}
             <div className="flex justify-between gap-3">
-              <span>{item.quantity} x {money(item.baseUnitPrice)}</span>
+              <span>
+                {item.quantity} x {money(item.baseUnitPrice)}
+              </span>
               <span>{money(item.baseSubtotal)}</span>
             </div>
           </div>

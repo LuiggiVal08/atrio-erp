@@ -12,11 +12,13 @@ describe('PrismaNotificationsRepository', () => {
   it('only removes stale alerts owned by the requested prefixes', async () => {
     prisma.notification.deleteMany.mockResolvedValue({ count: 2 });
 
-    await expect(repository.deleteNotIn(
-      'tenant-1',
-      ['approval:doc-1', 'stock:p-1:w-1'],
-      ['approval:', 'stock:'],
-    )).resolves.toBe(2);
+    await expect(
+      repository.deleteNotIn(
+        'tenant-1',
+        ['approval:doc-1', 'stock:p-1:w-1'],
+        ['approval:', 'stock:'],
+      ),
+    ).resolves.toBe(2);
 
     expect(prisma.notification.deleteMany).toHaveBeenCalledWith({
       where: {

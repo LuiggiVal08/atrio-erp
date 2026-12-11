@@ -1,4 +1,8 @@
-import { CreateDocumentUseCase, CreateDocumentInput, CreateDocumentContext } from '../../src/modules/document-engine/application/create-document.use-case';
+import {
+  CreateDocumentUseCase,
+  CreateDocumentInput,
+  CreateDocumentContext,
+} from '../../src/modules/document-engine/application/create-document.use-case';
 import { DocumentRepository } from '../../src/modules/document-engine/domain/document.repository.interface';
 import { DocumentType } from '../../src/modules/document-engine/domain/document.entity';
 
@@ -14,9 +18,7 @@ describe('CreateDocumentUseCase', () => {
   const mockInput: CreateDocumentInput = {
     documentType: DocumentType.SALES_INVOICE,
     currency: 'VED',
-    lines: [
-      { description: 'Widget A', quantity: 5, unitPrice: 100, taxRate: 16 },
-    ],
+    lines: [{ description: 'Widget A', quantity: 5, unitPrice: 100, taxRate: 16 }],
   };
 
   beforeEach(() => {
@@ -80,10 +82,7 @@ describe('CreateDocumentUseCase', () => {
 
   it('should normalize legacy currency codes', async () => {
     mockRepo.create.mockResolvedValue({ id: 'doc-1' } as any);
-    await useCase.execute(
-      { ...mockInput, currency: 'ved' },
-      mockContext,
-    );
+    await useCase.execute({ ...mockInput, currency: 'ved' }, mockContext);
 
     expect(mockRepo.create.mock.calls[0][0].currency).toBe('VES');
   });
@@ -109,7 +108,13 @@ describe('CreateDocumentUseCase', () => {
     const inputWithDiscount: CreateDocumentInput = {
       documentType: DocumentType.SALES_INVOICE,
       lines: [
-        { description: 'Discounted item', quantity: 10, unitPrice: 100, taxRate: 16, discountRate: 10 },
+        {
+          description: 'Discounted item',
+          quantity: 10,
+          unitPrice: 100,
+          taxRate: 16,
+          discountRate: 10,
+        },
       ],
     };
     mockRepo.create.mockResolvedValue({ id: 'doc-1' } as any);

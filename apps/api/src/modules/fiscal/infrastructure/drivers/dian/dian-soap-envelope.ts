@@ -46,7 +46,9 @@ export function buildGetStatusEnvelope(trackId: string): string {
 }
 
 export function extractXmlTag(xml: string, tag: string): string | undefined {
-  const m = xml.match(new RegExp(`<(?:(?:\\w+):)?${tag}[^>]*>([\\s\\S]*?)<\\/(?:(?:\\w+):)?${tag}>`));
+  const m = xml.match(
+    new RegExp(`<(?:(?:\\w+):)?${tag}[^>]*>([\\s\\S]*?)<\\/(?:(?:\\w+):)?${tag}>`),
+  );
   return m?.[1];
 }
 
@@ -65,7 +67,9 @@ export function parseDianSoapResponse(xml: string): {
   const xmlBase64Bytes = extractXmlTag(xml, 'XmlBase64Bytes');
   const trackId = extractXmlTag(xml, 'ZipKey') ?? extractXmlTag(xml, 'TrackId');
   const isValidRaw = extractXmlTag(xml, 'IsValid');
-  const errors = Array.from(xml.matchAll(/<(?:(?:\w+):)?String>([\s\S]*?)<\/(?:(?:\w+):)?String>/g)).map((m) => m[1]);
+  const errors = Array.from(
+    xml.matchAll(/<(?:(?:\w+):)?String>([\s\S]*?)<\/(?:(?:\w+):)?String>/g),
+  ).map((m) => m[1]);
   return {
     statusCode,
     statusDescription,

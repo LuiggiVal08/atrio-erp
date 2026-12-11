@@ -116,7 +116,9 @@ export function HelpCenterView() {
             <h2 id="help-shortcuts" className="text-lg font-semibold text-text-primary">
               {t('help.shortcuts.title')}
             </h2>
-            <p className="mt-2 text-sm leading-6 text-text-secondary">{t('help.shortcuts.description')}</p>
+            <p className="mt-2 text-sm leading-6 text-text-secondary">
+              {t('help.shortcuts.description')}
+            </p>
             <dl className="mt-4 space-y-3">
               {shortcuts.map((item) => (
                 <div
@@ -141,7 +143,9 @@ export function HelpCenterView() {
             <h2 id="help-contact" className="text-lg font-semibold text-text-primary">
               {t('help.contact.title')}
             </h2>
-            <p className="mt-3 text-sm leading-6 text-text-secondary">{t('help.contact.description')}</p>
+            <p className="mt-3 text-sm leading-6 text-text-secondary">
+              {t('help.contact.description')}
+            </p>
             <a
               href={`mailto:${t('help.contact.email')}`}
               className="mt-5 inline-flex w-full items-center justify-center gap-2 rounded-xl bg-accent px-4 py-3 text-sm font-medium text-on-accent transition-opacity hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-surface"

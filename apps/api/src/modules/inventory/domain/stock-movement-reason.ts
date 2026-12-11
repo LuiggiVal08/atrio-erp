@@ -24,15 +24,21 @@ const REASON_BY_REFERENCE: Record<string, StockMovementReason> = {
   transfer_receipt: 'TRANSFER_IN',
 };
 
-export function resolveSaleMovementReason(behavior: ProductInventoryBehavior): StockMovementReason | null {
+export function resolveSaleMovementReason(
+  behavior: ProductInventoryBehavior,
+): StockMovementReason | null {
   if (behavior === 'RESALE') return 'SALE_RESALE';
   if (behavior === 'INPUT') return 'SALE_INPUT';
   if (behavior === 'ELABORATED') return 'SALE_ELABORATED';
   return null;
 }
 
-export function resolveStockMovementReason(referenceType: string | null | undefined, type: string): StockMovementReason {
-  if (referenceType && REASON_BY_REFERENCE[referenceType]) return REASON_BY_REFERENCE[referenceType];
+export function resolveStockMovementReason(
+  referenceType: string | null | undefined,
+  type: string,
+): StockMovementReason {
+  if (referenceType && REASON_BY_REFERENCE[referenceType])
+    return REASON_BY_REFERENCE[referenceType];
   if (referenceType?.startsWith('sales_')) return 'SALE_RESALE';
   return type === 'out' ? 'ADJUSTMENT_OUT' : 'ADJUSTMENT_IN';
 }

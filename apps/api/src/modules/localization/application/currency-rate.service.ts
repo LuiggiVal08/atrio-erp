@@ -5,7 +5,13 @@ import { LocalizationRepository } from '../domain/localization.repository.interf
 export class CurrencyRateService {
   constructor(@Inject('LocalizationRepository') private readonly repo: LocalizationRepository) {}
 
-  async create(data: { tenantId: string; fromCurrency: string; toCurrency: string; rate: number; date: Date }) {
+  async create(data: {
+    tenantId: string;
+    fromCurrency: string;
+    toCurrency: string;
+    rate: number;
+    date: Date;
+  }) {
     const fromCurrency = data.fromCurrency.toUpperCase();
     const toCurrency = data.toCurrency.toUpperCase();
     if (fromCurrency === toCurrency) {
@@ -17,7 +23,13 @@ export class CurrencyRateService {
     if (Number.isNaN(data.date.getTime())) {
       throw new BadRequestException('La fecha de la tasa no es válida');
     }
-    return this.repo.createCurrencyRate({ ...data, fromCurrency, toCurrency, source: 'manual', provider: null });
+    return this.repo.createCurrencyRate({
+      ...data,
+      fromCurrency,
+      toCurrency,
+      source: 'manual',
+      provider: null,
+    });
   }
 
   async findAll(tenantId: string, fromCurrency?: string, toCurrency?: string) {
@@ -26,7 +38,10 @@ export class CurrencyRateService {
 
   async getRateAtDate(tenantId: string, fromCurrency: string, toCurrency: string, date: Date) {
     const rate = await this.repo.findRateAtDate(tenantId, fromCurrency, toCurrency, date);
-    if (!rate) throw new NotFoundException(`No rate found for ${fromCurrency}→${toCurrency} on ${date.toISOString()}`);
+    if (!rate)
+      throw new NotFoundException(
+        `No rate found for ${fromCurrency}→${toCurrency} on ${date.toISOString()}`,
+      );
     return rate;
   }
 }

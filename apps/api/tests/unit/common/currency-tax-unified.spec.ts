@@ -8,13 +8,18 @@ const walk = (dir: string): string[] => {
   const { readdirSync, statSync } = require('node:fs') as typeof import('node:fs');
   return readdirSync(dir).flatMap((entry) => {
     const path = join(dir, entry);
-    return statSync(path).isDirectory() ? walk(path) : path.endsWith('.ts') || path.endsWith('.tsx') ? [path] : [];
+    return statSync(path).isDirectory()
+      ? walk(path)
+      : path.endsWith('.ts') || path.endsWith('.tsx')
+        ? [path]
+        : [];
   });
 };
 
 describe('unified currency tax', () => {
   it('keeps the tax switch on partner payment currency, not on payment methods', () => {
-    const partnerPaymentCurrency = schema.match(/model PartnerPaymentCurrency \{([\s\S]*?)\n\}/)?.[1] ?? '';
+    const partnerPaymentCurrency =
+      schema.match(/model PartnerPaymentCurrency \{([\s\S]*?)\n\}/)?.[1] ?? '';
     expect(partnerPaymentCurrency).toContain('appliesIgtf');
   });
 

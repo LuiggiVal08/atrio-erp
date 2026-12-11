@@ -37,12 +37,15 @@ export class CoDianFiscalDriver implements FiscalDriver {
     return this.toOutcome(response);
   }
 
-  async checkStatus(context: FiscalSubmissionContext & { metadata?: Record<string, unknown> | null }): Promise<FiscalDriverOutcome | null> {
+  async checkStatus(
+    context: FiscalSubmissionContext & { metadata?: Record<string, unknown> | null },
+  ): Promise<FiscalDriverOutcome | null> {
     if (!this.gateway.getStatus) return null;
     const trackId = context.metadata?.trackId;
     if (!trackId) return null;
     const response = await this.gateway.getStatus(String(trackId));
-    if (response.pending || (response.raw?.errorKind === 'TRANSIENT' && !response.accepted)) return null;
+    if (response.pending || (response.raw?.errorKind === 'TRANSIENT' && !response.accepted))
+      return null;
     if (!response.accepted && !response.applicationResponseXml) return null;
     return this.toOutcome(response);
   }
@@ -50,26 +53,48 @@ export class CoDianFiscalDriver implements FiscalDriver {
   private toOutcome(response: DianSubmissionResponse): FiscalDriverOutcome {
     if (!response.accepted) {
       const kind = response.raw?.errorKind === 'TRANSIENT' ? 'TRANSIENT' : 'DEFINITIVE';
-      throw new FiscalSubmissionError(response.error ?? 'DIAN rejected the fiscal document', kind, 'DIAN_REJECTED', response.raw);
+      throw new FiscalSubmissionError(
+        response.error ?? 'DIAN rejected the fiscal document',
+        kind,
+        'DIAN_REJECTED',
+        response.raw,
+      );
     }
 
     const artifacts = [];
     if (response.xml) {
-      artifacts.push({ kind: 'DIAN_SIGNED_XML', content: response.xml, checksumSha256: createHash('sha256').update(response.xml).digest('hex') });
+      artifacts.push({
+        kind: 'DIAN_SIGNED_XML',
+        content: response.xml,
+        checksumSha256: createHash('sha256').update(response.xml).digest('hex'),
+      });
     }
     if (response.applicationResponseXml) {
-      artifacts.push({ kind: 'DIAN_APPLICATION_RESPONSE', content: response.applicationResponseXml, checksumSha256: createHash('sha256').update(response.applicationResponseXml).digest('hex') });
+      artifacts.push({
+        kind: 'DIAN_APPLICATION_RESPONSE',
+        content: response.applicationResponseXml,
+        checksumSha256: createHash('sha256').update(response.applicationResponseXml).digest('hex'),
+      });
     }
     if (response.attachedDocumentXml) {
-      artifacts.push({ kind: 'DIAN_ATTACHED_DOCUMENT', content: response.attachedDocumentXml, checksumSha256: createHash('sha256').update(response.attachedDocumentXml).digest('hex') });
+      artifacts.push({
+        kind: 'DIAN_ATTACHED_DOCUMENT',
+        content: response.attachedDocumentXml,
+        checksumSha256: createHash('sha256').update(response.attachedDocumentXml).digest('hex'),
+      });
     }
 
-    const pending = response.pending === true || (!!response.trackId && !response.applicationResponseXml);
+    const pending =
+      response.pending === true || (!!response.trackId && !response.applicationResponseXml);
     return {
       status: pending ? FiscalStatus.SUBMITTED : FiscalStatus.AUTHORIZED,
       cufe: response.cufe ?? response.cude,
       qrPayload: response.qrPayload,
-      metadata: { raw: response.raw ?? null, trackId: response.trackId ?? null, cude: response.cude ?? null },
+      metadata: {
+        raw: response.raw ?? null,
+        trackId: response.trackId ?? null,
+        cude: response.cude ?? null,
+      },
       artifacts,
     };
   }

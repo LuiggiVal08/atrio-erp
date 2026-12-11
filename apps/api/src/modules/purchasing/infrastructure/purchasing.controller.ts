@@ -1,4 +1,15 @@
-import { Controller, Get, Post, Patch, Put, Delete, Param, Body, Query, UseGuards } from '@nestjs/common';
+import {
+  Controller,
+  Get,
+  Post,
+  Patch,
+  Put,
+  Delete,
+  Param,
+  Body,
+  Query,
+  UseGuards,
+} from '@nestjs/common';
 import { ApiTags, ApiOperation } from '@nestjs/swagger';
 import { JwtAuthGuard } from '@/common/auth/jwt-auth.guard';
 import { RbacGuard } from '@/common/auth/rbac.guard';
@@ -12,10 +23,19 @@ import { PurchasingMetricsService } from '../application/purchasing-metrics.serv
 import { PurchaseInvoiceService } from '../application/purchase-invoice.service';
 import { SupplierPaymentPolicyService } from '../application/supplier-payment-policy.service';
 import {
-  CreatePurchaseOrderDto, UpdatePurchaseOrderDto, UpdatePurchaseOrderStatusDto,
-  CreatePurchaseReturnDto, UpdatePurchaseReturnStatusDto, ReceiveOrderDto, CompleteReceiveOrderDto,
-  CreatePurchaseInvoiceDto, ApprovePurchaseInvoiceDto, PayPurchaseInvoiceDto,
-  CreditPurchaseInvoiceDto, CancelPurchaseInvoiceDto, UpsertPartnerPaymentCurrencyDto,
+  CreatePurchaseOrderDto,
+  UpdatePurchaseOrderDto,
+  UpdatePurchaseOrderStatusDto,
+  CreatePurchaseReturnDto,
+  UpdatePurchaseReturnStatusDto,
+  ReceiveOrderDto,
+  CompleteReceiveOrderDto,
+  CreatePurchaseInvoiceDto,
+  ApprovePurchaseInvoiceDto,
+  PayPurchaseInvoiceDto,
+  CreditPurchaseInvoiceDto,
+  CancelPurchaseInvoiceDto,
+  UpsertPartnerPaymentCurrencyDto,
 } from './dto/purchasing.dto';
 
 @ApiTags('Purchasing')
@@ -43,7 +63,12 @@ export class PurchasingController {
   @RequirePermission('purchasing:order:create')
   @ApiOperation({ summary: 'Create purchase order' })
   async createOrder(@Body() dto: CreatePurchaseOrderDto, @CurrentUser() user: any) {
-    return this.orderService.create({ tenantId: user.effectiveTenantId, createdById: user.id, ...dto, supplierTaxRegime: dto.supplierTaxRegime as any });
+    return this.orderService.create({
+      tenantId: user.effectiveTenantId,
+      createdById: user.id,
+      ...dto,
+      supplierTaxRegime: dto.supplierTaxRegime as any,
+    });
   }
 
   @Get('orders')
@@ -108,7 +133,11 @@ export class PurchasingController {
   @Patch('orders/:id')
   @RequirePermission('purchasing:order:update')
   @ApiOperation({ summary: 'Update purchase order' })
-  async updateOrder(@Param('id') id: string, @Body() dto: UpdatePurchaseOrderDto, @CurrentUser() user: any) {
+  async updateOrder(
+    @Param('id') id: string,
+    @Body() dto: UpdatePurchaseOrderDto,
+    @CurrentUser() user: any,
+  ) {
     return this.orderService.update(id, dto, user.effectiveTenantId, user.id);
   }
 
@@ -136,28 +165,50 @@ export class PurchasingController {
   @Post('orders/:id/return')
   @RequirePermission('purchasing:order:return')
   @ApiOperation({ summary: 'Return items from a received purchase order' })
-  async returnOrder(@Param('id') id: string, @Body() dto: CreatePurchaseReturnDto, @CurrentUser() user: any) {
+  async returnOrder(
+    @Param('id') id: string,
+    @Body() dto: CreatePurchaseReturnDto,
+    @CurrentUser() user: any,
+  ) {
     return this.orderService.returnOrder(id, { ...dto, userId: user.id }, user.effectiveTenantId);
   }
 
   @Patch('orders/:id/receive')
   @RequirePermission('purchasing:order:receive')
   @ApiOperation({ summary: 'Receive purchase order (partial or full)' })
-  async receiveOrder(@Param('id') id: string, @Body() dto: ReceiveOrderDto, @CurrentUser() user: any) {
-    return this.orderService.receive(id, dto, { tenantId: user.effectiveTenantId, userId: user.id });
+  async receiveOrder(
+    @Param('id') id: string,
+    @Body() dto: ReceiveOrderDto,
+    @CurrentUser() user: any,
+  ) {
+    return this.orderService.receive(id, dto, {
+      tenantId: user.effectiveTenantId,
+      userId: user.id,
+    });
   }
 
   @Patch('orders/:id/receive/complete')
   @RequirePermission('purchasing:order:receive')
   @ApiOperation({ summary: 'Complete partial receive' })
-  async completeReceive(@Param('id') id: string, @Body() dto: CompleteReceiveOrderDto, @CurrentUser() user: any) {
-    return this.orderService.completeReceive(id, dto, { tenantId: user.effectiveTenantId, userId: user.id });
+  async completeReceive(
+    @Param('id') id: string,
+    @Body() dto: CompleteReceiveOrderDto,
+    @CurrentUser() user: any,
+  ) {
+    return this.orderService.completeReceive(id, dto, {
+      tenantId: user.effectiveTenantId,
+      userId: user.id,
+    });
   }
 
   @Patch('orders/:id/status')
   @RequirePermission('purchasing:order:update')
   @ApiOperation({ summary: 'Update purchase order status' })
-  async updateOrderStatus(@Param('id') id: string, @Body() dto: UpdatePurchaseOrderStatusDto, @CurrentUser() user: any) {
+  async updateOrderStatus(
+    @Param('id') id: string,
+    @Body() dto: UpdatePurchaseOrderStatusDto,
+    @CurrentUser() user: any,
+  ) {
     return this.orderService.transitionStatus(id, dto.status, user.effectiveTenantId, user.id);
   }
 
@@ -166,13 +217,16 @@ export class PurchasingController {
   @ApiOperation({ summary: 'Create purchase invoice from a received purchase order' })
   async createInvoice(@Body() dto: CreatePurchaseInvoiceDto, @CurrentUser() user: any) {
     const { varianceReason, ...input } = dto;
-    return this.invoiceService.create({
-      ...input,
-      lines: input.lines.map((line) => ({
-        ...line,
-        documentLineId: line.documentLineId ?? line.purchaseOrderLineId ?? line.lineId!,
-      })),
-    }, { ...this.invoiceActor(user), varianceReason });
+    return this.invoiceService.create(
+      {
+        ...input,
+        lines: input.lines.map((line) => ({
+          ...line,
+          documentLineId: line.documentLineId ?? line.purchaseOrderLineId ?? line.lineId!,
+        })),
+      },
+      { ...this.invoiceActor(user), varianceReason },
+    );
   }
 
   @Get('invoices')
@@ -192,21 +246,36 @@ export class PurchasingController {
   @Patch('invoices/:id/approve')
   @RequirePermission('purchasing:invoice:approve')
   @ApiOperation({ summary: 'Approve a purchase invoice after three-way match' })
-  async approveInvoice(@Param('id') id: string, @Body() dto: ApprovePurchaseInvoiceDto, @CurrentUser() user: any) {
-    return this.invoiceService.approve(id, { ...this.invoiceActor(user), varianceReason: dto.varianceReason });
+  async approveInvoice(
+    @Param('id') id: string,
+    @Body() dto: ApprovePurchaseInvoiceDto,
+    @CurrentUser() user: any,
+  ) {
+    return this.invoiceService.approve(id, {
+      ...this.invoiceActor(user),
+      varianceReason: dto.varianceReason,
+    });
   }
 
   @Post('invoices/:id/payments')
   @RequirePermission('purchasing:invoice:pay')
   @ApiOperation({ summary: 'Register a purchase invoice payment' })
-  async payInvoice(@Param('id') id: string, @Body() dto: PayPurchaseInvoiceDto, @CurrentUser() user: any) {
+  async payInvoice(
+    @Param('id') id: string,
+    @Body() dto: PayPurchaseInvoiceDto,
+    @CurrentUser() user: any,
+  ) {
     return this.invoiceService.recordPayment(id, dto, this.invoiceActor(user));
   }
 
   @Post('invoices/:id/credits')
   @RequirePermission('purchasing:invoice:pay')
   @ApiOperation({ summary: 'Apply a supplier credit to a purchase invoice' })
-  async creditInvoice(@Param('id') id: string, @Body() dto: CreditPurchaseInvoiceDto, @CurrentUser() user: any) {
+  async creditInvoice(
+    @Param('id') id: string,
+    @Body() dto: CreditPurchaseInvoiceDto,
+    @CurrentUser() user: any,
+  ) {
     return this.invoiceService.applyCredit(id, dto, this.invoiceActor(user));
   }
 
@@ -220,7 +289,11 @@ export class PurchasingController {
   @Patch('invoices/:id/cancel')
   @RequirePermission('purchasing:invoice:update')
   @ApiOperation({ summary: 'Cancel a purchase invoice' })
-  async cancelInvoice(@Param('id') id: string, @Body() dto: CancelPurchaseInvoiceDto, @CurrentUser() user: any) {
+  async cancelInvoice(
+    @Param('id') id: string,
+    @Body() dto: CancelPurchaseInvoiceDto,
+    @CurrentUser() user: any,
+  ) {
     return this.invoiceService.cancel(id, dto.reason, this.invoiceActor(user));
   }
 
@@ -241,7 +314,11 @@ export class PurchasingController {
   @Patch('returns/:id/status')
   @RequirePermission('purchasing:return:update')
   @ApiOperation({ summary: 'Update purchase return status' })
-  async updateReturnStatus(@Param('id') id: string, @Body() dto: UpdatePurchaseReturnStatusDto, @CurrentUser() user: any) {
+  async updateReturnStatus(
+    @Param('id') id: string,
+    @Body() dto: UpdatePurchaseReturnStatusDto,
+    @CurrentUser() user: any,
+  ) {
     return this.returnService.updateStatus(id, dto.status, user.effectiveTenantId, user.id);
   }
 
@@ -255,7 +332,10 @@ export class PurchasingController {
   @Get('partners/:partnerId/payment-currencies')
   @RequirePermission('client-vendor:vendor:read')
   @ApiOperation({ summary: 'List supplier payment currency policies' })
-  async listPartnerPaymentCurrencies(@Param('partnerId') partnerId: string, @CurrentUser() user: any) {
+  async listPartnerPaymentCurrencies(
+    @Param('partnerId') partnerId: string,
+    @CurrentUser() user: any,
+  ) {
     return this.supplierPolicies.list(user.effectiveTenantId, partnerId);
   }
 
@@ -280,7 +360,12 @@ export class PurchasingController {
     @Param('settlementCurrency') settlementCurrency: string,
     @CurrentUser() user: any,
   ) {
-    return this.supplierPolicies.remove(user.effectiveTenantId, partnerId, currency, settlementCurrency);
+    return this.supplierPolicies.remove(
+      user.effectiveTenantId,
+      partnerId,
+      currency,
+      settlementCurrency,
+    );
   }
 
   @Delete('partners/:partnerId/payment-currencies/:currency')

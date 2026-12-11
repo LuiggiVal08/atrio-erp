@@ -4,8 +4,12 @@ export class ManagePositionUseCase {
   constructor(private readonly positionRepository: PositionRepository) {}
 
   async create(data: {
-    tenantId: string; departmentId?: string; name: string;
-    code?: string; description?: string; isLeadership?: boolean;
+    tenantId: string;
+    departmentId?: string;
+    name: string;
+    code?: string;
+    description?: string;
+    isLeadership?: boolean;
   }) {
     return this.positionRepository.create(data);
   }
@@ -24,18 +28,28 @@ export class ManagePositionUseCase {
     return this.positionRepository.findByDepartment(departmentId);
   }
 
-  async update(id: string, data: {
-    departmentId?: string; name?: string; code?: string;
-    description?: string; isLeadership?: boolean; active?: boolean;
-  }) {
+  async update(
+    id: string,
+    data: {
+      departmentId?: string;
+      name?: string;
+      code?: string;
+      description?: string;
+      isLeadership?: boolean;
+      active?: boolean;
+    },
+  ) {
     const position = await this.positionRepository.findById(id);
     if (!position) throw new Error('Position not found');
     return this.positionRepository.update(id, data);
   }
 
   async createAssignment(data: {
-    tenantId: string; employeeId: string; positionId: string;
-    startDate: string; endDate?: string;
+    tenantId: string;
+    employeeId: string;
+    positionId: string;
+    startDate: string;
+    endDate?: string;
   }) {
     return this.positionRepository.createAssignment(data);
   }

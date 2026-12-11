@@ -1,9 +1,34 @@
-import { IsBoolean, IsDateString, IsIn, IsNumber, IsOptional, IsPositive, IsString, IsUUID, Length, Matches, MaxLength, Min } from 'class-validator';
+import {
+  IsBoolean,
+  IsDateString,
+  IsIn,
+  IsNumber,
+  IsOptional,
+  IsPositive,
+  IsString,
+  IsUUID,
+  Length,
+  Matches,
+  MaxLength,
+  Min,
+} from 'class-validator';
 import { SERVICE_PERIODICITIES } from '../../domain/service.entity';
-import { SERVICE_PAYMENT_DESTINATIONS, type ServicePaymentDestination } from '../../application/service-payment.service';
+import {
+  SERVICE_PAYMENT_DESTINATIONS,
+  type ServicePaymentDestination,
+} from '../../application/service-payment.service';
 
 const CURRENCY_PATTERN = /^[A-Z]{3}$/;
-const PAYMENT_METHODS = ['cash', 'card', 'transfer', 'mobile_payment', 'digital', 'point', 'other', 'external'];
+const PAYMENT_METHODS = [
+  'cash',
+  'card',
+  'transfer',
+  'mobile_payment',
+  'digital',
+  'point',
+  'other',
+  'external',
+];
 
 export class CreateServiceDto {
   @IsString() @Length(1, 120) name!: string;

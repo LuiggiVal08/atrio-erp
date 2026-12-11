@@ -25,8 +25,14 @@ export function CashSessionReportsModal({
   title = 'Reportes de la sesión',
 }: CashSessionReportsModalProps) {
   const navigate = useNavigate();
-  const { data: reports = [], isPending, isError, error, refetch, isFetching } =
-    useCashSessionReports(sessionId ?? undefined);
+  const {
+    data: reports = [],
+    isPending,
+    isError,
+    error,
+    refetch,
+    isFetching,
+  } = useCashSessionReports(sessionId ?? undefined);
   const exportReport = useExportCashReport();
   const [exportError, setExportError] = useState('');
 
@@ -53,11 +59,7 @@ export function CashSessionReportsModal({
         )}
 
         {isError && (
-          <ReadErrorAlert
-            error={error}
-            onRetry={() => void refetch()}
-            retrying={isFetching}
-          />
+          <ReadErrorAlert error={error} onRetry={() => void refetch()} retrying={isFetching} />
         )}
 
         {!isPending && !isError && sorted.length === 0 && (
@@ -142,9 +144,7 @@ function ReportRow({
           </p>
           {expectedRevealed && (
             <p
-              className={`mt-0.5 ${
-                report.differenceBase === 0 ? 'text-success' : 'text-warning'
-              }`}
+              className={`mt-0.5 ${report.differenceBase === 0 ? 'text-success' : 'text-warning'}`}
             >
               Diferencia{' '}
               <span className="font-medium tabular-nums">

@@ -28,15 +28,25 @@ export class DianGatewayService {
   async getStatus(trackId: string): Promise<DianSubmissionResponse> {
     const response = await this.soapClient.getStatus({ trackId });
     if (!response.success) {
-      const error = response.statusDescription || response.statusMessage || response.errors?.join('; ') || 'DIAN status rejected';
-      const transient = response.raw?.transient === true || String(error).startsWith('TRANSIENT:') || !response.applicationResponseXml;
+      const error =
+        response.statusDescription ||
+        response.statusMessage ||
+        response.errors?.join('; ') ||
+        'DIAN status rejected';
+      const transient =
+        response.raw?.transient === true ||
+        String(error).startsWith('TRANSIENT:') ||
+        !response.applicationResponseXml;
       return {
         accepted: false,
         pending: transient,
         trackId,
         applicationResponseXml: response.applicationResponseXml,
         error,
-        raw: { ...(response.raw ?? { ...response }), errorKind: transient ? 'TRANSIENT' : 'DEFINITIVE' },
+        raw: {
+          ...(response.raw ?? { ...response }),
+          errorKind: transient ? 'TRANSIENT' : 'DEFINITIVE',
+        },
       };
     }
     return {
@@ -47,7 +57,10 @@ export class DianGatewayService {
     };
   }
 
-  async submit(payload: CanonicalFiscalPayload, idempotencyKey: string): Promise<DianSubmissionResponse> {
+  async submit(
+    payload: CanonicalFiscalPayload,
+    idempotencyKey: string,
+  ): Promise<DianSubmissionResponse> {
     const issueDate = payload.issuedAt.slice(0, 10);
     const issueTime = `${payload.issuedAt.slice(11, 19)}-00:00`;
     const supplierNit = payload.issuer.taxId.replace(/\D/g, '');
@@ -116,7 +129,11 @@ export class DianGatewayService {
     const contentFileBase64 = zipSingleFileToBase64(`${payload.documentNumber}.xml`, signedXml);
 
     const send = this.config.testSetId
-      ? this.soapClient.sendTestSetAsync({ fileName, contentFileBase64, testSetId: this.config.testSetId })
+      ? this.soapClient.sendTestSetAsync({
+          fileName,
+          contentFileBase64,
+          testSetId: this.config.testSetId,
+        })
       : this.soapClient.sendBillSync({ fileName, contentFileBase64 });
     const response = await send;
     const applicationResponseXml = response.applicationResponseXml;
@@ -128,11 +145,16 @@ export class DianGatewayService {
     });
 
     if (!response.success) {
-      const error = response.statusDescription || response.statusMessage || response.errors?.join('; ') || 'DIAN rejected document';
+      const error =
+        response.statusDescription ||
+        response.statusMessage ||
+        response.errors?.join('; ') ||
+        'DIAN rejected document';
       const transient = response.raw?.transient === true || String(error).startsWith('TRANSIENT:');
       return {
         accepted: false,
-        pending: transient || (!!this.config.testSetId && !!response.trackId && !applicationResponseXml),
+        pending:
+          transient || (!!this.config.testSetId && !!response.trackId && !applicationResponseXml),
         cufe: isNote ? undefined : fiscalId,
         cude: isNote ? fiscalId : undefined,
         qrPayload,
@@ -141,7 +163,10 @@ export class DianGatewayService {
         attachedDocumentXml,
         trackId: response.trackId,
         error,
-        raw: { ...(response.raw ?? { ...response }), errorKind: transient ? 'TRANSIENT' : 'DEFINITIVE' },
+        raw: {
+          ...(response.raw ?? { ...response }),
+          errorKind: transient ? 'TRANSIENT' : 'DEFINITIVE',
+        },
       };
     }
 

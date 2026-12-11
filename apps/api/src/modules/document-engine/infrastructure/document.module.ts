@@ -44,21 +44,44 @@ export const DOCUMENT_EVENT_EMITTER = 'DOCUMENT_EVENT_EMITTER';
     },
     {
       provide: ApproveDocumentUseCase,
-      useFactory: (repo: any, sm: any, emitter: any, prisma: PrismaService, rates: CurrencyRateService) =>
-        new ApproveDocumentUseCase(repo, sm, emitter, prisma, rates),
-      inject: [DOCUMENT_REPOSITORY, DOCUMENT_STATE_MACHINE, DOCUMENT_EVENT_EMITTER, PrismaService, CurrencyRateService],
+      useFactory: (
+        repo: any,
+        sm: any,
+        emitter: any,
+        prisma: PrismaService,
+        rates: CurrencyRateService,
+      ) => new ApproveDocumentUseCase(repo, sm, emitter, prisma, rates),
+      inject: [
+        DOCUMENT_REPOSITORY,
+        DOCUMENT_STATE_MACHINE,
+        DOCUMENT_EVENT_EMITTER,
+        PrismaService,
+        CurrencyRateService,
+      ],
     },
     {
       provide: CreateCounterDocumentUseCase,
       useFactory: (repo: any, sm: any, eventRepo: any, emitter: any, prisma: PrismaService) =>
         new CreateCounterDocumentUseCase(repo, sm, eventRepo, emitter, prisma),
-      inject: [DOCUMENT_REPOSITORY, DOCUMENT_STATE_MACHINE, DOCUMENT_EVENT_REPOSITORY, DOCUMENT_EVENT_EMITTER, PrismaService],
+      inject: [
+        DOCUMENT_REPOSITORY,
+        DOCUMENT_STATE_MACHINE,
+        DOCUMENT_EVENT_REPOSITORY,
+        DOCUMENT_EVENT_EMITTER,
+        PrismaService,
+      ],
     },
     {
       provide: TransitionDocumentUseCase,
       useFactory: (repo: any, sm: any, eventRepo: any, emitter: any, prisma: PrismaService) =>
         new TransitionDocumentUseCase(repo, sm, eventRepo, emitter, prisma),
-      inject: [DOCUMENT_REPOSITORY, DOCUMENT_STATE_MACHINE, DOCUMENT_EVENT_REPOSITORY, DOCUMENT_EVENT_EMITTER, PrismaService],
+      inject: [
+        DOCUMENT_REPOSITORY,
+        DOCUMENT_STATE_MACHINE,
+        DOCUMENT_EVENT_REPOSITORY,
+        DOCUMENT_EVENT_EMITTER,
+        PrismaService,
+      ],
     },
     {
       provide: QueryDocumentUseCase,

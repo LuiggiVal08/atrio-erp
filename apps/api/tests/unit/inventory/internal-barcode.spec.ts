@@ -1,4 +1,7 @@
-import { buildInternalEan13, ean13CheckDigit } from '../../../src/modules/inventory/domain/internal-barcode';
+import {
+  buildInternalEan13,
+  ean13CheckDigit,
+} from '../../../src/modules/inventory/domain/internal-barcode';
 
 describe('ean13CheckDigit', () => {
   it.each([

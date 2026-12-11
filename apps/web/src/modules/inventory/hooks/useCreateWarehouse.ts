@@ -10,12 +10,15 @@ export function useCreateWarehouse() {
       const res = await api.post('/inventory/warehouses', data);
       return res.data as { id?: string };
     },
-    onSuccess: (created) => Promise.all([
-      queryClient.invalidateQueries({ queryKey: ['warehouses', tenantId] }),
-      queryClient.invalidateQueries({ queryKey: ['branches', tenantId] }),
-      queryClient.invalidateQueries({ queryKey: ['warehouses', tenantId, 'summary', created?.id] }),
-      queryClient.invalidateQueries({ queryKey: ['stock-balances', tenantId] }),
-      queryClient.invalidateQueries({ queryKey: ['inventory'] }),
-    ]),
+    onSuccess: (created) =>
+      Promise.all([
+        queryClient.invalidateQueries({ queryKey: ['warehouses', tenantId] }),
+        queryClient.invalidateQueries({ queryKey: ['branches', tenantId] }),
+        queryClient.invalidateQueries({
+          queryKey: ['warehouses', tenantId, 'summary', created?.id],
+        }),
+        queryClient.invalidateQueries({ queryKey: ['stock-balances', tenantId] }),
+        queryClient.invalidateQueries({ queryKey: ['inventory'] }),
+      ]),
   });
 }

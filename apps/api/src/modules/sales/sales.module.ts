@@ -25,6 +25,12 @@ import { AdvancePaymentService } from './application/advance-payment.service';
     { provide: 'CommissionRepository', useClass: PrismaCommissionRepository },
     { provide: 'SalesReturnRepository', useClass: PrismaSalesReturnRepository },
   ],
-  exports: ['SalesRepository', 'CommissionRepository', 'SalesReturnRepository', SalesPriceListService, AdvancePaymentService],
+  exports: [
+    'SalesRepository',
+    'CommissionRepository',
+    'SalesReturnRepository',
+    SalesPriceListService,
+    AdvancePaymentService,
+  ],
 })
 export class SalesModule {}

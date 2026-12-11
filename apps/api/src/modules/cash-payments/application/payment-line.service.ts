@@ -39,7 +39,10 @@ export const normalizeDenominationBreakdown = (
     .map(([denomination, quantity]) => [Number(denomination), Number(quantity)] as const)
     .filter(
       ([denomination, quantity]) =>
-        Number.isFinite(denomination) && denomination > 0 && Number.isInteger(quantity) && quantity > 0,
+        Number.isFinite(denomination) &&
+        denomination > 0 &&
+        Number.isInteger(quantity) &&
+        quantity > 0,
     );
   if (!entries.length) {
     throw new BadRequestException('El desglose físico no contiene denominaciones válidas');
@@ -50,7 +53,9 @@ export const normalizeDenominationBreakdown = (
       `El desglose físico totaliza ${total} y no coincide con el monto ${expectedAmount}`,
     );
   }
-  return Object.fromEntries(entries.map(([denomination, quantity]) => [String(denomination), quantity]));
+  return Object.fromEntries(
+    entries.map(([denomination, quantity]) => [String(denomination), quantity]),
+  );
 };
 
 @Injectable()

@@ -8,7 +8,10 @@ import { FiscalDriverRegistry } from './domain/fiscal-driver.interface';
 import { PrepareFiscalDocumentUseCase } from './application/prepare-fiscal-document.use-case';
 import { SubmitFiscalDocumentUseCase } from './application/submit-fiscal-document.use-case';
 import { CheckFiscalDocumentStatusUseCase } from './application/check-fiscal-document-status.use-case';
-import { CoDianFiscalDriver, type DianGateway } from './infrastructure/drivers/co-dian.fiscal-driver';
+import {
+  CoDianFiscalDriver,
+  type DianGateway,
+} from './infrastructure/drivers/co-dian.fiscal-driver';
 import { VeFiscalPrinterDriver } from './infrastructure/drivers/ve-printer.fiscal-driver';
 import { VeAgentLanGateway } from './infrastructure/drivers/ve-agent-lan.gateway';
 import { DianGatewayService } from './infrastructure/drivers/dian/dian-gateway.service';
@@ -50,8 +53,7 @@ function buildDianSignerFromEnv(env = process.env): DianSigner {
     { provide: DIAN_SIGNER, useFactory: () => buildDianSignerFromEnv() },
     {
       provide: DIAN_GATEWAY,
-      useFactory: (signer: DianSigner) =>
-        new DianGatewayService(loadDianConfigFromEnv(), signer),
+      useFactory: (signer: DianSigner) => new DianGatewayService(loadDianConfigFromEnv(), signer),
       inject: [DIAN_SIGNER],
     },
     {
@@ -66,6 +68,13 @@ function buildDianSignerFromEnv(env = process.env): DianSigner {
       inject: [VE_PRINT_GATEWAY, DIAN_GATEWAY],
     },
   ],
-  exports: [FiscalService, FiscalProcessorService, FiscalDriverRegistry, DIAN_GATEWAY, DIAN_SIGNER, CheckFiscalDocumentStatusUseCase],
+  exports: [
+    FiscalService,
+    FiscalProcessorService,
+    FiscalDriverRegistry,
+    DIAN_GATEWAY,
+    DIAN_SIGNER,
+    CheckFiscalDocumentStatusUseCase,
+  ],
 })
 export class FiscalModule {}

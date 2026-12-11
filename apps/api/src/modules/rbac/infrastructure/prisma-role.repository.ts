@@ -1,6 +1,10 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '@/infrastructure/database/prisma.service';
-import { RoleRepository, CreateRoleData, UpdateRoleData } from '../domain/role.repository.interface';
+import {
+  RoleRepository,
+  CreateRoleData,
+  UpdateRoleData,
+} from '../domain/role.repository.interface';
 import { Role, RoleWithPermissions, UserRole } from '../domain/role.entity';
 
 @Injectable()

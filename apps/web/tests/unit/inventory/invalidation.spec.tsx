@@ -99,14 +99,21 @@ describe('product image mutations', () => {
 
   it.each([
     { name: 'single upload', hook: useUploadProductImage, args: { id: 'p-1', file: imageFile() } },
-    { name: 'batch upload', hook: useUploadProductImages, args: { id: 'p-1', files: [imageFile()] } },
+    {
+      name: 'batch upload',
+      hook: useUploadProductImages,
+      args: { id: 'p-1', files: [imageFile()] },
+    },
   ])('lets axios set the multipart boundary for $name', async ({ hook, args }) => {
     const { wrapper } = setup();
     const { result } = renderHook(() => hook(), { wrapper });
 
     await act(() => result.current.mutateAsync(args as never));
 
-    expect(api.post).toHaveBeenCalledWith(expect.stringContaining('/inventory/products/p-1/image'), expect.any(FormData));
+    expect(api.post).toHaveBeenCalledWith(
+      expect.stringContaining('/inventory/products/p-1/image'),
+      expect.any(FormData),
+    );
     const call = vi.mocked(api.post).mock.calls[0];
     expect(call).toHaveLength(2);
   });

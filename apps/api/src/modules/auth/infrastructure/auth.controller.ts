@@ -58,7 +58,8 @@ export class AuthController {
     const result = await this.loginUseCase.execute({
       ...dto,
       ipAddress: req.ip,
-      userAgent: typeof req.headers['user-agent'] === 'string' ? req.headers['user-agent'] : undefined,
+      userAgent:
+        typeof req.headers['user-agent'] === 'string' ? req.headers['user-agent'] : undefined,
     });
     const sid = crypto.randomUUID();
     const refreshJti = crypto.randomUUID();
@@ -236,7 +237,15 @@ export class AuthController {
 
     const currentUser = await this.prisma.user.findUnique({
       where: { id: user.id },
-      select: { id: true, email: true, name: true, imageUrl: true, phone: true, locale: true, tenantId: true },
+      select: {
+        id: true,
+        email: true,
+        name: true,
+        imageUrl: true,
+        phone: true,
+        locale: true,
+        tenantId: true,
+      },
     });
     if (!currentUser) throw new UnauthorizedException('User not found');
 
@@ -249,9 +258,10 @@ export class AuthController {
         },
       },
     });
-    const permissions = accessRoles?.roles.flatMap((userRole) =>
-      userRole.role.permissions.map((rolePermission) => rolePermission.permission.code),
-    ) ?? [];
+    const permissions =
+      accessRoles?.roles.flatMap((userRole) =>
+        userRole.role.permissions.map((rolePermission) => rolePermission.permission.code),
+      ) ?? [];
 
     const sid = user.sid as string | undefined;
     const accessToken = this.jwtAuthAdapter.sign({

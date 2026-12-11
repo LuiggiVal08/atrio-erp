@@ -1,7 +1,15 @@
 import { useTranslation } from '@/shared/hooks/useTranslation';
 import { useState } from 'react';
 
-export type DocumentStatus = 'draft' | 'pending' | 'approved' | 'in_transit' | 'paid' | 'cancelled' | 'received' | 'partial';
+export type DocumentStatus =
+  | 'draft'
+  | 'pending'
+  | 'approved'
+  | 'in_transit'
+  | 'paid'
+  | 'cancelled'
+  | 'received'
+  | 'partial';
 
 export interface DocumentAction {
   type: 'approve' | 'pay' | 'cancel' | 'receive' | 'complete' | 'return' | 'edit' | 'delete';
@@ -17,7 +25,12 @@ interface DocumentStateBadgeProps {
   size?: 'sm' | 'md' | 'lg';
 }
 
-export function DocumentStateBadge({ status, allowedActions, onAction, size: _size }: DocumentStateBadgeProps) {
+export function DocumentStateBadge({
+  status,
+  allowedActions,
+  onAction,
+  size: _size,
+}: DocumentStateBadgeProps) {
   const { t } = useTranslation();
   const [open, setOpen] = useState(false);
 
@@ -36,7 +49,13 @@ export function DocumentStateBadge({ status, allowedActions, onAction, size: _si
         <span>{t(`document.status.${status}`)}</span>
         {allowedActions && allowedActions.length > 0 && (
           <svg className="ml-0.5 h-3 w-3" viewBox="0 0 12 12" fill="none">
-            <path d="M3 5l3 3 3-3" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+            <path
+              d="M3 5l3 3 3-3"
+              stroke="currentColor"
+              strokeWidth="1.5"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            />
           </svg>
         )}
       </button>
@@ -52,7 +71,9 @@ export function DocumentStateBadge({ status, allowedActions, onAction, size: _si
               >
                 <span>{action.label}</span>
                 {action.shortcut && (
-                  <kbd className="rounded border border-border px-1 font-mono text-[10px]">{action.shortcut}</kbd>
+                  <kbd className="rounded border border-border px-1 font-mono text-[10px]">
+                    {action.shortcut}
+                  </kbd>
                 )}
               </button>
             ))}

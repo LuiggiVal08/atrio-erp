@@ -114,13 +114,13 @@ export class SalesOrder {
 
   removeLine(lineId: string): SalesOrder {
     this.ensureCanModify();
-    const newLines = this.lines.filter(l => l.id !== lineId);
+    const newLines = this.lines.filter((l) => l.id !== lineId);
     return this.recalculated(newLines);
   }
 
   updateLineQuantity(lineId: string, newQty: number): SalesOrder {
     this.ensureCanModify();
-    const newLines = this.lines.map(l => l.id === lineId ? l.withQuantity(newQty) : l);
+    const newLines = this.lines.map((l) => (l.id === lineId ? l.withQuantity(newQty) : l));
     return this.recalculated(newLines);
   }
 

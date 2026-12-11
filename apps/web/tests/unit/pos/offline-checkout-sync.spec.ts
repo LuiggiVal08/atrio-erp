@@ -64,9 +64,15 @@ describe('syncOfflineCheckoutQueue', () => {
     const legacy = { ...checkoutTransaction(), id: 'legacy-1', checkout: undefined };
     mocks.getUnsynced.mockResolvedValue([complete, legacy]);
 
-    await expect(syncOfflineCheckoutQueue()).resolves.toEqual({ synced: 1, failed: 0, skippedIncomplete: 1 });
+    await expect(syncOfflineCheckoutQueue()).resolves.toEqual({
+      synced: 1,
+      failed: 0,
+      skippedIncomplete: 1,
+    });
 
-    expect(mocks.checkoutPos).toHaveBeenCalledWith(complete.checkout?.input, 'VES', { tenantId: 'tenant-1' });
+    expect(mocks.checkoutPos).toHaveBeenCalledWith(complete.checkout?.input, 'VES', {
+      tenantId: 'tenant-1',
+    });
     expect(mocks.checkoutPos).toHaveBeenCalledOnce();
     expect(mocks.markSynced).toHaveBeenCalledWith('operation-1');
     expect(mocks.markSynced).not.toHaveBeenCalledWith('legacy-1');
@@ -77,7 +83,11 @@ describe('syncOfflineCheckoutQueue', () => {
     mocks.getUnsynced.mockResolvedValue([pending]);
     mocks.checkoutPos.mockRejectedValue(new Error('network'));
 
-    await expect(syncOfflineCheckoutQueue()).resolves.toEqual({ synced: 0, failed: 1, skippedIncomplete: 0 });
+    await expect(syncOfflineCheckoutQueue()).resolves.toEqual({
+      synced: 0,
+      failed: 1,
+      skippedIncomplete: 0,
+    });
     expect(mocks.markSynced).not.toHaveBeenCalled();
     expect(mocks.incrementRetryCount).toHaveBeenCalledWith('operation-1');
   });
@@ -85,7 +95,11 @@ describe('syncOfflineCheckoutQueue', () => {
   it('shares an in-flight synchronization run', async () => {
     mocks.getUnsynced.mockResolvedValue([checkoutTransaction()]);
     let finish!: () => void;
-    mocks.checkoutPos.mockReturnValue(new Promise<void>((resolve) => { finish = resolve; }));
+    mocks.checkoutPos.mockReturnValue(
+      new Promise<void>((resolve) => {
+        finish = resolve;
+      }),
+    );
 
     const first = syncOfflineCheckoutQueue();
     const second = syncOfflineCheckoutQueue();

@@ -69,14 +69,16 @@ vi.mock('@/modules/inventory/hooks/useReorderPoints', () => ({
         warehouseId: 'wh-1',
         need: 10,
         action: 'transfer+buy',
-        transfers: [{
-          fromWarehouseId: 'wh-2',
-          fromWarehouseName: 'Almacén Norte',
-          availableQuantity: 8,
-          protectedQuantity: 5,
-          transferableQuantity: 3,
-          quantity: 3,
-        }],
+        transfers: [
+          {
+            fromWarehouseId: 'wh-2',
+            fromWarehouseName: 'Almacén Norte',
+            availableQuantity: 8,
+            protectedQuantity: 5,
+            transferableQuantity: 3,
+            quantity: 3,
+          },
+        ],
         buyQuantity: 7,
       },
       {
@@ -84,14 +86,16 @@ vi.mock('@/modules/inventory/hooks/useReorderPoints', () => ({
         warehouseId: 'wh-1',
         need: 9,
         action: 'transfer',
-        transfers: [{
-          fromWarehouseId: 'wh-2',
-          fromWarehouseName: 'Almacén Norte',
-          availableQuantity: 12,
-          protectedQuantity: 5,
-          transferableQuantity: 7,
-          quantity: 5,
-        }],
+        transfers: [
+          {
+            fromWarehouseId: 'wh-2',
+            fromWarehouseName: 'Almacén Norte',
+            availableQuantity: 12,
+            protectedQuantity: 5,
+            transferableQuantity: 7,
+            quantity: 5,
+          },
+        ],
         buyQuantity: 0,
       },
       {
@@ -99,14 +103,16 @@ vi.mock('@/modules/inventory/hooks/useReorderPoints', () => ({
         warehouseId: 'wh-2',
         need: 9,
         action: 'transfer',
-        transfers: [{
-          fromWarehouseId: 'wh-3',
-          fromWarehouseName: 'Almacén Sur',
-          availableQuantity: 10,
-          protectedQuantity: 1,
-          transferableQuantity: 9,
-          quantity: 9,
-        }],
+        transfers: [
+          {
+            fromWarehouseId: 'wh-3',
+            fromWarehouseName: 'Almacén Sur',
+            availableQuantity: 10,
+            protectedQuantity: 1,
+            transferableQuantity: 9,
+            quantity: 9,
+          },
+        ],
         buyQuantity: 0,
       },
     ],
@@ -170,7 +176,10 @@ function renderView() {
 }
 
 function filterSelect(label: string) {
-  return screen.getByText(`${label}:`).closest('label')?.querySelector('select') as HTMLSelectElement;
+  return screen
+    .getByText(`${label}:`)
+    .closest('label')
+    ?.querySelector('select') as HTMLSelectElement;
 }
 
 beforeEach(() => {
@@ -201,19 +210,37 @@ describe('bulk replenishment', () => {
   it('keeps the checkbox selection inside a single warehouse', () => {
     renderView();
 
-    fireEvent.click(screen.getByRole('checkbox', { name: 'Seleccionar Tubo PVC en Almacén Central' }));
+    fireEvent.click(
+      screen.getByRole('checkbox', { name: 'Seleccionar Tubo PVC en Almacén Central' }),
+    );
     fireEvent.click(screen.getByRole('checkbox', { name: 'Seleccionar Pintura en Almacén Norte' }));
 
-    expect((screen.getByRole('checkbox', { name: 'Seleccionar Tubo PVC en Almacén Central' }) as HTMLInputElement).checked).toBe(false);
-    expect((screen.getByRole('checkbox', { name: 'Seleccionar Pintura en Almacén Norte' }) as HTMLInputElement).checked).toBe(true);
+    expect(
+      (
+        screen.getByRole('checkbox', {
+          name: 'Seleccionar Tubo PVC en Almacén Central',
+        }) as HTMLInputElement
+      ).checked,
+    ).toBe(false);
+    expect(
+      (
+        screen.getByRole('checkbox', {
+          name: 'Seleccionar Pintura en Almacén Norte',
+        }) as HTMLInputElement
+      ).checked,
+    ).toBe(true);
     expect(screen.getByText('1 productos · Almacén Norte')).toBeTruthy();
   });
 
   it('opens one purchase order draft per supplier with all selected lines', async () => {
     renderView();
 
-    fireEvent.click(screen.getByRole('checkbox', { name: 'Seleccionar Tubo PVC en Almacén Central' }));
-    fireEvent.click(screen.getByRole('checkbox', { name: 'Seleccionar Conector PVC en Almacén Central' }));
+    fireEvent.click(
+      screen.getByRole('checkbox', { name: 'Seleccionar Tubo PVC en Almacén Central' }),
+    );
+    fireEvent.click(
+      screen.getByRole('checkbox', { name: 'Seleccionar Conector PVC en Almacén Central' }),
+    );
     fireEvent.click(screen.getByRole('button', { name: 'Comprar seleccionados' }));
 
     expect(await screen.findByText('Proveedor: sup-1')).toBeTruthy();
@@ -232,8 +259,12 @@ describe('bulk replenishment', () => {
   it('creates suggested transfers grouped by source warehouse', async () => {
     renderView();
 
-    fireEvent.click(screen.getByRole('checkbox', { name: 'Seleccionar Tubo PVC en Almacén Central' }));
-    fireEvent.click(screen.getByRole('checkbox', { name: 'Seleccionar Conector PVC en Almacén Central' }));
+    fireEvent.click(
+      screen.getByRole('checkbox', { name: 'Seleccionar Tubo PVC en Almacén Central' }),
+    );
+    fireEvent.click(
+      screen.getByRole('checkbox', { name: 'Seleccionar Conector PVC en Almacén Central' }),
+    );
     fireEvent.click(screen.getByRole('button', { name: 'Transferir seleccionados' }));
 
     expect(await screen.findByText('Desde Almacén Norte')).toBeTruthy();

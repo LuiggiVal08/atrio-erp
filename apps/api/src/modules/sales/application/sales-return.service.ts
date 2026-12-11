@@ -15,7 +15,8 @@ export class SalesReturnService {
     if (data.total < 0) throw new BadRequestException('Total must be >= 0');
     if (!data.reasonCode) data.reasonCode = 'other';
     if (!data.productCondition) data.productCondition = 'saleable';
-    if (!data.destination) data.destination = data.productCondition === 'saleable' ? 'sellable_stock' : 'quarantine';
+    if (!data.destination)
+      data.destination = data.productCondition === 'saleable' ? 'sellable_stock' : 'quarantine';
     if (!data.resolution) data.resolution = 'credit_note';
     data.lines = data.lines ?? [];
     return this.repo.create(data);
@@ -39,7 +40,11 @@ export class SalesReturnService {
     }
     const updated = await this.repo.updateStatus(id, status);
     if (status === 'approved' && ret.status !== 'approved') {
-      const lines = (ret.lines ?? []) as Array<{ productId: string; warehouseId: string; quantity: number }>;
+      const lines = (ret.lines ?? []) as Array<{
+        productId: string;
+        warehouseId: string;
+        quantity: number;
+      }>;
       await this.commissionService.adjustForReturn(ret.invoiceId, ret.total);
       this.eventEmitter.emit('document.returned', {
         eventType: 'document.returned',

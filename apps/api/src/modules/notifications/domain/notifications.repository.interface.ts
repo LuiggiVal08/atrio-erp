@@ -26,7 +26,10 @@ export interface NotificationFilters {
 
 export interface NotificationsRepository {
   upsert(input: NotificationInput): Promise<Notification>;
-  findAll(tenantId: string, filters: NotificationFilters): Promise<{ items: Notification[]; total: number }>;
+  findAll(
+    tenantId: string,
+    filters: NotificationFilters,
+  ): Promise<{ items: Notification[]; total: number }>;
   findById(tenantId: string, id: string): Promise<Notification | null>;
   markRead(tenantId: string, id: string, userId: string): Promise<Notification | null>;
   markAllRead(tenantId: string, userId: string): Promise<number>;

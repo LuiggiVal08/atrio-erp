@@ -10,7 +10,12 @@ const payload = {
   issuedAt: '2026-11-30T13:50:00.000Z',
   branchId: null,
   issuer: { countryCode: 'CO', taxId: '900123456', legalName: 'Emisor SAS' },
-  recipient: { taxId: '800987654', identificationType: 'NIT_CO', legalName: 'Cliente SAS', contributorType: null },
+  recipient: {
+    taxId: '800987654',
+    identificationType: 'NIT_CO',
+    legalName: 'Cliente SAS',
+    contributorType: null,
+  },
   currency: 'COP',
   exchangeRate: null,
   currencyDecimals: 0,
@@ -61,7 +66,9 @@ describe('buildDianInvoiceXml', () => {
     expect(xml).toContain('<cac:AccountingCustomerParty>');
     expect(xml).toContain('<cac:PaymentMeans>');
     expect(xml).toContain('<cbc:PaymentMeansCode>1</cbc:PaymentMeansCode>');
-    expect(xml).toContain('<cbc:LineExtensionAmount currencyID="COP">100.00</cbc:LineExtensionAmount>');
+    expect(xml).toContain(
+      '<cbc:LineExtensionAmount currencyID="COP">100.00</cbc:LineExtensionAmount>',
+    );
     expect(xml).toContain('<cbc:PayableAmount currencyID="COP">119.00</cbc:PayableAmount>');
     expect(xml).toContain('<cbc:Description>Servicio técnico</cbc:Description>');
   });

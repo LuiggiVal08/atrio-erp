@@ -28,8 +28,22 @@ describe('SalesReturnService', () => {
 
   describe('create', () => {
     it('should create a return with valid data', async () => {
-      const dto = { tenantId: 't1', invoiceId: 'inv-1', reason: 'Damaged goods', subtotal: 100, taxAmount: 10, total: 110 };
-      (mockRepo.create as jest.Mock).mockResolvedValue({ id: 'ret-1', ...dto, status: 'draft', returnedAt: new Date(), createdAt: new Date(), updatedAt: new Date() });
+      const dto = {
+        tenantId: 't1',
+        invoiceId: 'inv-1',
+        reason: 'Damaged goods',
+        subtotal: 100,
+        taxAmount: 10,
+        total: 110,
+      };
+      (mockRepo.create as jest.Mock).mockResolvedValue({
+        id: 'ret-1',
+        ...dto,
+        status: 'draft',
+        returnedAt: new Date(),
+        createdAt: new Date(),
+        updatedAt: new Date(),
+      });
 
       const result = await service.create(dto);
 
@@ -38,7 +52,14 @@ describe('SalesReturnService', () => {
     });
 
     it('should reject negative total', async () => {
-      const dto = { tenantId: 't1', invoiceId: 'inv-1', reason: 'test', subtotal: 0, taxAmount: 0, total: -10 };
+      const dto = {
+        tenantId: 't1',
+        invoiceId: 'inv-1',
+        reason: 'test',
+        subtotal: 0,
+        taxAmount: 0,
+        total: -10,
+      };
       await expect(service.create(dto)).rejects.toThrow(BadRequestException);
       expect(mockRepo.create).not.toHaveBeenCalled();
     });
@@ -70,12 +91,22 @@ describe('SalesReturnService', () => {
     it('should approve the return, adjust commissions and emit the return event', async () => {
       const lines = [{ productId: 'prod-1', warehouseId: 'wh-1', quantity: 2 }];
       const existingReturn = {
-        id: 'ret-1', status: 'draft', tenantId: 't1', invoiceId: 'inv-1', total: 110,
-        userId: 'user-1', lines, productCondition: 'saleable',
-        resolution: 'refund_cash', cashRegisterId: 'reg-1',
+        id: 'ret-1',
+        status: 'draft',
+        tenantId: 't1',
+        invoiceId: 'inv-1',
+        total: 110,
+        userId: 'user-1',
+        lines,
+        productCondition: 'saleable',
+        resolution: 'refund_cash',
+        cashRegisterId: 'reg-1',
       };
       (mockRepo.findById as jest.Mock).mockResolvedValue(existingReturn);
-      (mockRepo.updateStatus as jest.Mock).mockResolvedValue({ ...existingReturn, status: 'approved' });
+      (mockRepo.updateStatus as jest.Mock).mockResolvedValue({
+        ...existingReturn,
+        status: 'approved',
+      });
       const result = await service.updateStatus('ret-1', 'approved');
       expect(mockRepo.updateStatus).toHaveBeenCalledWith('ret-1', 'approved');
       expect(result.status).toBe('approved');
@@ -103,11 +134,20 @@ describe('SalesReturnService', () => {
 
     it('does not emit or adjust commission when approval is replayed', async () => {
       const existingReturn = {
-        id: 'ret-1', status: 'approved', tenantId: 't1', invoiceId: 'inv-1', total: 110,
-        userId: 'user-1', lines: [], productCondition: 'saleable',
+        id: 'ret-1',
+        status: 'approved',
+        tenantId: 't1',
+        invoiceId: 'inv-1',
+        total: 110,
+        userId: 'user-1',
+        lines: [],
+        productCondition: 'saleable',
       };
       (mockRepo.findById as jest.Mock).mockResolvedValue(existingReturn);
-      (mockRepo.updateStatus as jest.Mock).mockResolvedValue({ ...existingReturn, status: 'approved' });
+      (mockRepo.updateStatus as jest.Mock).mockResolvedValue({
+        ...existingReturn,
+        status: 'approved',
+      });
 
       await service.updateStatus('ret-1', 'approved');
 
@@ -117,11 +157,20 @@ describe('SalesReturnService', () => {
 
     it('does not emit stock on completion after approval', async () => {
       const existingReturn = {
-        id: 'ret-1', status: 'approved', tenantId: 't1', invoiceId: 'inv-1', total: 110,
-        userId: 'user-1', lines: [], productCondition: 'saleable',
+        id: 'ret-1',
+        status: 'approved',
+        tenantId: 't1',
+        invoiceId: 'inv-1',
+        total: 110,
+        userId: 'user-1',
+        lines: [],
+        productCondition: 'saleable',
       };
       (mockRepo.findById as jest.Mock).mockResolvedValue(existingReturn);
-      (mockRepo.updateStatus as jest.Mock).mockResolvedValue({ ...existingReturn, status: 'completed' });
+      (mockRepo.updateStatus as jest.Mock).mockResolvedValue({
+        ...existingReturn,
+        status: 'completed',
+      });
 
       await service.updateStatus('ret-1', 'completed');
 
@@ -131,26 +180,39 @@ describe('SalesReturnService', () => {
 
     it('includes stable line identity for idempotent stock returns', async () => {
       const existingReturn = {
-        id: 'ret-1', status: 'draft', tenantId: 't1', invoiceId: 'inv-1', total: 0,
-        userId: 'user-1', lines: [{ productId: 'prod-1', warehouseId: 'wh-1', quantity: 1 }],
+        id: 'ret-1',
+        status: 'draft',
+        tenantId: 't1',
+        invoiceId: 'inv-1',
+        total: 0,
+        userId: 'user-1',
+        lines: [{ productId: 'prod-1', warehouseId: 'wh-1', quantity: 1 }],
         productCondition: 'saleable',
       };
       (mockRepo.findById as jest.Mock).mockResolvedValue(existingReturn);
-      (mockRepo.updateStatus as jest.Mock).mockResolvedValue({ ...existingReturn, status: 'approved' });
+      (mockRepo.updateStatus as jest.Mock).mockResolvedValue({
+        ...existingReturn,
+        status: 'approved',
+      });
 
       await service.updateStatus('ret-1', 'approved');
 
-      expect(mockEventEmitter.emit).toHaveBeenCalledWith('document.returned', expect.objectContaining({
-        metadata: expect.objectContaining({
-          operationId: 'ret-1',
-          lines: [{ productId: 'prod-1', warehouseId: 'wh-1', quantity: 1, lineId: '0' }],
+      expect(mockEventEmitter.emit).toHaveBeenCalledWith(
+        'document.returned',
+        expect.objectContaining({
+          metadata: expect.objectContaining({
+            operationId: 'ret-1',
+            lines: [{ productId: 'prod-1', warehouseId: 'wh-1', quantity: 1, lineId: '0' }],
+          }),
         }),
-      }));
+      );
     });
 
     it('should throw when return not found', async () => {
       (mockRepo.findById as jest.Mock).mockResolvedValue(null);
-      await expect(service.updateStatus('nonexistent', 'approved')).rejects.toThrow(NotFoundException);
+      await expect(service.updateStatus('nonexistent', 'approved')).rejects.toThrow(
+        NotFoundException,
+      );
     });
   });
 

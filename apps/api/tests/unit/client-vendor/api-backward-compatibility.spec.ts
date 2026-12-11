@@ -33,7 +33,18 @@ describe('API Backward Compatibility (contract)', () => {
     deletedAt: null,
     roles: [{ role: 'CUSTOMER', assignedAt: now }],
     tags: [],
-    contacts: [{ id: 'c1', fullName: 'John Doe', email: 'john@acme.com', phone: '555-0100', mobile: null, position: null, isPrimary: true, deletedAt: null }],
+    contacts: [
+      {
+        id: 'c1',
+        fullName: 'John Doe',
+        email: 'john@acme.com',
+        phone: '555-0100',
+        mobile: null,
+        position: null,
+        isPrimary: true,
+        deletedAt: null,
+      },
+    ],
     addresses: [],
   };
 
@@ -47,7 +58,9 @@ describe('API Backward Compatibility (contract)', () => {
       findPartnersByRole: jest.fn(),
       findPartnerById: jest.fn().mockResolvedValue(basePartner),
       findPartnerByLegacyId: jest.fn(),
-      resolvePartnerId: jest.fn().mockImplementation((_type: string, legacyId: string) => Promise.resolve(legacyId)),
+      resolvePartnerId: jest
+        .fn()
+        .mockImplementation((_type: string, legacyId: string) => Promise.resolve(legacyId)),
       createPartner: jest.fn(),
       updatePartner: jest.fn(),
       softDeletePartner: jest.fn(),
@@ -196,7 +209,18 @@ describe('API Backward Compatibility (contract)', () => {
       const created = {
         ...basePartner,
         id: 'v-uuid-1',
-        contacts: [{ id: 'c99', fullName: 'Jane', email: 'jane@supply.com', phone: '555-0200', mobile: null, position: null, isPrimary: true, deletedAt: null }],
+        contacts: [
+          {
+            id: 'c99',
+            fullName: 'Jane',
+            email: 'jane@supply.com',
+            phone: '555-0200',
+            mobile: null,
+            position: null,
+            isPrimary: true,
+            deletedAt: null,
+          },
+        ],
       };
       (mockPartnerService.createPartner as jest.Mock).mockResolvedValue(created);
       (mockPartnerRepository.findById as jest.Mock).mockResolvedValue(created);
@@ -246,7 +270,9 @@ describe('API Backward Compatibility (contract)', () => {
         migratedAt: now,
       });
       (mockPartnerService.resolvePartnerId as jest.Mock).mockRestore();
-      jest.spyOn(mockPartnerService, 'resolvePartnerId').mockImplementation(async (_type, _legacyId) => 'partner-uuid');
+      jest
+        .spyOn(mockPartnerService, 'resolvePartnerId')
+        .mockImplementation(async (_type, _legacyId) => 'partner-uuid');
       (mockPartnerService.findPartnerById as jest.Mock).mockResolvedValue(basePartner);
 
       const client = await adapter.findClientById('legacy-123');
@@ -265,7 +291,9 @@ describe('API Backward Compatibility (contract)', () => {
           { id: 'p1', legalName: 'B Corp', status: 'ACTIVE', roles: ['CUSTOMER'] },
           { id: 'p2', legalName: 'A Corp', status: 'ACTIVE', roles: ['CUSTOMER'] },
         ],
-        total: 2, page: 1, pageSize: 100,
+        total: 2,
+        page: 1,
+        pageSize: 100,
       });
       mockPartnerRepository.findById.mockImplementation(async (id: string) => {
         return id === 'p1' ? p1 : p2;
@@ -285,7 +313,10 @@ describe('API Backward Compatibility (contract)', () => {
       await adapter.softDeleteClient('p1');
       expect(mockPartnerService.softDeletePartner).toHaveBeenCalledWith('p1', expect.any(String));
 
-      (mockPartnerService.findPartnerById as jest.Mock).mockResolvedValue({ ...basePartner, deletedAt: new Date() });
+      (mockPartnerService.findPartnerById as jest.Mock).mockResolvedValue({
+        ...basePartner,
+        deletedAt: new Date(),
+      });
       const result = await adapter.findClientById('p1');
       expect(result).toBeNull();
     });
@@ -297,7 +328,11 @@ describe('API Backward Compatibility (contract)', () => {
       await adapter.softDeleteVendor('v1');
       expect(mockPartnerService.softDeletePartner).toHaveBeenCalledWith('v1', expect.any(String));
 
-      (mockPartnerService.findPartnerById as jest.Mock).mockResolvedValue({ ...basePartner, id: 'v1', deletedAt: new Date() });
+      (mockPartnerService.findPartnerById as jest.Mock).mockResolvedValue({
+        ...basePartner,
+        id: 'v1',
+        deletedAt: new Date(),
+      });
       const result = await adapter.findVendorById('v1');
       expect(result).toBeNull();
     });
@@ -305,9 +340,28 @@ describe('API Backward Compatibility (contract)', () => {
     it('should soft delete client → findAllClients excludes deleted partners', async () => {
       jest.spyOn(mockPartnerService, 'findPartnersByRole').mockResolvedValue({
         data: [
-          { id: 'active-p', type: 'COMPANY', legalName: 'Active', status: 'ACTIVE', roles: ['CUSTOMER'], tags: [], createdAt: new Date() },
-          { id: 'deleted-p', type: 'COMPANY', legalName: 'Deleted', status: 'ARCHIVED', roles: ['CUSTOMER'], tags: [], createdAt: new Date() },
-        ], total: 2, page: 1, pageSize: 25,
+          {
+            id: 'active-p',
+            type: 'COMPANY',
+            legalName: 'Active',
+            status: 'ACTIVE',
+            roles: ['CUSTOMER'],
+            tags: [],
+            createdAt: new Date(),
+          },
+          {
+            id: 'deleted-p',
+            type: 'COMPANY',
+            legalName: 'Deleted',
+            status: 'ARCHIVED',
+            roles: ['CUSTOMER'],
+            tags: [],
+            createdAt: new Date(),
+          },
+        ],
+        total: 2,
+        page: 1,
+        pageSize: 25,
       });
       (mockPartnerRepository.findById as jest.Mock).mockImplementation(async (id: string) => {
         if (id === 'deleted-p') return { ...basePartner, id: 'deleted-p', deletedAt: new Date() };

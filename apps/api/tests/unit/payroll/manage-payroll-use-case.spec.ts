@@ -55,10 +55,12 @@ describe('ManagePayrollUseCase cash payout', () => {
       markPeriodPaidInTransaction: finalizePayout,
     } as unknown as PayrollRepository;
     const cashMovementService = {
-      registerPayrollOutflow: jest.fn(async (_data: object, finalize: (tx: never) => Promise<void>) => {
-        await finalize({} as never);
-        return [];
-      }),
+      registerPayrollOutflow: jest.fn(
+        async (_data: object, finalize: (tx: never) => Promise<void>) => {
+          await finalize({} as never);
+          return [];
+        },
+      ),
     } as unknown as CashMovementService;
     const eventEmitter = { emit: jest.fn() } as unknown as EventEmitter2;
     const useCase = new ManagePayrollUseCase(
@@ -78,34 +80,40 @@ describe('ManagePayrollUseCase cash payout', () => {
       payslip('USD', 10),
     ]);
 
-    const findPeriod = jest.spyOn(repository, 'findPeriodById')
+    const findPeriod = jest
+      .spyOn(repository, 'findPeriodById')
       .mockResolvedValueOnce(period)
       .mockResolvedValueOnce({ ...period, status: 'PAID' });
     await useCase.payWithCash(period.id, period.tenantId, 'register-1', 'user-1');
 
-    expect(cashMovementService.registerPayrollOutflow).toHaveBeenCalledWith({
-      tenantId: period.tenantId,
-      cashRegisterId: 'register-1',
-      payrollPeriodId: period.id,
-      userId: 'user-1',
-      payments: [
-        { currency: 'VED', amount: 125.55 },
-        { currency: 'USD', amount: 10 },
-      ],
-    }, expect.any(Function));
+    expect(cashMovementService.registerPayrollOutflow).toHaveBeenCalledWith(
+      {
+        tenantId: period.tenantId,
+        cashRegisterId: 'register-1',
+        payrollPeriodId: period.id,
+        userId: 'user-1',
+        payments: [
+          { currency: 'VED', amount: 125.55 },
+          { currency: 'USD', amount: 10 },
+        ],
+      },
+      expect.any(Function),
+    );
     expect(finalizePayout).toHaveBeenCalledWith(expect.anything(), period.id, period.tenantId);
     expect(findPeriod).toHaveBeenCalledTimes(2);
   });
 
   it('rejects cross-tenant periods and periods with no positive net pay', async () => {
     const crossTenant = createUseCase([payslip('VED', 50)]);
-    await expect(crossTenant.useCase.payWithCash(period.id, 'other-tenant', 'register-1', 'user-1'))
-      .rejects.toThrow('Payroll period not found');
+    await expect(
+      crossTenant.useCase.payWithCash(period.id, 'other-tenant', 'register-1', 'user-1'),
+    ).rejects.toThrow('Payroll period not found');
     expect(crossTenant.cashMovementService.registerPayrollOutflow).not.toHaveBeenCalled();
 
     const empty = createUseCase([payslip('VED', 0)]);
-    await expect(empty.useCase.payWithCash(period.id, period.tenantId, 'register-1', 'user-1'))
-      .rejects.toThrow('no positive net amounts');
+    await expect(
+      empty.useCase.payWithCash(period.id, period.tenantId, 'register-1', 'user-1'),
+    ).rejects.toThrow('no positive net amounts');
     expect(empty.cashMovementService.registerPayrollOutflow).not.toHaveBeenCalled();
   });
 });

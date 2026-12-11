@@ -1,6 +1,9 @@
 import { ConflictException, Inject, Injectable, NotFoundException, Optional } from '@nestjs/common';
 import { randomUUID } from 'crypto';
-import { PRODUCTION_REPOSITORY, ProductionRepository } from '../domain/production.repository.interface';
+import {
+  PRODUCTION_REPOSITORY,
+  ProductionRepository,
+} from '../domain/production.repository.interface';
 import {
   ProductionCostEstimateSource,
   ProductionEntry,
@@ -35,14 +38,15 @@ export class ProductionEntryService {
     }>;
   }) {
     const { operationId, ...payload } = data;
-    const claim = operationId && this.idempotency
-      ? {
-          tenantId: data.tenantId,
-          operationType: 'production.entry.create',
-          operationId,
-          payloadHash: OperationIdempotencyService.hashPayload(payload),
-        }
-      : null;
+    const claim =
+      operationId && this.idempotency
+        ? {
+            tenantId: data.tenantId,
+            operationType: 'production.entry.create',
+            operationId,
+            payloadHash: OperationIdempotencyService.hashPayload(payload),
+          }
+        : null;
     if (claim) {
       const { replay, resultRef } = await this.idempotency!.claim(claim);
       if (replay) {
@@ -59,9 +63,12 @@ export class ProductionEntryService {
     if (data.kind === ProductionEntryKind.OUTPUT && data.batchCode) {
       const batchEntries = (await this.repo.findAll(data.tenantId)) ?? [];
       const inputs = batchEntries
-        .filter((candidate) => candidate.batchCode === data.batchCode
-          && candidate.kind === ProductionEntryKind.CONSUMPTION
-          && candidate.status === 'POSTED')
+        .filter(
+          (candidate) =>
+            candidate.batchCode === data.batchCode &&
+            candidate.kind === ProductionEntryKind.CONSUMPTION &&
+            candidate.status === 'POSTED',
+        )
         .flatMap((candidate) => candidate.lines);
       if (inputs.length) {
         const outputQuantity = data.lines.reduce((sum, line) => sum + line.quantity, 0);
@@ -84,7 +91,8 @@ export class ProductionEntryService {
         productId: line.productId,
         quantity: line.quantity,
         unitCost: weightedCost ?? line.unitCost ?? 0,
-        costEstimateSource: weightedCost !== null ? 'CONSUMPTION_WEIGHTED' : (line.costEstimateSource ?? null),
+        costEstimateSource:
+          weightedCost !== null ? 'CONSUMPTION_WEIGHTED' : (line.costEstimateSource ?? null),
         approvedByUserId: line.approvedByUserId ?? null,
       })),
     });

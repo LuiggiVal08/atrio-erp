@@ -56,36 +56,51 @@ describe('PurchasingFiscalService', () => {
     expect(result.taxAmount).toBe(19);
     expect(result.withholdingAmount).toBe(6.01);
     expect(result.total).toBe(112.99);
-    expect(result.lines[0].taxes.map(tax => tax.taxType)).toEqual([
-      'IVA_DEBIT', 'RETE_IVA', 'RETE_FUENTE', 'RETE_ICA',
+    expect(result.lines[0].taxes.map((tax) => tax.taxType)).toEqual([
+      'IVA_DEBIT',
+      'RETE_IVA',
+      'RETE_FUENTE',
+      'RETE_ICA',
     ]);
   });
 
   it('adds IGTF and special-contributor VAT retention in Venezuela', async () => {
-    const result = await service('VE', { purchasing: { withholdingRates: { IGTF: 3 } } }).calculate({
-      tenantId: 't1',
-      currency: 'USD',
-      lines: [{ quantity: 1, unitCost: 100 }],
-      supplierContributorType: 'special',
-    });
+    const result = await service('VE', { purchasing: { withholdingRates: { IGTF: 3 } } }).calculate(
+      {
+        tenantId: 't1',
+        currency: 'USD',
+        lines: [{ quantity: 1, unitCost: 100 }],
+        supplierContributorType: 'special',
+      },
+    );
 
     expect(result.taxAmount).toBe(16);
     expect(result.withholdingAmount).toBe(15);
     expect(result.total).toBe(101);
-    expect(result.lines[0].taxes.map(tax => tax.taxType)).toEqual(['IVA_DEBIT', 'IGTF', 'RETE_IVA']);
+    expect(result.lines[0].taxes.map((tax) => tax.taxType)).toEqual([
+      'IVA_DEBIT',
+      'IGTF',
+      'RETE_IVA',
+    ]);
   });
 
   it('derives Venezuelan withholdings from the partner tax regime', async () => {
-    const result = await service('VE', { purchasing: { withholdingRates: { IGTF: 3 } } }).calculate({
-      tenantId: 't1',
-      currency: 'USD',
-      lines: [{ quantity: 1, unitCost: 100 }],
-      supplierTaxRegime: 'PUBLIC',
-    });
+    const result = await service('VE', { purchasing: { withholdingRates: { IGTF: 3 } } }).calculate(
+      {
+        tenantId: 't1',
+        currency: 'USD',
+        lines: [{ quantity: 1, unitCost: 100 }],
+        supplierTaxRegime: 'PUBLIC',
+      },
+    );
 
     expect(result.withholdingAmount).toBe(19);
     expect(result.total).toBe(97);
-    expect(result.lines[0].taxes.map(tax => tax.taxType)).toEqual(['IVA_DEBIT', 'IGTF', 'RETE_IVA']);
+    expect(result.lines[0].taxes.map((tax) => tax.taxType)).toEqual([
+      'IVA_DEBIT',
+      'IGTF',
+      'RETE_IVA',
+    ]);
   });
 
   it.each([
@@ -93,30 +108,35 @@ describe('PurchasingFiscalService', () => {
     ['MX', undefined, true, 16, 10, 106],
     ['AR', undefined, true, 21, 6, 115],
     ['CL', undefined, true, 19, 10, 109],
-  ])('supports %s fiscal profile', async (country, contributor, enabled, tax, withholding, total) => {
-    const result = await service(country as string).calculate({
-      tenantId: 't1',
-      currency: country === 'ES' ? 'EUR' : 'USD',
-      lines: [{ quantity: 1, unitCost: 100 }],
-      supplierContributorType: contributor as string | undefined,
-      withholdingsEnabled: enabled as boolean | undefined,
-    });
+  ])(
+    'supports %s fiscal profile',
+    async (country, contributor, enabled, tax, withholding, total) => {
+      const result = await service(country as string).calculate({
+        tenantId: 't1',
+        currency: country === 'ES' ? 'EUR' : 'USD',
+        lines: [{ quantity: 1, unitCost: 100 }],
+        supplierContributorType: contributor as string | undefined,
+        withholdingsEnabled: enabled as boolean | undefined,
+      });
 
-    expect(result.country).toBe(country);
-    expect(result.taxAmount).toBe(tax);
-    expect(result.withholdingAmount).toBe(withholding);
-    expect(result.total).toBe(total);
-  });
+      expect(result.country).toBe(country);
+      expect(result.taxAmount).toBe(tax);
+      expect(result.withholdingAmount).toBe(withholding);
+      expect(result.total).toBe(total);
+    },
+  );
 
   it('uses explicit line taxes instead of the country defaults', async () => {
     const result = await service('VE').calculate({
       tenantId: 't1',
       currency: 'VES',
-      lines: [{
-        quantity: 1,
-        unitCost: 100,
-        taxes: [{ taxType: 'IVA_DEBIT', percentage: 8 }],
-      }],
+      lines: [
+        {
+          quantity: 1,
+          unitCost: 100,
+          taxes: [{ taxType: 'IVA_DEBIT', percentage: 8 }],
+        },
+      ],
     });
 
     expect(result.taxAmount).toBe(8);
@@ -131,7 +151,7 @@ describe('PurchasingFiscalService', () => {
     });
 
     expect(result.withholdingAmount).toBe(5);
-    expect(result.lines[0].taxes.map(tax => tax.taxType)).toContain('IGTF');
+    expect(result.lines[0].taxes.map((tax) => tax.taxType)).toContain('IGTF');
   });
 
   it('does not apply IGTF when the country has no configured tax', async () => {
@@ -142,7 +162,7 @@ describe('PurchasingFiscalService', () => {
     });
 
     expect(result.withholdingAmount).toBe(0);
-    expect(result.lines[0].taxes.map(tax => tax.taxType)).not.toContain('IGTF');
+    expect(result.lines[0].taxes.map((tax) => tax.taxType)).not.toContain('IGTF');
   });
 
   it('reads VAT and withholding overrides from tenant settings', async () => {
@@ -160,10 +180,12 @@ describe('PurchasingFiscalService', () => {
   });
 
   it('rejects percentages above 100', async () => {
-    await expect(service('VE').calculate({
-      tenantId: 't1',
-      currency: 'VES',
-      lines: [{ quantity: 1, unitCost: 100, taxRate: 101 }],
-    })).rejects.toThrow('tax percentage must be between 0 and 100');
+    await expect(
+      service('VE').calculate({
+        tenantId: 't1',
+        currency: 'VES',
+        lines: [{ quantity: 1, unitCost: 100, taxRate: 101 }],
+      }),
+    ).rejects.toThrow('tax percentage must be between 0 and 100');
   });
 });

@@ -154,7 +154,7 @@ export async function resolveMovementReferences(
   const result = new Map<string, MovementReferenceInfo>();
   for (const movement of input.movements) {
     const documentNumber = movement.referenceId
-      ? documentNumberById.get(movement.referenceId) ?? null
+      ? (documentNumberById.get(movement.referenceId) ?? null)
       : null;
     const references = movement.referenceId
       ? paymentReferencesByKey.get(
@@ -167,9 +167,7 @@ export async function resolveMovementReferences(
           }),
         )
       : undefined;
-    const paymentReference = references?.size
-      ? [...references].join(' / ')
-      : null;
+    const paymentReference = references?.size ? [...references].join(' / ') : null;
 
     result.set(movement.id, {
       documentNumber,

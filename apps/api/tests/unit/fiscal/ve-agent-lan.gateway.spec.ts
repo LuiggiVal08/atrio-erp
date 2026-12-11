@@ -11,7 +11,12 @@ const payload = {
   issuedAt: '2026-11-30T08:50:00-04:00',
   branchId: null,
   issuer: { countryCode: 'VE', taxId: 'J-00000000-0', legalName: 'Atrio' },
-  recipient: { taxId: 'J-40123456-7', identificationType: 'RIF_VE', legalName: 'Cliente', contributorType: null },
+  recipient: {
+    taxId: 'J-40123456-7',
+    identificationType: 'RIF_VE',
+    legalName: 'Cliente',
+    contributorType: null,
+  },
   currency: 'VES',
   exchangeRate: 46.5,
   currencyDecimals: 2,

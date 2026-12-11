@@ -2,9 +2,23 @@ import { useState } from 'react';
 import { useForm } from '@tanstack/react-form';
 import { Pencil, Plus } from 'lucide-react';
 import { useTranslation } from '@/shared/hooks/useTranslation';
-import { applyServerErrors, clearServerErrors, FormCheckbox, FormInput, FormSelect, resolveServerErrorMessage } from '@/shared/form';
+import {
+  applyServerErrors,
+  clearServerErrors,
+  FormCheckbox,
+  FormInput,
+  FormSelect,
+  resolveServerErrorMessage,
+} from '@/shared/form';
 import { taxFormSchema, type TaxFormValues } from '@/shared/validation/tax';
-import { TAX_TYPES, useTaxes, useCreateTax, useUpdateTax, type Tax, type TaxType } from '../hooks/useTaxes';
+import {
+  TAX_TYPES,
+  useTaxes,
+  useCreateTax,
+  useUpdateTax,
+  type Tax,
+  type TaxType,
+} from '../hooks/useTaxes';
 import { VirtualGrid, type GridColumn } from '@/core/components/VirtualGrid';
 import { ModuleSkeleton } from '@/core/components/ModuleSkeleton';
 import { ReadErrorAlert } from '@/core/components/ReadErrorAlert';
@@ -105,15 +119,18 @@ export function FiscalConfigView() {
     setEditingTax(tax);
     setFormError('');
     clearServerErrors(form);
-    form.reset({
-      name: tax.name,
-      rate: String(tax.rate),
-      type: normalizeTaxType(tax.type),
-      country: tax.country || 'VE',
-      code: tax.code ?? '',
-      localCode: tax.localCode ?? '',
-      isActive: tax.isActive ?? true,
-    }, { keepDefaultValues: true });
+    form.reset(
+      {
+        name: tax.name,
+        rate: String(tax.rate),
+        type: normalizeTaxType(tax.type),
+        country: tax.country || 'VE',
+        code: tax.code ?? '',
+        localCode: tax.localCode ?? '',
+        isActive: tax.isActive ?? true,
+      },
+      { keepDefaultValues: true },
+    );
     setDrawerOpen(true);
   };
 
@@ -122,24 +139,36 @@ export function FiscalConfigView() {
   const columns: GridColumn<Tax>[] = [
     { key: 'name', label: t('localization.tax.name'), sortable: true },
     {
-      key: 'rate', label: t('localization.tax.rate'), width: 120, align: 'right',
+      key: 'rate',
+      label: t('localization.tax.rate'),
+      width: 120,
+      align: 'right',
       render: (v) => `${Number(v).toLocaleString('es-VE', { maximumFractionDigits: 2 })}%`,
     },
     {
-      key: 'code', label: 'Código', width: 140,
+      key: 'code',
+      label: 'Código',
+      width: 140,
       render: (v, row) => <span className="tabular-nums">{String(v ?? row.localCode ?? '—')}</span>,
     },
     {
-      key: 'type', label: 'Tipo', width: 160,
+      key: 'type',
+      label: 'Tipo',
+      width: 160,
       render: (v) => TAX_TYPE_LABELS[String(v)] ?? String(v ?? '—'),
     },
     { key: 'country', label: t('localization.tax.country'), width: 90 },
     {
-      key: 'isActive', label: 'Activo', width: 80,
+      key: 'isActive',
+      label: 'Activo',
+      width: 80,
       render: (v) => (v ? '✓' : '—'),
     },
     {
-      key: 'actions', label: t('common.actions'), width: 100, align: 'right',
+      key: 'actions',
+      label: t('common.actions'),
+      width: 100,
+      align: 'right',
       render: (_v, row) => (
         <button
           type="button"
@@ -161,7 +190,11 @@ export function FiscalConfigView() {
     return <ModuleSkeleton moduleName={t('localization.title')} />;
   }
   if (isError && taxes.length === 0) {
-    return <div className="p-6"><ReadErrorAlert error={error} onRetry={() => void refetch()} retrying={isFetching} /></div>;
+    return (
+      <div className="p-6">
+        <ReadErrorAlert error={error} onRetry={() => void refetch()} retrying={isFetching} />
+      </div>
+    );
   }
 
   return (
@@ -179,7 +212,12 @@ export function FiscalConfigView() {
       </div>
       <div className="flex-1 overflow-auto p-6">
         <div className="rounded-xl border border-border bg-surface p-4">
-          <VirtualGrid columns={columns} data={taxes} loading={isLoading} emptyMessage={t('common.noResults')} />
+          <VirtualGrid
+            columns={columns}
+            data={taxes}
+            loading={isLoading}
+            emptyMessage={t('common.noResults')}
+          />
         </div>
       </div>
 
@@ -211,12 +249,7 @@ export function FiscalConfigView() {
               inputMode="decimal"
               required
             />
-            <FormSelect
-              form={form}
-              name="type"
-              label="Tipo"
-              options={TAX_TYPE_OPTIONS}
-            />
+            <FormSelect form={form} name="type" label="Tipo" options={TAX_TYPE_OPTIONS} />
           </div>
           <div className="grid grid-cols-2 gap-4">
             <FormInput
@@ -227,24 +260,14 @@ export function FiscalConfigView() {
               maxLength={2}
               required
             />
-            <FormInput
-              form={form}
-              name="code"
-              label="Código"
-              placeholder="VE_IVA_16"
-            />
+            <FormInput form={form} name="code" label="Código" placeholder="VE_IVA_16" />
           </div>
-          <FormInput
-            form={form}
-            name="localCode"
-            label="Código local"
-            placeholder="G"
-          />
-          {editingTax && (
-            <FormCheckbox form={form} name="isActive" label="Activo" />
-          )}
+          <FormInput form={form} name="localCode" label="Código local" placeholder="G" />
+          {editingTax && <FormCheckbox form={form} name="isActive" label="Activo" />}
           {formError && (
-            <p role="alert" className="text-xs text-error">{formError}</p>
+            <p role="alert" className="text-xs text-error">
+              {formError}
+            </p>
           )}
           <div className="flex justify-end gap-2 border-t border-border pt-4">
             <button

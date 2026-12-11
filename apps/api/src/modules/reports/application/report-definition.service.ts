@@ -42,15 +42,18 @@ export class ReportDefinitionService {
     });
   }
 
-  async update(id: string, data: Partial<{
-    name: string;
-    type: string;
-    format: string;
-    schedule: string;
-    recipients: string[];
-    config: Record<string, any>;
-    enabled: boolean;
-  }>): Promise<ReportDefinition> {
+  async update(
+    id: string,
+    data: Partial<{
+      name: string;
+      type: string;
+      format: string;
+      schedule: string;
+      recipients: string[];
+      config: Record<string, any>;
+      enabled: boolean;
+    }>,
+  ): Promise<ReportDefinition> {
     await this.getById(id);
     return this.repo.updateDefinition(id, data as any);
   }

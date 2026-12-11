@@ -45,14 +45,22 @@ afterEach(cleanup);
 
 describe('catalog permission controls', () => {
   it('hides category create, edit and delete controls from readers', () => {
-    render(<MemoryRouter><CategoryListView /></MemoryRouter>);
+    render(
+      <MemoryRouter>
+        <CategoryListView />
+      </MemoryRouter>,
+    );
     expect(screen.queryByRole('button', { name: 'Nueva categoría' })).toBeNull();
     expect(screen.queryByRole('button', { name: 'Editar' })).toBeNull();
     expect(screen.queryByRole('button', { name: 'Eliminar' })).toBeNull();
   });
 
   it('hides brand create, edit and logo controls from readers', () => {
-    render(<MemoryRouter><BrandListView /></MemoryRouter>);
+    render(
+      <MemoryRouter>
+        <BrandListView />
+      </MemoryRouter>,
+    );
     expect(screen.queryByLabelText('Nombre de la nueva marca')).toBeNull();
     expect(screen.queryByRole('button', { name: 'Editar' })).toBeNull();
     expect(screen.queryByText('Agregar logo')).toBeNull();
@@ -61,10 +69,16 @@ describe('catalog permission controls', () => {
 
   it('uploads a selected brand logo only once', () => {
     auth.enabled = true;
-    const { container } = render(<MemoryRouter><BrandListView /></MemoryRouter>);
+    const { container } = render(
+      <MemoryRouter>
+        <BrandListView />
+      </MemoryRouter>,
+    );
     fireEvent.click(screen.getByRole('button', { name: 'Cambiar logo' }));
     const input = container.querySelector('input[type="file"]') as HTMLInputElement;
-    fireEvent.change(input, { target: { files: [new File(['logo'], 'logo.png', { type: 'image/png' })] } });
+    fireEvent.change(input, {
+      target: { files: [new File(['logo'], 'logo.png', { type: 'image/png' })] },
+    });
     expect(uploadLogo).toHaveBeenCalledTimes(1);
   });
 });

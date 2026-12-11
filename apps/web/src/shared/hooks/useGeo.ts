@@ -39,7 +39,8 @@ export function useGeoStates(countryIso2?: string) {
     ...refQueryOptions(),
     enabled: !!countryIso2,
     queryKey: ['geo', 'states', countryIso2],
-    queryFn: async () => unwrap<GeoState>((await api.get(`/geo/countries/${countryIso2}/states`)).data),
+    queryFn: async () =>
+      unwrap<GeoState>((await api.get(`/geo/countries/${countryIso2}/states`)).data),
   });
 }
 

@@ -155,7 +155,16 @@ export interface PartnerRepository {
   addAddress(data: CreateAddressData): Promise<{ id: string }>;
   updateAddress(id: string, data: UpdateAddressData): Promise<void>;
   softDeleteAddress(id: string): Promise<void>;
-  addEvent(partnerId: string, eventType: string, payload: Record<string, unknown>, createdById: string): Promise<void>;
-  findEvents(partnerId: string): Promise<{ id: string; eventType: string; payload: Record<string, unknown>; occurredAt: Date }[]>;
+  addEvent(
+    partnerId: string,
+    eventType: string,
+    payload: Record<string, unknown>,
+    createdById: string,
+  ): Promise<void>;
+  findEvents(
+    partnerId: string,
+  ): Promise<
+    { id: string; eventType: string; payload: Record<string, unknown>; occurredAt: Date }[]
+  >;
   findByTaxId(tenantId: string, taxId: TaxIdentifier): Promise<Partner | null>;
 }

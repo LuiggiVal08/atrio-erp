@@ -5,7 +5,10 @@ import { BusinessPartnersModule } from '@/core/business-partners/infrastructure/
 import { PartnerMigrationService } from '@/core/business-partners/application/partner-migration.service';
 import { PARTNER_REPOSITORY } from '@/core/business-partners/domain/partner.repository.interface';
 import type { PartnerRepository } from '@/core/business-partners/domain/partner.repository.interface';
-import type { NormalizedPartner, ValidationResult } from '@/core/business-partners/domain/migration.types';
+import type {
+  NormalizedPartner,
+  ValidationResult,
+} from '@/core/business-partners/domain/migration.types';
 
 describe('PartnerMigrationService (ETL)', () => {
   let service: PartnerMigrationService;
@@ -79,7 +82,9 @@ describe('PartnerMigrationService (ETL)', () => {
     await prisma.partner.deleteMany({ where: { tenantId: testTenantId } });
     await prisma.client.deleteMany({ where: { tenantId: testTenantId } });
     await prisma.vendor.deleteMany({ where: { tenantId: testTenantId } });
-    await prisma.user.deleteMany({ where: { id: { in: [testUserId, '00000000-0000-0000-0000-000000000000'] } } });
+    await prisma.user.deleteMany({
+      where: { id: { in: [testUserId, '00000000-0000-0000-0000-000000000000'] } },
+    });
     await prisma.tenant.delete({ where: { id: testTenantId } }).catch(() => {});
     await prisma.$disconnect();
   });
@@ -435,7 +440,9 @@ describe('PartnerMigrationService (ETL)', () => {
     expect(report.elapsedMs).toBeGreaterThan(0);
     expect(report.startTime).toBeDefined();
     expect(report.endTime).toBeDefined();
-    expect(new Date(report.endTime).getTime()).toBeGreaterThanOrEqual(new Date(report.startTime).getTime());
+    expect(new Date(report.endTime).getTime()).toBeGreaterThanOrEqual(
+      new Date(report.startTime).getTime(),
+    );
 
     expect(report.matchDistribution).toBeDefined();
     expect(report.matchDistribution.byTaxId).toBeGreaterThanOrEqual(0);

@@ -10,9 +10,7 @@ interface Props {
 export function PosHeader({ onHelp }: Props) {
   const session = usePosStore((s) => s.session);
   const navigate = useNavigate();
-  const [online, setOnline] = useState(
-    () => typeof navigator === 'undefined' || navigator.onLine,
-  );
+  const [online, setOnline] = useState(() => typeof navigator === 'undefined' || navigator.onLine);
 
   useEffect(() => {
     const handleOnline = () => setOnline(true);

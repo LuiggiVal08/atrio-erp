@@ -1,7 +1,14 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useForm } from '@tanstack/react-form';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { Drawer, Dropdown, DropdownItem, DropdownMenu, DropdownPopover, DropdownTrigger } from '@heroui/react';
+import {
+  Drawer,
+  Dropdown,
+  DropdownItem,
+  DropdownMenu,
+  DropdownPopover,
+  DropdownTrigger,
+} from '@heroui/react';
 import { ArrowRightLeft, Plus, RefreshCw, ShoppingCart, Trash2, X } from 'lucide-react';
 import { useTranslation } from '@/shared/hooks/useTranslation';
 import { VirtualGrid, type GridColumn } from '@/core/components/VirtualGrid';
@@ -11,8 +18,17 @@ import { usePagination } from '@/shared/hooks/usePagination';
 import { compareSortValues } from '@/shared/hooks/useTableSort';
 import { Modal } from '@/core/components/Modal';
 import { toastService } from '@/core/services/toast-service';
-import { applyServerErrors, clearServerErrors, FormInput, FormSelect, resolveServerErrorMessage } from '@/shared/form';
-import { reorderPointFormSchema, type ReorderPointFormValues } from '@/shared/validation/reorder-point';
+import {
+  applyServerErrors,
+  clearServerErrors,
+  FormInput,
+  FormSelect,
+  resolveServerErrorMessage,
+} from '@/shared/form';
+import {
+  reorderPointFormSchema,
+  type ReorderPointFormValues,
+} from '@/shared/validation/reorder-point';
 import { useInventoryProducts } from '../hooks/useInventoryList';
 import { useCreateTransfer, type CreateTransferInput } from '../hooks/useTransfers';
 import { useWarehouses } from '../hooks/useWarehouses';
@@ -73,7 +89,10 @@ function ReplenishMenu({ alert, labels, onReplenish }: ReplenishMenuProps) {
         <RefreshCw size={13} aria-hidden="true" />
         {labels.replenish}
       </DropdownTrigger>
-      <DropdownPopover placement="bottom end" className="border border-border bg-overlay text-text-primary">
+      <DropdownPopover
+        placement="bottom end"
+        className="border border-border bg-overlay text-text-primary"
+      >
         <DropdownMenu
           aria-label={labels.replenish}
           onAction={(key) => {
@@ -112,7 +131,12 @@ export function ReorderPointListView() {
   const { data: products = [] } = useInventoryProducts();
   const { data: warehouses } = useWarehouses();
   const { data: reorderPoints = [], isLoading, refetch, isFetching } = useReorderPoints();
-  const { data: lowStock = [], isLoading: lowStockLoading, isError: lowStockError, refetch: refetchLowStock } = useLowStock();
+  const {
+    data: lowStock = [],
+    isLoading: lowStockLoading,
+    isError: lowStockError,
+    refetch: refetchLowStock,
+  } = useLowStock();
   const { data: replenishmentAdvice = [], refetch: refetchAdvice } = useReplenishmentAdvice();
   const setReorderPoint = useSetReorderPoint();
   const deleteReorderPoint = useDeleteReorderPoint();
@@ -144,7 +168,8 @@ export function ReorderPointListView() {
         .filter((row) => {
           if (focusProductId && row.productId === focusProductId) return true;
           if (!focusSku) return false;
-          const rowSku = row.productSku ?? products.find((product) => product.id === row.productId)?.sku;
+          const rowSku =
+            row.productSku ?? products.find((product) => product.id === row.productId)?.sku;
           return rowSku === focusSku;
         })
         .map((row) => `${row.productId}:${row.warehouseId}`);
@@ -204,17 +229,25 @@ export function ReorderPointListView() {
     [warehouses],
   );
   const adviceMap = useMemo(
-    () => new Map(replenishmentAdvice.map((advice) => [`${advice.productId}:${advice.warehouseId}`, advice])),
+    () =>
+      new Map(
+        replenishmentAdvice.map((advice) => [`${advice.productId}:${advice.warehouseId}`, advice]),
+      ),
     [replenishmentAdvice],
   );
   const adviceFor = (alert: LowStockRow): ReplenishmentAdvice | undefined =>
     adviceMap.get(`${alert.productId}:${alert.warehouseId}`);
   const suggestedQuantity = (alert: LowStockRow) =>
-    adviceFor(alert)?.need ?? alert.suggestedQuantity ?? Math.max(0, (alert.maxQuantity ?? 0) - alert.currentQuantity);
+    adviceFor(alert)?.need ??
+    alert.suggestedQuantity ??
+    Math.max(0, (alert.maxQuantity ?? 0) - alert.currentQuantity);
   const adviceLabel = (advice: ReplenishmentAdvice) => {
     const transferTotal = advice.transfers.reduce((sum, transfer) => sum + transfer.quantity, 0);
     if (advice.action === 'buy') {
-      return t('inventory.reorderPoint.replenishAdviceBuy').replace('{quantity}', String(advice.buyQuantity));
+      return t('inventory.reorderPoint.replenishAdviceBuy').replace(
+        '{quantity}',
+        String(advice.buyQuantity),
+      );
     }
     if (advice.action === 'transfer') {
       if (advice.transfers.length > 1) {
@@ -249,11 +282,14 @@ export function ReorderPointListView() {
     [products],
   );
   const filteredLowStock = useMemo(
-    () => lowStock.filter((row) => {
-      const product = productMap.get(row.productId);
-      return (!categoryFilter || product?.category === categoryFilter)
-        && (!brandFilter || product?.brand === brandFilter);
-    }),
+    () =>
+      lowStock.filter((row) => {
+        const product = productMap.get(row.productId);
+        return (
+          (!categoryFilter || product?.category === categoryFilter) &&
+          (!brandFilter || product?.brand === brandFilter)
+        );
+      }),
     [lowStock, productMap, categoryFilter, brandFilter],
   );
   const groupedLowStock = useMemo(() => {
@@ -280,9 +316,7 @@ export function ReorderPointListView() {
       return;
     }
     setSelectedKeys((previous) =>
-      selectedWarehouseId && selectedWarehouseId !== row.warehouseId
-        ? [key]
-        : [...previous, key],
+      selectedWarehouseId && selectedWarehouseId !== row.warehouseId ? [key] : [...previous, key],
     );
   };
 
@@ -306,9 +340,10 @@ export function ReorderPointListView() {
     for (const row of selectedRows) {
       const product = productMap.get(row.productId);
       for (const transfer of adviceFor(row)?.transfers ?? []) {
-        const warehouseName = transfer.fromWarehouseName
-          ?? warehouseMap.get(transfer.fromWarehouseId)?.name
-          ?? transfer.fromWarehouseId;
+        const warehouseName =
+          transfer.fromWarehouseName ??
+          warehouseMap.get(transfer.fromWarehouseId)?.name ??
+          transfer.fromWarehouseId;
         const group = groups.get(transfer.fromWarehouseId) ?? {
           warehouseId: transfer.fromWarehouseId,
           warehouseName,
@@ -348,7 +383,9 @@ export function ReorderPointListView() {
       });
       groups.set(key, group);
     }
-    return Array.from(groups.values()).sort((a, b) => (a.supplierId ?? '').localeCompare(b.supplierId ?? ''));
+    return Array.from(groups.values()).sort((a, b) =>
+      (a.supplierId ?? '').localeCompare(b.supplierId ?? ''),
+    );
   }, [selectedRows, adviceMap, productMap]);
 
   const submitBulkTransfers = async () => {
@@ -372,7 +409,10 @@ export function ReorderPointListView() {
     } else {
       toastService.success(
         t('inventory.reorderPoint.bulkTransferSuccessTitle'),
-        t('inventory.reorderPoint.bulkTransferSuccessBody').replace('{count}', String(lines.length)),
+        t('inventory.reorderPoint.bulkTransferSuccessBody').replace(
+          '{count}',
+          String(lines.length),
+        ),
       );
     }
     setReviewMode(null);
@@ -382,7 +422,11 @@ export function ReorderPointListView() {
   const openSupplierOrder = (group: BulkBuyGroup) => {
     const firstLine = group.lines[0];
     if (!firstLine) return;
-    const items = group.lines.map(({ productId, quantity, warehouseId }) => ({ productId, quantity, warehouseId }));
+    const items = group.lines.map(({ productId, quantity, warehouseId }) => ({
+      productId,
+      quantity,
+      warehouseId,
+    }));
     const params = new URLSearchParams({ items: JSON.stringify(items) });
     if (group.supplierId) params.set('supplierId', group.supplierId);
     params.set('warehouseId', firstLine.warehouseId);
@@ -407,7 +451,8 @@ export function ReorderPointListView() {
       return;
     }
 
-    const buyQuantity = advice && advice.buyQuantity > 0 ? advice.buyQuantity : suggestedQuantity(alert);
+    const buyQuantity =
+      advice && advice.buyQuantity > 0 ? advice.buyQuantity : suggestedQuantity(alert);
     const params = new URLSearchParams({
       sku: alert.productSku ?? product?.sku ?? '',
       productId: alert.productId,
@@ -445,15 +490,16 @@ export function ReorderPointListView() {
     }
   };
 
-  
   const [sortColumn, setSortColumn] = useState<string | null>(null);
   const [sortDirection, setSortDirection] = useState<'asc' | 'desc'>('asc');
   const sortedRows = useMemo(() => {
     if (!sortColumn) return reorderPoints;
     const dir = sortDirection === 'asc' ? 1 : -1;
-    return [...reorderPoints].sort((a: any, b: any) => dir * compareSortValues(a?.[sortColumn], b?.[sortColumn]));
+    return [...reorderPoints].sort(
+      (a: any, b: any) => dir * compareSortValues(a?.[sortColumn], b?.[sortColumn]),
+    );
   }, [reorderPoints, sortColumn, sortDirection]);
-const pagination = usePagination(sortedRows, { resetKey: `${sortColumn}|${sortDirection}` });
+  const pagination = usePagination(sortedRows, { resetKey: `${sortColumn}|${sortDirection}` });
 
   const columns: GridColumn<ReorderPoint>[] = [
     {
@@ -567,7 +613,10 @@ const pagination = usePagination(sortedRows, { resetKey: `${sortColumn}|${sortDi
                 {lowStockLoading
                   ? t('inventory.reorderPoint.lowStockLoading')
                   : lowStock.length
-                    ? t('inventory.reorderPoint.lowStock').replace('{count}', String(lowStock.length))
+                    ? t('inventory.reorderPoint.lowStock').replace(
+                        '{count}',
+                        String(lowStock.length),
+                      )
                     : t('inventory.reorderPoint.lowStockNone')}
               </span>
             )}
@@ -584,9 +633,17 @@ const pagination = usePagination(sortedRows, { resetKey: `${sortColumn}|${sortDi
         }
       >
         {!!lowStock.length && (
-          <section ref={lowStockSectionRef} tabIndex={-1} aria-labelledby="low-stock-title" className="mb-4 shrink-0 rounded-xl border border-warning/30 bg-warning/5 outline-none">
+          <section
+            ref={lowStockSectionRef}
+            tabIndex={-1}
+            aria-labelledby="low-stock-title"
+            className="mb-4 shrink-0 rounded-xl border border-warning/30 bg-warning/5 outline-none"
+          >
             <div className="flex flex-wrap items-center justify-between gap-2 border-b border-warning/20 px-4 py-2">
-              <h2 id="low-stock-title" className="text-xs font-semibold uppercase tracking-wide text-warning">
+              <h2
+                id="low-stock-title"
+                className="text-xs font-semibold uppercase tracking-wide text-warning"
+              >
                 {t('inventory.reorderPoint.lowStockTitle')}
               </h2>
               <span className="rounded-full bg-warning/10 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-warning">
@@ -603,7 +660,9 @@ const pagination = usePagination(sortedRows, { resetKey: `${sortColumn}|${sortDi
                     .replace('{count}', String(selectedRows.length))
                     .replace('{warehouse}', selectedRows[0] ? warehouseLabel(selectedRows[0]) : '')}
                 </span>
-                <span className="text-text-secondary">{t('inventory.reorderPoint.bulkSelectionHint')}</span>
+                <span className="text-text-secondary">
+                  {t('inventory.reorderPoint.bulkSelectionHint')}
+                </span>
                 <div className="ml-auto flex flex-wrap items-center gap-2">
                   <button
                     type="button"
@@ -640,7 +699,11 @@ const pagination = usePagination(sortedRows, { resetKey: `${sortColumn}|${sortDi
                   className="rounded-md border border-border bg-overlay px-2 py-1 text-text-primary"
                 >
                   <option value="">{t('inventory.reorderPoint.filterAll')}</option>
-                  {categoryOptions.map((category) => <option key={category} value={category}>{category}</option>)}
+                  {categoryOptions.map((category) => (
+                    <option key={category} value={category}>
+                      {category}
+                    </option>
+                  ))}
                 </select>
               </label>
               <label className="flex items-center gap-1.5">
@@ -651,7 +714,11 @@ const pagination = usePagination(sortedRows, { resetKey: `${sortColumn}|${sortDi
                   className="rounded-md border border-border bg-overlay px-2 py-1 text-text-primary"
                 >
                   <option value="">{t('inventory.reorderPoint.filterAll')}</option>
-                  {brandOptions.map((brand) => <option key={brand} value={brand}>{brand}</option>)}
+                  {brandOptions.map((brand) => (
+                    <option key={brand} value={brand}>
+                      {brand}
+                    </option>
+                  ))}
                 </select>
               </label>
             </div>
@@ -662,20 +729,27 @@ const pagination = usePagination(sortedRows, { resetKey: `${sortColumn}|${sortDi
                 <div key={warehouseId} className="border-b border-warning/10 last:border-b-0">
                   <div className="flex items-center gap-2 bg-surface/40 px-4 py-2 text-xs">
                     <span className="font-semibold text-text-primary">{warehouseName}</span>
-                    <span className="rounded-full bg-warning/10 px-2 py-0.5 font-semibold text-warning">{rows.length}</span>
+                    <span className="rounded-full bg-warning/10 px-2 py-0.5 font-semibold text-warning">
+                      {rows.length}
+                    </span>
                     <button
                       type="button"
                       onClick={() => toggleGroup(rows)}
                       className="ml-auto font-semibold text-accent hover:underline"
                     >
-                      {allSelected ? t('inventory.reorderPoint.clearSelection') : t('inventory.reorderPoint.selectAll')}
+                      {allSelected
+                        ? t('inventory.reorderPoint.clearSelection')
+                        : t('inventory.reorderPoint.selectAll')}
                     </button>
                   </div>
                   <ul className="divide-y divide-warning/10">
                     {rows.map((row) => {
                       const advice = adviceFor(row);
                       return (
-                        <li key={keyOf(row)} className="flex flex-wrap items-center gap-x-4 gap-y-1 px-4 py-2 text-xs">
+                        <li
+                          key={keyOf(row)}
+                          className="flex flex-wrap items-center gap-x-4 gap-y-1 px-4 py-2 text-xs"
+                        >
                           <input
                             type="checkbox"
                             checked={isSelected(row)}
@@ -687,10 +761,15 @@ const pagination = usePagination(sortedRows, { resetKey: `${sortColumn}|${sortDi
                           />
                           <span className="min-w-0 flex-1 font-medium text-text-primary">
                             {productLabel(row)}
-                            {row.productSku && <span className="ml-2 font-mono text-text-secondary">{row.productSku}</span>}
+                            {row.productSku && (
+                              <span className="ml-2 font-mono text-text-secondary">
+                                {row.productSku}
+                              </span>
+                            )}
                           </span>
                           <span className="tabular-nums text-text-secondary">
-                            {t('inventory.reorderPoint.lowStockCurrent')}: <strong className="text-text-primary">{row.currentQuantity}</strong>
+                            {t('inventory.reorderPoint.lowStockCurrent')}:{' '}
+                            <strong className="text-text-primary">{row.currentQuantity}</strong>
                           </span>
                           <span className="tabular-nums text-text-secondary">
                             {t('inventory.reorderPoint.minimum')}: {row.minQuantity}
@@ -700,7 +779,8 @@ const pagination = usePagination(sortedRows, { resetKey: `${sortColumn}|${sortDi
                           </span>
                           {advice && adviceLabel(advice) && (
                             <span className="w-full rounded-md bg-surface px-2 py-1 text-[11px] text-text-secondary">
-                              {t('inventory.reorderPoint.replenishRecommended')}: {adviceLabel(advice)}
+                              {t('inventory.reorderPoint.replenishRecommended')}:{' '}
+                              {adviceLabel(advice)}
                             </span>
                           )}
                           <ReplenishMenu
@@ -742,7 +822,13 @@ const pagination = usePagination(sortedRows, { resetKey: `${sortColumn}|${sortDi
             </span>
           </div>
           <VirtualGrid
-            data={pagination.pageItems} onSort={(col, dir) => { setSortColumn(String(col)); setSortDirection(dir); }} sortColumn={sortColumn ?? undefined} sortDirection={sortDirection}
+            data={pagination.pageItems}
+            onSort={(col, dir) => {
+              setSortColumn(String(col));
+              setSortDirection(dir);
+            }}
+            sortColumn={sortColumn ?? undefined}
+            sortDirection={sortDirection}
             columns={columns}
             scrollable={false}
             loading={isLoading}
@@ -755,7 +841,9 @@ const pagination = usePagination(sortedRows, { resetKey: `${sortColumn}|${sortDi
 
       <Drawer.Root
         isOpen={showForm}
-        onOpenChange={(open) => { if (!open) closeForm(); }}
+        onOpenChange={(open) => {
+          if (!open) closeForm();
+        }}
       >
         <Drawer.Backdrop isDismissable>
           <Drawer.Content placement="right">
@@ -862,13 +950,23 @@ const pagination = usePagination(sortedRows, { resetKey: `${sortColumn}|${sortDi
           {transferGroups.map((group) => (
             <div key={group.warehouseId} className="rounded-lg border border-border p-3">
               <h4 className="mb-2 text-xs font-semibold text-text-primary">
-                {t('inventory.reorderPoint.bulkFromWarehouse').replace('{warehouse}', group.warehouseName)}
+                {t('inventory.reorderPoint.bulkFromWarehouse').replace(
+                  '{warehouse}',
+                  group.warehouseName,
+                )}
               </h4>
               <ul className="space-y-1 text-xs text-text-secondary">
                 {group.lines.map((line) => (
-                  <li key={`${line.productId}:${line.fromWarehouseId}`} className="flex justify-between gap-3">
-                    <span>{line.productSku} {line.productName}</span>
-                    <span className="font-mono tabular-nums text-text-primary">{line.quantity}</span>
+                  <li
+                    key={`${line.productId}:${line.fromWarehouseId}`}
+                    className="flex justify-between gap-3"
+                  >
+                    <span>
+                      {line.productSku} {line.productName}
+                    </span>
+                    <span className="font-mono tabular-nums text-text-primary">
+                      {line.quantity}
+                    </span>
                   </li>
                 ))}
               </ul>
@@ -915,8 +1013,12 @@ const pagination = usePagination(sortedRows, { resetKey: `${sortColumn}|${sortDi
               <ul className="space-y-1 text-xs text-text-secondary">
                 {group.lines.map((line) => (
                   <li key={line.productId} className="flex justify-between gap-3">
-                    <span>{line.productSku} {line.productName}</span>
-                    <span className="font-mono tabular-nums text-text-primary">{line.quantity}</span>
+                    <span>
+                      {line.productSku} {line.productName}
+                    </span>
+                    <span className="font-mono tabular-nums text-text-primary">
+                      {line.quantity}
+                    </span>
                   </li>
                 ))}
               </ul>

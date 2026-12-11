@@ -1,5 +1,14 @@
 import {
-  IsString, IsEnum, IsOptional, IsArray, IsNumber, IsBoolean, Min, Max, ValidateNested, IsUUID,
+  IsString,
+  IsEnum,
+  IsOptional,
+  IsArray,
+  IsNumber,
+  IsBoolean,
+  Min,
+  Max,
+  ValidateNested,
+  IsUUID,
 } from 'class-validator';
 import { Type } from 'class-transformer';
 import { DocumentType } from '../../domain/document.entity';

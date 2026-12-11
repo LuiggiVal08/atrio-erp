@@ -1,4 +1,8 @@
-import { isReplayableOfflineCheckout, offlineQueue, type OfflineTransaction } from '@/modules/sales/services/offline-queue';
+import {
+  isReplayableOfflineCheckout,
+  offlineQueue,
+  type OfflineTransaction,
+} from '@/modules/sales/services/offline-queue';
 import { checkoutPos } from '../lib/checkout-api';
 
 export interface OfflineCheckoutSyncResult {

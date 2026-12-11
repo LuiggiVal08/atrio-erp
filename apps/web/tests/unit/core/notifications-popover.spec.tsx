@@ -67,7 +67,14 @@ beforeEach(() => {
     data: {
       items: [
         item(),
-        item({ id: 'n-2', category: 'STOCK', titleKey: 'stock.low', params: { product: 'PVC' }, read: true, createdAt: '2026-11-03T10:00:00.000Z' }),
+        item({
+          id: 'n-2',
+          category: 'STOCK',
+          titleKey: 'stock.low',
+          params: { product: 'PVC' },
+          read: true,
+          createdAt: '2026-11-03T10:00:00.000Z',
+        }),
       ],
       total: 2,
       unread: 1,
@@ -85,20 +92,33 @@ describe('NotificationsPopover', () => {
     const dialog = screen.getByRole('dialog', { name: 'notifications.title' });
     expect(within(dialog).getByText('notifications.title')).toBeInTheDocument();
     expect(within(dialog).getByTestId('notifications-unread-badge')).toHaveTextContent('1');
-    expect(within(dialog).getByTestId('notifications-unread-badge')).toHaveClass('bg-warning', 'text-on-warning');
-    expect(within(dialog).getByRole('button', { name: 'notifications.markAllRead' })).toBeInTheDocument();
+    expect(within(dialog).getByTestId('notifications-unread-badge')).toHaveClass(
+      'bg-warning',
+      'text-on-warning',
+    );
+    expect(
+      within(dialog).getByRole('button', { name: 'notifications.markAllRead' }),
+    ).toBeInTheDocument();
 
     for (const tab of ['all', 'approvals', 'stock', 'system']) {
-      expect(within(dialog).getByRole('tab', { name: new RegExp(`notifications.tabs.${tab}`) })).toBeInTheDocument();
+      expect(
+        within(dialog).getByRole('tab', { name: new RegExp(`notifications.tabs.${tab}`) }),
+      ).toBeInTheDocument();
     }
 
     expect(within(dialog).getByText('notifications.urgency.title')).toBeInTheDocument();
-    expect(within(dialog).getByRole('button', { name: 'notifications.review' })).toHaveClass('rounded-full', 'bg-urgency-cta', 'text-urgency-cta-fg');
+    expect(within(dialog).getByRole('button', { name: 'notifications.review' })).toHaveClass(
+      'rounded-full',
+      'bg-urgency-cta',
+      'text-urgency-cta-fg',
+    );
     expect(within(dialog).getByText('notifications.groups.today')).toBeInTheDocument();
     expect(within(dialog).getByText('notifications.groups.earlier')).toBeInTheDocument();
     expect(screen.getAllByTestId('notification-unread-dot')).toHaveLength(1);
     expect(screen.getByTestId('notification-unread-dot')).toHaveClass('bg-info');
-    expect(within(dialog).getByRole('button', { name: 'notifications.settings' })).toBeInTheDocument();
+    expect(
+      within(dialog).getByRole('button', { name: 'notifications.settings' }),
+    ).toBeInTheDocument();
   });
 
   it('filters the feed when a tab is selected', async () => {
@@ -108,7 +128,9 @@ describe('NotificationsPopover', () => {
     await userEvent.click(within(dialog).getByRole('tab', { name: /notifications.tabs.stock/ }));
 
     expect(within(dialog).getByText('notifications.types.stock.low (PVC)')).toBeInTheDocument();
-    expect(within(dialog).queryByText('notifications.types.approval.purchaseOrder (OC-001)')).not.toBeInTheDocument();
+    expect(
+      within(dialog).queryByText('notifications.types.approval.purchaseOrder (OC-001)'),
+    ).not.toBeInTheDocument();
   });
 
   it('marks one and all notifications as read', async () => {
@@ -116,7 +138,9 @@ describe('NotificationsPopover', () => {
     const dialog = screen.getByRole('dialog');
 
     await userEvent.click(within(dialog).getByRole('button', { name: 'notifications.markAsRead' }));
-    await userEvent.click(within(dialog).getByRole('button', { name: 'notifications.markAllRead' }));
+    await userEvent.click(
+      within(dialog).getByRole('button', { name: 'notifications.markAllRead' }),
+    );
 
     expect(mocks.markOne).toHaveBeenCalledWith('n-1');
     expect(mocks.markAll).toHaveBeenCalledOnce();
@@ -128,7 +152,10 @@ describe('NotificationsPopover', () => {
     expect(screen.getByRole('status')).toBeInTheDocument();
     unmount();
 
-    mocks.useNotifications.mockReturnValue({ data: { items: [], total: 0, unread: 0 }, isPending: false });
+    mocks.useNotifications.mockReturnValue({
+      data: { items: [], total: 0, unread: 0 },
+      isPending: false,
+    });
     renderPopover();
     expect(screen.getByText('notifications.empty')).toBeInTheDocument();
   });

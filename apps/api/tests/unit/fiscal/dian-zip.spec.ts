@@ -1,5 +1,8 @@
 import { unzipSync } from 'node:zlib';
-import { zipSingleFile, zipSingleFileToBase64 } from '@/modules/fiscal/infrastructure/drivers/dian/dian-zip';
+import {
+  zipSingleFile,
+  zipSingleFileToBase64,
+} from '@/modules/fiscal/infrastructure/drivers/dian/dian-zip';
 
 describe('dian zip', () => {
   it('creates a zip buffer containing the file name and base64 roundtrips', () => {

@@ -46,11 +46,13 @@ describe('toastService.confirm', () => {
       onConfirm,
     });
 
-    expect(sileo.show).toHaveBeenCalledWith(expect.objectContaining({
-      type: 'warning',
-      title: '¿Descartar pendientes incompletos?',
-      duration: null,
-    }));
+    expect(sileo.show).toHaveBeenCalledWith(
+      expect.objectContaining({
+        type: 'warning',
+        title: '¿Descartar pendientes incompletos?',
+        duration: null,
+      }),
+    );
     expect(button.title).toBe('Descartar');
 
     await button.onClick();
@@ -71,9 +73,11 @@ describe('toastService.confirm', () => {
     toastService.confirm({ title: 'Confirmar', onConfirm });
     await button.onClick();
 
-    expect(sileo.error).toHaveBeenCalledWith(expect.objectContaining({
-      title: 'No se pudo completar la acción',
-      description: 'No se pudo borrar',
-    }));
+    expect(sileo.error).toHaveBeenCalledWith(
+      expect.objectContaining({
+        title: 'No se pudo completar la acción',
+        description: 'No se pudo borrar',
+      }),
+    );
   });
 });

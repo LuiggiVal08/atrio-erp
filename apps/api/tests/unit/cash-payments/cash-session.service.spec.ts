@@ -75,7 +75,9 @@ describe('CashSessionService', () => {
   });
 
   it('rechaza abrir segunda sesión para la misma caja', async () => {
-    prisma.cashRegister = { findFirst: jest.fn().mockResolvedValue({ id: 'register-1', currency: 'VES', isActive: true }) };
+    prisma.cashRegister = {
+      findFirst: jest.fn().mockResolvedValue({ id: 'register-1', currency: 'VES', isActive: true }),
+    };
     prisma.posSession.findFirst.mockResolvedValueOnce({ id: 'session-1', status: 'open' });
 
     await expect(
@@ -89,7 +91,9 @@ describe('CashSessionService', () => {
   });
 
   it('rechaza abrir segunda sesión para el mismo usuario', async () => {
-    prisma.cashRegister = { findFirst: jest.fn().mockResolvedValue({ id: 'register-2', currency: 'VES', isActive: true }) };
+    prisma.cashRegister = {
+      findFirst: jest.fn().mockResolvedValue({ id: 'register-2', currency: 'VES', isActive: true }),
+    };
     prisma.posSession.findFirst
       .mockResolvedValueOnce(null)
       .mockResolvedValueOnce({ id: 'session-2', status: 'open' });
@@ -142,9 +146,9 @@ describe('CashSessionService', () => {
       { currency: 'VES', denomValue: 49.5, quantity: 1, subtotal: 49.5, countType: 'CLOSING' },
     ]);
 
-    await expect(
-      service.close({ tenantId: 'tenant-1', sessionId: 'session-1' }),
-    ).rejects.toThrow(BadRequestException);
+    await expect(service.close({ tenantId: 'tenant-1', sessionId: 'session-1' })).rejects.toThrow(
+      BadRequestException,
+    );
   });
 
   it('marca requiresApproval pero permite cerrar con justificación', async () => {
@@ -168,9 +172,9 @@ describe('CashSessionService', () => {
   it('bloquea el cierre ciego si aún no se registró el conteo', async () => {
     prisma.posSession.findFirst.mockResolvedValue({ ...session, countsSubmittedAt: null });
 
-    await expect(
-      service.close({ tenantId: 'tenant-1', sessionId: 'session-1' }),
-    ).rejects.toThrow('Debe registrar el conteo físico antes de cerrar el turno');
+    await expect(service.close({ tenantId: 'tenant-1', sessionId: 'session-1' })).rejects.toThrow(
+      'Debe registrar el conteo físico antes de cerrar el turno',
+    );
   });
 
   it('expone el cajero y los movimientos netos en el resumen', async () => {
@@ -242,9 +246,7 @@ describe('CashSessionService', () => {
   it('lanza NotFound si el reporte solicitado no existe', async () => {
     prisma.cashSessionReport.findFirst.mockResolvedValue(null);
 
-    await expect(service.getReport('tenant-1', 'missing')).rejects.toThrow(
-      'Cash report not found',
-    );
+    await expect(service.getReport('tenant-1', 'missing')).rejects.toThrow('Cash report not found');
   });
 
   it('exporta un reporte a CSV con esperado, contado y diferencia', async () => {

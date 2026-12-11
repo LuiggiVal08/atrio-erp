@@ -71,10 +71,7 @@ export class PriceListService {
     return new Date(value);
   }
 
-  private resolveUpdateDate(
-    value: Date | null | undefined,
-    fallback: Date | null,
-  ): Date | null {
+  private resolveUpdateDate(value: Date | null | undefined, fallback: Date | null): Date | null {
     if (value === undefined) return fallback;
     return value;
   }
@@ -118,7 +115,10 @@ export class PriceListService {
     });
   }
 
-  async findAll(tenantId: string, filters?: { vendorId?: string; activeOnly?: boolean; date?: string; withItems?: boolean }) {
+  async findAll(
+    tenantId: string,
+    filters?: { vendorId?: string; activeOnly?: boolean; date?: string; withItems?: boolean },
+  ) {
     return this.repo.findAll(tenantId, {
       vendorId: filters?.vendorId,
       activeOnly: filters?.activeOnly,
@@ -143,7 +143,13 @@ export class PriceListService {
     );
   }
 
-  async resolvePrices(tenantId: string, vendorId: string, productIds: string[], currency?: string, date?: string) {
+  async resolvePrices(
+    tenantId: string,
+    vendorId: string,
+    productIds: string[],
+    currency?: string,
+    date?: string,
+  ) {
     await this.assertVendor(tenantId, vendorId);
     await this.assertProducts(tenantId, productIds);
     return this.repo.resolvePrices(
@@ -197,7 +203,13 @@ export class PriceListService {
     });
   }
 
-  async updateItem(tenantId: string, id: string, itemId: string, data: PriceListItemInput, createdById?: string) {
+  async updateItem(
+    tenantId: string,
+    id: string,
+    itemId: string,
+    data: PriceListItemInput,
+    createdById?: string,
+  ) {
     await this.findById(tenantId, id);
     const baseUnitCost = this.assertItemInput(data);
     return this.repo.updateItem(tenantId, {

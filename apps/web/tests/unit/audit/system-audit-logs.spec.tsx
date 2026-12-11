@@ -15,9 +15,15 @@ vi.mock('@/shared/hooks/useTranslation', () => ({
 vi.mock('@/core/components/VirtualGrid', () => ({
   VirtualGrid: ({ data, onRowClick, emptyMessage, loading }: any) => (
     <div>
-      {loading ? 'loading-rows' : data.length === 0 ? emptyMessage : data.map((row: any) => (
-        <button key={row.id} type="button" onClick={() => onRowClick(row)}>{row.id}</button>
-      ))}
+      {loading
+        ? 'loading-rows'
+        : data.length === 0
+          ? emptyMessage
+          : data.map((row: any) => (
+              <button key={row.id} type="button" onClick={() => onRowClick(row)}>
+                {row.id}
+              </button>
+            ))}
     </div>
   ),
 }));
@@ -28,8 +34,18 @@ vi.mock('@/modules/audit/components/AuditDetailDrawer', () => ({
   ),
 }));
 
-const logItem = { id: 'log-1', action: 'UPDATE', entityType: 'Product', createdAt: '2026-01-01T00:00:00Z' };
-const loginItem = { id: 'login-1', email: 'admin@test.com', status: 'FAILED', createdAt: '2026-01-01T00:00:00Z' };
+const logItem = {
+  id: 'log-1',
+  action: 'UPDATE',
+  entityType: 'Product',
+  createdAt: '2026-01-01T00:00:00Z',
+};
+const loginItem = {
+  id: 'login-1',
+  email: 'admin@test.com',
+  status: 'FAILED',
+  createdAt: '2026-01-01T00:00:00Z',
+};
 
 function renderView(path = '/audit/logs') {
   const queryClient = new QueryClient({
@@ -62,14 +78,19 @@ describe('SystemAuditLogsView', () => {
   it('renders the four tabs and loads audit logs by default', async () => {
     renderView();
 
-    expect(screen.getByRole('tab', { name: 'audit.tabs.logs' })).toHaveAttribute('aria-selected', 'true');
+    expect(screen.getByRole('tab', { name: 'audit.tabs.logs' })).toHaveAttribute(
+      'aria-selected',
+      'true',
+    );
     expect(screen.getByRole('tab', { name: 'audit.tabs.activity' })).toBeInTheDocument();
     expect(screen.getByRole('tab', { name: 'audit.tabs.logins' })).toBeInTheDocument();
     expect(screen.getByRole('tab', { name: 'audit.tabs.events' })).toBeInTheDocument();
-    await waitFor(() => expect(api.get).toHaveBeenCalledWith(
-      '/admin/audit-logs',
-      expect.objectContaining({ params: expect.objectContaining({ limit: 25, offset: 0 }) }),
-    ));
+    await waitFor(() =>
+      expect(api.get).toHaveBeenCalledWith(
+        '/admin/audit-logs',
+        expect.objectContaining({ params: expect.objectContaining({ limit: 25, offset: 0 }) }),
+      ),
+    );
   });
 
   it('switches to the activity feed tab and requests its endpoint', async () => {
@@ -77,11 +98,16 @@ describe('SystemAuditLogsView', () => {
 
     fireEvent.click(screen.getByRole('tab', { name: 'audit.tabs.activity' }));
 
-    expect(screen.getByRole('tab', { name: 'audit.tabs.activity' })).toHaveAttribute('aria-selected', 'true');
-    await waitFor(() => expect(api.get).toHaveBeenCalledWith(
-      '/admin/audit-logs/activity',
-      expect.objectContaining({ params: expect.objectContaining({ limit: 25, offset: 0 }) }),
-    ));
+    expect(screen.getByRole('tab', { name: 'audit.tabs.activity' })).toHaveAttribute(
+      'aria-selected',
+      'true',
+    );
+    await waitFor(() =>
+      expect(api.get).toHaveBeenCalledWith(
+        '/admin/audit-logs/activity',
+        expect.objectContaining({ params: expect.objectContaining({ limit: 25, offset: 0 }) }),
+      ),
+    );
   });
 
   it('sends tab-specific filters and resets pagination', async () => {
@@ -92,10 +118,12 @@ describe('SystemAuditLogsView', () => {
       target: { value: 'admin' },
     });
 
-    await waitFor(() => expect(api.get).toHaveBeenCalledWith(
-      '/admin/audit-logs/login-history',
-      expect.objectContaining({ params: expect.objectContaining({ email: 'admin', offset: 0 }) }),
-    ));
+    await waitFor(() =>
+      expect(api.get).toHaveBeenCalledWith(
+        '/admin/audit-logs/login-history',
+        expect.objectContaining({ params: expect.objectContaining({ email: 'admin', offset: 0 }) }),
+      ),
+    );
   });
 
   it('opens the detail drawer for a clicked row', async () => {
@@ -109,10 +137,12 @@ describe('SystemAuditLogsView', () => {
   it('honors the tab query parameter for deep links', async () => {
     renderView('/audit/logs?tab=events');
 
-    expect(screen.getByRole('tab', { name: 'audit.tabs.events' })).toHaveAttribute('aria-selected', 'true');
-    await waitFor(() => expect(api.get).toHaveBeenCalledWith(
-      '/admin/audit-logs/system-events',
-      expect.anything(),
-    ));
+    expect(screen.getByRole('tab', { name: 'audit.tabs.events' })).toHaveAttribute(
+      'aria-selected',
+      'true',
+    );
+    await waitFor(() =>
+      expect(api.get).toHaveBeenCalledWith('/admin/audit-logs/system-events', expect.anything()),
+    );
   });
 });

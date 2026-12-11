@@ -19,7 +19,7 @@ describe('CashMovementEventHandler', () => {
       triggeredBy: 'user-1',
       metadata: {
         cashRegisterId: 'reg-1',
-        amount: 1200.00,
+        amount: 1200.0,
       },
     };
 
@@ -29,7 +29,7 @@ describe('CashMovementEventHandler', () => {
       tenantId: 'tenant-1',
       cashRegisterId: 'reg-1',
       type: 'in',
-      amount: 1200.00,
+      amount: 1200.0,
       referenceType: 'sales_invoice',
       referenceId: 'doc-1',
       description: 'Payment for sales_invoice doc-1',

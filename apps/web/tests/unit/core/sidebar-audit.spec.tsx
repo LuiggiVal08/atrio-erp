@@ -17,7 +17,10 @@ vi.mock('@/core/auth/store', () => ({
 }));
 
 vi.mock('@/shared/hooks/useTranslation', () => ({
-  useTranslation: () => ({ t: (key: string) => (key === 'sidebar.audit.label' ? 'Audit' : key), locale: 'en-US' }),
+  useTranslation: () => ({
+    t: (key: string) => (key === 'sidebar.audit.label' ? 'Audit' : key),
+    locale: 'en-US',
+  }),
 }));
 
 afterEach(() => cleanup());
@@ -26,8 +29,20 @@ describe('Sidebar', () => {
   it('renders the Audit module link', () => {
     useSidebarStore.setState({
       modules: [
-        { id: 'reports', label: 'sidebar.reports.label', icon: ScrollText, route: '/reports/dashboard', permissions: [] },
-        { id: 'audit', label: 'sidebar.audit.label', icon: ScrollText, route: '/audit/logs', permissions: ['audit:read'] },
+        {
+          id: 'reports',
+          label: 'sidebar.reports.label',
+          icon: ScrollText,
+          route: '/reports/dashboard',
+          permissions: [],
+        },
+        {
+          id: 'audit',
+          label: 'sidebar.audit.label',
+          icon: ScrollText,
+          route: '/audit/logs',
+          permissions: ['audit:read'],
+        },
       ],
     });
 

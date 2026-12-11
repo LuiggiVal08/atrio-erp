@@ -2,8 +2,7 @@ import { z } from 'zod';
 import { SUPPORTED_CURRENCY_CODES } from '@/shared/lib/currency';
 import { addressFormSchema } from './address';
 
-export const VENDOR_EMAIL_ERROR_MESSAGE =
-  'Ingresa un correo válido (ej. ventas@proveedor.com).';
+export const VENDOR_EMAIL_ERROR_MESSAGE = 'Ingresa un correo válido (ej. ventas@proveedor.com).';
 
 export const VENDOR_CURRENCIES = SUPPORTED_CURRENCY_CODES;
 export const PARTNER_TAX_REGIMES = ['FORMAL', 'ORDINARY', 'SPECIAL', 'PUBLIC'] as const;
@@ -34,7 +33,10 @@ export const vendorFormSchema = z.object({
   brandIds: z.array(z.string()),
   defaultCurrency: z.union([
     z.literal(''),
-    z.string().trim().regex(/^[A-Z]{3}$/, 'Código de moneda inválido'),
+    z
+      .string()
+      .trim()
+      .regex(/^[A-Z]{3}$/, 'Código de moneda inválido'),
   ]),
   taxRegime: z.union([z.literal(''), z.enum(PARTNER_TAX_REGIMES)]),
   deliveryDays: z.number().min(0, 'Los días de entrega no pueden ser negativos').optional(),

@@ -1,4 +1,13 @@
-import { useState, useRef, useEffect, useDeferredValue, useMemo, useCallback, useId, type KeyboardEvent } from 'react';
+import {
+  useState,
+  useRef,
+  useEffect,
+  useDeferredValue,
+  useMemo,
+  useCallback,
+  useId,
+  type KeyboardEvent,
+} from 'react';
 import { useTranslation } from '@/shared/hooks/useTranslation';
 import { useBaseCurrency } from '@/shared/hooks/useBaseCurrency';
 import { useReferenceCurrency } from '@/shared/hooks/useReferenceCurrency';
@@ -92,8 +101,11 @@ function canonicalTaxRateFromTaxes(
   taxes: NonNullable<OrderLine['taxes']> | undefined,
   fallback = 0,
 ) {
-  const iva = taxes?.find((tax) =>
-    !tax.isWithholding && (tax.taxType === 'IVA_DEBIT' || tax.taxType.toUpperCase().includes('IVA')));
+  const iva = taxes?.find(
+    (tax) =>
+      !tax.isWithholding &&
+      (tax.taxType === 'IVA_DEBIT' || tax.taxType.toUpperCase().includes('IVA')),
+  );
   return iva ? Number(iva.percentage) : fallback;
 }
 
@@ -157,7 +169,8 @@ function calculateOrderTotals(lines: OrderLine[], globalDiscountRate = 0) {
     lineAmounts.reduce((sum, line) => sum + line.net * (line.salesRate / 100), 0) * discountFactor,
   );
   const withholdingAmount = roundMoney(
-    lineAmounts.reduce((sum, line) => sum + line.net * (line.withholdingRate / 100), 0) * discountFactor,
+    lineAmounts.reduce((sum, line) => sum + line.net * (line.withholdingRate / 100), 0) *
+      discountFactor,
   );
   return {
     subtotal,
@@ -203,7 +216,9 @@ export function PurchaseOrderFormView() {
   const [onlyLowStock, setOnlyLowStock] = useState(false);
   const [taxEditorIndex, setTaxEditorIndex] = useState<number | null>(null);
   const [taxDraft, setTaxDraft] = useState<NonNullable<OrderLine['taxes']>>([]);
-  const [submissionStatus, setSubmissionStatus] = useState<'draft' | 'pending' | 'issued'>('pending');
+  const [submissionStatus, setSubmissionStatus] = useState<'draft' | 'pending' | 'issued'>(
+    'pending',
+  );
   const [vendorSearch, setVendorSearch] = useState('');
   const [selectedVendor, setSelectedVendor] = useState<Vendor | null>(null);
   const [showVendorDropdown, setShowVendorDropdown] = useState(false);
@@ -265,7 +280,11 @@ export function PurchaseOrderFormView() {
     onSubmit: async ({ value }) => {
       setServerError('');
       const submittedLines = (value.lines ?? []) as OrderLine[];
-      if (submittedLines.some((line) => !allowsFractionalQuantity(line.baseUnit) && !Number.isInteger(line.quantity))) {
+      if (
+        submittedLines.some(
+          (line) => !allowsFractionalQuantity(line.baseUnit) && !Number.isInteger(line.quantity),
+        )
+      ) {
         setServerError(t('purchasing.invalidDiscreteQuantity'));
         return;
       }
@@ -286,7 +305,10 @@ export function PurchaseOrderFormView() {
       try {
         await createMutation.mutateAsync({
           vendorId: value.vendorId,
-          currency: normalizeCurrency(value.currency ?? selectedVendor?.defaultCurrency, defaultCurrency),
+          currency: normalizeCurrency(
+            value.currency ?? selectedVendor?.defaultCurrency,
+            defaultCurrency,
+          ),
           status: value.status ?? submissionStatus,
           manualRate: value.manualRate,
           rateReason: value.rateReason?.trim() || undefined,
@@ -321,7 +343,9 @@ export function PurchaseOrderFormView() {
                   unitOfMeasure: line.unitOfMeasure ?? line.baseUnit,
                   conversionFactor: line.conversionFactor,
                   priceSource: line.priceSource,
-                  ...(line.priceListRevisionId ? { priceListRevisionId: line.priceListRevisionId } : {}),
+                  ...(line.priceListRevisionId
+                    ? { priceListRevisionId: line.priceListRevisionId }
+                    : {}),
                   ...(line.note?.trim() ? { note: line.note.trim() } : {}),
                   ...(line.taxes?.length ? { taxes: line.taxes } : {}),
                 })),
@@ -337,7 +361,10 @@ export function PurchaseOrderFormView() {
   });
 
   const formCurrency = useStore(form.store, (state) => state.values.currency);
-  const currencyCode = normalizeCurrency(formCurrency ?? selectedVendor?.defaultCurrency, defaultCurrency);
+  const currencyCode = normalizeCurrency(
+    formCurrency ?? selectedVendor?.defaultCurrency,
+    defaultCurrency,
+  );
   const supplierPaymentPolicies = usePartnerPaymentCurrencies(selectedVendor?.id);
   const upsertSupplierPaymentPolicy = useUpsertPartnerPaymentCurrency(selectedVendor?.id ?? '');
   const deleteSupplierPaymentPolicy = useDeletePartnerPaymentCurrency(selectedVendor?.id ?? '');
@@ -399,16 +426,26 @@ export function PurchaseOrderFormView() {
       },
     );
   };
-  const officialRatesQuery = useCurrencyRates(currencyCode === baseCurrency ? undefined : currencyCode, baseCurrency);
+  const officialRatesQuery = useCurrencyRates(
+    currencyCode === baseCurrency ? undefined : currencyCode,
+    baseCurrency,
+  );
   const officialRate = useMemo(() => {
     const rates = officialRatesQuery.data ?? [];
-    return rates.find((rate) => rate.fromCurrency === currencyCode && rate.toCurrency === baseCurrency)?.rate ?? null;
+    return (
+      rates.find((rate) => rate.fromCurrency === currencyCode && rate.toCurrency === baseCurrency)
+        ?.rate ?? null
+    );
   }, [officialRatesQuery.data, currencyCode, baseCurrency]);
   const money = (value: number) => formatMoney(value, currencyCode);
   const catalogMoney = (value: number) => formatMoney(value, defaultCurrency);
 
   const productIdsForPricing = useMemo(() => products.map((product) => product.id), [products]);
-  const resolvedPricesQuery = useResolveSupplierPrices(selectedVendor?.id, productIdsForPricing, currencyCode);
+  const resolvedPricesQuery = useResolveSupplierPrices(
+    selectedVendor?.id,
+    productIdsForPricing,
+    currencyCode,
+  );
   const priceByProductId = useMemo(
     () => new Map((resolvedPricesQuery.data ?? []).map((entry) => [entry.productId, entry])),
     [resolvedPricesQuery.data],
@@ -421,10 +458,18 @@ export function PurchaseOrderFormView() {
     [globalDiscountRate, lines],
   );
   const taxBreakdownLabel = [
-    totals.taxBreakdown.iva > 0 ? `${t('purchasing.taxIva')} ${money(totals.taxBreakdown.iva)}` : null,
-    totals.taxBreakdown.igtf > 0 ? `${t('purchasing.taxIgtf')} ${money(totals.taxBreakdown.igtf)}` : null,
-    totals.taxBreakdown.other > 0 ? `${t('purchasing.taxOther')} ${money(totals.taxBreakdown.other)}` : null,
-  ].filter(Boolean).join(' · ');
+    totals.taxBreakdown.iva > 0
+      ? `${t('purchasing.taxIva')} ${money(totals.taxBreakdown.iva)}`
+      : null,
+    totals.taxBreakdown.igtf > 0
+      ? `${t('purchasing.taxIgtf')} ${money(totals.taxBreakdown.igtf)}`
+      : null,
+    totals.taxBreakdown.other > 0
+      ? `${t('purchasing.taxOther')} ${money(totals.taxBreakdown.other)}`
+      : null,
+  ]
+    .filter(Boolean)
+    .join(' · ');
 
   const setLines = (updater: OrderLine[] | ((current: OrderLine[]) => OrderLine[])) => {
     const current = (form.getFieldValue('lines') ?? []) as OrderLine[];
@@ -434,12 +479,16 @@ export function PurchaseOrderFormView() {
   const vendorId = useStore(form.store, (state) => state.values.vendorId);
   const expectedDate = useStore(form.store, (state) => state.values.expectedDate);
   const subtotal = useStore(form.store, (state) => state.values.subtotal);
-  const supplierQuoteReference = useStore(form.store, (state) => state.values.supplierQuoteReference ?? '');
+  const supplierQuoteReference = useStore(
+    form.store,
+    (state) => state.values.supplierQuoteReference ?? '',
+  );
   const taxAmount = useStore(form.store, (state) => state.values.taxAmount);
   const manualRate = useStore(form.store, (state) => state.values.manualRate);
-  const rateVariancePct = manualRate != null && officialRate
-    ? (Math.abs(manualRate - officialRate) / officialRate) * 100
-    : null;
+  const rateVariancePct =
+    manualRate != null && officialRate
+      ? (Math.abs(manualRate - officialRate) / officialRate) * 100
+      : null;
   const vendorErrors = useStore(form.store, (state) =>
     fieldErrorMessages(state.fieldMeta.vendorId?.errors),
   );
@@ -484,14 +533,25 @@ export function PurchaseOrderFormView() {
     overrides?: { warehouseId?: string; quantity?: number },
   ): OrderLine => {
     const resolved = priceByProductId.get(product.id);
-    const quantity = normalizeOrderQuantity(overrides?.quantity ?? 1, resolved?.purchaseUnit ?? product.purchaseUnit ?? product.baseUnit);
-    const applicableListPrice = resolved && (resolved.minQuantity == null || quantity >= resolved.minQuantity)
-      ? resolved
-      : undefined;
-    const conversionFactor = applicableListPrice?.conversionFactor ?? resolved?.conversionFactor ?? product.conversionFactor ?? 1;
-    const referenceCost = Number(product.averageCost ?? product.supplierUnitCost ?? 0) * conversionFactor;
-    const fallbackCost = Number(product.supplierUnitCost ?? product.averageCost ?? 0) * conversionFactor;
-    const unitCost = applicableListPrice?.unitPrice ?? (fallbackCost > 0 ? fallbackCost : referenceCost);
+    const quantity = normalizeOrderQuantity(
+      overrides?.quantity ?? 1,
+      resolved?.purchaseUnit ?? product.purchaseUnit ?? product.baseUnit,
+    );
+    const applicableListPrice =
+      resolved && (resolved.minQuantity == null || quantity >= resolved.minQuantity)
+        ? resolved
+        : undefined;
+    const conversionFactor =
+      applicableListPrice?.conversionFactor ??
+      resolved?.conversionFactor ??
+      product.conversionFactor ??
+      1;
+    const referenceCost =
+      Number(product.averageCost ?? product.supplierUnitCost ?? 0) * conversionFactor;
+    const fallbackCost =
+      Number(product.supplierUnitCost ?? product.averageCost ?? 0) * conversionFactor;
+    const unitCost =
+      applicableListPrice?.unitPrice ?? (fallbackCost > 0 ? fallbackCost : referenceCost);
     return {
       productId: product.id,
       productSku: product.sku,
@@ -503,7 +563,11 @@ export function PurchaseOrderFormView() {
       discountRate: 0,
       baseUnit: product.baseUnit,
       supplierId: product.supplierId ?? selectedVendor?.id ?? null,
-      unitOfMeasure: applicableListPrice?.purchaseUnit ?? resolved?.purchaseUnit ?? product.purchaseUnit ?? product.baseUnit,
+      unitOfMeasure:
+        applicableListPrice?.purchaseUnit ??
+        resolved?.purchaseUnit ??
+        product.purchaseUnit ??
+        product.baseUnit,
       conversionFactor,
       note: '',
       priceSource: applicableListPrice ? 'LIST' : 'MANUAL',
@@ -520,12 +584,18 @@ export function PurchaseOrderFormView() {
   ) => {
     const currentLines = (form.getFieldValue('lines') ?? []) as OrderLine[];
     const existingIndex = currentLines.findIndex(
-      (item) => item.productId === product.id && item.warehouseId === (overrides?.warehouseId || defaultWarehouse?.id || warehouses[0]?.id || ''),
+      (item) =>
+        item.productId === product.id &&
+        item.warehouseId ===
+          (overrides?.warehouseId || defaultWarehouse?.id || warehouses[0]?.id || ''),
     );
     const line = buildLine(product, overrides);
     if (existingIndex >= 0) {
       const existing = currentLines[existingIndex];
-      const mergedQuantity = normalizeOrderQuantity(existing.quantity + line.quantity, existing.unitOfMeasure ?? line.unitOfMeasure);
+      const mergedQuantity = normalizeOrderQuantity(
+        existing.quantity + line.quantity,
+        existing.unitOfMeasure ?? line.unitOfMeasure,
+      );
       line.quantity = mergedQuantity;
       line.unitCost = existing.unitCost > 0 ? existing.unitCost : line.unitCost;
       line.priceSource = existing.priceSource ?? line.priceSource;
@@ -566,19 +636,21 @@ export function PurchaseOrderFormView() {
     return () => document.removeEventListener('mousedown', handler);
   }, []);
 
-  const filteredVendors = (vendors ?? []).filter((v: Vendor) =>
-    v.legalName.toLowerCase().includes(deferredVendorSearch.toLowerCase()) ||
-    v.taxId.toLowerCase().includes(deferredVendorSearch.toLowerCase())
+  const filteredVendors = (vendors ?? []).filter(
+    (v: Vendor) =>
+      v.legalName.toLowerCase().includes(deferredVendorSearch.toLowerCase()) ||
+      v.taxId.toLowerCase().includes(deferredVendorSearch.toLowerCase()),
   );
 
   const lowStockProductIds = useMemo(
     () => new Set((lowStockQuery.data ?? []).map((row) => row.productId)),
     [lowStockQuery.data],
   );
-  const filteredProducts = products.filter((p) =>
-    (!onlyLowStock || lowStockProductIds.has(p.id)) &&
-    (p.name.toLowerCase().includes(deferredProductSearch.toLowerCase()) ||
-      p.sku.toLowerCase().includes(deferredProductSearch.toLowerCase()))
+  const filteredProducts = products.filter(
+    (p) =>
+      (!onlyLowStock || lowStockProductIds.has(p.id)) &&
+      (p.name.toLowerCase().includes(deferredProductSearch.toLowerCase()) ||
+        p.sku.toLowerCase().includes(deferredProductSearch.toLowerCase())),
   );
 
   useEffect(() => {
@@ -638,32 +710,41 @@ export function PurchaseOrderFormView() {
     setProductSearch('');
   }, [form]);
 
-  const selectVendor = useCallback((v: Vendor) => {
-    if (v.id !== vendorId) {
-      pendingVendorReconciliation.current = lines.length ? v.id : null;
-      if (!lines.length) setProductSearch('');
-    }
-    form.setFieldValue('vendorId', v.id);
-    form.setFieldValue('currency', normalizeCurrency(v.defaultCurrency, defaultCurrency));
-    form.setFieldValue('supplierTaxIdValue', v.taxId ?? '');
-    form.setFieldValue('supplierTaxIdCountry', /^[A-Z]{2}/.test(v.taxId ?? '') ? v.taxId.slice(0, 2) : 'VE');
-    form.setFieldValue('supplierTaxIdType', /^[A-Z]/.test(v.taxId ?? '') ? v.taxId.charAt(0) : '');
-    form.setFieldValue('supplierFiscalCondition', v.fiscalCondition ?? '');
-    form.setFieldValue('paymentTerms', v.paymentTerms ?? '');
-    setSelectedVendor(v);
-    setVendorSearch(v.legalName);
-    setShowVendorDropdown(false);
-    setActiveVendorIndex(-1);
-    setSuggestedCategoryId(null);
-    setSuggestedProductName('');
-    setShowVendorSuggestionsModal(false);
-    if (v.deliveryDays != null && !expectedDateDirty) {
-      const d = new Date();
-      d.setDate(d.getDate() + v.deliveryDays);
-      form.setFieldValue('expectedDate', formatDateInput(d));
-    }
-    setSuggestedDays(v.deliveryDays ?? null);
-  }, [defaultCurrency, expectedDateDirty, form, lines.length, vendorId]);
+  const selectVendor = useCallback(
+    (v: Vendor) => {
+      if (v.id !== vendorId) {
+        pendingVendorReconciliation.current = lines.length ? v.id : null;
+        if (!lines.length) setProductSearch('');
+      }
+      form.setFieldValue('vendorId', v.id);
+      form.setFieldValue('currency', normalizeCurrency(v.defaultCurrency, defaultCurrency));
+      form.setFieldValue('supplierTaxIdValue', v.taxId ?? '');
+      form.setFieldValue(
+        'supplierTaxIdCountry',
+        /^[A-Z]{2}/.test(v.taxId ?? '') ? v.taxId.slice(0, 2) : 'VE',
+      );
+      form.setFieldValue(
+        'supplierTaxIdType',
+        /^[A-Z]/.test(v.taxId ?? '') ? v.taxId.charAt(0) : '',
+      );
+      form.setFieldValue('supplierFiscalCondition', v.fiscalCondition ?? '');
+      form.setFieldValue('paymentTerms', v.paymentTerms ?? '');
+      setSelectedVendor(v);
+      setVendorSearch(v.legalName);
+      setShowVendorDropdown(false);
+      setActiveVendorIndex(-1);
+      setSuggestedCategoryId(null);
+      setSuggestedProductName('');
+      setShowVendorSuggestionsModal(false);
+      if (v.deliveryDays != null && !expectedDateDirty) {
+        const d = new Date();
+        d.setDate(d.getDate() + v.deliveryDays);
+        form.setFieldValue('expectedDate', formatDateInput(d));
+      }
+      setSuggestedDays(v.deliveryDays ?? null);
+    },
+    [defaultCurrency, expectedDateDirty, form, lines.length, vendorId],
+  );
 
   useEffect(() => {
     if (selectedVendor?.defaultCurrency) return;
@@ -676,7 +757,14 @@ export function PurchaseOrderFormView() {
     if (enabledCurrencyCodes.has(current)) return;
     const fallback = enabledCurrencyCodes.has(defaultCurrency) ? defaultCurrency : baseCurrency;
     form.setFieldValue('currency', fallback);
-  }, [baseCurrency, defaultCurrency, enabledCurrencyCodes, form, formCurrency, tenantCurrencies.length]);
+  }, [
+    baseCurrency,
+    defaultCurrency,
+    enabledCurrencyCodes,
+    form,
+    formCurrency,
+    tenantCurrencies.length,
+  ]);
 
   useEffect(() => {
     const pendingVendorId = pendingVendorReconciliation.current;
@@ -692,43 +780,73 @@ export function PurchaseOrderFormView() {
         if (!product) return [];
         const resolved = priceByProductId.get(product.id);
         const unitOfMeasure = resolved?.purchaseUnit ?? product.purchaseUnit ?? product.baseUnit;
-        const applicableListPrice = resolved &&
-          (resolved.minQuantity == null || line.quantity >= resolved.minQuantity)
-          ? resolved
-          : undefined;
-        const conversionFactor = applicableListPrice?.conversionFactor ?? resolved?.conversionFactor ?? product.conversionFactor ?? 1;
-        const referenceCost = Number(product.averageCost ?? product.supplierUnitCost ?? 0) * conversionFactor;
-        const fallbackCost = Number(product.supplierUnitCost ?? product.averageCost ?? 0) * conversionFactor;
-        const resolvedCost = applicableListPrice?.unitPrice ?? (line.unitCost > 0 ? line.unitCost : (fallbackCost > 0 ? fallbackCost : referenceCost));
-        return [{
-          ...line,
-          unitCost: resolvedCost > 0 ? resolvedCost : 0.0001,
-          taxRate: Number(product.taxRate ?? 0),
-          baseUnit: product.baseUnit,
-          supplierId: product.supplierId ?? pendingVendorId,
-          unitOfMeasure,
-          conversionFactor,
-          priceSource: applicableListPrice ? 'LIST' : (line.priceSource ?? 'MANUAL'),
-          listUnitCost: resolved?.unitPrice ?? line.listUnitCost,
-          priceListRevisionId: resolved?.revisionId ?? line.priceListRevisionId,
-          minQuantity: resolved?.minQuantity ?? line.minQuantity,
-          referenceCost,
-        }];
+        const applicableListPrice =
+          resolved && (resolved.minQuantity == null || line.quantity >= resolved.minQuantity)
+            ? resolved
+            : undefined;
+        const conversionFactor =
+          applicableListPrice?.conversionFactor ??
+          resolved?.conversionFactor ??
+          product.conversionFactor ??
+          1;
+        const referenceCost =
+          Number(product.averageCost ?? product.supplierUnitCost ?? 0) * conversionFactor;
+        const fallbackCost =
+          Number(product.supplierUnitCost ?? product.averageCost ?? 0) * conversionFactor;
+        const resolvedCost =
+          applicableListPrice?.unitPrice ??
+          (line.unitCost > 0 ? line.unitCost : fallbackCost > 0 ? fallbackCost : referenceCost);
+        return [
+          {
+            ...line,
+            unitCost: resolvedCost > 0 ? resolvedCost : 0.0001,
+            taxRate: Number(product.taxRate ?? 0),
+            baseUnit: product.baseUnit,
+            supplierId: product.supplierId ?? pendingVendorId,
+            unitOfMeasure,
+            conversionFactor,
+            priceSource: applicableListPrice ? 'LIST' : (line.priceSource ?? 'MANUAL'),
+            listUnitCost: resolved?.unitPrice ?? line.listUnitCost,
+            priceListRevisionId: resolved?.revisionId ?? line.priceListRevisionId,
+            minQuantity: resolved?.minQuantity ?? line.minQuantity,
+            referenceCost,
+          },
+        ];
       }),
     );
     if (missingProducts.length) setProductSearch('');
-  }, [products, productsQuery.data, productsQuery.isFetching, selectedVendor?.id, lines, priceByProductId, productIdsForPricing.length, resolvedPricesQuery.isFetching]);
+  }, [
+    products,
+    productsQuery.data,
+    productsQuery.isFetching,
+    selectedVendor?.id,
+    lines,
+    priceByProductId,
+    productIdsForPricing.length,
+    resolvedPricesQuery.isFetching,
+  ]);
 
-  const suggestVendorsForProduct = useCallback((product: InventoryProduct) => {
-    const category = (categories ?? []).find((c: any) => c.name === product.category);
-    setSuggestedCategoryId(category?.id ?? null);
-    setSuggestedProductName(product.name);
-  }, [categories]);
+  const suggestVendorsForProduct = useCallback(
+    (product: InventoryProduct) => {
+      const category = (categories ?? []).find((c: any) => c.name === product.category);
+      setSuggestedCategoryId(category?.id ?? null);
+      setSuggestedProductName(product.name);
+    },
+    [categories],
+  );
 
-  const suggestedVendors = useMemo(() => suggestedCategoryId
-    ? (vendors ?? []).filter((v: Vendor) =>
-        v.id !== vendorId && Array.isArray(v.categoryIds) && v.categoryIds.includes(suggestedCategoryId))
-    : [], [suggestedCategoryId, vendors, vendorId]);
+  const suggestedVendors = useMemo(
+    () =>
+      suggestedCategoryId
+        ? (vendors ?? []).filter(
+            (v: Vendor) =>
+              v.id !== vendorId &&
+              Array.isArray(v.categoryIds) &&
+              v.categoryIds.includes(suggestedCategoryId),
+          )
+        : [],
+    [suggestedCategoryId, vendors, vendorId],
+  );
 
   useEffect(() => {
     const supplierId = searchParams.get('supplierId');
@@ -745,7 +863,7 @@ export function PurchaseOrderFormView() {
     const product = products.find((p) => p.sku === sku);
     if (!product) return;
     appliedSku.current = sku;
-      setActiveStep('items');
+    setActiveStep('items');
     setProductSearch(sku);
     suggestVendorsForProduct(product);
   }, [searchParams, products, suggestVendorsForProduct]);
@@ -782,7 +900,8 @@ export function PurchaseOrderFormView() {
       return;
     }
     if (!Array.isArray(items) || !items.length || items.some((item) => !item.productId)) return;
-    const resolved: Array<{ product: InventoryProduct; quantity: number; warehouseId?: string }> = [];
+    const resolved: Array<{ product: InventoryProduct; quantity: number; warehouseId?: string }> =
+      [];
     for (const item of items) {
       const product = products.find((candidate) => candidate.id === item.productId);
       if (!product) return;
@@ -823,7 +942,11 @@ export function PurchaseOrderFormView() {
   const openCreateModal = (status: 'draft' | 'pending' | 'issued' = 'pending') => {
     const { hasErrored } = form.validateSync('submit');
     if (hasErrored) {
-      if (!vendorId || !expectedDate || (manualRate != null && !form.getFieldValue('rateReason')?.trim())) {
+      if (
+        !vendorId ||
+        !expectedDate ||
+        (manualRate != null && !form.getFieldValue('rateReason')?.trim())
+      ) {
         setActiveStep('supplier');
       }
       setServerError(t('purchasing.reviewForm'));
@@ -851,7 +974,9 @@ export function PurchaseOrderFormView() {
   const setCatalogTax = (tax: Tax, included: boolean) => {
     const taxType = taxTypeFromName(tax.name, false);
     setTaxDraft((current) => {
-      const withoutCurrent = current.filter((item) => item.taxType !== taxType && item.taxType !== taxTypeFromName(tax.name, true));
+      const withoutCurrent = current.filter(
+        (item) => item.taxType !== taxType && item.taxType !== taxTypeFromName(tax.name, true),
+      );
       if (!included) return withoutCurrent;
       return [
         ...withoutCurrent,
@@ -860,12 +985,19 @@ export function PurchaseOrderFormView() {
     });
   };
 
-  const updateDraftTax = (taxType: string, patch: Partial<NonNullable<OrderLine['taxes']>[number]>) => {
+  const updateDraftTax = (
+    taxType: string,
+    patch: Partial<NonNullable<OrderLine['taxes']>[number]>,
+  ) => {
     setTaxDraft((current) =>
       current.map((item) => {
         if (item.taxType !== taxType) return item;
         const next = { ...item, ...patch };
-        if (patch.isWithholding !== undefined && patch.isWithholding !== item.isWithholding && /IVA/.test(item.taxType)) {
+        if (
+          patch.isWithholding !== undefined &&
+          patch.isWithholding !== item.isWithholding &&
+          /IVA/.test(item.taxType)
+        ) {
           next.taxType = patch.isWithholding ? 'RETE_IVA' : 'IVA_DEBIT';
           next.base = patch.isWithholding ? 'IVA' : 'LINE';
         }
@@ -897,7 +1029,10 @@ export function PurchaseOrderFormView() {
         <form.Field name="vendorId">
           {() => (
             <div className="relative min-w-0 sm:col-span-2 lg:col-span-3" ref={vendorRef}>
-              <label htmlFor={vendorInputId} className="mb-1 block text-xs font-medium text-text-secondary">
+              <label
+                htmlFor={vendorInputId}
+                className="mb-1 block text-xs font-medium text-text-secondary"
+              >
                 {t('purchasing.vendor')}
               </label>
               <div className="relative">
@@ -907,7 +1042,9 @@ export function PurchaseOrderFormView() {
                   aria-autocomplete="list"
                   aria-controls={vendorListId}
                   aria-expanded={showVendorDropdown}
-                  aria-activedescendant={activeVendorIndex >= 0 ? `${vendorListId}-${activeVendorIndex}` : undefined}
+                  aria-activedescendant={
+                    activeVendorIndex >= 0 ? `${vendorListId}-${activeVendorIndex}` : undefined
+                  }
                   aria-invalid={vendorErrors.length > 0 || undefined}
                   aria-describedby={vendorErrors.length ? `${vendorInputId}-error` : undefined}
                   type="text"
@@ -955,9 +1092,15 @@ export function PurchaseOrderFormView() {
                       <Skeleton className="h-3 w-3 rounded-full" /> {t('common.loading')}
                     </div>
                   ) : vendorsQuery.isError ? (
-                    <ReadErrorAlert error={vendorsQuery.error} onRetry={() => void vendorsQuery.refetch()} className="p-3" />
+                    <ReadErrorAlert
+                      error={vendorsQuery.error}
+                      onRetry={() => void vendorsQuery.refetch()}
+                      className="p-3"
+                    />
                   ) : filteredVendors.length === 0 ? (
-                    <p className="px-3 py-2.5 text-sm text-text-secondary">{t('purchasing.noResults')}</p>
+                    <p className="px-3 py-2.5 text-sm text-text-secondary">
+                      {t('purchasing.noResults')}
+                    </p>
                   ) : (
                     filteredVendors.map((v, index) => (
                       <button
@@ -975,7 +1118,9 @@ export function PurchaseOrderFormView() {
                         >
                           <span className="min-w-0">
                             <span className="block truncate">{v.legalName}</span>
-                            <span className="block truncate text-xs text-text-secondary">{v.taxId}</span>
+                            <span className="block truncate text-xs text-text-secondary">
+                              {v.taxId}
+                            </span>
                           </span>
                           <span className="ml-3 shrink-0 text-xs text-text-secondary">
                             {v.defaultCurrency}
@@ -990,15 +1135,31 @@ export function PurchaseOrderFormView() {
           )}
         </form.Field>
         <FormInput form={form} name="supplierTaxIdValue" label={t('purchasing.supplierTaxId')} />
-        <FormInput form={form} name="supplierTaxIdCountry" label={t('purchasing.supplierTaxIdCountry')} maxLength={2} />
+        <FormInput
+          form={form}
+          name="supplierTaxIdCountry"
+          label={t('purchasing.supplierTaxIdCountry')}
+          maxLength={2}
+        />
         <FormInput form={form} name="supplierTaxIdType" label={t('purchasing.supplierTaxIdType')} />
-        <FormInput form={form} name="supplierFiscalCondition" label={t('purchasing.supplierFiscalCondition')} />
+        <FormInput
+          form={form}
+          name="supplierFiscalCondition"
+          label={t('purchasing.supplierFiscalCondition')}
+        />
         <FormInput form={form} name="paymentTerms" label={t('purchasing.paymentTerms')} />
-        <FormInput form={form} name="supplierQuoteReference" label={t('purchasing.supplierQuoteReference')} />
+        <FormInput
+          form={form}
+          name="supplierQuoteReference"
+          label={t('purchasing.supplierQuoteReference')}
+        />
         <form.Field name="expectedDate">
           {(field) => (
             <div>
-              <label htmlFor={field.name} className="mb-1 block text-xs font-medium text-text-secondary">
+              <label
+                htmlFor={field.name}
+                className="mb-1 block text-xs font-medium text-text-secondary"
+              >
                 {t('purchasing.expectedDate')}
               </label>
               <input
@@ -1027,7 +1188,13 @@ export function PurchaseOrderFormView() {
             </div>
           )}
         </form.Field>
-        <FormInput form={form} name="issueDate" label={t('purchasing.issueDate')} type="date" required />
+        <FormInput
+          form={form}
+          name="issueDate"
+          label={t('purchasing.issueDate')}
+          type="date"
+          required
+        />
         <FormSelect
           form={form}
           name="currency"
@@ -1037,7 +1204,10 @@ export function PurchaseOrderFormView() {
         <form.Field name="manualRate">
           {(field) => (
             <div>
-              <label htmlFor={field.name} className="mb-1 block text-xs font-medium text-text-secondary">
+              <label
+                htmlFor={field.name}
+                className="mb-1 block text-xs font-medium text-text-secondary"
+              >
                 {t('purchasing.manualRate')}
               </label>
               <input
@@ -1046,7 +1216,11 @@ export function PurchaseOrderFormView() {
                 min={0}
                 step="any"
                 value={(field.state.value as number | undefined) ?? ''}
-                onChange={(event) => field.handleChange(event.target.value === '' ? undefined : Number(event.target.value))}
+                onChange={(event) =>
+                  field.handleChange(
+                    event.target.value === '' ? undefined : Number(event.target.value),
+                  )
+                }
                 onBlur={field.handleBlur}
                 className="min-h-11 w-full rounded-lg border border-border bg-canvas px-3 py-2 text-sm text-text-primary focus:border-accent focus:outline-none focus-visible:ring-2 focus-visible:ring-accent/60 xl:min-h-0"
               />
@@ -1060,7 +1234,10 @@ export function PurchaseOrderFormView() {
                   role="status"
                   className={`mt-1 inline-flex rounded px-2 py-0.5 text-xs ${rateVariancePct > 5 ? 'bg-error/10 text-error' : 'bg-surface-raised text-text-secondary'}`}
                 >
-                  {t('purchasing.rateVarianceWarning').replace('{pct}', formatNumber(rateVariancePct, 2))}
+                  {t('purchasing.rateVarianceWarning').replace(
+                    '{pct}',
+                    formatNumber(rateVariancePct, 2),
+                  )}
                 </span>
               )}
               {field.state.meta.errors.length > 0 && (
@@ -1074,7 +1251,10 @@ export function PurchaseOrderFormView() {
         <form.Field name="rateReason">
           {(field) => (
             <div>
-              <label htmlFor={field.name} className="mb-1 block text-xs font-medium text-text-secondary">
+              <label
+                htmlFor={field.name}
+                className="mb-1 block text-xs font-medium text-text-secondary"
+              >
                 {t('purchasing.rateReason')}
               </label>
               <input
@@ -1099,14 +1279,23 @@ export function PurchaseOrderFormView() {
       </div>
       {showSupplierPayment && (
         <section className="mt-4 rounded-xl border border-border bg-surface-raised/40 p-4">
-          <h3 className="text-sm font-semibold text-text-primary">{t('purchasing.supplierPaymentTitle')}</h3>
+          <h3 className="text-sm font-semibold text-text-primary">
+            {t('purchasing.supplierPaymentTitle')}
+          </h3>
           <p className="mt-1 text-xs text-text-secondary">
             {t('purchasing.supplierPaymentHint')
               .replace('{currency}', currencyCode)
               .replace('{baseCurrency}', baseCurrency)}
           </p>
           {referenceCurrencyEnabled ? (
-            <fieldset className="mt-3" disabled={supplierPaymentPolicies.isPending || upsertSupplierPaymentPolicy.isPending || deleteSupplierPaymentPolicy.isPending}>
+            <fieldset
+              className="mt-3"
+              disabled={
+                supplierPaymentPolicies.isPending ||
+                upsertSupplierPaymentPolicy.isPending ||
+                deleteSupplierPaymentPolicy.isPending
+              }
+            >
               <legend className="text-xs font-medium text-text-secondary">
                 {t('purchasing.supplierPaymentAcceptedCurrencies')}
               </legend>
@@ -1128,7 +1317,9 @@ export function PurchaseOrderFormView() {
                         type="checkbox"
                         checked={checked}
                         disabled={isOrderCurrency}
-                        onChange={(event) => toggleSupplierPaymentCurrency(option, event.target.checked)}
+                        onChange={(event) =>
+                          toggleSupplierPaymentCurrency(option, event.target.checked)
+                        }
                         className="h-4 w-4 accent-accent"
                       />
                       <span className="font-medium">{option}</span>
@@ -1139,16 +1330,23 @@ export function PurchaseOrderFormView() {
               </div>
             </fieldset>
           ) : (
-            <p role="alert" className="mt-3 rounded-lg border border-warning/40 bg-warning/10 p-3 text-xs text-warning">
+            <p
+              role="alert"
+              className="mt-3 rounded-lg border border-warning/40 bg-warning/10 p-3 text-xs text-warning"
+            >
               {t('purchasing.supplierPaymentCurrencyDisabled').replace('{currency}', currencyCode)}
             </p>
           )}
-          <p className="mt-2 text-xs text-text-secondary">{t('purchasing.supplierPaymentStoredInFicha')}</p>
+          <p className="mt-2 text-xs text-text-secondary">
+            {t('purchasing.supplierPaymentStoredInFicha')}
+          </p>
           {(upsertSupplierPaymentPolicy.isPending || deleteSupplierPaymentPolicy.isPending) && (
             <p className="mt-1 text-xs text-text-secondary">{t('common.saving')}</p>
           )}
           {paymentPolicyError && (
-            <p role="alert" className="mt-1 text-xs text-error">{paymentPolicyError}</p>
+            <p role="alert" className="mt-1 text-xs text-error">
+              {paymentPolicyError}
+            </p>
           )}
         </section>
       )}
@@ -1157,8 +1355,20 @@ export function PurchaseOrderFormView() {
           {t('purchasing.additionalNotes')}
         </summary>
         <div className="mt-4 grid gap-4 sm:grid-cols-2">
-          <FormInput form={form} name="supplierNotes" label={t('purchasing.supplierNotes')} multiline rows={2} />
-          <FormInput form={form} name="internalNotes" label={t('purchasing.internalNotes')} multiline rows={2} />
+          <FormInput
+            form={form}
+            name="supplierNotes"
+            label={t('purchasing.supplierNotes')}
+            multiline
+            rows={2}
+          />
+          <FormInput
+            form={form}
+            name="internalNotes"
+            label={t('purchasing.internalNotes')}
+            multiline
+            rows={2}
+          />
         </div>
       </details>
     </section>
@@ -1183,7 +1393,9 @@ export function PurchaseOrderFormView() {
       {suggestedCategoryId && suggestedVendors.length > 0 && (
         <div className="mb-4 rounded-lg border border-accent/30 bg-accent/5 px-3 py-2.5">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <h3 className="text-xs font-semibold text-text-primary">{t('purchasing.suggestedVendors')}</h3>
+            <h3 className="text-xs font-semibold text-text-primary">
+              {t('purchasing.suggestedVendors')}
+            </h3>
             <button
               type="button"
               onClick={() => setShowVendorSuggestionsModal(true)}
@@ -1218,7 +1430,10 @@ export function PurchaseOrderFormView() {
         </div>
       )}
       <div>
-        <label htmlFor={productSearchId} className="mb-1 block text-xs font-medium text-text-secondary">
+        <label
+          htmlFor={productSearchId}
+          className="mb-1 block text-xs font-medium text-text-secondary"
+        >
           {t('purchasing.productSearchLabel')}
         </label>
         <input
@@ -1254,7 +1469,9 @@ export function PurchaseOrderFormView() {
             className="p-3"
           />
         ) : filteredProducts.length === 0 ? (
-          <p className="px-3 py-6 text-center text-sm text-text-secondary">{t('purchasing.noResults')}</p>
+          <p className="px-3 py-6 text-center text-sm text-text-secondary">
+            {t('purchasing.noResults')}
+          </p>
         ) : (
           <div className="divide-y divide-border">
             {filteredProducts.map((p) => {
@@ -1283,7 +1500,9 @@ export function PurchaseOrderFormView() {
                     )}
                   </span>
                   <span className="mt-1 block text-xs leading-snug text-text-secondary">
-                    {t('purchasing.stock')} {p.stock} · {t('purchasing.referenceCost')} {catalogMoney(Number(p.supplierUnitCost ?? p.averageCost ?? 0))} · {t('purchasing.salePrice')} {catalogMoney(Number(p.unitPrice ?? 0))}
+                    {t('purchasing.stock')} {p.stock} · {t('purchasing.referenceCost')}{' '}
+                    {catalogMoney(Number(p.supplierUnitCost ?? p.averageCost ?? 0))} ·{' '}
+                    {t('purchasing.salePrice')} {catalogMoney(Number(p.unitPrice ?? 0))}
                   </span>
                 </button>
               );
@@ -1315,7 +1534,9 @@ export function PurchaseOrderFormView() {
           </div>
           <div className="flex items-center justify-between gap-2 text-text-secondary">
             <span>{t('purchasing.globalDiscountAmount')}</span>
-            <span className="tabular-nums text-text-primary">-{money(totals.globalDiscountAmount)}</span>
+            <span className="tabular-nums text-text-primary">
+              -{money(totals.globalDiscountAmount)}
+            </span>
           </div>
           <div className="flex items-center justify-between gap-2 text-text-secondary">
             <span>{t('localization.taxes')}</span>
@@ -1323,27 +1544,58 @@ export function PurchaseOrderFormView() {
           </div>
           <div className="flex items-center justify-between gap-2 text-text-secondary">
             <span>{t('purchasing.withholdingAmount')}</span>
-            <span className="tabular-nums text-text-primary">-{money(totals.withholdingAmount)}</span>
+            <span className="tabular-nums text-text-primary">
+              -{money(totals.withholdingAmount)}
+            </span>
           </div>
           {taxBreakdownLabel && (
             <p className="col-span-2 text-xs text-text-secondary">{taxBreakdownLabel}</p>
           )}
           <div className="col-span-2 flex items-center justify-between gap-3 border-t border-border pt-2">
             <span className="font-semibold text-text-primary">{t('sales.pos.total')}</span>
-            <span className="text-xl font-bold tabular-nums text-accent">{money(totals.total)}</span>
+            <span className="text-xl font-bold tabular-nums text-accent">
+              {money(totals.total)}
+            </span>
           </div>
         </div>
       ) : (
         <div className="grid gap-3 sm:grid-cols-2">
-          <FormInput form={form} name="subtotal" label={t('sales.pos.subtotal')} type="number" min={0} step={0.01} inputMode="decimal" />
-          <FormInput form={form} name="taxAmount" label={t('localization.taxes')} type="number" min={0} step={0.01} inputMode="decimal" />
-          <FormInput form={form} name="globalDiscountRate" label={t('purchasing.globalDiscountRate')} type="number" min={0} max={100} step={0.01} inputMode="decimal" />
+          <FormInput
+            form={form}
+            name="subtotal"
+            label={t('sales.pos.subtotal')}
+            type="number"
+            min={0}
+            step={0.01}
+            inputMode="decimal"
+          />
+          <FormInput
+            form={form}
+            name="taxAmount"
+            label={t('localization.taxes')}
+            type="number"
+            min={0}
+            step={0.01}
+            inputMode="decimal"
+          />
+          <FormInput
+            form={form}
+            name="globalDiscountRate"
+            label={t('purchasing.globalDiscountRate')}
+            type="number"
+            min={0}
+            max={100}
+            step={0.01}
+            inputMode="decimal"
+          />
           <div className="flex items-center justify-between gap-3 border-t border-border pt-2 sm:col-span-2">
             <span className="font-semibold text-text-primary">{t('sales.pos.total')}</span>
             <span className="text-xl font-bold tabular-nums text-accent">
-              {money(roundMoney(
-                (subtotal ?? 0) - (subtotal ?? 0) * (globalDiscountRate / 100) + (taxAmount ?? 0),
-              ))}
+              {money(
+                roundMoney(
+                  (subtotal ?? 0) - (subtotal ?? 0) * (globalDiscountRate / 100) + (taxAmount ?? 0),
+                ),
+              )}
             </span>
           </div>
         </div>
@@ -1383,188 +1635,240 @@ export function PurchaseOrderFormView() {
               );
               return (
                 <article key={`${line.productId}:${index}`} className="space-y-3 px-4 py-4">
-                <div className="flex items-start justify-between gap-3">
-                  <div className="min-w-0 flex-1">
-                    <div className="flex min-w-0 items-baseline gap-2">
-                      <span className="shrink-0 font-mono text-xs text-text-secondary">{line.productSku}</span>
-                      <span className="truncate text-sm font-medium text-text-primary">{line.productName}</span>
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="min-w-0 flex-1">
+                      <div className="flex min-w-0 items-baseline gap-2">
+                        <span className="shrink-0 font-mono text-xs text-text-secondary">
+                          {line.productSku}
+                        </span>
+                        <span className="truncate text-sm font-medium text-text-primary">
+                          {line.productName}
+                        </span>
+                      </div>
+                      <div className="mt-1 flex flex-wrap items-center gap-2">
+                        <span
+                          className={`rounded px-1.5 py-0.5 text-[10px] font-medium ${
+                            line.priceSource === 'LIST'
+                              ? 'bg-accent-alpha text-accent'
+                              : line.priceSource === 'MANUAL'
+                                ? 'bg-warning/10 text-warning'
+                                : 'bg-surface-raised text-text-secondary'
+                          }`}
+                        >
+                          {line.priceSource === 'LIST'
+                            ? t('purchasing.priceSourceList')
+                            : t('purchasing.priceSourceManual')}
+                        </span>
+                        {line.priceSource === 'MANUAL' &&
+                          !line.note?.trim() &&
+                          !supplierQuoteReference.trim() && (
+                            <span className="text-[10px] text-error">
+                              {t('purchasing.priceSourceManualHint')}
+                            </span>
+                          )}
+                        {line.listUnitCost != null &&
+                          line.priceSource === 'MANUAL' &&
+                          line.unitCost !== line.listUnitCost && (
+                            <span className="text-[10px] text-text-secondary">
+                              {t('purchasing.priceSourceList')}: {money(line.listUnitCost)}
+                            </span>
+                          )}
+                        {line.priceSource === 'MANUAL' &&
+                          line.referenceCost != null &&
+                          line.referenceCost > 0 && (
+                            <span className="text-[10px] text-text-secondary">
+                              {t('purchasing.priceSourceFallbackHint')}:{' '}
+                              {catalogMoney(line.referenceCost)}
+                            </span>
+                          )}
+                        {line.priceSource === 'LIST' && line.minQuantity != null && (
+                          <span className="text-[10px] text-text-secondary">
+                            {t('purchasing.minimumQuantity')}: {formatNumber(line.minQuantity)}
+                          </span>
+                        )}
+                      </div>
                     </div>
-                    <div className="mt-1 flex flex-wrap items-center gap-2">
-                      <span
-                        className={`rounded px-1.5 py-0.5 text-[10px] font-medium ${
-                          line.priceSource === 'LIST'
-                            ? 'bg-accent-alpha text-accent'
-                            : line.priceSource === 'MANUAL'
-                              ? 'bg-warning/10 text-warning'
-                              : 'bg-surface-raised text-text-secondary'
-                        }`}
+                    <div className="flex shrink-0 items-center gap-2">
+                      <div className="text-right">
+                        <span className="block text-xs text-text-secondary">
+                          {t('sales.pos.subtotal')}
+                        </span>
+                        <span className="text-sm font-semibold tabular-nums text-text-primary">
+                          {money(lineTotal)}
+                        </span>
+                      </div>
+                      <button
+                        type="button"
+                        aria-label={t('purchasing.removeLine').replace(
+                          '{index}',
+                          String(index + 1),
+                        )}
+                        onClick={() => removeLine(index)}
+                        className="flex h-10 w-10 items-center justify-center rounded-lg text-text-secondary transition-colors hover:bg-error/10 hover:text-error focus-visible:ring-2 focus-visible:ring-error"
                       >
-                        {line.priceSource === 'LIST'
-                          ? t('purchasing.priceSourceList')
-                          : t('purchasing.priceSourceManual')}
+                        <X size={16} aria-hidden="true" />
+                      </button>
+                    </div>
+                  </div>
+                  <input
+                    aria-label={`${t('purchasing.lineNote')} ${index + 1}`}
+                    type="text"
+                    value={line.note ?? ''}
+                    onChange={(e) => updateLine(index, { note: e.target.value })}
+                    placeholder={t('purchasing.lineNote')}
+                    className={`w-full ${lineControlClass}`}
+                  />
+                  <div className="grid gap-3 sm:grid-cols-2 2xl:grid-cols-4">
+                    <label className="block min-w-0">
+                      <span className="mb-1 block text-xs text-text-secondary">
+                        {t('purchasing.warehouse')}
                       </span>
-                      {line.priceSource === 'MANUAL' && !line.note?.trim() && (
-                        !supplierQuoteReference.trim() && (
-                          <span className="text-[10px] text-error">{t('purchasing.priceSourceManualHint')}</span>
-                        )
-                      )}
-                      {line.listUnitCost != null && line.priceSource === 'MANUAL' && line.unitCost !== line.listUnitCost && (
-                        <span className="text-[10px] text-text-secondary">
-                          {t('purchasing.priceSourceList')}: {money(line.listUnitCost)}
-                        </span>
-                      )}
-                      {line.priceSource === 'MANUAL' && line.referenceCost != null && line.referenceCost > 0 && (
-                        <span className="text-[10px] text-text-secondary">
-                          {t('purchasing.priceSourceFallbackHint')}: {catalogMoney(line.referenceCost)}
-                        </span>
-                      )}
-                      {line.priceSource === 'LIST' && line.minQuantity != null && (
-                        <span className="text-[10px] text-text-secondary">
-                          {t('purchasing.minimumQuantity')}: {formatNumber(line.minQuantity)}
-                        </span>
-                      )}
-                    </div>
-                  </div>
-                  <div className="flex shrink-0 items-center gap-2">
-                    <div className="text-right">
-                      <span className="block text-xs text-text-secondary">{t('sales.pos.subtotal')}</span>
-                      <span className="text-sm font-semibold tabular-nums text-text-primary">{money(lineTotal)}</span>
-                    </div>
-                    <button
-                      type="button"
-                      aria-label={t('purchasing.removeLine').replace('{index}', String(index + 1))}
-                      onClick={() => removeLine(index)}
-                      className="flex h-10 w-10 items-center justify-center rounded-lg text-text-secondary transition-colors hover:bg-error/10 hover:text-error focus-visible:ring-2 focus-visible:ring-error"
-                    >
-                      <X size={16} aria-hidden="true" />
-                    </button>
-                  </div>
-                </div>
-                <input
-                  aria-label={`${t('purchasing.lineNote')} ${index + 1}`}
-                  type="text"
-                  value={line.note ?? ''}
-                  onChange={(e) => updateLine(index, { note: e.target.value })}
-                  placeholder={t('purchasing.lineNote')}
-                  className={`w-full ${lineControlClass}`}
-                />
-                <div className="grid gap-3 sm:grid-cols-2 2xl:grid-cols-4">
-                  <label className="block min-w-0">
-                    <span className="mb-1 block text-xs text-text-secondary">{t('purchasing.warehouse')}</span>
-                    <select
-                      aria-label={`${t('purchasing.warehouse')} ${index + 1}`}
-                      value={line.warehouseId}
-                      onChange={(e) => updateLine(index, { warehouseId: e.target.value })}
-                      className={`w-full ${lineControlClass}`}
-                    >
-                      <option value="">--</option>
-                      {line.warehouseId && !warehouses.some((w) => w.id === line.warehouseId) && (
-                        <option value={line.warehouseId}>{line.warehouseId}</option>
-                      )}
-                      {warehouses.map((w) => (
-                        <option key={w.id} value={w.id}>{w.name}</option>
-                      ))}
-                    </select>
-                  </label>
-                  <label className="block min-w-0">
-                    <span className="mb-1 block text-xs text-text-secondary">{t('purchasing.quantity')}</span>
-                    <span className="flex items-center gap-2">
-                      <input
-                        aria-label={`${t('purchasing.quantity')} ${index + 1}`}
-                        aria-invalid={
-                          (!allowsFractionalQuantity(line.unitOfMeasure) && !Number.isInteger(line.quantity)) ||
-                          (line.priceSource === 'LIST' && line.minQuantity != null && line.quantity < line.minQuantity) ||
-                          undefined
-                        }
-                        type="number"
-                        min={allowsFractionalQuantity(line.unitOfMeasure) ? 0.0001 : 1}
-                        inputMode="decimal"
-                        step={allowsFractionalQuantity(line.unitOfMeasure) ? 0.0001 : 1}
-                        value={line.quantity}
-                        onChange={(e) => {
-                          const quantity = Number(e.target.value);
-                          if (line.priceSource === 'LIST' && line.minQuantity != null && quantity < line.minQuantity) {
-                            updateLine(index, { quantity, unitCost: 0, priceSource: 'MANUAL' });
-                          } else if (line.priceSource === 'MANUAL' && line.unitCost === 0 &&
-                            line.listUnitCost != null && (line.minQuantity == null || quantity >= line.minQuantity)) {
-                            updateLine(index, {
-                              quantity,
-                              unitCost: line.listUnitCost,
-                              priceSource: 'LIST',
-                            });
-                          } else {
-                            updateLine(index, { quantity });
+                      <select
+                        aria-label={`${t('purchasing.warehouse')} ${index + 1}`}
+                        value={line.warehouseId}
+                        onChange={(e) => updateLine(index, { warehouseId: e.target.value })}
+                        className={`w-full ${lineControlClass}`}
+                      >
+                        <option value="">--</option>
+                        {line.warehouseId && !warehouses.some((w) => w.id === line.warehouseId) && (
+                          <option value={line.warehouseId}>{line.warehouseId}</option>
+                        )}
+                        {warehouses.map((w) => (
+                          <option key={w.id} value={w.id}>
+                            {w.name}
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+                    <label className="block min-w-0">
+                      <span className="mb-1 block text-xs text-text-secondary">
+                        {t('purchasing.quantity')}
+                      </span>
+                      <span className="flex items-center gap-2">
+                        <input
+                          aria-label={`${t('purchasing.quantity')} ${index + 1}`}
+                          aria-invalid={
+                            (!allowsFractionalQuantity(line.unitOfMeasure) &&
+                              !Number.isInteger(line.quantity)) ||
+                            (line.priceSource === 'LIST' &&
+                              line.minQuantity != null &&
+                              line.quantity < line.minQuantity) ||
+                            undefined
                           }
-                        }}
-                        onBlur={(e) => updateLine(index, {
-                          quantity: normalizeOrderQuantity(Number(e.target.value), line.unitOfMeasure),
-                        })}
-                        className={`w-20 min-w-0 ${lineControlClass}`}
-                      />
-                      <span
-                        className="min-w-0 truncate text-xs text-text-secondary"
-                        title={`1 ${line.unitOfMeasure} = ${line.conversionFactor} ${line.baseUnit}`}
-                      >
-                        {line.unitOfMeasure}
+                          type="number"
+                          min={allowsFractionalQuantity(line.unitOfMeasure) ? 0.0001 : 1}
+                          inputMode="decimal"
+                          step={allowsFractionalQuantity(line.unitOfMeasure) ? 0.0001 : 1}
+                          value={line.quantity}
+                          onChange={(e) => {
+                            const quantity = Number(e.target.value);
+                            if (
+                              line.priceSource === 'LIST' &&
+                              line.minQuantity != null &&
+                              quantity < line.minQuantity
+                            ) {
+                              updateLine(index, { quantity, unitCost: 0, priceSource: 'MANUAL' });
+                            } else if (
+                              line.priceSource === 'MANUAL' &&
+                              line.unitCost === 0 &&
+                              line.listUnitCost != null &&
+                              (line.minQuantity == null || quantity >= line.minQuantity)
+                            ) {
+                              updateLine(index, {
+                                quantity,
+                                unitCost: line.listUnitCost,
+                                priceSource: 'LIST',
+                              });
+                            } else {
+                              updateLine(index, { quantity });
+                            }
+                          }}
+                          onBlur={(e) =>
+                            updateLine(index, {
+                              quantity: normalizeOrderQuantity(
+                                Number(e.target.value),
+                                line.unitOfMeasure,
+                              ),
+                            })
+                          }
+                          className={`w-20 min-w-0 ${lineControlClass}`}
+                        />
+                        <span
+                          className="min-w-0 truncate text-xs text-text-secondary"
+                          title={`1 ${line.unitOfMeasure} = ${line.conversionFactor} ${line.baseUnit}`}
+                        >
+                          {line.unitOfMeasure}
+                        </span>
                       </span>
-                    </span>
-                  </label>
-                  <div className="min-w-0">
-                    <label className="block">
-                      <span className="mb-1 block text-xs text-text-secondary">{t('purchasing.unitCost')}</span>
-                      <input
-                        aria-label={`${t('purchasing.unitCost')} ${index + 1}`}
-                        type="number"
-                        min={0.0001}
-                        step={0.0001}
-                        inputMode="decimal"
-                        value={line.unitCost}
-                        onChange={(e) => updateLine(index, {
-                          unitCost: Number(e.target.value),
-                          priceSource: 'MANUAL',
-                        })}
-                        className={`w-full ${lineControlClass}`}
-                      />
                     </label>
-                    <label className="mt-2 block">
-                      <span className="mb-1 block text-xs text-text-secondary">{t('purchasing.discountPercent')}</span>
-                      <input
-                        aria-label={`${t('purchasing.discountPercent')} ${index + 1}`}
-                        type="number"
-                        min={0}
-                        max={100}
-                        step={0.01}
-                        inputMode="decimal"
-                        value={line.discountRate ?? 0}
-                        onChange={(e) => updateLine(index, { discountRate: Number(e.target.value) })}
-                        className={`w-full ${lineControlClass}`}
-                      />
-                    </label>
+                    <div className="min-w-0">
+                      <label className="block">
+                        <span className="mb-1 block text-xs text-text-secondary">
+                          {t('purchasing.unitCost')}
+                        </span>
+                        <input
+                          aria-label={`${t('purchasing.unitCost')} ${index + 1}`}
+                          type="number"
+                          min={0.0001}
+                          step={0.0001}
+                          inputMode="decimal"
+                          value={line.unitCost}
+                          onChange={(e) =>
+                            updateLine(index, {
+                              unitCost: Number(e.target.value),
+                              priceSource: 'MANUAL',
+                            })
+                          }
+                          className={`w-full ${lineControlClass}`}
+                        />
+                      </label>
+                      <label className="mt-2 block">
+                        <span className="mb-1 block text-xs text-text-secondary">
+                          {t('purchasing.discountPercent')}
+                        </span>
+                        <input
+                          aria-label={`${t('purchasing.discountPercent')} ${index + 1}`}
+                          type="number"
+                          min={0}
+                          max={100}
+                          step={0.01}
+                          inputMode="decimal"
+                          value={line.discountRate ?? 0}
+                          onChange={(e) =>
+                            updateLine(index, { discountRate: Number(e.target.value) })
+                          }
+                          className={`w-full ${lineControlClass}`}
+                        />
+                      </label>
+                    </div>
+                    <div className="min-w-0">
+                      <label className="block">
+                        <span className="mb-1 block text-xs text-text-secondary">
+                          {t('purchasing.taxPercent')}
+                        </span>
+                        <input
+                          aria-label={`${t('purchasing.taxPercent')} ${index + 1}`}
+                          type="number"
+                          min={0}
+                          max={100}
+                          step={1}
+                          inputMode="decimal"
+                          value={lineTaxRates(line).salesRate}
+                          onChange={(e) =>
+                            updateLine(index, { taxRate: Number(e.target.value), taxes: undefined })
+                          }
+                          className={`w-full ${lineControlClass}`}
+                        />
+                      </label>
+                      <button
+                        type="button"
+                        onClick={() => openTaxEditor(index)}
+                        className="mt-2 text-left text-xs text-accent hover:underline focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-accent"
+                      >
+                        {t('purchasing.configureTaxes')}
+                      </button>
+                    </div>
                   </div>
-                  <div className="min-w-0">
-                    <label className="block">
-                      <span className="mb-1 block text-xs text-text-secondary">{t('purchasing.taxPercent')}</span>
-                      <input
-                        aria-label={`${t('purchasing.taxPercent')} ${index + 1}`}
-                        type="number"
-                        min={0}
-                        max={100}
-                        step={1}
-                        inputMode="decimal"
-                        value={lineTaxRates(line).salesRate}
-                        onChange={(e) => updateLine(index, { taxRate: Number(e.target.value), taxes: undefined })}
-                        className={`w-full ${lineControlClass}`}
-                      />
-                    </label>
-                    <button
-                      type="button"
-                      onClick={() => openTaxEditor(index)}
-                      className="mt-2 text-left text-xs text-accent hover:underline focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-accent"
-                    >
-                      {t('purchasing.configureTaxes')}
-                    </button>
-                  </div>
-                </div>
                 </article>
               );
             })}
@@ -1621,7 +1925,11 @@ export function PurchaseOrderFormView() {
         <div className="order-1 min-w-0 flex-1">
           <h1 className="page-title text-lg">{t('purchasing.createOrder')}</h1>
           <p className="mt-1 text-sm text-text-secondary">
-            {t(activeStep === 'supplier' ? 'purchasing.supplierStepHint' : 'purchasing.productsStepHint')}
+            {t(
+              activeStep === 'supplier'
+                ? 'purchasing.supplierStepHint'
+                : 'purchasing.productsStepHint',
+            )}
           </p>
         </div>
         <nav
@@ -1646,7 +1954,9 @@ export function PurchaseOrderFormView() {
                   >
                     <span
                       className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-xs font-semibold ${
-                        isActive || isComplete ? 'bg-accent text-on-accent' : 'bg-surface-raised text-text-secondary'
+                        isActive || isComplete
+                          ? 'bg-accent text-on-accent'
+                          : 'bg-surface-raised text-text-secondary'
                       }`}
                     >
                       {index + 1}
@@ -1663,7 +1973,10 @@ export function PurchaseOrderFormView() {
         </span>
       </div>
 
-      <div ref={formScrollRef} className="min-h-0 flex-1 overflow-auto scroll-pt-4 scroll-pb-28 p-0">
+      <div
+        ref={formScrollRef}
+        className="min-h-0 flex-1 overflow-auto scroll-pt-4 scroll-pb-28 p-0"
+      >
         <form
           onSubmit={(e) => {
             e.preventDefault();
@@ -1685,14 +1998,20 @@ export function PurchaseOrderFormView() {
                 <ul className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs">
                   {vendorErrors.length > 0 && (
                     <li>
-                      <a href={`#${vendorInputId}`} className="underline underline-offset-2 hover:text-error/80">
+                      <a
+                        href={`#${vendorInputId}`}
+                        className="underline underline-offset-2 hover:text-error/80"
+                      >
                         {t('purchasing.vendor')}
                       </a>
                     </li>
                   )}
                   {expectedDateErrors.length > 0 && (
                     <li>
-                      <a href="#expectedDate" className="underline underline-offset-2 hover:text-error/80">
+                      <a
+                        href="#expectedDate"
+                        className="underline underline-offset-2 hover:text-error/80"
+                      >
                         {t('purchasing.expectedDate')}
                       </a>
                     </li>
@@ -1709,13 +2028,17 @@ export function PurchaseOrderFormView() {
               <section className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-surface px-4 py-3">
                 <dl className="grid min-w-0 flex-1 gap-x-6 gap-y-2 sm:grid-cols-3">
                   <div className="min-w-0">
-                    <dt className="text-xs text-text-secondary">{t('purchasing.confirmSupplier')}</dt>
+                    <dt className="text-xs text-text-secondary">
+                      {t('purchasing.confirmSupplier')}
+                    </dt>
                     <dd className="truncate text-sm font-medium text-text-primary">
                       {selectedVendor?.legalName || vendorId || '—'}
                     </dd>
                   </div>
                   <div>
-                    <dt className="text-xs text-text-secondary">{t('purchasing.confirmExpectedDate')}</dt>
+                    <dt className="text-xs text-text-secondary">
+                      {t('purchasing.confirmExpectedDate')}
+                    </dt>
                     <dd className="text-sm font-medium text-text-primary">{expectedDate || '—'}</dd>
                   </div>
                   <div>
@@ -1741,20 +2064,20 @@ export function PurchaseOrderFormView() {
 
           {activeStep === 'supplier' && (
             <div className="sticky bottom-0 z-10 flex flex-wrap items-center justify-end gap-3 border-t border-border bg-canvas px-4 py-3 sm:px-6 lg:px-8">
-                <button
-                  type="button"
-                  onClick={() => navigate('/purchasing')}
-                  className="min-h-11 rounded-lg border border-border px-4 py-2.5 text-sm text-text-secondary transition-colors hover:text-text-primary focus-visible:ring-2 focus-visible:ring-accent xl:min-h-0 xl:py-2"
-                >
-                  {t('common.cancel')}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setActiveStep('items')}
-                  className="min-h-11 rounded-lg bg-accent px-4 py-2.5 text-sm font-semibold text-on-accent transition-colors hover:bg-accent/90 focus-visible:ring-2 focus-visible:ring-accent xl:min-h-0 xl:py-2"
-                >
-                  {t('purchasing.continueToProducts')}
-                </button>
+              <button
+                type="button"
+                onClick={() => navigate('/purchasing')}
+                className="min-h-11 rounded-lg border border-border px-4 py-2.5 text-sm text-text-secondary transition-colors hover:text-text-primary focus-visible:ring-2 focus-visible:ring-accent xl:min-h-0 xl:py-2"
+              >
+                {t('common.cancel')}
+              </button>
+              <button
+                type="button"
+                onClick={() => setActiveStep('items')}
+                className="min-h-11 rounded-lg bg-accent px-4 py-2.5 text-sm font-semibold text-on-accent transition-colors hover:bg-accent/90 focus-visible:ring-2 focus-visible:ring-accent xl:min-h-0 xl:py-2"
+              >
+                {t('purchasing.continueToProducts')}
+              </button>
             </div>
           )}
         </form>
@@ -1782,7 +2105,8 @@ export function PurchaseOrderFormView() {
                 <span className="min-w-0">
                   <span className="block truncate text-sm text-text-primary">{v.legalName}</span>
                   <span className="block truncate text-xs text-text-secondary">
-                    {v.taxId}{v.defaultCurrency ? ` · ${v.defaultCurrency}` : ''}
+                    {v.taxId}
+                    {v.defaultCurrency ? ` · ${v.defaultCurrency}` : ''}
                   </span>
                 </span>
                 <span className="flex shrink-0 items-center gap-3">
@@ -1791,7 +2115,9 @@ export function PurchaseOrderFormView() {
                       ? t('purchasing.deliveryDays').replace('{days}', String(v.deliveryDays))
                       : t('purchasing.deliveryUndefined')}
                   </span>
-                  <span className="text-xs font-medium text-accent">{t('purchasing.chooseSuggestedVendor')}</span>
+                  <span className="text-xs font-medium text-accent">
+                    {t('purchasing.chooseSuggestedVendor')}
+                  </span>
                 </span>
               </button>
             ))}
@@ -1824,36 +2150,54 @@ export function PurchaseOrderFormView() {
           <div className="mt-4 max-h-[45vh] overflow-y-auto rounded-xl border border-border bg-canvas">
             <div className="grid gap-3 border-b border-border px-4 py-3 sm:grid-cols-2">
               <div>
-                <p className="text-xs uppercase tracking-wide text-text-secondary">{t('purchasing.confirmSupplier')}</p>
-                <p className="mt-0.5 text-sm font-medium text-text-primary">{selectedVendor?.legalName || vendorId || '—'}</p>
+                <p className="text-xs uppercase tracking-wide text-text-secondary">
+                  {t('purchasing.confirmSupplier')}
+                </p>
+                <p className="mt-0.5 text-sm font-medium text-text-primary">
+                  {selectedVendor?.legalName || vendorId || '—'}
+                </p>
               </div>
               <div>
-                <p className="text-xs uppercase tracking-wide text-text-secondary">{t('purchasing.confirmExpectedDate')}</p>
-                <p className="mt-0.5 text-sm font-medium text-text-primary">{expectedDate || '—'}</p>
+                <p className="text-xs uppercase tracking-wide text-text-secondary">
+                  {t('purchasing.confirmExpectedDate')}
+                </p>
+                <p className="mt-0.5 text-sm font-medium text-text-primary">
+                  {expectedDate || '—'}
+                </p>
               </div>
             </div>
             {hasLines ? (
               <div>
                 <div className="flex items-center justify-between border-b border-border px-4 py-2">
-                  <p className="text-xs font-semibold text-text-primary">{t('purchasing.orderLines')}</p>
+                  <p className="text-xs font-semibold text-text-primary">
+                    {t('purchasing.orderLines')}
+                  </p>
                   <span className="rounded-md bg-surface-raised px-2 py-0.5 text-xs text-text-secondary">
                     {lines.length}
                   </span>
                 </div>
                 <ul className="divide-y divide-border">
                   {lines.map((line, index) => (
-                    <li key={`${line.productId}:${index}`} className="flex items-start justify-between gap-3 px-4 py-2.5">
+                    <li
+                      key={`${line.productId}:${index}`}
+                      className="flex items-start justify-between gap-3 px-4 py-2.5"
+                    >
                       <div className="min-w-0">
                         <p className="truncate text-sm text-text-primary">
-                          <span className="mr-2 font-mono text-xs text-text-secondary">{line.productSku}</span>
+                          <span className="mr-2 font-mono text-xs text-text-secondary">
+                            {line.productSku}
+                          </span>
                           {line.productName}
                         </p>
                         <p className="mt-0.5 text-xs text-text-secondary">
-                          {t('purchasing.quantity')}: {line.quantity}{line.baseUnit ? ` ${line.baseUnit}` : ''}
+                          {t('purchasing.quantity')}: {line.quantity}
+                          {line.baseUnit ? ` ${line.baseUnit}` : ''}
                           {line.warehouseId && (
                             <>
                               <span className="mx-1.5">·</span>
-                              {t('purchasing.warehouse')}: {warehouses.find((w) => w.id === line.warehouseId)?.name ?? line.warehouseId}
+                              {t('purchasing.warehouse')}:{' '}
+                              {warehouses.find((w) => w.id === line.warehouseId)?.name ??
+                                line.warehouseId}
                             </>
                           )}
                           <span className="mx-1.5">·</span>
@@ -1867,7 +2211,9 @@ export function PurchaseOrderFormView() {
                         </p>
                       </div>
                       <div className="shrink-0 text-right">
-                        <p className="text-xs text-text-secondary">{t('purchasing.confirmLineTotal')}</p>
+                        <p className="text-xs text-text-secondary">
+                          {t('purchasing.confirmLineTotal')}
+                        </p>
                         <p className="mt-0.5 text-sm font-medium tabular-nums text-text-primary">
                           {money(roundMoney(line.quantity * line.unitCost))}
                         </p>
@@ -1879,28 +2225,40 @@ export function PurchaseOrderFormView() {
             ) : null}
             <div className="border-t border-border px-4 py-3">
               {!hasLines && (
-                <p className="mb-2 text-xs font-semibold text-text-primary">{t('purchasing.confirmManualTotals')}</p>
+                <p className="mb-2 text-xs font-semibold text-text-primary">
+                  {t('purchasing.confirmManualTotals')}
+                </p>
               )}
               <dl className="space-y-1.5 text-xs">
                 <div className="flex items-center justify-between gap-3">
                   <dt className="text-text-secondary">{t('sales.pos.subtotal')}</dt>
-                  <dd className="tabular-nums text-text-primary">{money(confirmationTotals.subtotal)}</dd>
+                  <dd className="tabular-nums text-text-primary">
+                    {money(confirmationTotals.subtotal)}
+                  </dd>
                 </div>
                 <div className="flex items-center justify-between gap-3">
                   <dt className="text-text-secondary">{t('purchasing.globalDiscountAmount')}</dt>
-                  <dd className="tabular-nums text-text-primary">-{money(confirmationTotals.globalDiscountAmount)}</dd>
+                  <dd className="tabular-nums text-text-primary">
+                    -{money(confirmationTotals.globalDiscountAmount)}
+                  </dd>
                 </div>
                 <div className="flex items-center justify-between gap-3">
                   <dt className="text-text-secondary">{t('localization.taxes')}</dt>
-                  <dd className="tabular-nums text-text-primary">{money(confirmationTotals.taxAmount)}</dd>
+                  <dd className="tabular-nums text-text-primary">
+                    {money(confirmationTotals.taxAmount)}
+                  </dd>
                 </div>
                 <div className="flex items-center justify-between gap-3">
                   <dt className="text-text-secondary">{t('purchasing.withholdingAmount')}</dt>
-                  <dd className="tabular-nums text-text-primary">-{money(confirmationTotals.withholdingAmount)}</dd>
+                  <dd className="tabular-nums text-text-primary">
+                    -{money(confirmationTotals.withholdingAmount)}
+                  </dd>
                 </div>
                 <div className="mt-2 flex items-center justify-between gap-3 border-t border-border pt-2 text-sm font-semibold">
                   <dt className="text-text-primary">{t('sales.pos.total')}</dt>
-                  <dd className="tabular-nums text-text-primary">{money(confirmationTotals.total)}</dd>
+                  <dd className="tabular-nums text-text-primary">
+                    {money(confirmationTotals.total)}
+                  </dd>
                 </div>
               </dl>
             </div>
@@ -1958,8 +2316,13 @@ export function PurchaseOrderFormView() {
                 const taxType = taxTypeFromName(tax.name, false);
                 const included = taxDraft.some((item) => item.taxType === taxType);
                 return (
-                  <label key={tax.id} className="flex items-center justify-between gap-3 rounded-lg border border-border px-3 py-2 text-sm text-text-primary">
-                    <span>{tax.name} ({formatRate(Number(tax.rate ?? 0), 2)}%)</span>
+                  <label
+                    key={tax.id}
+                    className="flex items-center justify-between gap-3 rounded-lg border border-border px-3 py-2 text-sm text-text-primary"
+                  >
+                    <span>
+                      {tax.name} ({formatRate(Number(tax.rate ?? 0), 2)}%)
+                    </span>
                     <input
                       type="checkbox"
                       checked={included}
@@ -1973,8 +2336,13 @@ export function PurchaseOrderFormView() {
           </div>
           <div className="mt-4 space-y-3 border-t border-border pt-4">
             {taxDraft.map((tax) => (
-              <div key={tax.taxType} className="grid grid-cols-[1fr_90px_110px_32px] items-center gap-2 text-xs">
-                <span className="truncate font-mono text-text-primary" title={tax.taxType}>{tax.taxType}</span>
+              <div
+                key={tax.taxType}
+                className="grid grid-cols-[1fr_90px_110px_32px] items-center gap-2 text-xs"
+              >
+                <span className="truncate font-mono text-text-primary" title={tax.taxType}>
+                  {tax.taxType}
+                </span>
                 <input
                   aria-label={`${t('purchasing.taxPercent')} ${tax.taxType}`}
                   type="number"
@@ -1982,12 +2350,16 @@ export function PurchaseOrderFormView() {
                   max={100}
                   step={0.01}
                   value={tax.percentage}
-                  onChange={(event) => updateDraftTax(tax.taxType, { percentage: Number(event.target.value) })}
+                  onChange={(event) =>
+                    updateDraftTax(tax.taxType, { percentage: Number(event.target.value) })
+                  }
                   className="w-full rounded-lg border border-border bg-canvas px-2 py-1.5 text-text-primary focus:border-accent focus:outline-none"
                 />
                 <Switch
                   isSelected={tax.isWithholding}
-                  onChange={(isSelected) => updateDraftTax(tax.taxType, { isWithholding: isSelected })}
+                  onChange={(isSelected) =>
+                    updateDraftTax(tax.taxType, { isWithholding: isSelected })
+                  }
                 >
                   <Switch.Content className="flex cursor-pointer items-center gap-1.5 text-text-secondary">
                     <Switch.Control>
@@ -1999,7 +2371,9 @@ export function PurchaseOrderFormView() {
                 <button
                   type="button"
                   aria-label={`${t('purchasing.removeLine')} ${tax.taxType}`}
-                  onClick={() => setTaxDraft((current) => current.filter((item) => item.taxType !== tax.taxType))}
+                  onClick={() =>
+                    setTaxDraft((current) => current.filter((item) => item.taxType !== tax.taxType))
+                  }
                   className="flex h-8 w-8 items-center justify-center rounded-lg text-text-secondary hover:bg-error/10 hover:text-error"
                 >
                   <X size={14} aria-hidden="true" />

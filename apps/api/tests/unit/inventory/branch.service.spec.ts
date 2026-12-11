@@ -49,13 +49,21 @@ describe('BranchService', () => {
   });
 
   it('returns 404 for a branch of another tenant', async () => {
-    (mockRepo.findBranchById as jest.Mock).mockResolvedValue({ ...baseBranch, tenantId: 'tenant-2' });
+    (mockRepo.findBranchById as jest.Mock).mockResolvedValue({
+      ...baseBranch,
+      tenantId: 'tenant-2',
+    });
 
-    await expect(service.findById('tenant-1', 'branch-1')).rejects.toBeInstanceOf(NotFoundException);
+    await expect(service.findById('tenant-1', 'branch-1')).rejects.toBeInstanceOf(
+      NotFoundException,
+    );
   });
 
   it('returns 404 when updating a branch of another tenant', async () => {
-    (mockRepo.findBranchById as jest.Mock).mockResolvedValue({ ...baseBranch, tenantId: 'tenant-2' });
+    (mockRepo.findBranchById as jest.Mock).mockResolvedValue({
+      ...baseBranch,
+      tenantId: 'tenant-2',
+    });
 
     await expect(service.update('tenant-1', 'branch-1', { name: 'X' })).rejects.toBeInstanceOf(
       NotFoundException,
@@ -67,9 +75,9 @@ describe('BranchService', () => {
     (mockRepo.findBranchById as jest.Mock).mockResolvedValue(baseBranch);
     (mockRepo.countActiveWarehousesByBranch as jest.Mock).mockResolvedValue(2);
 
-    await expect(service.update('tenant-1', 'branch-1', { isActive: false })).rejects.toBeInstanceOf(
-      BadRequestException,
-    );
+    await expect(
+      service.update('tenant-1', 'branch-1', { isActive: false }),
+    ).rejects.toBeInstanceOf(BadRequestException);
     expect(mockRepo.updateBranch).not.toHaveBeenCalled();
   });
 
@@ -164,17 +172,21 @@ describe('BranchService', () => {
   });
 
   it('rejects an invalid fiscal cutoff and timezone', async () => {
-    await expect(service.create({
-      tenantId: 'tenant-1',
-      name: 'Sede',
-      timezone: 'not/a-zone',
-    })).rejects.toBeInstanceOf(BadRequestException);
+    await expect(
+      service.create({
+        tenantId: 'tenant-1',
+        name: 'Sede',
+        timezone: 'not/a-zone',
+      }),
+    ).rejects.toBeInstanceOf(BadRequestException);
 
-    await expect(service.create({
-      tenantId: 'tenant-1',
-      name: 'Sede',
-      fiscalCutoffTime: '25:99',
-    })).rejects.toBeInstanceOf(BadRequestException);
+    await expect(
+      service.create({
+        tenantId: 'tenant-1',
+        name: 'Sede',
+        fiscalCutoffTime: '25:99',
+      }),
+    ).rejects.toBeInstanceOf(BadRequestException);
 
     expect(mockRepo.createBranch).not.toHaveBeenCalled();
   });

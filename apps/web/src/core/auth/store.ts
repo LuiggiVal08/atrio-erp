@@ -56,8 +56,7 @@ export const useAuthStore = create<AuthState>()(
 
       setToken: (token) => set({ token }),
 
-      setUser: (partial) =>
-        set((s) => ({ user: s.user ? { ...s.user, ...partial } : null })),
+      setUser: (partial) => set((s) => ({ user: s.user ? { ...s.user, ...partial } : null })),
 
       setTenants: (tenants) => set({ tenants }),
 
@@ -91,11 +90,13 @@ export const useAuthStore = create<AuthState>()(
       logout: (revokeSession = true) => {
         const token = get().token;
         if (revokeSession && token) {
-          void api.post('/auth/logout', null, {
-            headers: { Authorization: `Bearer ${token}` },
-          }).catch((error: unknown) => {
-            console.error('[Auth] Server logout failed', error);
-          });
+          void api
+            .post('/auth/logout', null, {
+              headers: { Authorization: `Bearer ${token}` },
+            })
+            .catch((error: unknown) => {
+              console.error('[Auth] Server logout failed', error);
+            });
         }
         void queryClient.cancelQueries();
         queryClient.clear();

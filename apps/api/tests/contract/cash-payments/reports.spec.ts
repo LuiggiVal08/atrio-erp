@@ -26,9 +26,7 @@ describe('Cash X/Z Reports API (contract)', () => {
   });
 
   it('GET /api/v1/cash-payments/reports/:id should return 401 without auth', async () => {
-    await request(app.getHttpServer())
-      .get('/api/v1/cash-payments/reports/report-1')
-      .expect(401);
+    await request(app.getHttpServer()).get('/api/v1/cash-payments/reports/report-1').expect(401);
   });
 
   it('GET /api/v1/cash-payments/reports/:id/export should return 401 without auth', async () => {

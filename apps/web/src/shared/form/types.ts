@@ -1,19 +1,6 @@
 import type { ReactFormExtendedApi } from '@tanstack/react-form';
 
-type FormApi = ReactFormExtendedApi<
-  any,
-  any,
-  any,
-  any,
-  any,
-  any,
-  any,
-  any,
-  any,
-  any,
-  any,
-  any
->;
+type FormApi = ReactFormExtendedApi<any, any, any, any, any, any, any, any, any, any, any, any>;
 
 /**
  * The wrappers only need the field/subscription surface. Picking these

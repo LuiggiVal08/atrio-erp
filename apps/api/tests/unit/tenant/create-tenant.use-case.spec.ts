@@ -54,11 +54,15 @@ describe('CreateTenantUseCase', () => {
   });
 
   it('rejects unsupported countries', async () => {
-    await expect(useCase.execute({ ...tenantData, country: 'MX' })).rejects.toThrow(BadRequestException);
+    await expect(useCase.execute({ ...tenantData, country: 'MX' })).rejects.toThrow(
+      BadRequestException,
+    );
   });
 
   it('rejects a provided country that is empty', async () => {
-    await expect(useCase.execute({ ...tenantData, country: '  ' })).rejects.toThrow(BadRequestException);
+    await expect(useCase.execute({ ...tenantData, country: '  ' })).rejects.toThrow(
+      BadRequestException,
+    );
   });
 
   it('rejects a base currency that conflicts with the selected country', async () => {

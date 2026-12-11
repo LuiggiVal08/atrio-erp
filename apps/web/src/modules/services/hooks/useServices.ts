@@ -133,7 +133,8 @@ export function usePayBill() {
 export function useQuickServicePayment() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: async (data: Record<string, unknown>) => (await api.post('/services/quick-pay', data)).data,
+    mutationFn: async (data: Record<string, unknown>) =>
+      (await api.post('/services/quick-pay', data)).data,
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['services'] });
       qc.invalidateQueries({ queryKey: ['service-bills'] });

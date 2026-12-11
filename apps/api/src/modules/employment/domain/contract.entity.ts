@@ -1,14 +1,32 @@
-export type ContractType = 'FULL_TIME' | 'PART_TIME' | 'FIXED_TERM' | 'TEMPORARY' | 'INTERNSHIP' | 'PROBATION';
+export type ContractType =
+  | 'FULL_TIME'
+  | 'PART_TIME'
+  | 'FIXED_TERM'
+  | 'TEMPORARY'
+  | 'INTERNSHIP'
+  | 'PROBATION';
 
 export type ContractStatus = 'DRAFT' | 'ACTIVE' | 'EXPIRED' | 'TERMINATED' | 'CANCELLED';
 
 export type ContractReason =
-  | 'RENEWAL' | 'EXPIRATION' | 'LEGAL_UPDATE' | 'CORRECTION'
-  | 'TERMINATION' | 'CANCELLATION' | 'NEW_HIRE' | 'TRANSFER' | 'OTHER';
+  | 'RENEWAL'
+  | 'EXPIRATION'
+  | 'LEGAL_UPDATE'
+  | 'CORRECTION'
+  | 'TERMINATION'
+  | 'CANCELLATION'
+  | 'NEW_HIRE'
+  | 'TRANSFER'
+  | 'OTHER';
 
-export function computeContractStatus(contract: {
-  startDate: Date; endDate: Date | null; terminatedAt: Date | null;
-}, referenceDate: Date = new Date()): ContractStatus {
+export function computeContractStatus(
+  contract: {
+    startDate: Date;
+    endDate: Date | null;
+    terminatedAt: Date | null;
+  },
+  referenceDate: Date = new Date(),
+): ContractStatus {
   if (contract.terminatedAt) return 'TERMINATED';
   if (contract.startDate > referenceDate) return 'DRAFT';
   if (contract.endDate && contract.endDate < referenceDate) return 'EXPIRED';

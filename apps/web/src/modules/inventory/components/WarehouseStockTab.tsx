@@ -45,8 +45,19 @@ export function WarehouseStockTab({
 
   const readError = (
     <div role="alert" className="text-sm text-error">
-      {locale === 'en' ? 'Could not load the inventory summary.' : 'No se pudo cargar el resumen del inventario.'}
-      {onRetry && <button type="button" onClick={onRetry} disabled={isFetching} className="ml-3 font-semibold text-accent disabled:opacity-50">{isFetching ? t('common.loading') : t('common.retry')}</button>}
+      {locale === 'en'
+        ? 'Could not load the inventory summary.'
+        : 'No se pudo cargar el resumen del inventario.'}
+      {onRetry && (
+        <button
+          type="button"
+          onClick={onRetry}
+          disabled={isFetching}
+          className="ml-3 font-semibold text-accent disabled:opacity-50"
+        >
+          {isFetching ? t('common.loading') : t('common.retry')}
+        </button>
+      )}
     </div>
   );
 
@@ -69,12 +80,18 @@ export function WarehouseStockTab({
 
   const healthTotal =
     summary.health.healthy + summary.health.low + summary.health.out + summary.health.overstock;
-  const categories = summary.categories.filter((category) => category.value > 0 || category.units > 0);
+  const categories = summary.categories.filter(
+    (category) => category.value > 0 || category.units > 0,
+  );
 
   return (
     <div className="grid gap-4">
       {isError && readError}
-      {isFetching && <p role="status" className="text-xs text-text-secondary">{t('common.loading')}</p>}
+      {isFetching && (
+        <p role="status" className="text-xs text-text-secondary">
+          {t('common.loading')}
+        </p>
+      )}
       <p className="text-xs text-text-secondary">
         {locale === 'en'
           ? 'Stock is recorded per warehouse, not per bin. Quantities mix product units without conversion; their sum is not a comparable physical quantity.'
@@ -82,7 +99,13 @@ export function WarehouseStockTab({
       </p>
       <div className="grid gap-3 sm:grid-cols-3">
         <StatCard label={t('inventory.warehouseView.skuCount')} value={summary.skuCount} />
-        <StatCard label={locale === 'en' ? 'Sum without unit conversion' : 'Suma sin conversión de unidades'} value={summary.totalUnits} format={(value) => quantity(value, locale)} />
+        <StatCard
+          label={
+            locale === 'en' ? 'Sum without unit conversion' : 'Suma sin conversión de unidades'
+          }
+          value={summary.totalUnits}
+          format={(value) => quantity(value, locale)}
+        />
         <StatCard
           label={t('inventory.warehouseView.totalValue')}
           value={summary.totalValue}
@@ -95,7 +118,9 @@ export function WarehouseStockTab({
           <h3 className="text-sm font-semibold text-text-primary">
             {t('inventory.warehouseView.healthTitle')}
           </h3>
-          <span className="font-mono text-xs tabular-nums text-text-secondary">{quantity(healthTotal, locale)} SKU</span>
+          <span className="font-mono text-xs tabular-nums text-text-secondary">
+            {quantity(healthTotal, locale)} SKU
+          </span>
         </div>
         {healthTotal === 0 ? (
           <p className="text-sm text-text-secondary">{t('inventory.warehouseView.noStock')}</p>
@@ -117,13 +142,18 @@ export function WarehouseStockTab({
             </div>
             <div className="mt-3 flex flex-wrap gap-x-4 gap-y-2">
               {HEALTH_SEGMENTS.map((segment) => (
-                <span key={segment.key} className="inline-flex items-center gap-1.5 text-xs text-text-secondary">
+                <span
+                  key={segment.key}
+                  className="inline-flex items-center gap-1.5 text-xs text-text-secondary"
+                >
                   <span
                     className="h-2 w-2 rounded-full"
                     style={{ backgroundColor: segment.color }}
                     aria-hidden="true"
                   />
-                  {t(`inventory.warehouseView.health${segment.key[0].toUpperCase()}${segment.key.slice(1)}`)}
+                  {t(
+                    `inventory.warehouseView.health${segment.key[0].toUpperCase()}${segment.key.slice(1)}`,
+                  )}
                   <span className="font-mono font-semibold text-text-primary">
                     {summary.health[segment.key]}
                   </span>
@@ -180,7 +210,9 @@ export function WarehouseStockTab({
                 <thead>
                   <tr className="border-b border-border text-[10px] uppercase tracking-wider text-text-secondary">
                     <th className="px-2 py-2 text-left">{t('inventory.warehouseView.category')}</th>
-                    <th className="px-2 py-2 text-right">{locale === 'en' ? 'Mixed quantities' : 'Cantidades mixtas'}</th>
+                    <th className="px-2 py-2 text-right">
+                      {locale === 'en' ? 'Mixed quantities' : 'Cantidades mixtas'}
+                    </th>
                     <th className="px-2 py-2 text-right">{t('inventory.warehouseView.value')}</th>
                   </tr>
                 </thead>
@@ -191,7 +223,9 @@ export function WarehouseStockTab({
                         <span className="flex items-center gap-2">
                           <span
                             className="h-2 w-2 shrink-0 rounded-full"
-                            style={{ backgroundColor: CATEGORY_COLORS[index % CATEGORY_COLORS.length] }}
+                            style={{
+                              backgroundColor: CATEGORY_COLORS[index % CATEGORY_COLORS.length],
+                            }}
                             aria-hidden="true"
                           />
                           {category.name ?? t('inventory.warehouseView.noCategory')}
@@ -226,7 +260,9 @@ function StatCard({
 }) {
   return (
     <div className="rounded-xl border border-border bg-surface px-4 py-3">
-      <div className="text-[10px] font-semibold uppercase tracking-wider text-text-secondary">{label}</div>
+      <div className="text-[10px] font-semibold uppercase tracking-wider text-text-secondary">
+        {label}
+      </div>
       <div className="mt-1 text-lg font-semibold tabular-nums text-text-primary">
         <AnimatedNumber value={value} format={format} enabled={false} />
       </div>

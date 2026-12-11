@@ -29,7 +29,10 @@ export function BranchDetailView() {
   const { data: warehouses = [], isLoading: warehousesLoading } = warehousesQuery;
   const employeesQuery = useEmployees();
   const { data: employees = [] } = employeesQuery;
-  const readFailure = locale === 'en' ? 'Could not load branch data. Try again.' : 'No se pudieron cargar los datos de la sucursal. Reintenta.';
+  const readFailure =
+    locale === 'en'
+      ? 'Could not load branch data. Try again.'
+      : 'No se pudieron cargar los datos de la sucursal. Reintenta.';
   const updateBranch = useUpdateBranch();
   const [editOpen, setEditOpen] = useState(false);
   const warehousesRef = useRef<HTMLElement>(null);
@@ -88,9 +91,18 @@ export function BranchDetailView() {
     return (
       <div className="grid place-items-center gap-3 p-10 text-center">
         <p role={isError ? 'alert' : undefined} className="text-sm text-text-secondary">
-          {(error as { response?: { status?: number } })?.response?.status === 404 ? t('inventory.branchView.notFound') : readFailure}
+          {(error as { response?: { status?: number } })?.response?.status === 404
+            ? t('inventory.branchView.notFound')
+            : readFailure}
         </p>
-        <button type="button" onClick={() => void refetch()} disabled={isFetching} className="text-xs font-semibold text-accent disabled:opacity-50">{isFetching ? t('common.loading') : t('common.retry')}</button>
+        <button
+          type="button"
+          onClick={() => void refetch()}
+          disabled={isFetching}
+          className="text-xs font-semibold text-accent disabled:opacity-50"
+        >
+          {isFetching ? t('common.loading') : t('common.retry')}
+        </button>
         <Link
           to="/inventory/branches"
           className="text-xs font-semibold text-accent hover:underline"
@@ -101,7 +113,9 @@ export function BranchDetailView() {
     );
   }
 
-  const blockedDeactivation = branch.isActive && (activeWarehouses > 0 || warehousesQuery.isPending || warehousesQuery.isError);
+  const blockedDeactivation =
+    branch.isActive &&
+    (activeWarehouses > 0 || warehousesQuery.isPending || warehousesQuery.isError);
 
   const detailItems: { label: string; value: string | null; mono?: boolean }[] = [
     { label: t('inventory.branchView.name'), value: branch.name },
@@ -176,10 +190,22 @@ export function BranchDetailView() {
 
       <div className="min-h-0 flex-1 overflow-y-auto p-6">
         <div className="mx-auto grid w-full max-w-3xl gap-6">
-          {(isError || employeesQuery.isError) && <div role="alert" className="text-sm text-error">
-            {readFailure}
-            <button type="button" onClick={() => { void refetch(); void employeesQuery.refetch(); }} disabled={isFetching || employeesQuery.isFetching} className="ml-3 font-semibold text-accent disabled:opacity-50">{t('common.retry')}</button>
-          </div>}
+          {(isError || employeesQuery.isError) && (
+            <div role="alert" className="text-sm text-error">
+              {readFailure}
+              <button
+                type="button"
+                onClick={() => {
+                  void refetch();
+                  void employeesQuery.refetch();
+                }}
+                disabled={isFetching || employeesQuery.isFetching}
+                className="ml-3 font-semibold text-accent disabled:opacity-50"
+              >
+                {t('common.retry')}
+              </button>
+            </div>
+          )}
           <section
             aria-label={t('inventory.branchView.detailsTitle')}
             className="overflow-hidden rounded-xl border border-border bg-surface"
@@ -216,28 +242,52 @@ export function BranchDetailView() {
                   {t('inventory.branchView.warehousesHint')}
                 </p>
               </div>
-              {branch.isActive && <Link
-                to={`/inventory/warehouses?branch=${branch.id}`}
-                className="inline-flex shrink-0 items-center gap-1.5 rounded-lg bg-accent min-h-10 px-5 py-2.5 text-sm font-semibold text-on-accent hover:bg-accent-hover"
-              >
-                <Plus size={13} aria-hidden="true" />
-                {t('inventory.branchView.newWarehouse')}
-              </Link>}
+              {branch.isActive && (
+                <Link
+                  to={`/inventory/warehouses?branch=${branch.id}`}
+                  className="inline-flex shrink-0 items-center gap-1.5 rounded-lg bg-accent min-h-10 px-5 py-2.5 text-sm font-semibold text-on-accent hover:bg-accent-hover"
+                >
+                  <Plus size={13} aria-hidden="true" />
+                  {t('inventory.branchView.newWarehouse')}
+                </Link>
+              )}
             </div>
 
-            {!branch.isActive && <p className="mb-3 text-xs text-text-secondary">{locale === 'en' ? 'Activate the branch before adding warehouses.' : 'Activa la sucursal antes de agregar almacenes.'}</p>}
-            {warehousesQuery.isError && <div role="alert" className="mb-3 text-sm text-error">
-              {locale === 'en' ? 'Could not load branch warehouses.' : 'No se pudieron cargar los almacenes de la sucursal.'}
-              <button type="button" onClick={() => void warehousesQuery.refetch()} disabled={warehousesQuery.isFetching} className="ml-3 font-semibold text-accent disabled:opacity-50">{t('common.retry')}</button>
-            </div>}
-            {warehousesQuery.isFetching && warehouses.length > 0 && <p role="status" className="mb-3 text-xs text-text-secondary">{t('common.loading')}</p>}
+            {!branch.isActive && (
+              <p className="mb-3 text-xs text-text-secondary">
+                {locale === 'en'
+                  ? 'Activate the branch before adding warehouses.'
+                  : 'Activa la sucursal antes de agregar almacenes.'}
+              </p>
+            )}
+            {warehousesQuery.isError && (
+              <div role="alert" className="mb-3 text-sm text-error">
+                {locale === 'en'
+                  ? 'Could not load branch warehouses.'
+                  : 'No se pudieron cargar los almacenes de la sucursal.'}
+                <button
+                  type="button"
+                  onClick={() => void warehousesQuery.refetch()}
+                  disabled={warehousesQuery.isFetching}
+                  className="ml-3 font-semibold text-accent disabled:opacity-50"
+                >
+                  {t('common.retry')}
+                </button>
+              </div>
+            )}
+            {warehousesQuery.isFetching && warehouses.length > 0 && (
+              <p role="status" className="mb-3 text-xs text-text-secondary">
+                {t('common.loading')}
+              </p>
+            )}
             {warehousesLoading ? (
               <div className="grid gap-2">
                 {Array.from({ length: 3 }).map((_, index) => (
                   <Skeleton key={index} variant="rect" height={56} />
                 ))}
               </div>
-            ) : warehousesQuery.isError && warehouses.length === 0 ? null : branchWarehouses.length === 0 ? (
+            ) : warehousesQuery.isError &&
+              warehouses.length === 0 ? null : branchWarehouses.length === 0 ? (
               <div className="rounded-xl border border-dashed border-border px-4 py-10 text-center">
                 <WarehouseIcon
                   size={28}
@@ -402,11 +452,7 @@ function BranchEditModal({
               label={t('inventory.branchView.address')}
             />
           </div>
-          <FormPhoneInput
-            form={form}
-            name="phone"
-            label={t('inventory.branchView.phone')}
-          />
+          <FormPhoneInput form={form} name="phone" label={t('inventory.branchView.phone')} />
           <FormCombobox
             form={form}
             name="managerEmployeeId"

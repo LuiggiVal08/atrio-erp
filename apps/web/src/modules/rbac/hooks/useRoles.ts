@@ -7,7 +7,9 @@ interface Role {
   name: string;
   description?: string;
   isSystem: boolean;
-  permissions: { permission: { id: string; code: string; name: string; module: string; action: string } }[];
+  permissions: {
+    permission: { id: string; code: string; name: string; module: string; action: string };
+  }[];
 }
 
 function useTenantId() {
@@ -44,7 +46,15 @@ export function useUpdateRole() {
   const queryClient = useQueryClient();
   const tenantId = useTenantId();
   return useMutation({
-    mutationFn: async ({ id, ...data }: { id: string; name: string; description?: string; permissionIds: string[] }) => {
+    mutationFn: async ({
+      id,
+      ...data
+    }: {
+      id: string;
+      name: string;
+      description?: string;
+      permissionIds: string[];
+    }) => {
       const res = await api.patch(`/tenants/${tenantId}/rbac/roles/${id}`, data);
       return res.data;
     },

@@ -68,7 +68,11 @@ export class PrismaFiscalDocumentRepository implements FiscalDocumentRepository 
             documentNumber: true,
             documentType: true,
             createdAt: true,
-            fiscalDocuments: { take: 1, orderBy: { createdAt: 'desc' }, select: { fiscalNumber: true, cufe: true } },
+            fiscalDocuments: {
+              take: 1,
+              orderBy: { createdAt: 'desc' },
+              select: { fiscalNumber: true, cufe: true },
+            },
           },
         },
       },
@@ -149,7 +153,11 @@ export class PrismaFiscalDocumentRepository implements FiscalDocumentRepository 
           }
         : null,
       paymentMeans: invoice?.creditDueDate
-        ? { code: '2', meansName: 'Crédito', dueDate: invoice.creditDueDate.toISOString().slice(0, 10) }
+        ? {
+            code: '2',
+            meansName: 'Crédito',
+            dueDate: invoice.creditDueDate.toISOString().slice(0, 10),
+          }
         : { code: '1', meansName: 'Contado' },
       idempotencyKey: `fiscal:${document.id}`,
     };
@@ -199,108 +207,115 @@ export class PrismaFiscalDocumentRepository implements FiscalDocumentRepository 
   }
 
   async completeSubmission(update: FiscalSubmissionUpdate): Promise<FiscalDocumentRecord> {
-    return this.prisma.$transaction(async (tx) => {
-      const resultData = {
-        status: STATUS[update.intermediateStatus ?? update.nextStatus],
-        attempt: update.attempt,
-        fiscalNumber: update.result.fiscalNumber,
-        cufe: update.result.cufe,
-        controlNumber: update.result.controlNumber,
-        qrPayload: update.result.qrPayload,
-        metadata: update.result.metadata as Prisma.InputJsonValue | undefined,
-        lastError: update.result.lastError ?? null,
-      };
+    return this.prisma.$transaction(
+      async (tx) => {
+        const resultData = {
+          status: STATUS[update.intermediateStatus ?? update.nextStatus],
+          attempt: update.attempt,
+          fiscalNumber: update.result.fiscalNumber,
+          cufe: update.result.cufe,
+          controlNumber: update.result.controlNumber,
+          qrPayload: update.result.qrPayload,
+          metadata: update.result.metadata as Prisma.InputJsonValue | undefined,
+          lastError: update.result.lastError ?? null,
+        };
 
-      const first = await tx.fiscalDocument.updateMany({
-        where: {
-          id: update.fiscalDocumentId,
-          status: STATUS[update.expectedStatus],
-        },
-        data: resultData,
-      });
-      if (first.count !== 1) {
-        throw new Error(`Fiscal document ${update.fiscalDocumentId} is no longer in the expected state`);
-      }
-
-      if (update.intermediateStatus) {
-        const second = await tx.fiscalDocument.updateMany({
+        const first = await tx.fiscalDocument.updateMany({
           where: {
             id: update.fiscalDocumentId,
-            status: STATUS[update.intermediateStatus],
+            status: STATUS[update.expectedStatus],
           },
-          data: { status: STATUS[update.nextStatus] },
+          data: resultData,
         });
-        if (second.count !== 1) {
-          throw new Error(`Fiscal document ${update.fiscalDocumentId} failed the final transition`);
+        if (first.count !== 1) {
+          throw new Error(
+            `Fiscal document ${update.fiscalDocumentId} is no longer in the expected state`,
+          );
         }
-      }
 
-      const row = await tx.fiscalDocument.findUniqueOrThrow({
-        where: { id: update.fiscalDocumentId },
-      });
+        if (update.intermediateStatus) {
+          const second = await tx.fiscalDocument.updateMany({
+            where: {
+              id: update.fiscalDocumentId,
+              status: STATUS[update.intermediateStatus],
+            },
+            data: { status: STATUS[update.nextStatus] },
+          });
+          if (second.count !== 1) {
+            throw new Error(
+              `Fiscal document ${update.fiscalDocumentId} failed the final transition`,
+            );
+          }
+        }
 
-      await tx.salesInvoice.updateMany({
-        where: { documentId: row.documentId },
-        data: {
-          fiscalStatus:
-            update.nextStatus === FiscalStatus.AUTHORIZED ? 'posted' : 'pending',
-          fiscalNumber: update.result.fiscalNumber ?? null,
-          cufe: update.result.cufe ?? null,
-          qrUrl: update.result.qrPayload ?? null,
-          dianXml: update.artifacts.find(
-            (artifact) => artifact.kind === 'DIAN_APPLICATION_RESPONSE',
-          )?.content,
-          fiscalError: update.result.lastError ?? null,
-          fiscalSentAt:
-            update.nextStatus === FiscalStatus.SUBMITTED ||
-            update.nextStatus === FiscalStatus.AUTHORIZED
-              ? new Date()
-              : undefined,
-          fiscalPostedAt:
-            update.nextStatus === FiscalStatus.AUTHORIZED ? new Date() : undefined,
-        },
-      });
+        const row = await tx.fiscalDocument.findUniqueOrThrow({
+          where: { id: update.fiscalDocumentId },
+        });
 
-      for (const artifact of update.artifacts) {
-        const checksumSha256 =
-          artifact.checksumSha256 ??
-          createHash('sha256').update(artifact.content ?? '').digest('hex');
-        await tx.fiscalArtifact.upsert({
-          where: {
-            fiscalDocumentId_kind_checksumSha256: {
+        await tx.salesInvoice.updateMany({
+          where: { documentId: row.documentId },
+          data: {
+            fiscalStatus: update.nextStatus === FiscalStatus.AUTHORIZED ? 'posted' : 'pending',
+            fiscalNumber: update.result.fiscalNumber ?? null,
+            cufe: update.result.cufe ?? null,
+            qrUrl: update.result.qrPayload ?? null,
+            dianXml: update.artifacts.find(
+              (artifact) => artifact.kind === 'DIAN_APPLICATION_RESPONSE',
+            )?.content,
+            fiscalError: update.result.lastError ?? null,
+            fiscalSentAt:
+              update.nextStatus === FiscalStatus.SUBMITTED ||
+              update.nextStatus === FiscalStatus.AUTHORIZED
+                ? new Date()
+                : undefined,
+            fiscalPostedAt: update.nextStatus === FiscalStatus.AUTHORIZED ? new Date() : undefined,
+          },
+        });
+
+        for (const artifact of update.artifacts) {
+          const checksumSha256 =
+            artifact.checksumSha256 ??
+            createHash('sha256')
+              .update(artifact.content ?? '')
+              .digest('hex');
+          await tx.fiscalArtifact.upsert({
+            where: {
+              fiscalDocumentId_kind_checksumSha256: {
+                fiscalDocumentId: update.fiscalDocumentId,
+                kind: artifact.kind,
+                checksumSha256,
+              },
+            },
+            create: {
+              tenantId: update.tenantId,
               fiscalDocumentId: update.fiscalDocumentId,
               kind: artifact.kind,
+              uri: artifact.uri ?? null,
+              content: artifact.content ?? null,
               checksumSha256,
+              metadata: artifact.metadata as Prisma.InputJsonValue | undefined,
             },
+            update: {},
+          });
+        }
+
+        await this.appendOutboxEvent(tx, {
+          tenantId: update.tenantId,
+          dedupeKey: `${update.eventType}:${update.fiscalDocumentId}:${update.attempt}`,
+          eventType: update.eventType,
+          aggregateId: update.fiscalDocumentId,
+          payload: {
+            status: update.nextStatus,
+            attempt: update.attempt,
+            lastError: update.result.lastError ?? null,
           },
-          create: {
-            tenantId: update.tenantId,
-            fiscalDocumentId: update.fiscalDocumentId,
-            kind: artifact.kind,
-            uri: artifact.uri ?? null,
-            content: artifact.content ?? null,
-            checksumSha256,
-            metadata: artifact.metadata as Prisma.InputJsonValue | undefined,
-          },
-          update: {},
+          actorId: update.actorId,
         });
-      }
 
-      await this.appendOutboxEvent(tx, {
-        tenantId: update.tenantId,
-        dedupeKey: `${update.eventType}:${update.fiscalDocumentId}:${update.attempt}`,
-        eventType: update.eventType,
-        aggregateId: update.fiscalDocumentId,
-        payload: {
-          status: update.nextStatus,
-          attempt: update.attempt,
-          lastError: update.result.lastError ?? null,
-        },
-        actorId: update.actorId,
-      });
-
-      return this.toRecord(row as FiscalDocumentRow);
-    }, { isolationLevel: 'Serializable' });
+        return this.toRecord(row as FiscalDocumentRow);
+      },
+      { isolationLevel: 'Serializable' },
+    );
   }
 
   private async appendOutboxEvent(

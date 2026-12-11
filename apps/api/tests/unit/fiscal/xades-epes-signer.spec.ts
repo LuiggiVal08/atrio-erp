@@ -12,7 +12,9 @@ describe('XadesEpesSigner', () => {
     const { execSync } = await import('node:child_process');
     const tmp = `/tmp/dian-test-${Date.now()}`;
     execSync(`mkdir -p ${tmp}`);
-    execSync(`openssl req -x509 -newkey rsa:2048 -keyout ${tmp}/key.pem -out ${tmp}/cert.pem -days 1 -nodes -subj "/CN=Test" 2>/dev/null`);
+    execSync(
+      `openssl req -x509 -newkey rsa:2048 -keyout ${tmp}/key.pem -out ${tmp}/cert.pem -days 1 -nodes -subj "/CN=Test" 2>/dev/null`,
+    );
     const fs = await import('node:fs');
     const certPem = fs.readFileSync(`${tmp}/cert.pem`, 'utf8');
     const keyPem = fs.readFileSync(`${tmp}/key.pem`, 'utf8');

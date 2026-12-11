@@ -21,9 +21,11 @@ function nameToHash(name: string): number {
 }
 
 function getInitials(name: string): string {
-  return name
-    .split(' ')
-    .map((n) => n[0]?.toUpperCase() || '')
-    .join('')
-    .slice(0, 2) || '?';
+  return (
+    name
+      .split(' ')
+      .map((n) => n[0]?.toUpperCase() || '')
+      .join('')
+      .slice(0, 2) || '?'
+  );
 }

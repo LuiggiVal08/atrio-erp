@@ -231,18 +231,16 @@ describe('Payroll Period Flow (vertical)', () => {
         },
       });
 
-      const paid = await useCase.payWithBank(
-        periodId,
-        seed.tenantId,
-        bankAccount.id,
-        seed.userId,
-      );
+      const paid = await useCase.payWithBank(periodId, seed.tenantId, bankAccount.id, seed.userId);
       expect(paid.status).toBe('PAID');
-      expect((await prisma.bankAccount.findUniqueOrThrow({ where: { id: bankAccount.id } })).balance)
-        .toBe(500);
-      expect(await prisma.bankMovement.count({
-        where: { referenceId: periodId, referenceType: 'payroll-period', type: 'out' },
-      })).toBe(1);
+      expect(
+        (await prisma.bankAccount.findUniqueOrThrow({ where: { id: bankAccount.id } })).balance,
+      ).toBe(500);
+      expect(
+        await prisma.bankMovement.count({
+          where: { referenceId: periodId, referenceType: 'payroll-period', type: 'out' },
+        }),
+      ).toBe(1);
 
       expect(events.length).toBe(1);
       const [payEvent] = events;
@@ -276,7 +274,12 @@ describe('Payroll Period Flow (vertical)', () => {
       const periodId = periods[0].id;
 
       await expect(
-        useCase.payWithBank(periodId, seed.tenantId, '00000000-0000-0000-0000-000000000000', seed.userId),
+        useCase.payWithBank(
+          periodId,
+          seed.tenantId,
+          '00000000-0000-0000-0000-000000000000',
+          seed.userId,
+        ),
       ).rejects.toThrow();
       await expect(useCase.close(periodId)).rejects.toThrow();
     });
@@ -284,13 +287,16 @@ describe('Payroll Period Flow (vertical)', () => {
     it('should enforce only one OPEN period per tenant', async () => {
       // Create a throwaway OPEN period, then try creating another — should fail
       const throwaway = await useCase.createPeriod(
-        seed.tenantId, '2024-08-01', '2024-08-31', 'Throwaway',
+        seed.tenantId,
+        '2024-08-01',
+        '2024-08-31',
+        'Throwaway',
       );
       expect(throwaway.status).toBe('OPEN');
 
-      await expect(
-        useCase.createPeriod(seed.tenantId, '2024-09-01', '2024-09-30'),
-      ).rejects.toThrow('An open payroll period already exists for this tenant');
+      await expect(useCase.createPeriod(seed.tenantId, '2024-09-01', '2024-09-30')).rejects.toThrow(
+        'An open payroll period already exists for this tenant',
+      );
     });
   });
 });

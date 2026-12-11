@@ -3,7 +3,14 @@ import api from '@/shared/lib/api/client';
 import { listQueryOptions } from '@/core/lib/query-defaults';
 
 export interface CashRegisterDetail {
-  register: { id: string; name: string; location: string; currency: string; balance: number; isActive: boolean };
+  register: {
+    id: string;
+    name: string;
+    location: string;
+    currency: string;
+    balance: number;
+    isActive: boolean;
+  };
   session: null | {
     id: string;
     status: string;

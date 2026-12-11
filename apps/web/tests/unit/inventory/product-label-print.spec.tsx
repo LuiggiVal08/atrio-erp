@@ -62,11 +62,15 @@ vi.mock('@/modules/inventory/components/ProductImageGallery', () => ({
   ProductImageGallery: () => null,
 }));
 vi.mock('@/modules/inventory/components/ProductBarcodeLabel', () => ({
-  ProductBarcodeLabel: ({ barcode }: { barcode: string }) => <div data-testid="barcode-label">{barcode}</div>,
+  ProductBarcodeLabel: ({ barcode }: { barcode: string }) => (
+    <div data-testid="barcode-label">{barcode}</div>
+  ),
 }));
 
 function renderDetail(id = 'p-1') {
-  const client = new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } });
+  const client = new QueryClient({
+    defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
+  });
   return render(
     <MemoryRouter initialEntries={[`/inventory/${id}`]}>
       <QueryClientProvider client={client}>
@@ -107,7 +111,9 @@ describe('product label printing', () => {
 
     const input = screen.getByRole('textbox', { name: 'Copias' }) as HTMLInputElement;
     expect(input.value).toBe('1');
-    expect((screen.getByRole('button', { name: 'Quitar una copia' }) as HTMLButtonElement).disabled).toBe(true);
+    expect(
+      (screen.getByRole('button', { name: 'Quitar una copia' }) as HTMLButtonElement).disabled,
+    ).toBe(true);
     expect(screen.queryByText('×1')).toBeNull();
   });
 
@@ -136,11 +142,15 @@ describe('product label printing', () => {
     fireEvent.change(input, { target: { value: '150' } });
     expect((input as HTMLInputElement).value).toBe('100');
     expect(sheetCopies()).toBe(100);
-    expect((screen.getByRole('button', { name: 'Agregar una copia' }) as HTMLButtonElement).disabled).toBe(true);
+    expect(
+      (screen.getByRole('button', { name: 'Agregar una copia' }) as HTMLButtonElement).disabled,
+    ).toBe(true);
 
     fireEvent.change(input, { target: { value: '0' } });
     expect((input as HTMLInputElement).value).toBe('1');
-    expect((screen.getByRole('button', { name: 'Quitar una copia' }) as HTMLButtonElement).disabled).toBe(true);
+    expect(
+      (screen.getByRole('button', { name: 'Quitar una copia' }) as HTMLButtonElement).disabled,
+    ).toBe(true);
   });
 
   it('supports arrow keys on the copies input', async () => {
@@ -173,6 +183,8 @@ describe('product label printing', () => {
     expect(screen.queryByRole('button', { name: 'Imprimir etiqueta' })).toBeNull();
     expect(getSheet()).toBeNull();
     expect(screen.queryByRole('button', { name: 'Generar código interno' })).toBeNull();
-    expect(screen.getByText('El código de barras se genera automáticamente al crear el producto.')).toBeDefined();
+    expect(
+      screen.getByText('El código de barras se genera automáticamente al crear el producto.'),
+    ).toBeDefined();
   });
 });

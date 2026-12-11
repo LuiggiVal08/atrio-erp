@@ -56,19 +56,21 @@ describe('report definition form', () => {
   });
 
   it('loads and updates an existing definition', async () => {
-    state.definitions = [{
-      id: 'def-1',
-      tenantId: 'tenant-1',
-      name: 'Inventario',
-      type: 'INVENTORY',
-      format: 'PDF',
-      schedule: '0 7 * * *',
-      recipients: ['admin@ejemplo.com'],
-      enabled: true,
-      createdById: 'user-1',
-      createdAt: '2026-01-01',
-      updatedAt: '2026-01-01',
-    }];
+    state.definitions = [
+      {
+        id: 'def-1',
+        tenantId: 'tenant-1',
+        name: 'Inventario',
+        type: 'INVENTORY',
+        format: 'PDF',
+        schedule: '0 7 * * *',
+        recipients: ['admin@ejemplo.com'],
+        enabled: true,
+        createdById: 'user-1',
+        createdAt: '2026-01-01',
+        updatedAt: '2026-01-01',
+      },
+    ];
     render(<ReportDefinitionsView />);
     fireEvent.click(screen.getByTitle('Editar'));
     const nameInput = screen.getByLabelText('Nombre');

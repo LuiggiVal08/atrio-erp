@@ -25,11 +25,21 @@ vi.mock('@/core/components/VirtualGrid', () => ({
       {data.map((row: any) => (
         <div key={row.id}>
           <span>{columns.find((column: any) => column.key === 'type').render(row.type, row)}</span>
-          <span>{columns.find((column: any) => column.key === 'commissionRate').render(row.commissionRate, row)}</span>
+          <span>
+            {columns
+              .find((column: any) => column.key === 'commissionRate')
+              .render(row.commissionRate, row)}
+          </span>
           {columns.find((column: any) => column.key === 'applyTransactionTax') && (
-            <span>{columns.find((column: any) => column.key === 'applyTransactionTax').render(row.applyTransactionTax, row)}</span>
+            <span>
+              {columns
+                .find((column: any) => column.key === 'applyTransactionTax')
+                .render(row.applyTransactionTax, row)}
+            </span>
           )}
-          <span>{columns.find((column: any) => column.key === 'defaultAccountId').render(null, row)}</span>
+          <span>
+            {columns.find((column: any) => column.key === 'defaultAccountId').render(null, row)}
+          </span>
           <span>{columns.find((column: any) => column.key === 'actions').render(null, row)}</span>
         </div>
       ))}
@@ -39,39 +49,44 @@ vi.mock('@/core/components/VirtualGrid', () => ({
 
 vi.mock('@/modules/cash/hooks/usePaymentMethods', () => ({
   usePaymentMethods: () => ({
-    data: [{
-      id: 'pm-1',
-      name: 'Pago móvil',
-      type: 'DIGITAL',
-      destinationType: 'WALLET',
-      commissionRate: 0.025,
-      defaultWalletId: 'wal-1',
-      isActive: true,
-    }, {
-      id: 'pm-2',
-      name: 'Pago móvil BDV',
-      type: 'DIGITAL',
-      destinationType: 'BANK_ACCOUNT',
-      commissionRate: 0,
-      isActive: true,
-    }, {
-      id: 'pm-3',
-      name: 'Punto de Venta / Débito',
-      type: 'CARD_POS',
-      destinationType: 'BANK_ACCOUNT',
-      commissionRate: 0,
-      defaultAccountId: 'acc-1',
-      isActive: true,
-      applyTransactionTax: true,
-    }, {
-      id: 'pm-system-cash',
-      name: 'Efectivo',
-      type: 'CASH',
-      destinationType: 'CASH_DRAWER',
-      commissionRate: 0,
-      isActive: true,
-      isSystem: true,
-    }],
+    data: [
+      {
+        id: 'pm-1',
+        name: 'Pago móvil',
+        type: 'DIGITAL',
+        destinationType: 'WALLET',
+        commissionRate: 0.025,
+        defaultWalletId: 'wal-1',
+        isActive: true,
+      },
+      {
+        id: 'pm-2',
+        name: 'Pago móvil BDV',
+        type: 'DIGITAL',
+        destinationType: 'BANK_ACCOUNT',
+        commissionRate: 0,
+        isActive: true,
+      },
+      {
+        id: 'pm-3',
+        name: 'Punto de Venta / Débito',
+        type: 'CARD_POS',
+        destinationType: 'BANK_ACCOUNT',
+        commissionRate: 0,
+        defaultAccountId: 'acc-1',
+        isActive: true,
+        applyTransactionTax: true,
+      },
+      {
+        id: 'pm-system-cash',
+        name: 'Efectivo',
+        type: 'CASH',
+        destinationType: 'CASH_DRAWER',
+        commissionRate: 0,
+        isActive: true,
+        isSystem: true,
+      },
+    ],
     isLoading: false,
     isError: false,
     refetch: vi.fn(),
@@ -81,18 +96,39 @@ vi.mock('@/modules/cash/hooks/usePaymentMethods', () => ({
 
 vi.mock('@/modules/cash/hooks/useBankAccounts', () => ({
   useBankAccounts: () => ({
-    data: [{ id: 'acc-1', name: 'Banesco principal', bankName: 'Banesco', accountNumber: '****1234', currency: 'VES', isActive: true }],
+    data: [
+      {
+        id: 'acc-1',
+        name: 'Banesco principal',
+        bankName: 'Banesco',
+        accountNumber: '****1234',
+        currency: 'VES',
+        isActive: true,
+      },
+    ],
   }),
 }));
 vi.mock('@/modules/cash/hooks/useWallets', () => ({
   useWallets: () => ({
-    data: [{ id: 'wal-1', name: 'Zinli principal', provider: 'ZINLI', currency: 'USD', isActive: true }],
+    data: [
+      { id: 'wal-1', name: 'Zinli principal', provider: 'ZINLI', currency: 'USD', isActive: true },
+    ],
   }),
 }));
-vi.mock('@/modules/cash/hooks/useCreatePaymentMethod', () => ({ useCreatePaymentMethod: () => state.createMethod }));
-vi.mock('@/modules/cash/hooks/useUpdatePaymentMethod', () => ({ useUpdatePaymentMethod: () => state.updateMethod }));
+vi.mock('@/modules/cash/hooks/useCreatePaymentMethod', () => ({
+  useCreatePaymentMethod: () => state.createMethod,
+}));
+vi.mock('@/modules/cash/hooks/useUpdatePaymentMethod', () => ({
+  useUpdatePaymentMethod: () => state.updateMethod,
+}));
 vi.mock('@/modules/localization/hooks/useTaxes', () => ({
-  useTaxes: () => ({ data: [], isLoading: false, isError: false, refetch: vi.fn(), isFetching: false }),
+  useTaxes: () => ({
+    data: [],
+    isLoading: false,
+    isError: false,
+    refetch: vi.fn(),
+    isFetching: false,
+  }),
 }));
 vi.mock('@/modules/settings/hooks/useTenant', () => ({
   useTenant: () => ({ data: state.tenant }),
@@ -131,11 +167,13 @@ describe('PaymentMethodListView drawer', () => {
     fireEvent.click(screen.getByRole('button', { name: 'common.save' }));
 
     await waitFor(() => expect(state.createMethod.mutateAsync).toHaveBeenCalledTimes(1));
-    expect(state.createMethod.mutateAsync).toHaveBeenCalledWith(expect.objectContaining({
-      name: 'Punto POS',
-      type: 'TRANSFER',
-      destinationType: 'BANK_ACCOUNT',
-    }));
+    expect(state.createMethod.mutateAsync).toHaveBeenCalledWith(
+      expect.objectContaining({
+        name: 'Punto POS',
+        type: 'TRANSFER',
+        destinationType: 'BANK_ACCOUNT',
+      }),
+    );
   });
 
   it('autoselecciona y guarda la única billetera como destino por defecto', async () => {
@@ -151,18 +189,22 @@ describe('PaymentMethodListView drawer', () => {
     fireEvent.change(screen.getByLabelText('Destino al cobrar'), { target: { value: 'WALLET' } });
 
     await waitFor(() =>
-      expect((screen.getByLabelText('Billetera por defecto (opcional)') as HTMLSelectElement).value).toBe('wal-1'),
+      expect(
+        (screen.getByLabelText('Billetera por defecto (opcional)') as HTMLSelectElement).value,
+      ).toBe('wal-1'),
     );
 
     fireEvent.click(screen.getByRole('button', { name: 'common.save' }));
 
     await waitFor(() => expect(state.createMethod.mutateAsync).toHaveBeenCalledTimes(1));
-    expect(state.createMethod.mutateAsync).toHaveBeenCalledWith(expect.objectContaining({
-      name: 'Zinli',
-      type: 'DIGITAL',
-      destinationType: 'WALLET',
-      defaultWalletId: 'wal-1',
-    }));
+    expect(state.createMethod.mutateAsync).toHaveBeenCalledWith(
+      expect.objectContaining({
+        name: 'Zinli',
+        type: 'DIGITAL',
+        destinationType: 'WALLET',
+        defaultWalletId: 'wal-1',
+      }),
+    );
   });
 
   it('prefills the drawer and updates the selected method', async () => {
@@ -183,7 +225,9 @@ describe('PaymentMethodListView drawer', () => {
     expect(screen.getByRole('dialog').querySelector('svg.lucide-smartphone')).toBeTruthy();
     expect((screen.getByLabelText('Tipo') as HTMLSelectElement).value).toBe('DIGITAL');
     expect((screen.getByLabelText('Destino al cobrar') as HTMLSelectElement).value).toBe('WALLET');
-    expect((screen.getByLabelText('Billetera por defecto (opcional)') as HTMLSelectElement).value).toBe('wal-1');
+    expect(
+      (screen.getByLabelText('Billetera por defecto (opcional)') as HTMLSelectElement).value,
+    ).toBe('wal-1');
 
     fireEvent.click(screen.getByRole('button', { name: 'common.save' }));
 
@@ -249,7 +293,9 @@ describe('PaymentMethodListView drawer', () => {
 
     expect(screen.getAllByText('Exento de IGTF').length).toBeGreaterThan(0);
     expect(screen.getByText('IGTF (3%)')).toBeInTheDocument();
-    expect(screen.getByRole('alert')).toHaveTextContent('métodos activos en divisas sin IGTF configurado');
+    expect(screen.getByRole('alert')).toHaveTextContent(
+      'métodos activos en divisas sin IGTF configurado',
+    );
     expect(screen.getByRole('alert')).toHaveTextContent('Pago móvil');
   });
 
@@ -263,7 +309,9 @@ describe('PaymentMethodListView drawer', () => {
     fireEvent.click(screen.getAllByRole('button', { name: 'Editar' })[0]);
 
     await waitFor(() => {
-      expect(screen.getByRole('dialog').querySelector('[role="alert"]')).toHaveTextContent('recibe en USD');
+      expect(screen.getByRole('dialog').querySelector('[role="alert"]')).toHaveTextContent(
+        'recibe en USD',
+      );
       expect(screen.getAllByText('Aplica IGTF (3%)').length).toBeGreaterThan(0);
     });
   });

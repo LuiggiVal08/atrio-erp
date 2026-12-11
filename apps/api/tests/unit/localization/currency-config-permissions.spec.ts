@@ -18,12 +18,15 @@ describe('currency configuration permissions', () => {
 
   it('ships a migration that grants the update permission to existing admin roles', () => {
     const migration = readFileSync(
-      join(apiRoot, 'prisma/migrations/20261128000100_seed_currency_config_permission/migration.sql'),
+      join(
+        apiRoot,
+        'prisma/migrations/20261128000100_seed_currency_config_permission/migration.sql',
+      ),
       'utf8',
     );
 
     expect(migration).toContain("'localization:currency-rate:update'");
-    expect(migration).toContain("r.\"name\" = 'Admin'");
+    expect(migration).toContain('r."name" = \'Admin\'');
   });
 
   it('repairs base currency flags left inconsistent by failed base changes', () => {

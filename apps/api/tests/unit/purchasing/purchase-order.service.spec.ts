@@ -44,18 +44,22 @@ describe('PurchaseOrderService', () => {
   const mockDocumentLineFindMany = jest.fn();
   const mockPrisma = {
     product: {
-      findMany: jest.fn(async ({ where }: any) => where.id.in.map((id: string) => ({
-        id,
-        baseUnit: 'unit',
-        purchaseUnit: 'unit',
-        conversionFactor: 1,
-      }))),
+      findMany: jest.fn(async ({ where }: any) =>
+        where.id.in.map((id: string) => ({
+          id,
+          baseUnit: 'unit',
+          purchaseUnit: 'unit',
+          conversionFactor: 1,
+        })),
+      ),
     },
     documentLine: { findMany: jest.fn().mockResolvedValue([]) },
-    $transaction: jest.fn(async (callback: any) => callback({
-      documentLine: { findMany: mockDocumentLineFindMany, update: jest.fn() },
-      purchaseOrderLineTax: { createMany: mockTaxCreateMany, deleteMany: mockTaxDeleteMany },
-    })),
+    $transaction: jest.fn(async (callback: any) =>
+      callback({
+        documentLine: { findMany: mockDocumentLineFindMany, update: jest.fn() },
+        purchaseOrderLineTax: { createMany: mockTaxCreateMany, deleteMany: mockTaxDeleteMany },
+      }),
+    ),
   };
   const mockFx = {
     resolve: jest.fn().mockResolvedValue({
@@ -76,7 +80,7 @@ describe('PurchaseOrderService', () => {
       const round = (value: number) => Math.round((value + Number.EPSILON) * 100) / 100;
       const calculatedLines = (lines ?? []).map((line: any, lineIndex: number) => {
         const gross = line.quantity * line.unitCost;
-        const taxAmount = gross * (line.taxRate ?? 16) / 100;
+        const taxAmount = (gross * (line.taxRate ?? 16)) / 100;
         return {
           lineIndex,
           subtotal: round(gross),
@@ -84,13 +88,15 @@ describe('PurchaseOrderService', () => {
           taxAmount: round(taxAmount),
           withholdingAmount: 0,
           lineTotal: round(gross + taxAmount),
-          taxes: [{
-            taxType: 'IVA_DEBIT',
-            baseImponible: gross,
-            percentage: line.taxRate ?? 16,
-            amount: taxAmount,
-            isWithholding: false,
-          }],
+          taxes: [
+            {
+              taxType: 'IVA_DEBIT',
+              baseImponible: gross,
+              percentage: line.taxRate ?? 16,
+              amount: taxAmount,
+              isWithholding: false,
+            },
+          ],
         };
       });
       return {
@@ -98,7 +104,9 @@ describe('PurchaseOrderService', () => {
         subtotal: round(calculatedLines.reduce((sum: number, line: any) => sum + line.subtotal, 0)),
         discountAmount: 0,
         globalDiscountAmount: 0,
-        taxAmount: round(calculatedLines.reduce((sum: number, line: any) => sum + line.taxAmount, 0)),
+        taxAmount: round(
+          calculatedLines.reduce((sum: number, line: any) => sum + line.taxAmount, 0),
+        ),
         withholdingAmount: 0,
         total: round(calculatedLines.reduce((sum: number, line: any) => sum + line.lineTotal, 0)),
         lines: calculatedLines,
@@ -132,7 +140,16 @@ describe('PurchaseOrderService', () => {
 
   it('should create an order', async () => {
     (mockRepo.createOrder as jest.Mock).mockResolvedValue({ id: 'po-1', status: 'pending' });
-    const result = await service.create({ tenantId: 't1', createdById: 'u1', documentId: 'doc-1', vendorId: 'v1', subtotal: 800, taxAmount: 200, total: 1000, currency: 'VES' });
+    const result = await service.create({
+      tenantId: 't1',
+      createdById: 'u1',
+      documentId: 'doc-1',
+      vendorId: 'v1',
+      subtotal: 800,
+      taxAmount: 200,
+      total: 1000,
+      currency: 'VES',
+    });
     expect(result).toHaveProperty('id', 'po-1');
   });
 
@@ -140,17 +157,13 @@ describe('PurchaseOrderService', () => {
     (mockRepo.createOrder as jest.Mock).mockResolvedValue({ id: 'po-review', status: 'issued' });
 
     await service.create({
-      tenantId: 't1', createdById: 'u1', vendorId: 'v1',
-      subtotal: 800, taxAmount: 136, total: 936, currency: 'VES',
-      status: 'issued',
-      supplierTaxIdValue: 'J-123456789', supplierTaxIdCountry: 'VE', supplierTaxIdType: 'J',
-      supplierFiscalCondition: 'CONTRIBUYENTE', paymentTerms: '30 días',
-      issueDate: '2026-11-18', supplierQuoteReference: 'COT-42',
-      globalDiscountRate: 5, globalDiscountAmount: 40, withholdingAmount: 12,
-      supplierNotes: 'Entregar en almacén', internalNotes: 'Uso interno',
-    });
-
-    expect(mockRepo.createOrder).toHaveBeenCalledWith(expect.objectContaining({
+      tenantId: 't1',
+      createdById: 'u1',
+      vendorId: 'v1',
+      subtotal: 800,
+      taxAmount: 136,
+      total: 936,
+      currency: 'VES',
       status: 'issued',
       supplierTaxIdValue: 'J-123456789',
       supplierTaxIdCountry: 'VE',
@@ -159,14 +172,32 @@ describe('PurchaseOrderService', () => {
       paymentTerms: '30 días',
       issueDate: '2026-11-18',
       supplierQuoteReference: 'COT-42',
-      baseCurrency: 'VES',
-      baseTotal: 936,
       globalDiscountRate: 5,
       globalDiscountAmount: 40,
       withholdingAmount: 12,
       supplierNotes: 'Entregar en almacén',
       internalNotes: 'Uso interno',
-    }));
+    });
+
+    expect(mockRepo.createOrder).toHaveBeenCalledWith(
+      expect.objectContaining({
+        status: 'issued',
+        supplierTaxIdValue: 'J-123456789',
+        supplierTaxIdCountry: 'VE',
+        supplierTaxIdType: 'J',
+        supplierFiscalCondition: 'CONTRIBUYENTE',
+        paymentTerms: '30 días',
+        issueDate: '2026-11-18',
+        supplierQuoteReference: 'COT-42',
+        baseCurrency: 'VES',
+        baseTotal: 936,
+        globalDiscountRate: 5,
+        globalDiscountAmount: 40,
+        withholdingAmount: 12,
+        supplierNotes: 'Entregar en almacén',
+        internalNotes: 'Uso interno',
+      }),
+    );
   });
 
   it('forwards the global discount rate to the fiscal engine', async () => {
@@ -176,14 +207,21 @@ describe('PurchaseOrderService', () => {
     mockDocumentLineFindMany.mockResolvedValueOnce([{ id: 'dl-1' }]);
 
     await service.create({
-      tenantId: 't1', createdById: 'u1', vendorId: 'v1',
-      subtotal: 1, taxAmount: 1, total: 2, currency: 'VES',
+      tenantId: 't1',
+      createdById: 'u1',
+      vendorId: 'v1',
+      subtotal: 1,
+      taxAmount: 1,
+      total: 2,
+      currency: 'VES',
       globalDiscountRate: 7.5,
       supplierQuoteReference: 'QUOTE-1',
       lines: [{ productId, warehouseId, quantity: 1, unitCost: 10, taxRate: 16 }],
     });
 
-    expect(mockFiscal.calculate).toHaveBeenCalledWith(expect.objectContaining({ globalDiscountRate: 7.5 }));
+    expect(mockFiscal.calculate).toHaveBeenCalledWith(
+      expect.objectContaining({ globalDiscountRate: 7.5 }),
+    );
   });
 
   it('writes the RATE_EXCEPTION audit inside the order transaction', async () => {
@@ -202,37 +240,66 @@ describe('PurchaseOrderService', () => {
     });
 
     await service.create({
-      tenantId: 't1', createdById: 'u1', vendorId: 'v1',
-      subtotal: 800, taxAmount: 200, total: 1000,
-      currency: 'USD', manualRate: 50, rateReason: 'Cierre de mesa cambiaria',
+      tenantId: 't1',
+      createdById: 'u1',
+      vendorId: 'v1',
+      subtotal: 800,
+      taxAmount: 200,
+      total: 1000,
+      currency: 'USD',
+      manualRate: 50,
+      rateReason: 'Cierre de mesa cambiaria',
     });
 
     const createCall = (mockRepo.createOrder as jest.Mock).mock.calls[0][0];
     expect(mockPrisma.$transaction).toHaveBeenCalledTimes(1);
-    expect(mockAudit.log).toHaveBeenCalledWith(expect.objectContaining({
-      action: 'RATE_EXCEPTION',
-      entityId: 'po-fx',
-      tx: createCall.tx,
-    }));
+    expect(mockAudit.log).toHaveBeenCalledWith(
+      expect.objectContaining({
+        action: 'RATE_EXCEPTION',
+        entityId: 'po-fx',
+        tx: createCall.tx,
+      }),
+    );
   });
 
   it('normalizes the legacy VED currency to VES', async () => {
     (mockRepo.createOrder as jest.Mock).mockResolvedValue({ id: 'po-1' });
-    await service.create({ tenantId: 't1', createdById: 'u1', vendorId: 'v1', subtotal: 0, taxAmount: 0, total: 0, currency: 'VED' });
+    await service.create({
+      tenantId: 't1',
+      createdById: 'u1',
+      vendorId: 'v1',
+      subtotal: 0,
+      taxAmount: 0,
+      total: 0,
+      currency: 'VED',
+    });
     expect(mockRepo.createOrder).toHaveBeenCalledWith(expect.objectContaining({ currency: 'VES' }));
-    expect(mockCreateDocument.execute).toHaveBeenCalledWith(expect.objectContaining({ currency: 'VES' }), expect.anything());
+    expect(mockCreateDocument.execute).toHaveBeenCalledWith(
+      expect.objectContaining({ currency: 'VES' }),
+      expect.anything(),
+    );
   });
 
   it('creates a purchase document when no documentId is provided', async () => {
     (mockRepo.createOrder as jest.Mock).mockResolvedValue({ id: 'po-1' });
 
-    await service.create({ tenantId: 't1', createdById: 'u1', vendorId: 'v1', subtotal: 800, taxAmount: 200, total: 1000, currency: 'VES' });
+    await service.create({
+      tenantId: 't1',
+      createdById: 'u1',
+      vendorId: 'v1',
+      subtotal: 800,
+      taxAmount: 200,
+      total: 1000,
+      currency: 'VES',
+    });
 
     expect(mockCreateDocument.execute).toHaveBeenCalledWith(
       expect.objectContaining({ documentType: 'purchase_order' }),
       { tenantId: 't1', userId: 'u1' },
     );
-    expect(mockRepo.createOrder).toHaveBeenCalledWith(expect.objectContaining({ documentId: 'doc-new' }));
+    expect(mockRepo.createOrder).toHaveBeenCalledWith(
+      expect.objectContaining({ documentId: 'doc-new' }),
+    );
   });
 
   describe('create with product lines', () => {
@@ -243,8 +310,13 @@ describe('PurchaseOrderService', () => {
       { productId, warehouseId, quantity: 1, unitCost: 5, description: 'Extra' },
     ];
     const baseInput = {
-      tenantId: 't1', createdById: 'u1', vendorId: 'v1',
-      subtotal: 1, taxAmount: 1, total: 2, currency: 'VES',
+      tenantId: 't1',
+      createdById: 'u1',
+      vendorId: 'v1',
+      subtotal: 1,
+      taxAmount: 1,
+      total: 2,
+      currency: 'VES',
       supplierQuoteReference: 'QUOTE-1',
     };
 
@@ -253,43 +325,78 @@ describe('PurchaseOrderService', () => {
 
       await service.create({ ...baseInput, lines });
 
-      expect(mockRepo.validateOrderLines).toHaveBeenCalledWith('t1', 'v1', expect.arrayContaining([
-        expect.objectContaining({ productId, unitOfMeasure: 'unit', conversionFactor: 1, priceSource: 'MANUAL' }),
-      ]));
-      expect(mockCreateDocument.execute).toHaveBeenCalledWith(expect.objectContaining({
-        documentType: 'purchase_order',
-        currency: 'VES',
-        lines: [
-          expect.objectContaining({ description: 'Purchase order line', quantity: 2, unitPrice: 10.5, taxRate: 16, productId, warehouseId }),
-          expect.objectContaining({ description: 'Extra', quantity: 1, unitPrice: 5, taxRate: 16, productId, warehouseId }),
-        ],
-      }), { tenantId: 't1', userId: 'u1' });
-      expect(mockRepo.createOrder).toHaveBeenCalledWith(expect.objectContaining({ subtotal: 26, taxAmount: 4.16, total: 30.16 }));
+      expect(mockRepo.validateOrderLines).toHaveBeenCalledWith(
+        't1',
+        'v1',
+        expect.arrayContaining([
+          expect.objectContaining({
+            productId,
+            unitOfMeasure: 'unit',
+            conversionFactor: 1,
+            priceSource: 'MANUAL',
+          }),
+        ]),
+      );
+      expect(mockCreateDocument.execute).toHaveBeenCalledWith(
+        expect.objectContaining({
+          documentType: 'purchase_order',
+          currency: 'VES',
+          lines: [
+            expect.objectContaining({
+              description: 'Purchase order line',
+              quantity: 2,
+              unitPrice: 10.5,
+              taxRate: 16,
+              productId,
+              warehouseId,
+            }),
+            expect.objectContaining({
+              description: 'Extra',
+              quantity: 1,
+              unitPrice: 5,
+              taxRate: 16,
+              productId,
+              warehouseId,
+            }),
+          ],
+        }),
+        { tenantId: 't1', userId: 'u1' },
+      );
+      expect(mockRepo.createOrder).toHaveBeenCalledWith(
+        expect.objectContaining({ subtotal: 26, taxAmount: 4.16, total: 30.16 }),
+      );
     });
 
     it('forwards explicit taxes to the document with canonical IVA taxRate', async () => {
       (mockRepo.createOrder as jest.Mock).mockResolvedValue({ id: 'po-1' });
-      const taxedLines = [{
-        ...lines[0],
-        taxRate: 19,
-        taxes: [
-          { taxType: 'IVA_DEBIT', percentage: 16, isWithholding: false },
-          { taxType: 'IGTF', percentage: 3, isWithholding: false },
-        ],
-      }];
+      const taxedLines = [
+        {
+          ...lines[0],
+          taxRate: 19,
+          taxes: [
+            { taxType: 'IVA_DEBIT', percentage: 16, isWithholding: false },
+            { taxType: 'IGTF', percentage: 3, isWithholding: false },
+          ],
+        },
+      ];
       mockDocumentLineFindMany.mockResolvedValueOnce([{ id: 'dl-1' }]);
 
       await service.create({ ...baseInput, lines: taxedLines });
 
-      expect(mockCreateDocument.execute).toHaveBeenCalledWith(expect.objectContaining({
-        lines: [expect.objectContaining({
-          taxRate: 16,
-          taxes: [
-            expect.objectContaining({ taxType: 'IVA_DEBIT', percentage: 16 }),
-            expect.objectContaining({ taxType: 'IGTF', percentage: 3 }),
+      expect(mockCreateDocument.execute).toHaveBeenCalledWith(
+        expect.objectContaining({
+          lines: [
+            expect.objectContaining({
+              taxRate: 16,
+              taxes: [
+                expect.objectContaining({ taxType: 'IVA_DEBIT', percentage: 16 }),
+                expect.objectContaining({ taxType: 'IGTF', percentage: 3 }),
+              ],
+            }),
           ],
-        })],
-      }), expect.anything());
+        }),
+        expect.anything(),
+      );
     });
 
     it('persists line tax details inside the order transaction', async () => {
@@ -338,15 +445,17 @@ describe('PurchaseOrderService', () => {
       });
       expect(mockCreateDocument.execute).not.toHaveBeenCalled();
       expect(mockTaxCreateMany).toHaveBeenCalledWith({
-        data: [{
-          tenantId: 't1',
-          lineId: 'dl-existing-1',
-          taxType: 'IVA_DEBIT',
-          baseImponible: 21,
-          percentage: 16,
-          amount: 3.36,
-          isWithholding: false,
-        }],
+        data: [
+          {
+            tenantId: 't1',
+            lineId: 'dl-existing-1',
+            taxType: 'IVA_DEBIT',
+            baseImponible: 21,
+            percentage: 16,
+            amount: 3.36,
+            isWithholding: false,
+          },
+        ],
       });
     });
 
@@ -354,8 +463,9 @@ describe('PurchaseOrderService', () => {
       (mockRepo.createOrder as jest.Mock).mockResolvedValue({ id: 'po-empty-doc' });
       mockDocumentLineFindMany.mockResolvedValueOnce([]);
 
-      await expect(service.create({ ...baseInput, documentId: 'doc-empty', lines: [lines[0]] }))
-        .rejects.toThrow('Purchase order lines do not match the generated document');
+      await expect(
+        service.create({ ...baseInput, documentId: 'doc-empty', lines: [lines[0]] }),
+      ).rejects.toThrow('Purchase order lines do not match the generated document');
 
       expect(mockTaxCreateMany).not.toHaveBeenCalled();
     });
@@ -369,15 +479,19 @@ describe('PurchaseOrderService', () => {
 
       await service.create({ ...baseInput, lines: roundedLines });
 
-      expect(mockRepo.createOrder).toHaveBeenCalledWith(expect.objectContaining({
-        subtotal: 29.3,
-        taxAmount: 3.02,
-        total: 32.32,
-      }));
+      expect(mockRepo.createOrder).toHaveBeenCalledWith(
+        expect.objectContaining({
+          subtotal: 29.3,
+          taxAmount: 3.02,
+          total: 32.32,
+        }),
+      );
     });
 
     it('does not write when the repository rejects the lines', async () => {
-      (mockRepo.validateOrderLines as jest.Mock).mockRejectedValueOnce(new Error('Product and active warehouse must belong to the effective tenant'));
+      (mockRepo.validateOrderLines as jest.Mock).mockRejectedValueOnce(
+        new Error('Product and active warehouse must belong to the effective tenant'),
+      );
 
       await expect(service.create({ ...baseInput, lines })).rejects.toThrow('effective tenant');
       expect(mockCreateDocument.execute).not.toHaveBeenCalled();
@@ -388,17 +502,38 @@ describe('PurchaseOrderService', () => {
   it('keeps the legacy synthetic line and client totals when lines are omitted', async () => {
     (mockRepo.createOrder as jest.Mock).mockResolvedValue({ id: 'po-1' });
 
-    await service.create({ tenantId: 't1', createdById: 'u1', vendorId: 'v1', subtotal: 800, taxAmount: 200, total: 1000, currency: 'VES' });
+    await service.create({
+      tenantId: 't1',
+      createdById: 'u1',
+      vendorId: 'v1',
+      subtotal: 800,
+      taxAmount: 200,
+      total: 1000,
+      currency: 'VES',
+    });
 
     expect(mockRepo.validateOrderLines).not.toHaveBeenCalled();
-    expect(mockCreateDocument.execute).toHaveBeenCalledWith(expect.objectContaining({
-      lines: [{ description: 'Purchase order', quantity: 1, unitPrice: 800, taxRate: 25 }],
-    }), { tenantId: 't1', userId: 'u1' });
-    expect(mockRepo.createOrder).toHaveBeenCalledWith(expect.objectContaining({ subtotal: 800, taxAmount: 200, total: 1000 }));
+    expect(mockCreateDocument.execute).toHaveBeenCalledWith(
+      expect.objectContaining({
+        lines: [{ description: 'Purchase order', quantity: 1, unitPrice: 800, taxRate: 25 }],
+      }),
+      { tenantId: 't1', userId: 'u1' },
+    );
+    expect(mockRepo.createOrder).toHaveBeenCalledWith(
+      expect.objectContaining({ subtotal: 800, taxAmount: 200, total: 1000 }),
+    );
   });
 
   describe('expected date', () => {
-    const baseInput = { tenantId: 't1', createdById: 'u1', vendorId: 'v1', subtotal: 800, taxAmount: 200, total: 1000, currency: 'VES' };
+    const baseInput = {
+      tenantId: 't1',
+      createdById: 'u1',
+      vendorId: 'v1',
+      subtotal: 800,
+      taxAmount: 200,
+      total: 1000,
+      currency: 'VES',
+    };
 
     it('auto-fills from the vendor delivery days when omitted', async () => {
       (mockRepo.findVendorDeliveryDays as jest.Mock).mockResolvedValue(5);
@@ -407,7 +542,9 @@ describe('PurchaseOrderService', () => {
       await service.create(baseInput);
 
       expect(mockRepo.findVendorDeliveryDays).toHaveBeenCalledWith('t1', 'v1');
-      expect(mockRepo.createOrder).toHaveBeenCalledWith(expect.objectContaining({ expectedDate: dateIn(5) }));
+      expect(mockRepo.createOrder).toHaveBeenCalledWith(
+        expect.objectContaining({ expectedDate: dateIn(5) }),
+      );
     });
 
     it('keeps an explicit expected date and skips the vendor lookup', async () => {
@@ -416,7 +553,9 @@ describe('PurchaseOrderService', () => {
       await service.create({ ...baseInput, expectedDate: '2030-01-15' });
 
       expect(mockRepo.findVendorDeliveryDays).not.toHaveBeenCalled();
-      expect(mockRepo.createOrder).toHaveBeenCalledWith(expect.objectContaining({ expectedDate: '2030-01-15' }));
+      expect(mockRepo.createOrder).toHaveBeenCalledWith(
+        expect.objectContaining({ expectedDate: '2030-01-15' }),
+      );
     });
 
     it('leaves the expected date empty when the vendor has no delivery days', async () => {
@@ -424,7 +563,9 @@ describe('PurchaseOrderService', () => {
 
       await service.create(baseInput);
 
-      expect(mockRepo.createOrder).toHaveBeenCalledWith(expect.objectContaining({ expectedDate: undefined }));
+      expect(mockRepo.createOrder).toHaveBeenCalledWith(
+        expect.objectContaining({ expectedDate: undefined }),
+      );
     });
   });
 
@@ -454,15 +595,28 @@ describe('PurchaseOrderService', () => {
 
   describe('approve', () => {
     it('should approve a pending order', async () => {
-      (mockRepo.findOrderById as jest.Mock).mockResolvedValue({ id: 'po-1', tenantId: 't1', status: 'pending' });
-      (mockRepo.transitionOrderStatus as jest.Mock).mockResolvedValue({ id: 'po-1', status: 'approved' });
+      (mockRepo.findOrderById as jest.Mock).mockResolvedValue({
+        id: 'po-1',
+        tenantId: 't1',
+        status: 'pending',
+      });
+      (mockRepo.transitionOrderStatus as jest.Mock).mockResolvedValue({
+        id: 'po-1',
+        status: 'approved',
+      });
       const result = await service.approve('po-1');
       expect(result).toHaveProperty('status', 'approved');
     });
 
     it('should throw if the order is not awaiting approval', async () => {
-      (mockRepo.findOrderById as jest.Mock).mockResolvedValue({ id: 'po-1', tenantId: 't1', status: 'approved' });
-      await expect(service.approve('po-1')).rejects.toThrow('Only issued purchase orders can be approved');
+      (mockRepo.findOrderById as jest.Mock).mockResolvedValue({
+        id: 'po-1',
+        tenantId: 't1',
+        status: 'approved',
+      });
+      await expect(service.approve('po-1')).rejects.toThrow(
+        'Only issued purchase orders can be approved',
+      );
     });
   });
 
@@ -471,22 +625,43 @@ describe('PurchaseOrderService', () => {
       ['draft', 'issued'],
       ['pending', 'issued'],
     ])('allows %s -> %s', async (from, to) => {
-      (mockRepo.findOrderById as jest.Mock).mockResolvedValue({ id: 'po-1', tenantId: 't1', status: from });
+      (mockRepo.findOrderById as jest.Mock).mockResolvedValue({
+        id: 'po-1',
+        tenantId: 't1',
+        status: from,
+      });
       (mockRepo.transitionOrderStatus as jest.Mock).mockResolvedValue({ id: 'po-1', status: to });
-      await expect(service.transitionStatus('po-1', to, 't1', 'u-1')).resolves.toHaveProperty('status', to);
+      await expect(service.transitionStatus('po-1', to, 't1', 'u-1')).resolves.toHaveProperty(
+        'status',
+        to,
+      );
       expect(mockRepo.transitionOrderStatus).toHaveBeenCalledWith('po-1', 't1', from, to);
     });
 
     it('allows cancellation only through the lifecycle transition when no receipts exist', async () => {
       (mockRepo.findOrderById as jest.Mock).mockResolvedValue({
-        id: 'po-1', tenantId: 't1', documentId: 'doc-1', status: 'pending',
+        id: 'po-1',
+        tenantId: 't1',
+        documentId: 'doc-1',
+        status: 'pending',
       });
       (mockRepo.hasOpenInvoicesForOrder as jest.Mock).mockResolvedValue(false);
       (mockRepo.hasOpenReturnsForOrder as jest.Mock).mockResolvedValue(false);
-      (mockRepo.transitionOrderStatus as jest.Mock).mockResolvedValue({ id: 'po-1', status: 'cancelled' });
+      (mockRepo.transitionOrderStatus as jest.Mock).mockResolvedValue({
+        id: 'po-1',
+        status: 'cancelled',
+      });
 
-      await expect(service.transitionStatus('po-1', 'cancelled', 't1')).resolves.toHaveProperty('status', 'cancelled');
-      expect(mockRepo.transitionOrderStatus).toHaveBeenCalledWith('po-1', 't1', 'pending', 'cancelled');
+      await expect(service.transitionStatus('po-1', 'cancelled', 't1')).resolves.toHaveProperty(
+        'status',
+        'cancelled',
+      );
+      expect(mockRepo.transitionOrderStatus).toHaveBeenCalledWith(
+        'po-1',
+        't1',
+        'pending',
+        'cancelled',
+      );
     });
 
     it.each([
@@ -494,7 +669,11 @@ describe('PurchaseOrderService', () => {
       ['received', 'cancelled'],
       ['cancelled', 'approved'],
     ])('rejects %s -> %s', async (from, to) => {
-      (mockRepo.findOrderById as jest.Mock).mockResolvedValue({ id: 'po-1', tenantId: 't1', status: from });
+      (mockRepo.findOrderById as jest.Mock).mockResolvedValue({
+        id: 'po-1',
+        tenantId: 't1',
+        status: from,
+      });
       await expect(service.transitionStatus('po-1', to, 't1')).rejects.toThrow(
         ['issued', 'cancelled'].includes(to) ? 'Cannot transition' : 'Use the dedicated',
       );
@@ -506,60 +685,126 @@ describe('PurchaseOrderService', () => {
     const context = { tenantId: 't1', userId: 'u1' };
     const operationId = 'a7619b42-c607-4bfd-8de7-c2045aa5f61a';
 
-    it.each([undefined, { lines: [] }, { lines: [{ lineId: 'l1', quantity: 0 }] },
+    it.each([
+      undefined,
+      { lines: [] },
+      { lines: [{ lineId: 'l1', quantity: 0 }] },
       { lines: [{ lineId: 'l1', quantity: -1 }] },
-      { lines: [{ lineId: 'l1', quantity: 1 }, { lineId: 'l1', quantity: 2 }] }])('rejects invalid batches before writing', async (dto) => {
+      {
+        lines: [
+          { lineId: 'l1', quantity: 1 },
+          { lineId: 'l1', quantity: 2 },
+        ],
+      },
+    ])('rejects invalid batches before writing', async (dto) => {
       await expect(service.receive('po-1', dto, context)).rejects.toThrow();
       expect(mockRepo.receiveOrder).not.toHaveBeenCalled();
       expect(mockEventEmitter.emitAsync).not.toHaveBeenCalled();
     });
 
     it('delegates deltas without immediate event dispatch', async () => {
-      (mockRepo.receiveOrder as jest.Mock).mockResolvedValue({ order: { id: 'po-1', status: 'partial' }, event: { metadata: { operationId, lines: [] } } });
-      await service.receive('po-1', { operationId, lines: [{ lineId: 'l1', quantity: 3 }] }, context);
-      expect(mockRepo.receiveOrder).toHaveBeenCalledWith('po-1', expect.objectContaining({ operationId, lines: [{ lineId: 'l1', quantity: 3 }] }), context);
+      (mockRepo.receiveOrder as jest.Mock).mockResolvedValue({
+        order: { id: 'po-1', status: 'partial' },
+        event: { metadata: { operationId, lines: [] } },
+      });
+      await service.receive(
+        'po-1',
+        { operationId, lines: [{ lineId: 'l1', quantity: 3 }] },
+        context,
+      );
+      expect(mockRepo.receiveOrder).toHaveBeenCalledWith(
+        'po-1',
+        expect.objectContaining({ operationId, lines: [{ lineId: 'l1', quantity: 3 }] }),
+        context,
+      );
       expect(mockEventEmitter.emitAsync).not.toHaveBeenCalled();
     });
 
     it('does not emit after a transaction fails', async () => {
       (mockRepo.receiveOrder as jest.Mock).mockRejectedValue(new Error('conflict'));
-      await expect(service.receive('po-1', { operationId, lines: [{ lineId: 'l1', quantity: 3 }] }, context)).rejects.toThrow('conflict');
+      await expect(
+        service.receive('po-1', { operationId, lines: [{ lineId: 'l1', quantity: 3 }] }, context),
+      ).rejects.toThrow('conflict');
       expect(mockEventEmitter.emitAsync).not.toHaveBeenCalled();
     });
 
     it('completes remaining quantities through the same atomic operation', async () => {
-      (mockRepo.receiveOrder as jest.Mock).mockResolvedValue({ order: { status: 'received' }, event: { metadata: { operationId, lines: [] } } });
+      (mockRepo.receiveOrder as jest.Mock).mockResolvedValue({
+        order: { status: 'received' },
+        event: { metadata: { operationId, lines: [] } },
+      });
       await service.completeReceive('po-1', { operationId }, context);
-      expect(mockRepo.receiveOrder).toHaveBeenCalledWith('po-1', { operationId, complete: true }, context);
+      expect(mockRepo.receiveOrder).toHaveBeenCalledWith(
+        'po-1',
+        { operationId, complete: true },
+        context,
+      );
     });
   });
 
   describe('returnOrder', () => {
     it('should return items from received order', async () => {
-      (mockRepo.findOrderById as jest.Mock).mockResolvedValue({ id: 'po-1', tenantId: 't1', status: 'received' });
+      (mockRepo.findOrderById as jest.Mock).mockResolvedValue({
+        id: 'po-1',
+        tenantId: 't1',
+        status: 'received',
+      });
       (mockRepo.createReturn as jest.Mock).mockResolvedValue({ id: 'ret-1', total: 200 });
 
       const result = await service.returnOrder('po-1', {
-        reason: 'Damaged', subtotal: 180, taxAmount: 20, total: 200,
-        lines: [{ purchaseOrderLineId: 'line-1', productId: 'p1', warehouseId: 'w1', quantity: 2, unitPrice: 100 }],
+        reason: 'Damaged',
+        subtotal: 180,
+        taxAmount: 20,
+        total: 200,
+        lines: [
+          {
+            purchaseOrderLineId: 'line-1',
+            productId: 'p1',
+            warehouseId: 'w1',
+            quantity: 2,
+            unitPrice: 100,
+          },
+        ],
       });
 
       expect(result).toHaveProperty('id', 'ret-1');
       expect(mockEventEmitter.emitAsync).not.toHaveBeenCalled();
-      expect(mockRepo.createReturn).toHaveBeenCalledWith(expect.objectContaining({
-        tenantId: 't1',
-        lines: [{ purchaseOrderLineId: 'line-1', productId: 'p1', warehouseId: 'w1', quantity: 2, unitPrice: 100 }],
-      }));
+      expect(mockRepo.createReturn).toHaveBeenCalledWith(
+        expect.objectContaining({
+          tenantId: 't1',
+          lines: [
+            {
+              purchaseOrderLineId: 'line-1',
+              productId: 'p1',
+              warehouseId: 'w1',
+              quantity: 2,
+              unitPrice: 100,
+            },
+          ],
+        }),
+      );
     });
 
     it('should throw if order not received', async () => {
       (mockRepo.findOrderById as jest.Mock).mockResolvedValue({ id: 'po-1', status: 'pending' });
-      await expect(service.returnOrder('po-1', { reason: 'Damaged', subtotal: 180, taxAmount: 20, total: 200, lines: [] })).rejects.toThrow('Only partially or fully received purchase orders can be returned');
+      await expect(
+        service.returnOrder('po-1', {
+          reason: 'Damaged',
+          subtotal: 180,
+          taxAmount: 20,
+          total: 200,
+          lines: [],
+        }),
+      ).rejects.toThrow('Only partially or fully received purchase orders can be returned');
     });
   });
 
   it('rejects tenant-mismatched order lookups and writes', async () => {
-    (mockRepo.findOrderById as jest.Mock).mockResolvedValue({ id: 'po-1', tenantId: 'other', status: 'pending' });
+    (mockRepo.findOrderById as jest.Mock).mockResolvedValue({
+      id: 'po-1',
+      tenantId: 'other',
+      status: 'pending',
+    });
     await expect(service.findById('po-1', 't1')).rejects.toThrow('not found');
     await expect(service.approve('po-1', 't1')).rejects.toThrow('not found');
     await expect(service.update('po-1', { total: 1 }, 't1')).rejects.toThrow('not found');

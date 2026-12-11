@@ -50,7 +50,9 @@ export const CustomerPanel = forwardRef<HTMLInputElement, Props>(function Custom
           className="flex min-w-0 flex-1 items-center gap-2 rounded-lg border border-border-light bg-surface px-3 py-2 text-left transition-colors hover:border-accent focus:border-accent focus:outline-none"
         >
           <User className="h-4 w-4 shrink-0 text-text-muted" aria-hidden />
-          <span className={`min-w-0 flex-1 truncate text-sm ${customer ? 'text-text-primary' : 'text-text-muted'}`}>
+          <span
+            className={`min-w-0 flex-1 truncate text-sm ${customer ? 'text-text-primary' : 'text-text-muted'}`}
+          >
             {label}
           </span>
           <kbd className="shrink-0 rounded border border-border bg-surface-hover px-1.5 py-0.5 font-mono text-[10px] text-text-secondary">
@@ -71,7 +73,9 @@ export const CustomerPanel = forwardRef<HTMLInputElement, Props>(function Custom
       </div>
 
       {customerSearchOpen && (
-        <div className={`absolute left-0 top-full z-20 mt-1 ${dropdownWidth} rounded-lg border border-border bg-surface shadow-lg`}>
+        <div
+          className={`absolute left-0 top-full z-20 mt-1 ${dropdownWidth} rounded-lg border border-border bg-surface shadow-lg`}
+        >
           <div className="p-2">
             <input
               ref={ref}
@@ -105,7 +109,9 @@ export const CustomerPanel = forwardRef<HTMLInputElement, Props>(function Custom
               >
                 <span className="block truncate">{customerDisplayName(c)}</span>
                 {(c.email || c.documentId) && (
-                  <span className="block truncate text-xs text-text-muted">{c.email || c.documentId}</span>
+                  <span className="block truncate text-xs text-text-muted">
+                    {c.email || c.documentId}
+                  </span>
                 )}
               </li>
             ))}

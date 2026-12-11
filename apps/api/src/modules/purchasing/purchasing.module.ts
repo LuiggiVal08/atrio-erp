@@ -62,10 +62,14 @@ export class PurchasingModule implements OnModuleInit, OnModuleDestroy {
 
   async onModuleInit(): Promise<void> {
     try {
-      await this.outboxQueue.add('publish-pending', {}, {
-        repeat: { every: 1000 },
-        jobId: 'purchasing-outbox:poll',
-      });
+      await this.outboxQueue.add(
+        'publish-pending',
+        {},
+        {
+          repeat: { every: 1000 },
+          jobId: 'purchasing-outbox:poll',
+        },
+      );
     } catch (error) {
       this.logger.warn('Could not register purchasing outbox poller', error);
     }

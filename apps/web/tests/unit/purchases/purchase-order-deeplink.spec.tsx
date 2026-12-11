@@ -8,9 +8,29 @@ import { useTenantStore } from '@/core/tenant/store';
 import { PurchaseOrderFormView } from '@/modules/purchases/views/PurchaseOrderFormView';
 
 const vendors = vi.hoisted(() => [
-  { id: 'v1', legalName: 'Distribuidor Andino', taxId: 'J-111', deliveryDays: 5, categoryIds: ['cat-1'] },
-  { id: 'v2', legalName: 'Importadora Caribe', taxId: 'J-222', deliveryDays: null, categoryIds: [] },
-  { id: 'v3', legalName: 'Proveedor Dolar', taxId: 'J-444', deliveryDays: 2, categoryIds: ['cat-1'], defaultCurrency: 'USD', taxRegime: 'PUBLIC' },
+  {
+    id: 'v1',
+    legalName: 'Distribuidor Andino',
+    taxId: 'J-111',
+    deliveryDays: 5,
+    categoryIds: ['cat-1'],
+  },
+  {
+    id: 'v2',
+    legalName: 'Importadora Caribe',
+    taxId: 'J-222',
+    deliveryDays: null,
+    categoryIds: [],
+  },
+  {
+    id: 'v3',
+    legalName: 'Proveedor Dolar',
+    taxId: 'J-444',
+    deliveryDays: 2,
+    categoryIds: ['cat-1'],
+    defaultCurrency: 'USD',
+    taxRegime: 'PUBLIC',
+  },
 ]);
 const products = vi.hoisted(() => [
   {
@@ -55,7 +75,9 @@ function dateIn(days: number) {
 }
 
 function renderForm(route = '/purchasing/new') {
-  const client = new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } });
+  const client = new QueryClient({
+    defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
+  });
   render(
     <MemoryRouter initialEntries={[route]}>
       <QueryClientProvider client={client}>
@@ -66,8 +88,10 @@ function renderForm(route = '/purchasing/new') {
 }
 
 const vendorSearch = () => screen.getByPlaceholderText('Buscar proveedor...') as HTMLInputElement;
-const productSearch = () => screen.getByPlaceholderText('Buscar producto (SKU o nombre)...') as HTMLInputElement;
-const deepLinkRoute = '/purchasing/new?sku=PVC-001&supplierId=v1&productId=p1&warehouseId=wh-1&quantity=3';
+const productSearch = () =>
+  screen.getByPlaceholderText('Buscar producto (SKU o nombre)...') as HTMLInputElement;
+const deepLinkRoute =
+  '/purchasing/new?sku=PVC-001&supplierId=v1&productId=p1&warehouseId=wh-1&quantity=3';
 
 async function goToProducts() {
   const continueButton = screen.queryByRole('button', { name: 'Continuar a productos' });
@@ -107,11 +131,15 @@ vi.mock('@/shared/lib/api/client', () => ({
       if (url === '/client-vendor/vendors') return Promise.resolve({ data: vendors });
       if (url === '/tenants/tenant-a') return Promise.resolve({ data: { baseCurrency: 'VED' } });
       if (url === '/localization/pricing-currency') {
-        return Promise.resolve({ data: { baseCurrency: 'VES', currency: 'USD', source: 'tenant' } });
+        return Promise.resolve({
+          data: { baseCurrency: 'VES', currency: 'USD', source: 'tenant' },
+        });
       }
       if (url === '/localization/taxes') return Promise.resolve({ data: taxes });
       if (url === '/inventory/reorder-points/low-stock') {
-        return Promise.resolve({ data: [{ productId: 'p2', warehouseId: 'wh-1', currentQuantity: 1, minQuantity: 5 }] });
+        return Promise.resolve({
+          data: [{ productId: 'p2', warehouseId: 'wh-1', currentQuantity: 1, minQuantity: 5 }],
+        });
       }
       return Promise.resolve({ data: [] });
     }),
@@ -134,7 +162,9 @@ describe('PurchaseOrderFormView deep link consumer', () => {
     renderForm(deepLinkRoute);
 
     expect(await screen.findByPlaceholderText('Buscar producto (SKU o nombre)...')).toBeTruthy();
-    expect(screen.getByRole('button', { name: /Productos y totales/ }).getAttribute('aria-current')).toBe('step');
+    expect(
+      screen.getByRole('button', { name: /Productos y totales/ }).getAttribute('aria-current'),
+    ).toBe('step');
     await waitForSelectedSupplier();
   });
 
@@ -147,7 +177,7 @@ describe('PurchaseOrderFormView deep link consumer', () => {
     expect(productSearch().value).toBe('PVC-001');
     expect(screen.getByText(dateIn(5))).toBeTruthy();
     expect(screen.getByText('Proveedores sugeridos para esta categoría')).toBeTruthy();
-    expect((await screen.findByLabelText('Almacén 1') as HTMLSelectElement).value).toBe('wh-1');
+    expect(((await screen.findByLabelText('Almacén 1')) as HTMLSelectElement).value).toBe('wh-1');
     expect((screen.getByLabelText('Cantidad 1') as HTMLInputElement).value).toBe('3');
     expect((screen.getByLabelText('Costo unit. 1') as HTMLInputElement).value).toBe('7.5');
     expect(screen.getAllByText('US$ 22.50').length).toBeGreaterThan(0);
@@ -173,24 +203,29 @@ describe('PurchaseOrderFormView deep link consumer', () => {
     await confirmCreateOrder();
 
     await waitFor(() => expect(api.post).toHaveBeenCalled());
-    expect(api.post).toHaveBeenCalledWith('/purchasing/orders', expect.objectContaining({
-      vendorId: 'v1',
-      subtotal: 22.5,
-      taxAmount: 3.6,
-      total: 26.1,
-      lines: [{
-        productId: 'p1',
-        warehouseId: 'wh-1',
-        quantity: 3,
-        unitCost: 7.5,
-        taxRate: 16,
-        discountRate: 0,
-        description: 'Tubo PVC',
-        unitOfMeasure: 'unidad',
-        conversionFactor: 1,
-        priceSource: 'MANUAL',
-      }],
-    }));
+    expect(api.post).toHaveBeenCalledWith(
+      '/purchasing/orders',
+      expect.objectContaining({
+        vendorId: 'v1',
+        subtotal: 22.5,
+        taxAmount: 3.6,
+        total: 26.1,
+        lines: [
+          {
+            productId: 'p1',
+            warehouseId: 'wh-1',
+            quantity: 3,
+            unitCost: 7.5,
+            taxRate: 16,
+            discountRate: 0,
+            description: 'Tubo PVC',
+            unitOfMeasure: 'unidad',
+            conversionFactor: 1,
+            priceSource: 'MANUAL',
+          },
+        ],
+      }),
+    );
   });
 
   it('shows a receipt-style summary in the confirmation modal', async () => {
@@ -250,7 +285,11 @@ describe('PurchaseOrderFormView deep link consumer', () => {
     await confirmCreateOrder();
 
     await waitFor(() => expect(api.post).toHaveBeenCalled());
-    expect(vi.mocked(api.post).mock.calls[0][1]).toMatchObject({ currency: 'USD', total: 116, supplierTaxRegime: 'PUBLIC' });
+    expect(vi.mocked(api.post).mock.calls[0][1]).toMatchObject({
+      currency: 'USD',
+      total: 116,
+      supplierTaxRegime: 'PUBLIC',
+    });
   });
 
   it('keeps the section order stable when a product is added', async () => {
@@ -266,8 +305,12 @@ describe('PurchaseOrderFormView deep link consumer', () => {
 
     expect(screen.getByLabelText('Cantidad 1')).toBeTruthy();
     const after = sectionOrder();
-    expect(before.indexOf('Catálogo de productos')).toBeLessThan(before.indexOf('Totales de la orden'));
-    expect(after.indexOf('Catálogo de productos')).toBeLessThan(after.indexOf('Totales de la orden'));
+    expect(before.indexOf('Catálogo de productos')).toBeLessThan(
+      before.indexOf('Totales de la orden'),
+    );
+    expect(after.indexOf('Catálogo de productos')).toBeLessThan(
+      after.indexOf('Totales de la orden'),
+    );
   });
 
   it('does not add the same product twice', async () => {
@@ -287,10 +330,14 @@ describe('PurchaseOrderFormView deep link consumer', () => {
       { productId: 'p1', quantity: 2, warehouseId: 'wh-1' },
       { productId: 'p1', quantity: 3, warehouseId: 'wh-1' },
     ];
-    renderForm(`/purchasing/new?supplierId=v1&warehouseId=wh-1&items=${encodeURIComponent(JSON.stringify(items))}`);
+    renderForm(
+      `/purchasing/new?supplierId=v1&warehouseId=wh-1&items=${encodeURIComponent(JSON.stringify(items))}`,
+    );
 
     await waitFor(() => expect(screen.getByLabelText('Cantidad 1')).toBeTruthy());
-    expect(screen.getByRole('status')).toHaveTextContent('El SKU PVC-001 ya estaba en la orden; se sumó la cantidad.');
+    expect(screen.getByRole('status')).toHaveTextContent(
+      'El SKU PVC-001 ya estaba en la orden; se sumó la cantidad.',
+    );
     expect((screen.getByLabelText('Cantidad 1') as HTMLInputElement).value).toBe('5');
     expect(screen.queryByLabelText('Cantidad 2')).toBeNull();
   });
@@ -342,7 +389,9 @@ describe('PurchaseOrderFormView deep link consumer', () => {
     expect(screen.getByText('Proveedores para Tubo PVC')).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Ver todos' }));
 
-    const dialog = await screen.findByRole('dialog', { name: 'Proveedores sugeridos para esta categoría' });
+    const dialog = await screen.findByRole('dialog', {
+      name: 'Proveedores sugeridos para esta categoría',
+    });
     expect(within(dialog).getByText('Proveedores para Tubo PVC')).toBeTruthy();
     fireEvent.click(within(dialog).getByRole('button', { name: 'Distribuidor Andino' }));
 
@@ -351,7 +400,9 @@ describe('PurchaseOrderFormView deep link consumer', () => {
   });
 
   it('ignores unknown supplier and sku values without breaking the form', async () => {
-    renderForm('/purchasing/new?sku=MISSING&supplierId=missing&productId=missing&warehouseId=wh-1&quantity=0');
+    renderForm(
+      '/purchasing/new?sku=MISSING&supplierId=missing&productId=missing&warehouseId=wh-1&quantity=0',
+    );
 
     await waitFor(() => expect(screen.getByPlaceholderText('Buscar proveedor...')).toBeTruthy());
     expect(vendorSearch().value).toBe('');
@@ -373,11 +424,13 @@ describe('PurchaseOrderFormView deep link consumer', () => {
       { productId: 'p1', quantity: 4, warehouseId: 'wh-1' },
       { productId: 'p2', quantity: 2, warehouseId: 'wh-1' },
     ];
-    renderForm(`/purchasing/new?supplierId=v1&warehouseId=wh-1&sku=PVC-001&items=${encodeURIComponent(JSON.stringify(items))}`);
+    renderForm(
+      `/purchasing/new?supplierId=v1&warehouseId=wh-1&sku=PVC-001&items=${encodeURIComponent(JSON.stringify(items))}`,
+    );
 
     await screen.findByRole('button', { name: 'Editar datos de la orden' });
     await waitForSelectedSupplier();
-    expect((await screen.findByLabelText('Cantidad 2') as HTMLInputElement).value).toBe('2');
+    expect(((await screen.findByLabelText('Cantidad 2')) as HTMLInputElement).value).toBe('2');
     expect((screen.getByLabelText('Cantidad 1') as HTMLInputElement).value).toBe('4');
     expect((screen.getByLabelText('Almacén 1') as HTMLSelectElement).value).toBe('wh-1');
     expect((screen.getByLabelText('Almacén 2') as HTMLSelectElement).value).toBe('wh-1');
@@ -399,7 +452,9 @@ describe('PurchaseOrderFormView deep link consumer', () => {
     await waitFor(() => expect(screen.getByLabelText('Impuesto % 1')).toBeTruthy());
 
     fireEvent.click(screen.getByRole('button', { name: 'Configurar impuestos' }));
-    const dialog = await screen.findByRole('dialog', { name: 'Impuestos y retenciones de la línea' });
+    const dialog = await screen.findByRole('dialog', {
+      name: 'Impuestos y retenciones de la línea',
+    });
     expect(within(dialog).getByText(/IVA 16%/)).toBeTruthy();
     fireEvent.click(within(dialog).getByLabelText('Es retención'));
     fireEvent.click(within(dialog).getByRole('button', { name: 'Guardar impuestos' }));
@@ -411,7 +466,12 @@ describe('PurchaseOrderFormView deep link consumer', () => {
     };
     expect(payload.lines[0].taxRate).toBe(0);
     expect(payload.lines[0].taxes).toEqual([
-      expect.objectContaining({ taxType: 'RETE_IVA', percentage: 16, isWithholding: true, base: 'IVA' }),
+      expect.objectContaining({
+        taxType: 'RETE_IVA',
+        percentage: 16,
+        isWithholding: true,
+        base: 'IVA',
+      }),
     ]);
   });
 
@@ -421,8 +481,13 @@ describe('PurchaseOrderFormView deep link consumer', () => {
     await waitFor(() => expect(screen.getByLabelText('Impuesto % 1')).toBeTruthy());
 
     fireEvent.click(screen.getByRole('button', { name: 'Configurar impuestos' }));
-    const dialog = await screen.findByRole('dialog', { name: 'Impuestos y retenciones de la línea' });
-    const igftCheckbox = within(dialog).getByText(/IGTF 3%/).closest('label')?.querySelector('input');
+    const dialog = await screen.findByRole('dialog', {
+      name: 'Impuestos y retenciones de la línea',
+    });
+    const igftCheckbox = within(dialog)
+      .getByText(/IGTF 3%/)
+      .closest('label')
+      ?.querySelector('input');
     expect(igftCheckbox).toBeTruthy();
     fireEvent.click(igftCheckbox!);
     fireEvent.click(within(dialog).getByRole('button', { name: 'Guardar impuestos' }));

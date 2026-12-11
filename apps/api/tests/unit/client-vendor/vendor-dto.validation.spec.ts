@@ -1,7 +1,10 @@
 import 'reflect-metadata';
 import { plainToInstance } from 'class-transformer';
 import { validate } from 'class-validator';
-import { CreateVendorDto, VendorContactDto } from '../../../src/modules/client-vendor/infrastructure/dto/client-vendor.dto';
+import {
+  CreateVendorDto,
+  VendorContactDto,
+} from '../../../src/modules/client-vendor/infrastructure/dto/client-vendor.dto';
 
 const baseVendor = { documentId: 'doc-1', legalName: 'Vendor Corp', taxId: 'J-1' };
 
@@ -52,11 +55,14 @@ describe('Vendor DTO email validation', () => {
 });
 
 describe('Vendor DTO currency validation', () => {
-  it.each(['MXN', 'ARS', 'CLP', 'VES', 'USD'])('accepts ISO currency code %s', async (defaultCurrency) => {
-    const { dto, errors } = await validateVendor({ defaultCurrency });
-    expect(errors).toHaveLength(0);
-    expect(dto.defaultCurrency).toBe(defaultCurrency);
-  });
+  it.each(['MXN', 'ARS', 'CLP', 'VES', 'USD'])(
+    'accepts ISO currency code %s',
+    async (defaultCurrency) => {
+      const { dto, errors } = await validateVendor({ defaultCurrency });
+      expect(errors).toHaveLength(0);
+      expect(dto.defaultCurrency).toBe(defaultCurrency);
+    },
+  );
 
   it('keeps accepting an empty currency and transforming it to undefined', async () => {
     const { dto, errors } = await validateVendor({ defaultCurrency: '' });
@@ -66,6 +72,6 @@ describe('Vendor DTO currency validation', () => {
 
   it('rejects a non-ISO currency code', async () => {
     const { errors } = await validateVendor({ defaultCurrency: 'mxn' });
-    expect(errors.map(error => error.property)).toContain('defaultCurrency');
+    expect(errors.map((error) => error.property)).toContain('defaultCurrency');
   });
 });

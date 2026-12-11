@@ -16,10 +16,7 @@ import { ExchangeRateMonitorScheduler } from './application/exchange-rate-monito
 import { ExchangeRateMonitorProcessor } from './jobs/exchange-rate-monitor.processor';
 
 @Module({
-  imports: [
-    NotificationsModule,
-    BullModule.registerQueue({ name: 'exchange-rate-monitor' }),
-  ],
+  imports: [NotificationsModule, BullModule.registerQueue({ name: 'exchange-rate-monitor' })],
   controllers: [LocalizationController],
   providers: [
     LocalizationTaxService,

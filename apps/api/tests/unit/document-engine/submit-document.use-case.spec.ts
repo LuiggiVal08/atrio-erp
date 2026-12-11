@@ -1,7 +1,10 @@
 import { SubmitDocumentUseCase } from '../../../src/modules/document-engine/application/submit-document.use-case';
 import { DocumentRepository } from '../../../src/modules/document-engine/domain/document.repository.interface';
 import { DocumentStateMachine } from '../../../src/modules/document-engine/domain/document-state-machine';
-import { DocumentType, DocumentStatus } from '../../../src/modules/document-engine/domain/document.entity';
+import {
+  DocumentType,
+  DocumentStatus,
+} from '../../../src/modules/document-engine/domain/document.entity';
 
 describe('SubmitDocumentUseCase', () => {
   let useCase: SubmitDocumentUseCase;
@@ -49,12 +52,19 @@ describe('SubmitDocumentUseCase', () => {
 
   it('should submit a draft document successfully', async () => {
     repository.findById.mockResolvedValue(mockDoc);
-    repository.updateStatus.mockResolvedValue({ ...mockDoc, status: DocumentStatus.PENDING_APPROVAL });
+    repository.updateStatus.mockResolvedValue({
+      ...mockDoc,
+      status: DocumentStatus.PENDING_APPROVAL,
+    });
 
     const result = await useCase.execute('doc-1', { tenantId: 'tenant-1', userId: 'user-1' });
 
     expect(result.status).toBe(DocumentStatus.PENDING_APPROVAL);
-    expect(repository.updateStatus).toHaveBeenCalledWith('doc-1', 'tenant-1', DocumentStatus.PENDING_APPROVAL);
+    expect(repository.updateStatus).toHaveBeenCalledWith(
+      'doc-1',
+      'tenant-1',
+      DocumentStatus.PENDING_APPROVAL,
+    );
   });
 
   it('should throw when document is not found', async () => {

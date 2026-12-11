@@ -1,7 +1,12 @@
 import '@testing-library/jest-dom/vitest';
 import { cleanup, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { ActionBadge, KindBadge, SeverityBadge, StatusBadge } from '@/modules/audit/components/AuditBadges';
+import {
+  ActionBadge,
+  KindBadge,
+  SeverityBadge,
+  StatusBadge,
+} from '@/modules/audit/components/AuditBadges';
 import { PrimarySecondary, TimestampCell, shortId } from '@/modules/audit/components/AuditCells';
 
 vi.mock('@/shared/hooks/useTranslation', () => ({

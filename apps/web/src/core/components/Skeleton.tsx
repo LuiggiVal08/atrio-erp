@@ -22,7 +22,13 @@ const DEFAULT_HEIGHT: Record<SkeletonVariant, string> = {
   circle: '2.5rem',
 };
 
-export function Skeleton({ variant = 'rect', width, height, className = '', style }: SkeletonProps) {
+export function Skeleton({
+  variant = 'rect',
+  width,
+  height,
+  className = '',
+  style,
+}: SkeletonProps) {
   return (
     <div
       aria-hidden="true"

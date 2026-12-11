@@ -1,29 +1,29 @@
 import { useGeoCities, useGeoCountries, useGeoStates } from '@/shared/hooks/useGeo';
 
 interface AddressValues {
-  country: string
-  state: string
-  city: string
-  stateCode?: string
-  cityId?: string
-  addressLine: string
-  reference?: string
-  postalCode?: string
+  country: string;
+  state: string;
+  city: string;
+  stateCode?: string;
+  cityId?: string;
+  addressLine: string;
+  reference?: string;
+  postalCode?: string;
 }
 
 interface AddressInputProps {
-  value: AddressValues
-  onChange: (value: AddressValues) => void
-  label?: string
-  error?: string
-  disabled?: boolean
-  className?: string
+  value: AddressValues;
+  onChange: (value: AddressValues) => void;
+  label?: string;
+  error?: string;
+  disabled?: boolean;
+  className?: string;
 }
 
 const inputClass =
-  'w-full rounded-lg border border-border bg-canvas px-3 py-2 text-sm text-text-primary focus:border-accent focus:outline-none placeholder:text-text-secondary'
+  'w-full rounded-lg border border-border bg-canvas px-3 py-2 text-sm text-text-primary focus:border-accent focus:outline-none placeholder:text-text-secondary';
 
-const MANUAL = '__manual__'
+const MANUAL = '__manual__';
 
 export function AddressInput({
   value,
@@ -51,9 +51,7 @@ export function AddressInput({
   return (
     <div className={className}>
       {label && (
-        <label className="mb-1 block text-xs font-medium text-text-secondary">
-          {label}
-        </label>
+        <label className="mb-1 block text-xs font-medium text-text-secondary">{label}</label>
       )}
       <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
         <select
@@ -176,7 +174,7 @@ export function AddressInput({
       </div>
       {error && <p className="mt-1 text-xs text-error">{error}</p>}
     </div>
-  )
+  );
 }
 
-export type { AddressValues }
+export type { AddressValues };

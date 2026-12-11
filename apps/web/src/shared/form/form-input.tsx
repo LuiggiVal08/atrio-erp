@@ -64,7 +64,11 @@ export function FormInput({
               aria-label={ariaLabel ?? label}
               aria-required={required}
               aria-invalid={fieldErrorMessages(field.state.meta.errors).length > 0 || undefined}
-              aria-describedby={fieldErrorMessages(field.state.meta.errors).length > 0 ? `${inputId}-error` : undefined}
+              aria-describedby={
+                fieldErrorMessages(field.state.meta.errors).length > 0
+                  ? `${inputId}-error`
+                  : undefined
+              }
               value={field.state.value ?? ''}
               onChange={(event) => {
                 field.handleChange(event.target.value);
@@ -84,7 +88,11 @@ export function FormInput({
               aria-label={ariaLabel ?? label}
               aria-required={required}
               aria-invalid={fieldErrorMessages(field.state.meta.errors).length > 0 || undefined}
-              aria-describedby={fieldErrorMessages(field.state.meta.errors).length > 0 ? `${inputId}-error` : undefined}
+              aria-describedby={
+                fieldErrorMessages(field.state.meta.errors).length > 0
+                  ? `${inputId}-error`
+                  : undefined
+              }
               type={type}
               value={field.state.value ?? ''}
               onChange={(event) => {

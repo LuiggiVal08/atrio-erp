@@ -44,8 +44,14 @@ export class PrismaEmployeeRepository implements EmployeeRepository {
         return (await tx.employee.create({
           data: {
             ...fields,
-            identificationType: fields.identificationType as any ?? null,
-            address: address ?? (addressInput ? [addressInput.addressLine.trim(), addressInput.reference?.trim()].filter(Boolean).join(', ') : null),
+            identificationType: (fields.identificationType as any) ?? null,
+            address:
+              address ??
+              (addressInput
+                ? [addressInput.addressLine.trim(), addressInput.reference?.trim()]
+                    .filter(Boolean)
+                    .join(', ')
+                : null),
             addressId,
             hireDate: new Date(fields.hireDate),
             departmentId: fields.departmentId ?? null,
@@ -61,7 +67,10 @@ export class PrismaEmployeeRepository implements EmployeeRepository {
   }
 
   async findById(id: string): Promise<Employee | null> {
-    const record = await this.prisma.employee.findUnique({ where: { id }, include: { addressRef: true } });
+    const record = await this.prisma.employee.findUnique({
+      where: { id },
+      include: { addressRef: true },
+    });
     return this.toEmployee(record);
   }
 
@@ -77,16 +86,18 @@ export class PrismaEmployeeRepository implements EmployeeRepository {
     if (!record) return null;
     return {
       ...record,
-      addressGeo: record.addressRef ? {
-        country: record.addressRef.country,
-        stateCode: record.addressRef.stateCode,
-        cityId: record.addressRef.cityId,
-        state: record.addressRef.state,
-        city: record.addressRef.city,
-        addressLine: record.addressRef.addressLine,
-        reference: record.addressRef.reference,
-        postalCode: record.addressRef.postalCode,
-      } : null,
+      addressGeo: record.addressRef
+        ? {
+            country: record.addressRef.country,
+            stateCode: record.addressRef.stateCode,
+            cityId: record.addressRef.cityId,
+            state: record.addressRef.state,
+            city: record.addressRef.city,
+            addressLine: record.addressRef.addressLine,
+            reference: record.addressRef.reference,
+            postalCode: record.addressRef.postalCode,
+          }
+        : null,
       addressRef: undefined,
     } as Employee;
   }
@@ -94,7 +105,10 @@ export class PrismaEmployeeRepository implements EmployeeRepository {
   async update(id: string, data: Partial<Employee>): Promise<Employee> {
     const { addressInput, address, ...fields } = data as any;
     const current = addressInput
-      ? await this.prisma.employee.findUnique({ where: { id }, select: { tenantId: true, addressId: true } })
+      ? await this.prisma.employee.findUnique({
+          where: { id },
+          select: { tenantId: true, addressId: true },
+        })
       : null;
     const updateData: any = { ...fields, address };
     if (addressInput && current) {
@@ -114,9 +128,16 @@ export class PrismaEmployeeRepository implements EmployeeRepository {
         },
       });
       updateData.addressId = created.id;
-      updateData.address = address ?? [addressInput.addressLine.trim(), addressInput.reference?.trim()].filter(Boolean).join(', ');
+      updateData.address =
+        address ??
+        [addressInput.addressLine.trim(), addressInput.reference?.trim()]
+          .filter(Boolean)
+          .join(', ');
       if (current.addressId) {
-        await this.prisma.address.update({ where: { id: current.addressId }, data: { deletedAt: new Date() } });
+        await this.prisma.address.update({
+          where: { id: current.addressId },
+          data: { deletedAt: new Date() },
+        });
       }
     }
     return (await this.prisma.employee.update({ where: { id }, data: updateData })) as any;
@@ -158,93 +179,160 @@ export class PrismaEmployeeRepository implements EmployeeRepository {
     changedById: string,
     data: EmployeePaymentDetailsData,
   ): Promise<EmployeePaymentDetails | null> {
-    return this.prisma.$transaction(async (tx) => {
-      const employee = await tx.employee.findFirst({
-        where: { id: employeeId, tenantId, deletedAt: null },
-        select: { id: true },
-      });
-      if (!employee) return null;
+    return this.prisma.$transaction(
+      async (tx) => {
+        const employee = await tx.employee.findFirst({
+          where: { id: employeeId, tenantId, deletedAt: null },
+          select: { id: true },
+        });
+        if (!employee) return null;
 
-      const now = new Date();
-      await tx.employeePaymentAccount.updateMany({
-        where: { employeeId, tenantId, isCurrent: true },
-        data: { isCurrent: false, effectiveTo: now },
-      });
-      const record = await tx.employeePaymentAccount.create({
-        data: {
-          employeeId,
-          tenantId,
-          createdById: changedById,
-          method: data.method,
-          bankName: data.bankName?.trim() || null,
-          accountType: data.accountType ?? null,
-          accountNumber: data.accountNumber?.trim() || null,
-          mobilePaymentPhone: data.mobilePaymentPhone?.trim() || null,
-        },
-        select: {
-          id: true,
-          employeeId: true,
-          method: true,
-          bankName: true,
-          accountType: true,
-          accountNumber: true,
-          mobilePaymentPhone: true,
-          effectiveFrom: true,
-        },
-      });
-      return {
-        ...record,
-        accountType: record.accountType as EmployeePaymentDetails['accountType'],
-        method: record.method as EmployeePaymentDetails['method'],
-      };
-    }, { isolationLevel: 'Serializable' });
+        const now = new Date();
+        await tx.employeePaymentAccount.updateMany({
+          where: { employeeId, tenantId, isCurrent: true },
+          data: { isCurrent: false, effectiveTo: now },
+        });
+        const record = await tx.employeePaymentAccount.create({
+          data: {
+            employeeId,
+            tenantId,
+            createdById: changedById,
+            method: data.method,
+            bankName: data.bankName?.trim() || null,
+            accountType: data.accountType ?? null,
+            accountNumber: data.accountNumber?.trim() || null,
+            mobilePaymentPhone: data.mobilePaymentPhone?.trim() || null,
+          },
+          select: {
+            id: true,
+            employeeId: true,
+            method: true,
+            bankName: true,
+            accountType: true,
+            accountNumber: true,
+            mobilePaymentPhone: true,
+            effectiveFrom: true,
+          },
+        });
+        return {
+          ...record,
+          accountType: record.accountType as EmployeePaymentDetails['accountType'],
+          method: record.method as EmployeePaymentDetails['method'],
+        };
+      },
+      { isolationLevel: 'Serializable' },
+    );
   }
 
   async clearPaymentDetails(employeeId: string, tenantId: string): Promise<boolean> {
-    return this.prisma.$transaction(async (tx) => {
-      const employee = await tx.employee.findFirst({
-        where: { id: employeeId, tenantId, deletedAt: null },
-        select: { id: true },
-      });
-      if (!employee) return false;
-      await tx.employeePaymentAccount.updateMany({
-        where: { employeeId, tenantId, isCurrent: true },
-        data: { isCurrent: false, effectiveTo: new Date() },
-      });
-      return true;
-    }, { isolationLevel: 'Serializable' });
+    return this.prisma.$transaction(
+      async (tx) => {
+        const employee = await tx.employee.findFirst({
+          where: { id: employeeId, tenantId, deletedAt: null },
+          select: { id: true },
+        });
+        if (!employee) return false;
+        await tx.employeePaymentAccount.updateMany({
+          where: { employeeId, tenantId, isCurrent: true },
+          data: { isCurrent: false, effectiveTo: new Date() },
+        });
+        return true;
+      },
+      { isolationLevel: 'Serializable' },
+    );
   }
 
-  async createDepartment(data: { tenantId: string; name: string; description?: string }): Promise<Department> {
-    const r = await this.prisma.department.create({ data: { ...data, description: data.description ?? null } });
-    return new Department(r.id, r.tenantId, r.name, r.description, r.isActive, r.createdAt, r.updatedAt);
+  async createDepartment(data: {
+    tenantId: string;
+    name: string;
+    description?: string;
+  }): Promise<Department> {
+    const r = await this.prisma.department.create({
+      data: { ...data, description: data.description ?? null },
+    });
+    return new Department(
+      r.id,
+      r.tenantId,
+      r.name,
+      r.description,
+      r.isActive,
+      r.createdAt,
+      r.updatedAt,
+    );
   }
 
   async findAllDepartments(tenantId: string): Promise<Department[]> {
     const records = await this.prisma.department.findMany({ where: { tenantId, isActive: true } });
-    return records.map(r => new Department(r.id, r.tenantId, r.name, r.description, r.isActive, r.createdAt, r.updatedAt));
+    return records.map(
+      (r) =>
+        new Department(
+          r.id,
+          r.tenantId,
+          r.name,
+          r.description,
+          r.isActive,
+          r.createdAt,
+          r.updatedAt,
+        ),
+    );
   }
 
   async findDepartmentById(id: string): Promise<Department | null> {
     const r = await this.prisma.department.findUnique({ where: { id } });
     if (!r) return null;
-    return new Department(r.id, r.tenantId, r.name, r.description, r.isActive, r.createdAt, r.updatedAt);
+    return new Department(
+      r.id,
+      r.tenantId,
+      r.name,
+      r.description,
+      r.isActive,
+      r.createdAt,
+      r.updatedAt,
+    );
   }
 
-  async updateDepartment(id: string, data: Partial<{ name: string; description: string; isActive: boolean }>): Promise<Department> {
+  async updateDepartment(
+    id: string,
+    data: Partial<{ name: string; description: string; isActive: boolean }>,
+  ): Promise<Department> {
     const r = await this.prisma.department.update({ where: { id }, data });
-    return new Department(r.id, r.tenantId, r.name, r.description, r.isActive, r.createdAt, r.updatedAt);
+    return new Department(
+      r.id,
+      r.tenantId,
+      r.name,
+      r.description,
+      r.isActive,
+      r.createdAt,
+      r.updatedAt,
+    );
   }
 
   async deleteDepartment(id: string): Promise<void> {
     await this.prisma.department.update({ where: { id }, data: { isActive: false } });
   }
 
-  async createSalaryEntry(data: { employeeId: string; salary: number; effectiveDate: string; reason?: string }): Promise<SalaryHistory> {
+  async createSalaryEntry(data: {
+    employeeId: string;
+    salary: number;
+    effectiveDate: string;
+    reason?: string;
+  }): Promise<SalaryHistory> {
     const r = await this.prisma.salaryHistory.create({
-      data: { employeeId: data.employeeId, salary: data.salary, effectiveDate: new Date(data.effectiveDate), reason: data.reason ?? null },
+      data: {
+        employeeId: data.employeeId,
+        salary: data.salary,
+        effectiveDate: new Date(data.effectiveDate),
+        reason: data.reason ?? null,
+      },
     });
-    return new SalaryHistory(r.id, r.employeeId, Number(r.salary), r.effectiveDate, r.reason, r.createdAt);
+    return new SalaryHistory(
+      r.id,
+      r.employeeId,
+      Number(r.salary),
+      r.effectiveDate,
+      r.reason,
+      r.createdAt,
+    );
   }
 
   async findSalaryHistory(employeeId: string): Promise<SalaryHistory[]> {
@@ -252,6 +340,16 @@ export class PrismaEmployeeRepository implements EmployeeRepository {
       where: { employeeId },
       orderBy: { effectiveDate: 'desc' },
     });
-    return records.map(r => new SalaryHistory(r.id, r.employeeId, Number(r.salary), r.effectiveDate, r.reason, r.createdAt));
+    return records.map(
+      (r) =>
+        new SalaryHistory(
+          r.id,
+          r.employeeId,
+          Number(r.salary),
+          r.effectiveDate,
+          r.reason,
+          r.createdAt,
+        ),
+    );
   }
 }

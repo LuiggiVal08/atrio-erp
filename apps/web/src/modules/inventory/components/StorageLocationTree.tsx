@@ -47,7 +47,8 @@ type ModalState =
   | null;
 
 function errorMessage(error: unknown, fallback: string): string {
-  const response = (error as { response?: { data?: { message?: unknown } } })?.response?.data?.message;
+  const response = (error as { response?: { data?: { message?: unknown } } })?.response?.data
+    ?.message;
   if (typeof response === 'string' && response) return response;
   if (Array.isArray(response) && typeof response[0] === 'string') return response[0];
   if (error instanceof Error && error.message) return error.message;
@@ -69,9 +70,21 @@ function buildTree(locations: StorageLocation[]): TreeNode[] {
   return build(null);
 }
 
-export function StorageLocationTree({ warehouseId, warehouseActive = true }: { warehouseId: string; warehouseActive?: boolean }) {
+export function StorageLocationTree({
+  warehouseId,
+  warehouseActive = true,
+}: {
+  warehouseId: string;
+  warehouseActive?: boolean;
+}) {
   const { t, locale } = useTranslation();
-  const { data: locations = [], isLoading, isError, refetch, isFetching } = useStorageLocations(warehouseId);
+  const {
+    data: locations = [],
+    isLoading,
+    isError,
+    refetch,
+    isFetching,
+  } = useStorageLocations(warehouseId);
   const updateLocation = useUpdateStorageLocation(warehouseId);
   const deleteLocation = useDeleteStorageLocation(warehouseId);
   const [modal, setModal] = useState<ModalState>(null);
@@ -126,10 +139,18 @@ export function StorageLocationTree({ warehouseId, warehouseActive = true }: { w
   };
 
   const mutating = updateLocation.isPending || deleteLocation.isPending;
-  const renderNode = (node: TreeNode, depth: number, ancestorsActive = warehouseActive): ReactNode => {
+  const renderNode = (
+    node: TreeNode,
+    depth: number,
+    ancestorsActive = warehouseActive,
+  ): ReactNode => {
     const nextType = NEXT_TYPE[node.type];
-    const activeDescendants = (location: TreeNode): boolean => location.children.some((child) => child.isActive || activeDescendants(child));
-    const toggleBlocked = mutating || (!node.isActive && !ancestorsActive) || (node.isActive && activeDescendants(node));
+    const activeDescendants = (location: TreeNode): boolean =>
+      location.children.some((child) => child.isActive || activeDescendants(child));
+    const toggleBlocked =
+      mutating ||
+      (!node.isActive && !ancestorsActive) ||
+      (node.isActive && activeDescendants(node));
     const hasChildren = node.children.length > 0;
     const isCollapsed = collapsed.has(node.id);
     return (
@@ -157,7 +178,9 @@ export function StorageLocationTree({ warehouseId, warehouseActive = true }: { w
           ) : (
             <span className="h-5 w-5 shrink-0" aria-hidden="true" />
           )}
-          <span className={`shrink-0 rounded px-1.5 py-0.5 text-[10px] font-semibold ${TYPE_CLASS[node.type]}`}>
+          <span
+            className={`shrink-0 rounded px-1.5 py-0.5 text-[10px] font-semibold ${TYPE_CLASS[node.type]}`}
+          >
             {t(`inventory.warehouseView.type${node.type}`)}
           </span>
           <span className="shrink-0 font-mono text-xs text-text-primary">{node.code}</span>
@@ -166,7 +189,9 @@ export function StorageLocationTree({ warehouseId, warehouseActive = true }: { w
             <span
               className={`rounded-full px-2 py-0.5 text-[10px] font-semibold ${node.isActive ? 'bg-success/10 text-success' : 'bg-error/10 text-error'}`}
             >
-              {node.isActive ? t('inventory.warehouseView.active') : t('inventory.warehouseView.inactive')}
+              {node.isActive
+                ? t('inventory.warehouseView.active')
+                : t('inventory.warehouseView.inactive')}
             </span>
             <span className="flex items-center gap-0.5 opacity-0 transition-opacity focus-within:opacity-100 group-hover:opacity-100 pointer-coarse:opacity-100">
               {nextType && (
@@ -196,10 +221,14 @@ export function StorageLocationTree({ warehouseId, warehouseActive = true }: { w
                 disabled={toggleBlocked || isError}
                 aria-busy={updateLocation.isPending && updateLocation.variables?.id === node.id}
                 aria-label={
-                  node.isActive ? t('inventory.warehouseView.deactivate') : t('inventory.warehouseView.reactivate')
+                  node.isActive
+                    ? t('inventory.warehouseView.deactivate')
+                    : t('inventory.warehouseView.reactivate')
                 }
                 title={
-                  node.isActive ? t('inventory.warehouseView.deactivate') : t('inventory.warehouseView.reactivate')
+                  node.isActive
+                    ? t('inventory.warehouseView.deactivate')
+                    : t('inventory.warehouseView.reactivate')
                 }
                 className="rounded-md p-1 text-text-secondary hover:bg-surface-active hover:text-warning"
               >
@@ -220,7 +249,9 @@ export function StorageLocationTree({ warehouseId, warehouseActive = true }: { w
         </div>
         {hasChildren && (
           <ul id={`location-children-${node.id}`} hidden={isCollapsed}>
-            {node.children.map((child) => renderNode(child, depth + 1, ancestorsActive && node.isActive))}
+            {node.children.map((child) =>
+              renderNode(child, depth + 1, ancestorsActive && node.isActive),
+            )}
           </ul>
         )}
       </li>
@@ -235,7 +266,10 @@ export function StorageLocationTree({ warehouseId, warehouseActive = true }: { w
             {t('inventory.warehouseView.locationsTitle')}
           </h3>
           <p className="text-xs text-text-secondary">
-            {t('inventory.warehouseView.locationsHint')}. {locale === 'en' ? 'Location directory only. Stock is recorded per warehouse, not per bin.' : 'Solo directorio de ubicaciones. El stock se registra por almacén, no por bin.'}
+            {t('inventory.warehouseView.locationsHint')}.{' '}
+            {locale === 'en'
+              ? 'Location directory only. Stock is recorded per warehouse, not per bin.'
+              : 'Solo directorio de ubicaciones. El stock se registra por almacén, no por bin.'}
           </p>
         </div>
         <div className="flex gap-2">
@@ -260,12 +294,33 @@ export function StorageLocationTree({ warehouseId, warehouseActive = true }: { w
         </div>
       </div>
 
-      {isError && <div role="alert" className="text-sm text-error">
-        {locale === 'en' ? 'Could not load the location directory.' : 'No se pudo cargar el directorio de ubicaciones.'}
-        <button type="button" onClick={() => void refetch()} disabled={isFetching} className="ml-3 font-semibold text-accent disabled:opacity-50">{isFetching ? t('common.loading') : t('common.retry')}</button>
-      </div>}
-      {!warehouseActive && <p className="text-xs text-text-secondary">{locale === 'en' ? 'Activate the warehouse and its branch before creating or reactivating locations.' : 'Activa el almacén y su sucursal antes de crear o reactivar ubicaciones.'}</p>}
-      {isFetching && locations.length > 0 && <p role="status" className="text-xs text-text-secondary">{t('common.loading')}</p>}
+      {isError && (
+        <div role="alert" className="text-sm text-error">
+          {locale === 'en'
+            ? 'Could not load the location directory.'
+            : 'No se pudo cargar el directorio de ubicaciones.'}
+          <button
+            type="button"
+            onClick={() => void refetch()}
+            disabled={isFetching}
+            className="ml-3 font-semibold text-accent disabled:opacity-50"
+          >
+            {isFetching ? t('common.loading') : t('common.retry')}
+          </button>
+        </div>
+      )}
+      {!warehouseActive && (
+        <p className="text-xs text-text-secondary">
+          {locale === 'en'
+            ? 'Activate the warehouse and its branch before creating or reactivating locations.'
+            : 'Activa el almacén y su sucursal antes de crear o reactivar ubicaciones.'}
+        </p>
+      )}
+      {isFetching && locations.length > 0 && (
+        <p role="status" className="text-xs text-text-secondary">
+          {t('common.loading')}
+        </p>
+      )}
       {actionError && (
         <p role="alert" className="rounded-lg bg-error/10 px-3 py-2 text-xs text-error">
           {actionError}
@@ -309,7 +364,10 @@ export function StorageLocationTree({ warehouseId, warehouseActive = true }: { w
         size="sm"
       >
         <p className="text-sm text-text-secondary">
-          {t('inventory.warehouseView.deleteLocationConfirm').replace('{path}', deleteTarget?.path ?? '')}
+          {t('inventory.warehouseView.deleteLocationConfirm').replace(
+            '{path}',
+            deleteTarget?.path ?? '',
+          )}
         </p>
         <div className="mt-5 flex justify-end gap-2">
           <button
@@ -390,7 +448,11 @@ function LocationFormModal({
     <Modal
       open
       onClose={onClose}
-      title={editing ? t('inventory.warehouseView.editLocation') : t('inventory.warehouseView.addLocation')}
+      title={
+        editing
+          ? t('inventory.warehouseView.editLocation')
+          : t('inventory.warehouseView.addLocation')
+      }
       size="sm"
     >
       <form
@@ -409,7 +471,11 @@ function LocationFormModal({
           </div>
           <div className="mt-1 flex items-center justify-between gap-2">
             <span>{t('inventory.warehouseView.parent')}</span>
-            <span className="font-mono text-text-primary">{parent?.path || editing?.path.split('/').slice(0, -1).join('/') || t('inventory.warehouseView.noParent')}</span>
+            <span className="font-mono text-text-primary">
+              {parent?.path ||
+                editing?.path.split('/').slice(0, -1).join('/') ||
+                t('inventory.warehouseView.noParent')}
+            </span>
           </div>
           <div className="mt-1 flex items-center justify-between gap-2">
             <span>{t('inventory.warehouseView.code')}</span>
@@ -456,7 +522,13 @@ function LocationFormModal({
   );
 }
 
-function GenerateLocationsModal({ warehouseId, onClose }: { warehouseId: string; onClose: () => void }) {
+function GenerateLocationsModal({
+  warehouseId,
+  onClose,
+}: {
+  warehouseId: string;
+  onClose: () => void;
+}) {
   const { t } = useTranslation();
   const generate = useGenerateStorageLocations(warehouseId);
   const [serverError, setServerError] = useState('');
@@ -479,7 +551,10 @@ function GenerateLocationsModal({ warehouseId, onClose }: { warehouseId: string;
           bins: value.bins,
         });
         toastService.success(
-          t('inventory.warehouseView.generateSuccess').replace('{count}', String(result?.created ?? 0)),
+          t('inventory.warehouseView.generateSuccess').replace(
+            '{count}',
+            String(result?.created ?? 0),
+          ),
         );
         onClose();
       } catch (error) {

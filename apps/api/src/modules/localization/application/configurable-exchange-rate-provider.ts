@@ -24,7 +24,8 @@ function isPrivateHostname(hostname: string): boolean {
   if (/^10(?:\.\d{1,3}){3}$/.test(normalized)) return true;
   if (/^192\.168(?:\.\d{1,3}){2}$/.test(normalized)) return true;
   if (/^172\.(?:1[6-9]|2\d|3[01])(?:\.\d{1,3}){2}$/.test(normalized)) return true;
-  if (normalized === '::1' || normalized.startsWith('fc') || normalized.startsWith('fd')) return true;
+  if (normalized === '::1' || normalized.startsWith('fc') || normalized.startsWith('fd'))
+    return true;
   return false;
 }
 

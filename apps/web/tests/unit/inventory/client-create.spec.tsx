@@ -7,7 +7,12 @@ const { mutateAsync } = vi.hoisted(() => ({ mutateAsync: vi.fn() }));
 
 vi.mock('@/shared/hooks/useClients', () => ({
   useClients: () => ({ data: [], isLoading: false, refetch: vi.fn(), isFetching: false }),
-  useClientsPage: () => ({ data: { data: [], total: 0, page: 1, pageSize: 25 }, isLoading: false, refetch: vi.fn(), isFetching: false }),
+  useClientsPage: () => ({
+    data: { data: [], total: 0, page: 1, pageSize: 25 },
+    isLoading: false,
+    refetch: vi.fn(),
+    isFetching: false,
+  }),
 }));
 vi.mock('@/modules/client-vendor/hooks/useCreateClient', () => ({
   useCreateClient: () => ({ mutateAsync, isPending: false }),
@@ -137,9 +142,11 @@ describe('ClientListView legal name autofill', () => {
     fillDocument('12345678');
     fireEvent.click(screen.getByRole('button', { name: 'Guardar' }));
 
-    await waitFor(() => expect(mutateAsync).toHaveBeenCalledWith(
-      expect.objectContaining({ legalName: 'Ana Pérez', documentId: '12345678' }),
-    ));
+    await waitFor(() =>
+      expect(mutateAsync).toHaveBeenCalledWith(
+        expect.objectContaining({ legalName: 'Ana Pérez', documentId: '12345678' }),
+      ),
+    );
 
     fireEvent.click(screen.getByRole('button', { name: /crear/i }));
     typeField('Primer Nombre', 'Luis');

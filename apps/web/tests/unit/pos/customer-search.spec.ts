@@ -7,8 +7,20 @@ import {
 } from '@/modules/pos/hooks/usePosSearch';
 
 const customers: CustomerHit[] = [
-  { id: '1', name: 'Ferretería El Tornillo', taxId: 'J-12345678-9', documentId: 'V-12345678', email: 'ventas@tornillo.test' },
-  { id: '2', name: 'Constructora Delta CA', taxId: 'J-98765432-1', documentId: 'V-98765432', email: 'contacto@delta.test' },
+  {
+    id: '1',
+    name: 'Ferretería El Tornillo',
+    taxId: 'J-12345678-9',
+    documentId: 'V-12345678',
+    email: 'ventas@tornillo.test',
+  },
+  {
+    id: '2',
+    name: 'Constructora Delta CA',
+    taxId: 'J-98765432-1',
+    documentId: 'V-98765432',
+    email: 'contacto@delta.test',
+  },
 ];
 
 describe('customer search criteria', () => {
@@ -59,8 +71,18 @@ describe('customer search criteria', () => {
       documentId: '12345678',
     });
 
-    for (const query of ['pedro', 'pedro alejandro', 'pedro gomez', 'gomez', '12345678', 'V-12345678']) {
-      expect(rankCustomers([pedro], query).map((c) => c.id), query).toEqual(['3']);
+    for (const query of [
+      'pedro',
+      'pedro alejandro',
+      'pedro gomez',
+      'gomez',
+      '12345678',
+      'V-12345678',
+    ]) {
+      expect(
+        rankCustomers([pedro], query).map((c) => c.id),
+        query,
+      ).toEqual(['3']);
     }
   });
 });

@@ -13,7 +13,7 @@ export class OpenErApiProvider implements ExchangeRateProvider {
     });
     if (!response.ok) throw new Error(`Open ER API respondió ${response.status}`);
 
-    const payload = await response.json() as {
+    const payload = (await response.json()) as {
       result?: string;
       rates?: Record<string, number>;
       time_last_update_utc?: string;
@@ -28,7 +28,9 @@ export class OpenErApiProvider implements ExchangeRateProvider {
       fromCurrency: base,
       toCurrency: target,
       rate: Number(rate),
-      effectiveDate: payload.time_last_update_utc ? new Date(payload.time_last_update_utc) : new Date(),
+      effectiveDate: payload.time_last_update_utc
+        ? new Date(payload.time_last_update_utc)
+        : new Date(),
     };
   }
 }

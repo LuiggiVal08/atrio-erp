@@ -28,7 +28,11 @@ export class PrismaProductSupplierRepository implements ProductSupplierRepositor
     return rows.map((row) => this.toEntity(row));
   }
 
-  async findOne(tenantId: string, productId: string, supplierId: string): Promise<ProductSupplier | null> {
+  async findOne(
+    tenantId: string,
+    productId: string,
+    supplierId: string,
+  ): Promise<ProductSupplier | null> {
     await this.assertProduct(tenantId, productId);
     const row = await this.prisma.productSupplier.findUnique({
       where: { productId_partnerId: { productId, partnerId: supplierId } },
@@ -37,7 +41,11 @@ export class PrismaProductSupplierRepository implements ProductSupplierRepositor
     return row ? this.toEntity(row) : null;
   }
 
-  async upsert(tenantId: string, productId: string, data: CreateProductSupplierData): Promise<ProductSupplier> {
+  async upsert(
+    tenantId: string,
+    productId: string,
+    data: CreateProductSupplierData,
+  ): Promise<ProductSupplier> {
     await this.assertProduct(tenantId, productId);
     await this.assertSupplier(tenantId, data.supplierId);
 
@@ -70,7 +78,12 @@ export class PrismaProductSupplierRepository implements ProductSupplierRepositor
     });
   }
 
-  async update(tenantId: string, productId: string, supplierId: string, data: UpdateProductSupplierData): Promise<ProductSupplier> {
+  async update(
+    tenantId: string,
+    productId: string,
+    supplierId: string,
+    data: UpdateProductSupplierData,
+  ): Promise<ProductSupplier> {
     await this.assertProduct(tenantId, productId);
     const existing = await this.prisma.productSupplier.findUnique({
       where: { productId_partnerId: { productId, partnerId: supplierId } },
@@ -78,7 +91,10 @@ export class PrismaProductSupplierRepository implements ProductSupplierRepositor
     if (!existing) throw new NotFoundException('Product supplier not found');
 
     return this.prisma.$transaction(async (tx) => {
-      await tx.productSupplier.update({ where: { id: existing.id }, data: this.buildUpdateData(data) });
+      await tx.productSupplier.update({
+        where: { id: existing.id },
+        data: this.buildUpdateData(data),
+      });
       if (data.isPrimary === true) {
         await this.applyPrimary(tx, productId, supplierId);
       } else if (data.isPrimary === false && existing.isPrimary) {
@@ -113,7 +129,9 @@ export class PrismaProductSupplierRepository implements ProductSupplierRepositor
     });
   }
 
-  private buildUpdateData(data: CreateProductSupplierData | UpdateProductSupplierData): Prisma.ProductSupplierUncheckedUpdateInput {
+  private buildUpdateData(
+    data: CreateProductSupplierData | UpdateProductSupplierData,
+  ): Prisma.ProductSupplierUncheckedUpdateInput {
     const payload: Prisma.ProductSupplierUncheckedUpdateInput = {};
     if (data.supplierSku !== undefined) payload.supplierSku = data.supplierSku;
     if (data.unitCost !== undefined) payload.unitCost = data.unitCost;
@@ -125,7 +143,11 @@ export class PrismaProductSupplierRepository implements ProductSupplierRepositor
     return payload;
   }
 
-  private async applyPrimary(tx: Prisma.TransactionClient, productId: string, supplierId: string): Promise<void> {
+  private async applyPrimary(
+    tx: Prisma.TransactionClient,
+    productId: string,
+    supplierId: string,
+  ): Promise<void> {
     await tx.productSupplier.updateMany({
       where: { productId, isPrimary: true, partnerId: { not: supplierId } },
       data: { isPrimary: false },
@@ -137,7 +159,11 @@ export class PrismaProductSupplierRepository implements ProductSupplierRepositor
     await tx.product.update({ where: { id: productId }, data: { primarySupplierId: supplierId } });
   }
 
-  private async getRow(tx: Prisma.TransactionClient, productId: string, supplierId: string): Promise<ProductSupplierRecord> {
+  private async getRow(
+    tx: Prisma.TransactionClient,
+    productId: string,
+    supplierId: string,
+  ): Promise<ProductSupplierRecord> {
     const row = await tx.productSupplier.findUnique({
       where: { productId_partnerId: { productId, partnerId: supplierId } },
       include,
@@ -166,7 +192,8 @@ export class PrismaProductSupplierRepository implements ProductSupplierRepositor
       },
       select: { id: true },
     });
-    if (!supplier) throw new BadRequestException('Supplier must be an active partner with SUPPLIER role');
+    if (!supplier)
+      throw new BadRequestException('Supplier must be an active partner with SUPPLIER role');
   }
 
   private toEntity(row: ProductSupplierRecord): ProductSupplier {

@@ -24,9 +24,7 @@ describe('Reports - Export API Contract', () => {
 
   describe('GET /api/v1/reports/exports/:taskId/status', () => {
     it('should return 401 without auth token', () => {
-      return request(app.getHttpServer())
-        .get('/api/v1/reports/exports/job-1/status')
-        .expect(401);
+      return request(app.getHttpServer()).get('/api/v1/reports/exports/job-1/status').expect(401);
     });
   });
 });

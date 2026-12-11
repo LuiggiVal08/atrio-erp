@@ -39,7 +39,9 @@ export function DestinationMixPanel() {
     <section className="min-w-0 rounded-2xl border border-border bg-surface p-3 sm:p-4">
       <div className="mb-3 flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
-          <h2 className="text-sm font-semibold text-text-primary">{t('cash.destinationMix.title')}</h2>
+          <h2 className="text-sm font-semibold text-text-primary">
+            {t('cash.destinationMix.title')}
+          </h2>
           <p className="mt-0.5 text-xs text-text-secondary">{t('cash.destinationMix.subtitle')}</p>
         </div>
         <div

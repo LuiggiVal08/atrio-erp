@@ -46,9 +46,15 @@ describe('storage location validation', () => {
 
   it('counts every hierarchy node, not just bins, toward the generation limit', () => {
     // 5,000 bins but 10,110 total nodes.
-    expect(generateLocationsFormSchema.safeParse({ aisles: 10, shelves: 10, levels: 50 / 1, bins: 1 }).success).toBe(false);
+    expect(
+      generateLocationsFormSchema.safeParse({ aisles: 10, shelves: 10, levels: 50 / 1, bins: 1 })
+        .success,
+    ).toBe(false);
     // Valid individual limits: 4,000 bins, 6,420 nodes.
-    expect(generateLocationsFormSchema.safeParse({ aisles: 20, shelves: 20, levels: 5, bins: 2 }).success).toBe(false);
+    expect(
+      generateLocationsFormSchema.safeParse({ aisles: 20, shelves: 20, levels: 5, bins: 2 })
+        .success,
+    ).toBe(false);
   });
 
   it('rejects a generation above the total limit', () => {
@@ -64,10 +70,14 @@ describe('storage location validation', () => {
 
 describe('warehouse validation', () => {
   it('requires a name', () => {
-    expect(warehouseFormSchema.safeParse({ name: '  ', code: '', branchId: '' }).success).toBe(false);
+    expect(warehouseFormSchema.safeParse({ name: '  ', code: '', branchId: '' }).success).toBe(
+      false,
+    );
   });
 
   it('accepts a name with optional fields empty', () => {
-    expect(warehouseFormSchema.safeParse({ name: 'Main', code: '', branchId: '' }).success).toBe(true);
+    expect(warehouseFormSchema.safeParse({ name: 'Main', code: '', branchId: '' }).success).toBe(
+      true,
+    );
   });
 });

@@ -8,7 +8,12 @@ import { useCashRegisters } from '@/modules/cash/hooks/useCashRegisters';
 import { usePosStore } from '@/modules/pos/store/pos-store';
 import { useTenantStore } from '@/core/tenant/store';
 import { useTenant } from '@/modules/settings/hooks/useTenant';
-import { LEGACY_VES_CODES, getCurrencyLocale, getCurrencySymbol, normalizeCurrency } from '@/shared/lib/currency';
+import {
+  LEGACY_VES_CODES,
+  getCurrencyLocale,
+  getCurrencySymbol,
+  normalizeCurrency,
+} from '@/shared/lib/currency';
 import { formatNumber } from '@/shared/lib/format';
 import { getRateTimestamp } from '@/shared/lib/currency-conversion';
 import { toastService } from '@/core/services/toast-service';
@@ -46,9 +51,11 @@ function isSameLocalDay(value: Date, now: Date): boolean {
 }
 
 function isSameUtcDay(value: Date, now: Date): boolean {
-  return value.getUTCFullYear() === now.getUTCFullYear()
-    && value.getUTCMonth() === now.getUTCMonth()
-    && value.getUTCDate() === now.getUTCDate();
+  return (
+    value.getUTCFullYear() === now.getUTCFullYear() &&
+    value.getUTCMonth() === now.getUTCMonth() &&
+    value.getUTCDate() === now.getUTCDate()
+  );
 }
 
 export function formatRateUpdatedAt(value?: string | null, now = new Date()): string {
@@ -60,10 +67,11 @@ export function formatRateUpdatedAt(value?: string | null, now = new Date()): st
   const rawDateKey = value.slice(0, 10);
   const today = localDateKey(now);
   const utcToday = `${now.getUTCFullYear()}-${pad(now.getUTCMonth() + 1)}-${pad(now.getUTCDate())}`;
-  const isToday = rawDateKey === today
-    || rawDateKey === utcToday
-    || isSameLocalDay(parsed, now)
-    || isSameUtcDay(parsed, now);
+  const isToday =
+    rawDateKey === today ||
+    rawDateKey === utcToday ||
+    isSameLocalDay(parsed, now) ||
+    isSameUtcDay(parsed, now);
   const dayLabel = isToday
     ? 'hoy'
     : parsed.toLocaleDateString('es-VE', { day: '2-digit', month: 'short', year: 'numeric' });
@@ -93,26 +101,32 @@ export function StatusBar() {
   const tenantId = useTenantStore((state) => state.activeTenantId);
   const { data: tenant } = useTenant(tenantId);
   const settings = tenant?.settings;
-  const foreignCurrency = typeof settings?.foreignCurrency === 'string'
-    ? normalizeCurrency(settings.foreignCurrency, 'USD')
-    : 'USD';
+  const foreignCurrency =
+    typeof settings?.foreignCurrency === 'string'
+      ? normalizeCurrency(settings.foreignCurrency, 'USD')
+      : 'USD';
   const baseCurrency = normalizeCurrency(tenant?.baseCurrency);
   const { data: rates = [], isLoading } = useCurrencyRates();
-  const baseCurrencyCodes = LEGACY_VES_CODES.includes(baseCurrency as (typeof LEGACY_VES_CODES)[number])
+  const baseCurrencyCodes = LEGACY_VES_CODES.includes(
+    baseCurrency as (typeof LEGACY_VES_CODES)[number],
+  )
     ? new Set<string>(LEGACY_VES_CODES)
     : new Set([baseCurrency]);
-  const matchingRates = rates.filter((item) =>
-    normalizeCurrency(item.fromCurrency, '') === foreignCurrency
-    && baseCurrencyCodes.has(normalizeCurrency(item.toCurrency, '')),
+  const matchingRates = rates.filter(
+    (item) =>
+      normalizeCurrency(item.fromCurrency, '') === foreignCurrency &&
+      baseCurrencyCodes.has(normalizeCurrency(item.toCurrency, '')),
   );
   const latestRate = matchingRates.reduce<(typeof matchingRates)[number] | undefined>(
-    (latest, current) => !latest || getRateTimestamp(current.date) > getRateTimestamp(latest.date) ? current : latest,
+    (latest, current) =>
+      !latest || getRateTimestamp(current.date) > getRateTimestamp(latest.date) ? current : latest,
     undefined,
   );
   const rateNumber = latestRate ? Number(latestRate.rate) : 0;
-  const formattedRate = latestRate && Number.isFinite(rateNumber)
-    ? formatNumber(rateNumber, 2, getCurrencyLocale(baseCurrency))
-    : null;
+  const formattedRate =
+    latestRate && Number.isFinite(rateNumber)
+      ? formatNumber(rateNumber, 2, getCurrencyLocale(baseCurrency))
+      : null;
   const sourceSymbol = getCurrencySymbol(foreignCurrency);
   const destinationSymbol = getCurrencySymbol(baseCurrency);
   const rateLabel = isLoading
@@ -124,11 +138,14 @@ export function StatusBar() {
   const session = usePosStore((state) => state.session);
   const activeSession = session?.status === 'OPEN' ? session : null;
   const { data: registers = [] } = useCashRegisters();
-  const activeRegister = registers.find((register) => register.id === activeSession?.cashRegisterId);
-  const shiftCode = activeRegister?.code?.trim()
-    || activeSession?.cashRegisterName?.trim()
-    || activeSession?.id
-    || '';
+  const activeRegister = registers.find(
+    (register) => register.id === activeSession?.cashRegisterId,
+  );
+  const shiftCode =
+    activeRegister?.code?.trim() ||
+    activeSession?.cashRegisterName?.trim() ||
+    activeSession?.id ||
+    '';
   const shiftLabel = activeSession
     ? `Turno activo: ${shiftCode || 'Sesión abierta'}`
     : 'Sin turno activo';
@@ -141,14 +158,19 @@ export function StatusBar() {
         <span
           className={`inline-block h-1.5 w-1.5 shrink-0 rounded-full ${isOnline ? 'bg-success' : 'bg-error'}`}
         />
-        <span className="shrink-0 text-text-secondary">{isOnline ? 'Conectado' : 'Sin conexión'}</span>
+        <span className="shrink-0 text-text-secondary">
+          {isOnline ? 'Conectado' : 'Sin conexión'}
+        </span>
         <span
           className="inline-flex shrink-0 items-center rounded-md bg-success/10 px-1.5 py-0.5 font-mono text-[10px] font-medium tabular-nums text-success"
           title="Latencia de red"
         >
           {latencyMs === null ? 'Sin datos' : `${latencyMs} ms`}
         </span>
-        <span className="inline-flex min-w-0 items-center gap-1.5 text-text-secondary" title={syncLabel(sync.status, sync.pendingCount, isOnline)}>
+        <span
+          className="inline-flex min-w-0 items-center gap-1.5 text-text-secondary"
+          title={syncLabel(sync.status, sync.pendingCount, isOnline)}
+        >
           <RefreshCw
             className={`h-3 w-3 shrink-0 ${sync.status === 'synced' ? 'text-success' : sync.status === 'pending' || sync.status === 'checking' ? 'text-warning motion-safe:animate-spin' : 'text-text-muted'}`}
             aria-hidden="true"
@@ -163,7 +185,8 @@ export function StatusBar() {
             onClick={() => {
               toastService.confirm({
                 title: '¿Descartar pendientes incompletos?',
-                description: 'Solo se eliminarán pendientes no sincronizados sin checkout reproducible. Las ventas con checkout completo no se eliminarán. Cierra o cancela este aviso para no eliminar nada. Pulsa Escape para cancelar.',
+                description:
+                  'Solo se eliminarán pendientes no sincronizados sin checkout reproducible. Las ventas con checkout completo no se eliminarán. Cierra o cancela este aviso para no eliminar nada. Pulsa Escape para cancelar.',
                 confirmLabel: 'Descartar',
                 onConfirm: () => sync.discardIncomplete(),
               });
@@ -187,9 +210,16 @@ export function StatusBar() {
         >
           <Calculator className="h-3.5 w-3.5 shrink-0 text-text-secondary" aria-hidden="true" />
           <span className="truncate font-semibold tabular-nums text-text-primary">{rateLabel}</span>
-          <ChevronUp className={`h-3 w-3 shrink-0 text-text-muted transition-transform ${rateCalculatorOpen ? 'rotate-180' : ''}`} aria-hidden="true" />
+          <ChevronUp
+            className={`h-3 w-3 shrink-0 text-text-muted transition-transform ${rateCalculatorOpen ? 'rotate-180' : ''}`}
+            aria-hidden="true"
+          />
         </button>
-        {latestRate && <span className="truncate text-[10px] text-text-muted">{formatRateUpdatedAt(latestRate.date, time)}</span>}
+        {latestRate && (
+          <span className="truncate text-[10px] text-text-muted">
+            {formatRateUpdatedAt(latestRate.date, time)}
+          </span>
+        )}
         {rateCalculatorOpen && (
           <RateCalculator
             rates={rates}
@@ -201,11 +231,22 @@ export function StatusBar() {
       </div>
 
       <div className="flex min-w-0 flex-1 items-center justify-end gap-3">
-        <span className={`inline-flex min-w-0 items-center gap-1.5 ${activeSession ? 'text-text-secondary' : 'text-text-muted'}`}>
-          <span className={`inline-block h-1.5 w-1.5 shrink-0 rounded-full ${activeSession ? 'bg-success' : 'bg-border'}`} />
-          <span className="truncate" title={shiftLabel}>{shiftLabel}</span>
+        <span
+          className={`inline-flex min-w-0 items-center gap-1.5 ${activeSession ? 'text-text-secondary' : 'text-text-muted'}`}
+        >
+          <span
+            className={`inline-block h-1.5 w-1.5 shrink-0 rounded-full ${activeSession ? 'bg-success' : 'bg-border'}`}
+          />
+          <span className="truncate" title={shiftLabel}>
+            {shiftLabel}
+          </span>
         </span>
-        <span className="shrink-0 font-mono text-[10px] tabular-nums text-text-primary" aria-label="Hora actual">{currentTime}</span>
+        <span
+          className="shrink-0 font-mono text-[10px] tabular-nums text-text-primary"
+          aria-label="Hora actual"
+        >
+          {currentTime}
+        </span>
       </div>
     </footer>
   );

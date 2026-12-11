@@ -17,44 +17,61 @@ export class DashboardService {
     const startOfMonth = new Date(now.getFullYear(), now.getMonth(), 1);
     const startOfPrevMonth = new Date(now.getFullYear(), now.getMonth() - 1, 1);
 
-    const tenant = await this.prisma.tenant.findUnique({ where: { id: tenantId }, select: { enabledModules: true } });
+    const tenant = await this.prisma.tenant.findUnique({
+      where: { id: tenantId },
+      select: { enabledModules: true },
+    });
     const enabled = new Set(tenant?.enabledModules ?? []);
     const prisma = this.prisma;
     const tid = tenantId;
 
     const querySales = async () => {
       if (!enabled.has('sales')) {
-        return { todaySales: 0, monthSales: 0, prevMonthSales: 0, pendingOrders: 0, monthInvoiceCount: 0, todayOrderCount: 0 };
+        return {
+          todaySales: 0,
+          monthSales: 0,
+          prevMonthSales: 0,
+          pendingOrders: 0,
+          monthInvoiceCount: 0,
+          todayOrderCount: 0,
+        };
       }
-      const [todayRes, monthRes, prevRes, pending, monthInvoiceCount, todayOrderCount] = await Promise.all([
-        prisma.$queryRaw<{ total: number }[]>`
+      const [todayRes, monthRes, prevRes, pending, monthInvoiceCount, todayOrderCount] =
+        await Promise.all([
+          prisma.$queryRaw<{ total: number }[]>`
           SELECT COALESCE(SUM(grand_total * COALESCE(exchange_rate, 1)), 0) as total FROM documents
           WHERE tenant_id = ${tid}::uuid AND document_type = 'sales_invoice' AND status IN ('paid', 'posted')
           AND created_at >= ${startOfToday}::date
         `,
-        prisma.$queryRaw<{ total: number }[]>`
+          prisma.$queryRaw<{ total: number }[]>`
           SELECT COALESCE(SUM(grand_total * COALESCE(exchange_rate, 1)), 0) as total FROM documents
           WHERE tenant_id = ${tid}::uuid AND document_type = 'sales_invoice' AND status IN ('paid', 'posted')
           AND created_at >= ${startOfMonth}
         `,
-        prisma.$queryRaw<{ total: number }[]>`
+          prisma.$queryRaw<{ total: number }[]>`
           SELECT COALESCE(SUM(grand_total * COALESCE(exchange_rate, 1)), 0) as total FROM documents
           WHERE tenant_id = ${tid}::uuid AND document_type = 'sales_invoice' AND status IN ('paid', 'posted')
           AND created_at >= ${startOfPrevMonth} AND created_at < ${startOfMonth}
         `,
-        prisma.document.count({ where: { tenantId: tid, documentType: 'sales_invoice', status: 'pending_approval' } }),
-        prisma.document.count({
-          where: {
-            tenantId: tid,
-            documentType: 'sales_invoice',
-            status: { in: ['paid', 'posted'] },
-            createdAt: { gte: startOfMonth },
-          },
-        }),
-        prisma.document.count({
-          where: { tenantId: tid, documentType: 'sales_invoice', createdAt: { gte: startOfToday } },
-        }),
-      ]);
+          prisma.document.count({
+            where: { tenantId: tid, documentType: 'sales_invoice', status: 'pending_approval' },
+          }),
+          prisma.document.count({
+            where: {
+              tenantId: tid,
+              documentType: 'sales_invoice',
+              status: { in: ['paid', 'posted'] },
+              createdAt: { gte: startOfMonth },
+            },
+          }),
+          prisma.document.count({
+            where: {
+              tenantId: tid,
+              documentType: 'sales_invoice',
+              createdAt: { gte: startOfToday },
+            },
+          }),
+        ]);
       return {
         todaySales: Number(todayRes[0]?.total ?? 0),
         monthSales: Number(monthRes[0]?.total ?? 0),
@@ -111,9 +128,10 @@ export class DashboardService {
       queryCash(),
     ]);
 
-    const salesChange = sales.prevMonthSales > 0
-      ? ((sales.monthSales - sales.prevMonthSales) / sales.prevMonthSales) * 100
-      : 0;
+    const salesChange =
+      sales.prevMonthSales > 0
+        ? ((sales.monthSales - sales.prevMonthSales) / sales.prevMonthSales) * 100
+        : 0;
 
     return {
       todaySales: sales.todaySales,
@@ -124,15 +142,20 @@ export class DashboardService {
       lowStockProducts: inventory.lowStockProducts,
       todayCashMovements: cash.todayCashMovements,
       pendingOrders: sales.pendingOrders,
-      ticketAverage: sales.monthInvoiceCount > 0
-        ? Math.round((sales.monthSales / sales.monthInvoiceCount) * 100) / 100
-        : 0,
+      ticketAverage:
+        sales.monthInvoiceCount > 0
+          ? Math.round((sales.monthSales / sales.monthInvoiceCount) * 100) / 100
+          : 0,
       todayOrderCount: sales.todayOrderCount,
       outOfStockProducts: inventory.outOfStockProducts,
     };
   }
 
-  async getSalesTrend(tenantId: string, dateFrom: Date, dateTo: Date): Promise<{ date: string; total: number }[]> {
+  async getSalesTrend(
+    tenantId: string,
+    dateFrom: Date,
+    dateTo: Date,
+  ): Promise<{ date: string; total: number }[]> {
     const from = new Date(dateFrom);
     from.setHours(0, 0, 0, 0);
     const to = new Date(dateTo);
@@ -155,7 +178,9 @@ export class DashboardService {
     order: 'asc' | 'desc' = 'desc',
   ): Promise<{ product: string; quantity: number; total: number }[]> {
     const direction = order === 'asc' ? Prisma.sql`ASC` : Prisma.sql`DESC`;
-    const result = await this.prisma.$queryRaw<{ product: string; quantity: number; total: number }[]>`
+    const result = await this.prisma.$queryRaw<
+      { product: string; quantity: number; total: number }[]
+    >`
       SELECT p.name as product, SUM(dl.quantity) as quantity,
              SUM(dl.line_total * COALESCE(d.exchange_rate, 1)) as total
       FROM document_lines dl
@@ -164,7 +189,11 @@ export class DashboardService {
       WHERE d.tenant_id = ${tenantId}::uuid AND d.document_type = 'sales_invoice' AND d.status IN ('paid', 'posted')
       GROUP BY p.name ORDER BY total ${direction} LIMIT ${limit}
     `;
-    return result.map((r) => ({ product: r.product, quantity: Number(r.quantity), total: Number(r.total) }));
+    return result.map((r) => ({
+      product: r.product,
+      quantity: Number(r.quantity),
+      total: Number(r.total),
+    }));
   }
 
   async getHotProducts(
@@ -306,8 +335,12 @@ export class DashboardService {
     };
   }
 
-  async getLowStock(tenantId: string): Promise<{ product: string; sku: string; warehouse: string; quantity: number }[]> {
-    const result = await this.prisma.$queryRaw<{ product: string; sku: string; warehouse: string; quantity: number }[]>`
+  async getLowStock(
+    tenantId: string,
+  ): Promise<{ product: string; sku: string; warehouse: string; quantity: number }[]> {
+    const result = await this.prisma.$queryRaw<
+      { product: string; sku: string; warehouse: string; quantity: number }[]
+    >`
       SELECT p.name as product, p.sku, w.name as warehouse, COALESCE(s.quantity, 0) as quantity
       FROM reorder_points rp
       JOIN products p ON p.id = rp.product_id
@@ -317,6 +350,11 @@ export class DashboardService {
       AND COALESCE(s.quantity, 0) <= rp.min_quantity
       ORDER BY COALESCE(s.quantity, 0) ASC
     `;
-    return result.map((r) => ({ product: r.product, sku: r.sku, warehouse: r.warehouse, quantity: Number(r.quantity) }));
+    return result.map((r) => ({
+      product: r.product,
+      sku: r.sku,
+      warehouse: r.warehouse,
+      quantity: Number(r.quantity),
+    }));
   }
 }

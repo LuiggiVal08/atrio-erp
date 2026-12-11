@@ -97,13 +97,16 @@ async function login(page: Page): Promise<void> {
   await expect(page).toHaveURL(/\/reports\/dashboard/, { timeout: 30000 });
 }
 
-async function createAndPostEntry(page: Page, params: {
-  kind: 'CONSUMPTION' | 'OUTPUT';
-  operationKey: string;
-  productId: string;
-  quantity: number;
-  unitCost: number;
-}): Promise<void> {
+async function createAndPostEntry(
+  page: Page,
+  params: {
+    kind: 'CONSUMPTION' | 'OUTPUT';
+    operationKey: string;
+    productId: string;
+    quantity: number;
+    unitCost: number;
+  },
+): Promise<void> {
   await page.goto('/inventory/production');
   await expect(page.getByRole('heading', { name: 'Producción' })).toBeVisible();
   await page.getByRole('button', { name: 'Nueva entrada' }).click();
@@ -183,7 +186,9 @@ test('flujo híbrido completo: producción, POS mixto y persistencia fiscal', as
   const expectedTotal = await readPosTotal(page);
 
   await page.keyboard.press('F8');
-  await expect(page.getByRole('heading', { name: 'Método de pago' })).toBeVisible({ timeout: 20000 });
+  await expect(page.getByRole('heading', { name: 'Método de pago' })).toBeVisible({
+    timeout: 20000,
+  });
   await expect(page.getByText('No hay pagos registrados')).toBeVisible();
   await page.getByRole('button', { name: 'Agregar pago' }).click();
   const editor = page.getByRole('dialog', { name: 'Editar pago 1' });
@@ -192,7 +197,8 @@ test('flujo híbrido completo: producción, POS mixto y persistencia fiscal', as
   await editor.getByRole('button', { name: 'Guardar pago' }).click();
 
   const saleResponsePromise = page.waitForResponse(
-    (response) => response.url().includes('/pos/quick-sale') && response.request().method() === 'POST',
+    (response) =>
+      response.url().includes('/pos/quick-sale') && response.request().method() === 'POST',
     { timeout: 30000 },
   );
   await page.getByRole('button', { name: /COBRAR/ }).click();
@@ -206,26 +212,41 @@ test('flujo híbrido completo: producción, POS mixto y persistencia fiscal', as
   expect(serviceItem?.warehouseId).toBeUndefined();
   expect(elaboratedItem?.warehouseId).toBe(WAREHOUSE_ID);
 
-  const sale = await saleResponse.json() as Json;
+  const sale = (await saleResponse.json()) as Json;
   expect(sale.invoiceId).toBeTruthy();
   const documentId = sale.documentId ?? sale.document?.id;
   expect(documentId).toBeTruthy();
-  await expect(page.getByRole('heading', { name: /Venta completada/ })).toBeVisible({ timeout: 20000 });
+  await expect(page.getByRole('heading', { name: /Venta completada/ })).toBeVisible({
+    timeout: 20000,
+  });
 
   expect(Number(sale.total ?? sale.grandTotal)).toBeCloseTo(expectedTotal, 2);
 
-  const stocks = await callApi(page, 'GET', '/inventory/stock') as Json[];
-  const quantityOf = (productId: string) => stocks
-    .filter((stock) => stock.productId === productId && stock.warehouseId === WAREHOUSE_ID)
-    .reduce((total, stock) => total + Number(stock.quantity), 0);
+  const stocks = (await callApi(page, 'GET', '/inventory/stock')) as Json[];
+  const quantityOf = (productId: string) =>
+    stocks
+      .filter((stock) => stock.productId === productId && stock.warehouseId === WAREHOUSE_ID)
+      .reduce((total, stock) => total + Number(stock.quantity), 0);
   expect(quantityOf(input.id)).toBe(90);
   expect(quantityOf(elaborated.id)).toBe(9);
   expect(quantityOf(service.id)).toBe(0);
 
-  const movements = await callApi(page, 'GET', `/inventory/stock/movements?productId=${elaborated.id}`) as Json;
+  const movements = (await callApi(
+    page,
+    'GET',
+    `/inventory/stock/movements?productId=${elaborated.id}`,
+  )) as Json;
   const movementItems: Json[] = movements.items ?? movements.data ?? movements;
-  expect(movementItems.some((movement) => movement.type === 'in' && movement.referenceType === 'production_output')).toBeTruthy();
-  expect(movementItems.some((movement) => movement.type === 'out' && movement.referenceType === 'sales_order')).toBeTruthy();
+  expect(
+    movementItems.some(
+      (movement) => movement.type === 'in' && movement.referenceType === 'production_output',
+    ),
+  ).toBeTruthy();
+  expect(
+    movementItems.some(
+      (movement) => movement.type === 'out' && movement.referenceType === 'sales_order',
+    ),
+  ).toBeTruthy();
 });
 
 test('insumos no son vendibles desde el POS', async ({ page }) => {
@@ -240,5 +261,7 @@ test('insumos no son vendibles desde el POS', async ({ page }) => {
   await page.keyboard.press('F2');
   const search = page.getByPlaceholder('Buscar producto (F2)...');
   await search.fill(input.sku);
-  await expect(page.getByText('Producto no encontrado. Verifica el código o nombre.')).toBeVisible({ timeout: 20000 });
+  await expect(page.getByText('Producto no encontrado. Verifica el código o nombre.')).toBeVisible({
+    timeout: 20000,
+  });
 });

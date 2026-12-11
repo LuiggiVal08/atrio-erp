@@ -21,17 +21,26 @@ export function useGenerateProductBarcode() {
   const client = useQueryClient();
   return useMutation({
     mutationFn: async (id: string) => (await api.post(`/inventory/products/${id}/barcode`)).data,
-    onSuccess: (_, id) => Promise.all([
-      client.invalidateQueries({ queryKey: ['product', id] }),
-      client.invalidateQueries({ queryKey: ['inventory'] }),
-    ]),
+    onSuccess: (_, id) =>
+      Promise.all([
+        client.invalidateQueries({ queryKey: ['product', id] }),
+        client.invalidateQueries({ queryKey: ['inventory'] }),
+      ]),
   });
 }
 
 export function useProductBalances(productId: string) {
   const tenantId = useTenantStore((state) => state.activeTenantId);
   const canRead = usePermission('inventory:stock:read');
-  return useQuery<Array<{ id: string; productId: string; warehouseId: string; quantity: number; warehouse: { name: string } }>>({
+  return useQuery<
+    Array<{
+      id: string;
+      productId: string;
+      warehouseId: string;
+      quantity: number;
+      warehouse: { name: string };
+    }>
+  >({
     queryKey: ['stock-balances', 'product', tenantId, productId],
     queryFn: async ({ signal }) => {
       const response = await api.get('/inventory/stock', { signal });
@@ -51,4 +60,3 @@ export function useProductSuppliers() {
     ...refQueryOptions(),
   });
 }
-

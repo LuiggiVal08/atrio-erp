@@ -6,9 +6,9 @@ vi.mock('@/shared/hooks/useTranslation', () => ({
   useTranslation: () => ({
     t: (key: string) => {
       const translations: Record<string, string> = {
-      'localization.title': 'Localización',
-      'localization.taxes': 'Impuestos',
-      'localization.currencyRates': 'Tasas de cambio',
+        'localization.title': 'Localización',
+        'localization.taxes': 'Impuestos',
+        'localization.currencyRates': 'Tasas de cambio',
       };
       return translations[key] ?? key;
     },
@@ -36,8 +36,12 @@ describe('LocalizationModule', () => {
     );
 
     expect(screen.getByRole('tablist', { name: 'Localización' })).toBeTruthy();
-    expect(screen.getByRole('tab', { name: 'Impuestos' }).getAttribute('href')).toBe('/localization/taxes');
-    expect(screen.getByRole('tab', { name: 'Tasas de cambio' }).getAttribute('href')).toBe('/localization/currency-rates');
+    expect(screen.getByRole('tab', { name: 'Impuestos' }).getAttribute('href')).toBe(
+      '/localization/taxes',
+    );
+    expect(screen.getByRole('tab', { name: 'Tasas de cambio' }).getAttribute('href')).toBe(
+      '/localization/currency-rates',
+    );
     expect(screen.getByText('Currency rates view')).toBeTruthy();
   });
 });

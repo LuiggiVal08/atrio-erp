@@ -28,7 +28,10 @@ export function BillsTable({
         minWidth: 180,
         render: (_value, bill) => (
           <div className="min-w-0">
-            <p className="truncate text-[13px] font-semibold text-text-primary" title={bill.serviceName}>
+            <p
+              className="truncate text-[13px] font-semibold text-text-primary"
+              title={bill.serviceName}
+            >
               {bill.serviceName}
             </p>
             <p className="font-mono text-[11px] tabular-nums text-text-secondary">{bill.period}</p>
@@ -53,7 +56,9 @@ export function BillsTable({
         label: t('services.dueDate'),
         width: 130,
         render: (_value, bill) => (
-          <span className="text-[13px] text-text-secondary">{bill.dueDate?.slice(0, 10) ?? '-'}</span>
+          <span className="text-[13px] text-text-secondary">
+            {bill.dueDate?.slice(0, 10) ?? '-'}
+          </span>
         ),
       },
       {

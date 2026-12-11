@@ -2,7 +2,11 @@ import { useTranslation } from '@/shared/hooks/useTranslation';
 import { getCurrencyOptions } from '@/shared/lib/currency';
 import { formatMoney } from '@/shared/lib/format';
 import { useBaseCurrency } from '@/shared/hooks/useBaseCurrency';
-import { usePOSStore, type PaymentMethod, type PaymentAllocation } from '@/modules/sales/store/pos-store';
+import {
+  usePOSStore,
+  type PaymentMethod,
+  type PaymentAllocation,
+} from '@/modules/sales/store/pos-store';
 import { Banknote, CreditCard, Smartphone, CircleEllipsis, Plus, Trash2 } from 'lucide-react';
 import { useMemo, useState } from 'react';
 
@@ -54,7 +58,9 @@ export function PaymentSelector({ onConfirm, onClose }: PaymentSelectorProps) {
   };
 
   const updatePayment = (id: string, patch: Partial<PaymentRow>) => {
-    setPayments((current) => current.map((payment) => payment.id === id ? { ...payment, ...patch } : payment));
+    setPayments((current) =>
+      current.map((payment) => (payment.id === id ? { ...payment, ...patch } : payment)),
+    );
   };
 
   const removePayment = (id: string) => {
@@ -76,7 +82,8 @@ export function PaymentSelector({ onConfirm, onClose }: PaymentSelectorProps) {
     onConfirm();
   };
 
-  const toBaseCurrency = (payment: PaymentRow) => (Number(payment.amount) || 0) * (Number(payment.exchangeRate) || 1);
+  const toBaseCurrency = (payment: PaymentRow) =>
+    (Number(payment.amount) || 0) * (Number(payment.exchangeRate) || 1);
   const paidTotal = payments.reduce((sum, payment) => sum + toBaseCurrency(payment), 0);
   const paymentsValid =
     payments.length > 0 &&
@@ -90,9 +97,7 @@ export function PaymentSelector({ onConfirm, onClose }: PaymentSelectorProps) {
 
         <div className="mb-6 text-center">
           <p className="text-xs text-text-secondary">{t('sales.pos.total')}</p>
-          <p className="text-3xl font-bold text-text-primary">
-            {formatMoney(total, baseCurrency)}
-          </p>
+          <p className="text-3xl font-bold text-text-primary">{formatMoney(total, baseCurrency)}</p>
         </div>
 
         <div className="mb-4 grid grid-cols-4 gap-2">
@@ -126,34 +131,79 @@ export function PaymentSelector({ onConfirm, onClose }: PaymentSelectorProps) {
           {payments.map((payment, index) => (
             <div key={payment.id} className="rounded-xl border border-border p-3">
               <div className="mb-3 flex items-center justify-between">
-                <span className="text-xs font-semibold text-text-primary">Pago {index + 1} · {methods.find((item) => item.key === payment.method)?.label}</span>
-                <button type="button" onClick={() => removePayment(payment.id)} className="rounded-md p-1 text-text-secondary hover:bg-surface-hover hover:text-error" aria-label="Eliminar pago">
+                <span className="text-xs font-semibold text-text-primary">
+                  Pago {index + 1} · {methods.find((item) => item.key === payment.method)?.label}
+                </span>
+                <button
+                  type="button"
+                  onClick={() => removePayment(payment.id)}
+                  className="rounded-md p-1 text-text-secondary hover:bg-surface-hover hover:text-error"
+                  aria-label="Eliminar pago"
+                >
                   <Trash2 className="h-4 w-4" />
                 </button>
               </div>
               <div className="grid grid-cols-3 gap-2">
-                <label className="grid gap-1 text-[11px] font-medium text-text-secondary">Monto
-                  <input type="number" min="0.01" step="0.01" value={payment.amount} onChange={(e) => updatePayment(payment.id, { amount: e.target.value })} className="rounded-lg border border-border bg-surface px-2 py-2 text-sm text-text-primary" />
+                <label className="grid gap-1 text-[11px] font-medium text-text-secondary">
+                  Monto
+                  <input
+                    type="number"
+                    min="0.01"
+                    step="0.01"
+                    value={payment.amount}
+                    onChange={(e) => updatePayment(payment.id, { amount: e.target.value })}
+                    className="rounded-lg border border-border bg-surface px-2 py-2 text-sm text-text-primary"
+                  />
                 </label>
-                <label className="grid gap-1 text-[11px] font-medium text-text-secondary">Moneda
-                  <select value={payment.currency} onChange={(e) => updatePayment(payment.id, { currency: e.target.value })} className="rounded-lg border border-border bg-surface px-2 py-2 text-sm text-text-primary">
+                <label className="grid gap-1 text-[11px] font-medium text-text-secondary">
+                  Moneda
+                  <select
+                    value={payment.currency}
+                    onChange={(e) => updatePayment(payment.id, { currency: e.target.value })}
+                    className="rounded-lg border border-border bg-surface px-2 py-2 text-sm text-text-primary"
+                  >
                     {currencyOptions.map((option) => (
-                      <option key={option.value} value={option.value}>{option.label}</option>
+                      <option key={option.value} value={option.value}>
+                        {option.label}
+                      </option>
                     ))}
                   </select>
                 </label>
-                <label className="grid gap-1 text-[11px] font-medium text-text-secondary">Tasa
-                  <input type="number" min="0" step="0.000001" value={payment.exchangeRate} onChange={(e) => updatePayment(payment.id, { exchangeRate: e.target.value })} className="rounded-lg border border-border bg-surface px-2 py-2 text-sm text-text-primary" />
+                <label className="grid gap-1 text-[11px] font-medium text-text-secondary">
+                  Tasa
+                  <input
+                    type="number"
+                    min="0"
+                    step="0.000001"
+                    value={payment.exchangeRate}
+                    onChange={(e) => updatePayment(payment.id, { exchangeRate: e.target.value })}
+                    className="rounded-lg border border-border bg-surface px-2 py-2 text-sm text-text-primary"
+                  />
                 </label>
               </div>
               {payment.method === 'digital' && (
                 <div className="mt-2 grid grid-cols-2 gap-2">
-                  <input value={payment.bankName} onChange={(e) => updatePayment(payment.id, { bankName: e.target.value })} placeholder="Banco receptor" className="rounded-lg border border-border bg-surface px-2 py-2 text-sm text-text-primary" />
-                  <input value={payment.reference} onChange={(e) => updatePayment(payment.id, { reference: e.target.value })} placeholder="Nro. de referencia" className="rounded-lg border border-border bg-surface px-2 py-2 text-sm text-text-primary" />
+                  <input
+                    value={payment.bankName}
+                    onChange={(e) => updatePayment(payment.id, { bankName: e.target.value })}
+                    placeholder="Banco receptor"
+                    className="rounded-lg border border-border bg-surface px-2 py-2 text-sm text-text-primary"
+                  />
+                  <input
+                    value={payment.reference}
+                    onChange={(e) => updatePayment(payment.id, { reference: e.target.value })}
+                    placeholder="Nro. de referencia"
+                    className="rounded-lg border border-border bg-surface px-2 py-2 text-sm text-text-primary"
+                  />
                 </div>
               )}
               {payment.method === 'other' && (
-                <input value={payment.details} onChange={(e) => updatePayment(payment.id, { details: e.target.value })} placeholder="Detalle del pago" className="mt-2 w-full rounded-lg border border-border bg-surface px-2 py-2 text-sm text-text-primary" />
+                <input
+                  value={payment.details}
+                  onChange={(e) => updatePayment(payment.id, { details: e.target.value })}
+                  placeholder="Detalle del pago"
+                  className="mt-2 w-full rounded-lg border border-border bg-surface px-2 py-2 text-sm text-text-primary"
+                />
               )}
             </div>
           ))}

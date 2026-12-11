@@ -1,28 +1,54 @@
-import { SalesOrderStatus, salesOrderStateMachine, isValidStatus, compareStatus } from '../../../src/modules/sales/domain/sales-order-status';
+import {
+  SalesOrderStatus,
+  salesOrderStateMachine,
+  isValidStatus,
+  compareStatus,
+} from '../../../src/modules/sales/domain/sales-order-status';
 
 describe('SalesOrderStatus', () => {
   describe('canTransition', () => {
     it('should allow DRAFT to PENDING_PAYMENT', () => {
-      expect(salesOrderStateMachine.canTransition(SalesOrderStatus.DRAFT, SalesOrderStatus.PENDING_PAYMENT)).toBe(true);
+      expect(
+        salesOrderStateMachine.canTransition(
+          SalesOrderStatus.DRAFT,
+          SalesOrderStatus.PENDING_PAYMENT,
+        ),
+      ).toBe(true);
     });
 
     it('should disallow PENDING_PAYMENT to anything', () => {
-      expect(salesOrderStateMachine.canTransition(SalesOrderStatus.PENDING_PAYMENT, SalesOrderStatus.DRAFT)).toBe(false);
+      expect(
+        salesOrderStateMachine.canTransition(
+          SalesOrderStatus.PENDING_PAYMENT,
+          SalesOrderStatus.DRAFT,
+        ),
+      ).toBe(false);
     });
 
     it('should disallow invalid transitions', () => {
-      expect(salesOrderStateMachine.canTransition(SalesOrderStatus.DRAFT, SalesOrderStatus.DRAFT)).toBe(false);
+      expect(
+        salesOrderStateMachine.canTransition(SalesOrderStatus.DRAFT, SalesOrderStatus.DRAFT),
+      ).toBe(false);
     });
   });
 
   describe('assertValidTransition', () => {
     it('should not throw for valid transition', () => {
-      expect(() => salesOrderStateMachine.assertValidTransition(SalesOrderStatus.DRAFT, SalesOrderStatus.PENDING_PAYMENT)).not.toThrow();
+      expect(() =>
+        salesOrderStateMachine.assertValidTransition(
+          SalesOrderStatus.DRAFT,
+          SalesOrderStatus.PENDING_PAYMENT,
+        ),
+      ).not.toThrow();
     });
 
     it('should throw for invalid transition', () => {
-      expect(() => salesOrderStateMachine.assertValidTransition(SalesOrderStatus.PENDING_PAYMENT, SalesOrderStatus.DRAFT))
-        .toThrow('Cannot transition');
+      expect(() =>
+        salesOrderStateMachine.assertValidTransition(
+          SalesOrderStatus.PENDING_PAYMENT,
+          SalesOrderStatus.DRAFT,
+        ),
+      ).toThrow('Cannot transition');
     });
   });
 
@@ -41,7 +67,9 @@ describe('SalesOrderStatus', () => {
 
   describe('compareStatus', () => {
     it('should order DRAFT before PENDING_PAYMENT', () => {
-      expect(compareStatus(SalesOrderStatus.DRAFT, SalesOrderStatus.PENDING_PAYMENT)).toBeLessThan(0);
+      expect(compareStatus(SalesOrderStatus.DRAFT, SalesOrderStatus.PENDING_PAYMENT)).toBeLessThan(
+        0,
+      );
     });
 
     it('should return 0 for same status', () => {

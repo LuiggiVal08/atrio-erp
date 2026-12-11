@@ -1,4 +1,13 @@
-import { Controller, Post, Get, Param, Body, UseGuards, Inject, NotFoundException } from '@nestjs/common';
+import {
+  Controller,
+  Post,
+  Get,
+  Param,
+  Body,
+  UseGuards,
+  Inject,
+  NotFoundException,
+} from '@nestjs/common';
 import { ApiTags, ApiOperation } from '@nestjs/swagger';
 import { JwtAuthGuard } from '@/common/auth/jwt-auth.guard';
 import { RbacGuard } from '@/common/auth/rbac.guard';
@@ -62,10 +71,7 @@ export class FiscalController {
   @Post('documents/:fiscalDocumentId/submit')
   @RequirePermission('sales:invoice:fiscal')
   @ApiOperation({ summary: 'Submit a fiscal document through its country driver' })
-  submitDocument(
-    @Param('fiscalDocumentId') fiscalDocumentId: string,
-    @CurrentUser() user: any,
-  ) {
+  submitDocument(@Param('fiscalDocumentId') fiscalDocumentId: string, @CurrentUser() user: any) {
     return this.submit.execute({
       fiscalDocumentId,
       tenantId: user.effectiveTenantId,
@@ -76,10 +82,7 @@ export class FiscalController {
   @Get('documents/:fiscalDocumentId')
   @RequirePermission('sales:invoice:read')
   @ApiOperation({ summary: 'Read the fiscal document snapshot and current fiscal status' })
-  async getDocument(
-    @Param('fiscalDocumentId') fiscalDocumentId: string,
-    @CurrentUser() user: any,
-  ) {
+  async getDocument(@Param('fiscalDocumentId') fiscalDocumentId: string, @CurrentUser() user: any) {
     const record = await this.fiscalDocuments.findById(fiscalDocumentId);
     if (!record || record.tenantId !== user.effectiveTenantId) {
       throw new NotFoundException('Fiscal document not found');

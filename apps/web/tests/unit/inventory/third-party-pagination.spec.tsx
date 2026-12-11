@@ -19,7 +19,9 @@ describe('third-party pagination hooks', () => {
   afterEach(() => vi.clearAllMocks());
 
   it('requests the selected client page and returns the real total', async () => {
-    vi.mocked(api.get).mockResolvedValueOnce({ data: { data: [{ id: 'c101' }], total: 145, page: 5, pageSize: 25 } });
+    vi.mocked(api.get).mockResolvedValueOnce({
+      data: { data: [{ id: 'c101' }], total: 145, page: 5, pageSize: 25 },
+    });
     const { result } = renderHook(() => useClientsPage('ana', 5, 25), { wrapper });
 
     await waitFor(() => expect(result.current.isSuccess).toBe(true));
@@ -28,7 +30,9 @@ describe('third-party pagination hooks', () => {
   });
 
   it('requests the selected vendor page beyond the first hundred records', async () => {
-    vi.mocked(api.get).mockResolvedValueOnce({ data: { data: [{ id: 'v121' }], total: 145, page: 5, pageSize: 25 } });
+    vi.mocked(api.get).mockResolvedValueOnce({
+      data: { data: [{ id: 'v121' }], total: 145, page: 5, pageSize: 25 },
+    });
     const { result } = renderHook(() => useVendorsPage(undefined, 5, 25), { wrapper });
 
     await waitFor(() => expect(result.current.isSuccess).toBe(true));

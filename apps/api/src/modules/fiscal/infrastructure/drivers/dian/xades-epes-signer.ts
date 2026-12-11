@@ -33,7 +33,8 @@ export class XadesEpesSigner implements DianSigner {
     const signatureId = `Signature-${createHash('sha256').update(unsignedXml).digest('hex').slice(0, 16)}`;
     const refId = 'xmldsig-ref0';
 
-    const signedProps = `<etsi:SignedProperties Id="${signedPropsId}">` +
+    const signedProps =
+      `<etsi:SignedProperties Id="${signedPropsId}">` +
       `<etsi:SignedSignatureProperties>` +
       `<etsi:SigningTime>${new Date().toISOString()}</etsi:SigningTime>` +
       `<etsi:SigningCertificateV2><etsi:Cert><etsi:CertDigest>` +
@@ -49,7 +50,8 @@ export class XadesEpesSigner implements DianSigner {
         : '') +
       `</etsi:SignedSignatureProperties></etsi:SignedProperties>`;
 
-    const qualifyingProps = `<etsi:QualifyingProperties Target="#${signatureId}" xmlns:etsi="http://uri.etsi.org/01903/v1.3.2#">` +
+    const qualifyingProps =
+      `<etsi:QualifyingProperties Target="#${signatureId}" xmlns:etsi="http://uri.etsi.org/01903/v1.3.2#">` +
       signedProps +
       `</etsi:QualifyingProperties>`;
 
@@ -75,12 +77,15 @@ export class XadesEpesSigner implements DianSigner {
     const signer = createSign('RSA-SHA256');
     signer.update(canonicalizeSimple(signedInfo));
     signer.end();
-    const signatureValue = signer.sign({
-      key: this.options.privateKeyPem,
-      passphrase: this.options.privateKeyPassphrase,
-    }).toString('base64');
+    const signatureValue = signer
+      .sign({
+        key: this.options.privateKeyPem,
+        passphrase: this.options.privateKeyPassphrase,
+      })
+      .toString('base64');
 
-    const signature = `<ds:Signature xmlns:ds="http://www.w3.org/2000/09/xmldsig#" Id="${signatureId}">` +
+    const signature =
+      `<ds:Signature xmlns:ds="http://www.w3.org/2000/09/xmldsig#" Id="${signatureId}">` +
       signedInfo +
       `<ds:SignatureValue>${signatureValue}</ds:SignatureValue>` +
       `<ds:KeyInfo><ds:X509Data><ds:X509Certificate>${certDer}</ds:X509Certificate></ds:X509Data></ds:KeyInfo>` +
@@ -90,7 +95,13 @@ export class XadesEpesSigner implements DianSigner {
     const ext = extractTag(unsignedXml, 'ext:UBLExtensions');
     let signedXml: string;
     if (ext) {
-      signedXml = unsignedXml.replace(ext, ext.replace('</ext:UBLExtensions>', `<ext:UBLExtension><ext:ExtensionContent>${signature}</ext:ExtensionContent></ext:UBLExtension></ext:UBLExtensions>`));
+      signedXml = unsignedXml.replace(
+        ext,
+        ext.replace(
+          '</ext:UBLExtensions>',
+          `<ext:UBLExtension><ext:ExtensionContent>${signature}</ext:ExtensionContent></ext:UBLExtension></ext:UBLExtensions>`,
+        ),
+      );
     } else if (unsignedXml.includes('</Invoice>')) {
       signedXml = unsignedXml.replace('</Invoice>', `${signature}\n</Invoice>`);
     } else {

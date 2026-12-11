@@ -14,8 +14,6 @@ describe('RBAC API (contract)', () => {
   });
 
   it('POST non-existent route should return 404', async () => {
-    await request(app.getHttpServer())
-      .post('/api/v1/non-existent')
-      .expect(404);
+    await request(app.getHttpServer()).post('/api/v1/non-existent').expect(404);
   });
 });

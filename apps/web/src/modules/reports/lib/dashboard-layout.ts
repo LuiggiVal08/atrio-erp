@@ -119,11 +119,7 @@ export function packDashboardLayout(
     const w = Math.max(1, Math.min(item.w, cols));
     const fullWidthKpis = item.i === 'kpis' && w >= cols;
     const h =
-      item.i === 'kpis'
-        ? fullWidthKpis
-          ? SECTION_GEOMETRY.kpis.h
-          : Math.max(item.h, 8)
-        : item.h;
+      item.i === 'kpis' ? (fullWidthKpis ? SECTION_GEOMETRY.kpis.h : Math.max(item.h, 8)) : item.h;
     if (row.length > 0 && (used + w > cols || fullWidthKpis)) {
       rows.push(row);
       row = [];
@@ -191,9 +187,7 @@ export function toDashboardLayout(value: unknown): DashboardLayout {
 export function sortDashboardLayout(layout: DashboardLayout): DashboardLayout {
   return layout
     .map((item, index) => ({ item, index }))
-    .sort((a, b) =>
-      a.item.y - b.item.y || a.item.x - b.item.x || a.index - b.index,
-    )
+    .sort((a, b) => a.item.y - b.item.y || a.item.x - b.item.x || a.index - b.index)
     .map(({ item }) => item);
 }
 
@@ -302,7 +296,11 @@ export function toggleDashboardSection(
   const insertionIndex = reordered.findIndex(
     (item) => DASHBOARD_SECTIONS.indexOf(item.i) > canonicalIndex,
   );
-  reordered.splice(insertionIndex === -1 ? reordered.length : insertionIndex, 0, getDefaultLayoutItem(section));
+  reordered.splice(
+    insertionIndex === -1 ? reordered.length : insertionIndex,
+    0,
+    getDefaultLayoutItem(section),
+  );
   return packDashboardLayout(reordered);
 }
 

@@ -9,14 +9,31 @@ export class PrismaPosRepository implements PosRepository {
 
   private map(r: any): PosSession {
     return new PosSession(
-      r.id, r.tenantId, r.cashRegisterId, r.userId, r.openingBalance, r.closingBalance,
-      r.status, r.openedAt, r.closedAt, r.createdAt, r.updatedAt,
-      r.closingDifference, r.closingNote, r.closingDenominations,
+      r.id,
+      r.tenantId,
+      r.cashRegisterId,
+      r.userId,
+      r.openingBalance,
+      r.closingBalance,
+      r.status,
+      r.openedAt,
+      r.closedAt,
+      r.createdAt,
+      r.updatedAt,
+      r.closingDifference,
+      r.closingNote,
+      r.closingDenominations,
       r.openingDenominations,
     );
   }
 
-  async createSession(data: { tenantId: string; cashRegisterId: string; userId: string; openingBalance: number; openingDenominations?: unknown }): Promise<PosSession> {
+  async createSession(data: {
+    tenantId: string;
+    cashRegisterId: string;
+    userId: string;
+    openingBalance: number;
+    openingDenominations?: unknown;
+  }): Promise<PosSession> {
     const r = await this.prisma.posSession.create({
       data: {
         tenantId: data.tenantId,
@@ -41,20 +58,29 @@ export class PrismaPosRepository implements PosRepository {
   }
 
   async findOpenSession(tenantId: string, cashRegisterId: string): Promise<PosSession | null> {
-    const r = await this.prisma.posSession.findFirst({ where: { tenantId, cashRegisterId, status: 'open' } });
+    const r = await this.prisma.posSession.findFirst({
+      where: { tenantId, cashRegisterId, status: 'open' },
+    });
     return r ? this.map(r) : null;
   }
 
   async findSessionsByTenant(tenantId: string): Promise<PosSession[]> {
-    const records = await this.prisma.posSession.findMany({ where: { tenantId }, orderBy: { createdAt: 'desc' } });
-    return records.map(r => this.map(r));
+    const records = await this.prisma.posSession.findMany({
+      where: { tenantId },
+      orderBy: { createdAt: 'desc' },
+    });
+    return records.map((r) => this.map(r));
   }
 
-  async closeSession(id: string, closingBalance: number, details?: {
-    closingDifference?: number;
-    closingNote?: string;
-    closingDenominations?: unknown;
-  }): Promise<PosSession> {
+  async closeSession(
+    id: string,
+    closingBalance: number,
+    details?: {
+      closingDifference?: number;
+      closingNote?: string;
+      closingDenominations?: unknown;
+    },
+  ): Promise<PosSession> {
     const r = await this.prisma.posSession.update({
       where: { id },
       data: {

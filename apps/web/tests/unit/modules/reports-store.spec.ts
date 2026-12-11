@@ -27,7 +27,9 @@ describe('reports store — dashboard layout', () => {
   beforeEach(resetStore);
 
   it('returns the default layout when the scope has no saved layout', () => {
-    expect(useReportsStore.getState().getDashboardLayout(SCOPE_KEY)).toEqual(DEFAULT_DASHBOARD_LAYOUT);
+    expect(useReportsStore.getState().getDashboardLayout(SCOPE_KEY)).toEqual(
+      DEFAULT_DASHBOARD_LAYOUT,
+    );
   });
 
   it('normalizes layouts received from react-grid-layout', () => {
@@ -82,7 +84,9 @@ describe('reports store — dashboard layout', () => {
     useReportsStore.getState().reorderDashboardSection(SCOPE_KEY, 0, 99);
     useReportsStore.getState().reorderDashboardSection(SCOPE_KEY, 2, 2);
 
-    expect(useReportsStore.getState().getDashboardLayout(SCOPE_KEY)).toEqual(DEFAULT_DASHBOARD_LAYOUT);
+    expect(useReportsStore.getState().getDashboardLayout(SCOPE_KEY)).toEqual(
+      DEFAULT_DASHBOARD_LAYOUT,
+    );
   });
 
   it('cycles a section width and persists the new span', () => {
@@ -179,7 +183,10 @@ describe('reports store — dashboard layout', () => {
   it('persists layouts under the atrio-reports key', () => {
     useReportsStore
       .getState()
-      .setDashboardLayout(SCOPE_KEY, useReportsStore.getState().getDashboardLayout(SCOPE_KEY).slice(-2));
+      .setDashboardLayout(
+        SCOPE_KEY,
+        useReportsStore.getState().getDashboardLayout(SCOPE_KEY).slice(-2),
+      );
 
     const raw = localStorage.getItem('atrio-reports');
     expect(raw).not.toBeNull();

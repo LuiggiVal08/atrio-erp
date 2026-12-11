@@ -12,7 +12,14 @@ vi.mock('@/core/auth/store', () => ({
 
 afterEach(cleanup);
 
-const statuses: DocumentStatus[] = ['draft', 'approved', 'paid', 'cancelled', 'received', 'partial'];
+const statuses: DocumentStatus[] = [
+  'draft',
+  'approved',
+  'paid',
+  'cancelled',
+  'received',
+  'partial',
+];
 
 describe.each(statuses)('DocumentStateBadge - %s', (status) => {
   it('renders with correct status text', () => {
@@ -26,9 +33,7 @@ describe('DocumentStateBadge actions', () => {
     const { container } = render(
       <DocumentStateBadge
         status="draft"
-        allowedActions={[
-          { type: 'approve', label: 'Approve', requiresConfirmation: false },
-        ]}
+        allowedActions={[{ type: 'approve', label: 'Approve', requiresConfirmation: false }]}
       />,
     );
     expect(container.querySelector('svg')).not.toBeNull();

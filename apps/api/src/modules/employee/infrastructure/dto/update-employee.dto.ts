@@ -1,4 +1,12 @@
-import { IsString, IsNumber, IsOptional, Min, IsEnum, IsEmail, ValidateNested } from 'class-validator';
+import {
+  IsString,
+  IsNumber,
+  IsOptional,
+  Min,
+  IsEnum,
+  IsEmail,
+  ValidateNested,
+} from 'class-validator';
 import { Type } from 'class-transformer';
 import { EmployeeStatus } from '../../domain/employee.entity';
 import { IdentificationType } from '@prisma/client';

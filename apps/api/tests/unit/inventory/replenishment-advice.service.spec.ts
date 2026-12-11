@@ -27,21 +27,31 @@ describe('ReorderPointService.getReplenishmentAdvice', () => {
     const { service } = serviceWith(
       [
         {
-          productId: 'p1', warehouseId: 'w1', quantity: 2, committedQuantity: 0,
-          product: {}, warehouse: { name: 'Central' },
+          productId: 'p1',
+          warehouseId: 'w1',
+          quantity: 2,
+          committedQuantity: 0,
+          product: {},
+          warehouse: { name: 'Central' },
         },
         {
-          productId: 'p1', warehouseId: 'w2', quantity: 30, committedQuantity: 5,
-          product: { reorderPoint: 4, minStock: 2 }, warehouse: { name: 'Norte' },
+          productId: 'p1',
+          warehouseId: 'w2',
+          quantity: 30,
+          committedQuantity: 5,
+          product: { reorderPoint: 4, minStock: 2 },
+          warehouse: { name: 'Norte' },
         },
         {
-          productId: 'p1', warehouseId: 'w3', quantity: 14, committedQuantity: 0,
-          product: { reorderPoint: 5, minStock: 3 }, warehouse: { name: 'Sur' },
+          productId: 'p1',
+          warehouseId: 'w3',
+          quantity: 14,
+          committedQuantity: 0,
+          product: { reorderPoint: 5, minStock: 3 },
+          warehouse: { name: 'Sur' },
         },
       ],
-      [
-        { productId: 'p1', warehouseId: 'w2', minQuantity: 10, maxQuantity: 30, isActive: true },
-      ],
+      [{ productId: 'p1', warehouseId: 'w2', minQuantity: 10, maxQuantity: 30, isActive: true }],
     );
 
     const [advice] = await service.getReplenishmentAdvice('tenant-1');
@@ -62,12 +72,20 @@ describe('ReorderPointService.getReplenishmentAdvice', () => {
   it('recommends purchase only when no warehouse has protected surplus', async () => {
     const { service } = serviceWith([
       {
-        productId: 'p1', warehouseId: 'w1', quantity: 2, committedQuantity: 0,
-        product: {}, warehouse: { name: 'Central' },
+        productId: 'p1',
+        warehouseId: 'w1',
+        quantity: 2,
+        committedQuantity: 0,
+        product: {},
+        warehouse: { name: 'Central' },
       },
       {
-        productId: 'p1', warehouseId: 'w2', quantity: 8, committedQuantity: 0,
-        product: { reorderPoint: 10, minStock: 5 }, warehouse: { name: 'Norte' },
+        productId: 'p1',
+        warehouseId: 'w2',
+        quantity: 8,
+        committedQuantity: 0,
+        product: { reorderPoint: 10, minStock: 5 },
+        warehouse: { name: 'Norte' },
       },
     ]);
 

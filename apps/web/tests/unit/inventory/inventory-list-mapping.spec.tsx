@@ -59,7 +59,11 @@ describe('inventory product mapping', () => {
 
   it('sends category, brand and status filters to the product list endpoint', async () => {
     vi.mocked(api.get).mockResolvedValue({ data: { items: [], total: 0 } });
-    useInventoryStore.setState({ categoryFilter: 'cat-1', brandFilter: 'brand-1', statusFilter: 'inactive' });
+    useInventoryStore.setState({
+      categoryFilter: 'cat-1',
+      brandFilter: 'brand-1',
+      statusFilter: 'inactive',
+    });
     const { wrapper } = setup();
 
     const { result } = renderHook(() => useInventoryList(), { wrapper });

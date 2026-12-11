@@ -8,9 +8,7 @@ import { ReportCleanupService } from '../application/report-cleanup.service';
 export class ReportCleanupProcessor extends WorkerHost {
   private readonly logger = new Logger(ReportCleanupProcessor.name);
 
-  constructor(
-    private readonly cleanupService: ReportCleanupService,
-  ) {
+  constructor(private readonly cleanupService: ReportCleanupService) {
     super();
   }
 

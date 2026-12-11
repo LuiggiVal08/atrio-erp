@@ -106,10 +106,12 @@ export class BaseCurrencyChangeService {
     if (pivotInputCode && !isKnownCurrency(pivotInputCode)) {
       throw new BadRequestException('Invalid pivot currency');
     }
-    const usablePivot = pivotInputCode && pivotInputCode !== fromCurrency && pivotInputCode !== toCurrency
-      ? pivotInputCode
-      : null;
-    const pivotCurrency = usablePivot ??
+    const usablePivot =
+      pivotInputCode && pivotInputCode !== fromCurrency && pivotInputCode !== toCurrency
+        ? pivotInputCode
+        : null;
+    const pivotCurrency =
+      usablePivot ??
       (automaticPivot && automaticPivot !== fromCurrency && automaticPivot !== toCurrency
         ? automaticPivot
         : null);
@@ -306,11 +308,7 @@ export class BaseCurrencyChangeService {
   ): Promise<BaseCurrencyChangePreview> {
     if (!input.confirm) throw new BadRequestException('Confirmation required');
 
-    const preview = await this.previewReferenceRestore(
-      tenantId,
-      input.referenceCurrency,
-      now,
-    );
+    const preview = await this.previewReferenceRestore(tenantId, input.referenceCurrency, now);
 
     return this.prisma.$transaction(async (tx) => {
       const current = await tx.tenant.findUnique({

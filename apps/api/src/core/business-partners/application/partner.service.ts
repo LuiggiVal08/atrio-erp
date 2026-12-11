@@ -1,8 +1,25 @@
-import { Injectable, Inject, ConflictException, NotFoundException, BadRequestException } from '@nestjs/common';
+import {
+  Injectable,
+  Inject,
+  ConflictException,
+  NotFoundException,
+  BadRequestException,
+} from '@nestjs/common';
 import { PrismaService } from '@/infrastructure/database/prisma.service';
 import { PARTNER_REPOSITORY } from '../domain/partner.repository.interface';
-import type { PartnerRepository, CreatePartnerData, UpdatePartnerData, PartnerFilters } from '../domain/partner.repository.interface';
-import type { Partner, PartnerWithRelations, PartnerSummary, PartnerRoleType, TaxIdentifier } from '../domain/partner.entity';
+import type {
+  PartnerRepository,
+  CreatePartnerData,
+  UpdatePartnerData,
+  PartnerFilters,
+} from '../domain/partner.repository.interface';
+import type {
+  Partner,
+  PartnerWithRelations,
+  PartnerSummary,
+  PartnerRoleType,
+  TaxIdentifier,
+} from '../domain/partner.entity';
 
 @Injectable()
 export class PartnerService {
@@ -30,7 +47,10 @@ export class PartnerService {
     return this.partnerRepository.findById(id);
   }
 
-  async findPartnerByLegacyId(legacyType: string, legacyId: string): Promise<PartnerWithRelations | null> {
+  async findPartnerByLegacyId(
+    legacyType: string,
+    legacyId: string,
+  ): Promise<PartnerWithRelations | null> {
     const mapEntry = await this.prisma.partnerMigrationMap.findUnique({
       where: { legacyType_legacyId: { legacyType, legacyId } },
     });
@@ -47,7 +67,10 @@ export class PartnerService {
     return mapEntry?.partnerId ?? legacyId;
   }
 
-  private async assertCountryDocument(tenantId: string, taxId?: TaxIdentifier | null): Promise<void> {
+  private async assertCountryDocument(
+    tenantId: string,
+    taxId?: TaxIdentifier | null,
+  ): Promise<void> {
     if (!taxId?.value) return;
     const country = taxId.country.trim().toUpperCase();
     const type = taxId.type.trim().toUpperCase().split('_')[0];

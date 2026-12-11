@@ -93,7 +93,9 @@ export class CreateCounterDocumentUseCase {
     const y = date.getFullYear();
     const m = String(date.getMonth() + 1).padStart(2, '0');
     const d = String(date.getDate()).padStart(2, '0');
-    const seq = String(await this.documentRepository.getNextSequence(prefix, ctx.tenantId)).padStart(6, '0');
+    const seq = String(
+      await this.documentRepository.getNextSequence(prefix, ctx.tenantId),
+    ).padStart(6, '0');
     const documentNumber = `${prefix}-${y}${m}${d}-${seq}`;
 
     const counterDoc = await this.prisma.$transaction(async (tx) => {

@@ -85,8 +85,7 @@ export function useCreateBranch() {
   const queryClient = useQueryClient();
   const tenantId = useTenantStore((state) => state.activeTenantId);
   return useMutation({
-    mutationFn: async (data: BranchPayload) =>
-      (await api.post('/inventory/branches', data)).data,
+    mutationFn: async (data: BranchPayload) => (await api.post('/inventory/branches', data)).data,
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['branches', tenantId] });
       queryClient.invalidateQueries({ queryKey: ['warehouses', tenantId] });
@@ -98,8 +97,13 @@ export function useUpdateBranch() {
   const queryClient = useQueryClient();
   const tenantId = useTenantStore((state) => state.activeTenantId);
   return useMutation({
-    mutationFn: async ({ id, data }: { id: string; data: Partial<Branch> & Omit<Partial<BranchPayload>, keyof Branch> }) =>
-      (await api.patch(`/inventory/branches/${id}`, data)).data,
+    mutationFn: async ({
+      id,
+      data,
+    }: {
+      id: string;
+      data: Partial<Branch> & Omit<Partial<BranchPayload>, keyof Branch>;
+    }) => (await api.patch(`/inventory/branches/${id}`, data)).data,
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['branches', tenantId] });
       queryClient.invalidateQueries({ queryKey: ['warehouses', tenantId] });

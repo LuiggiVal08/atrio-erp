@@ -1,6 +1,13 @@
 import {
-  Controller, Get, Post, Body, Param, Query, UseGuards,
-  NotFoundException, BadRequestException,
+  Controller,
+  Get,
+  Post,
+  Body,
+  Param,
+  Query,
+  UseGuards,
+  NotFoundException,
+  BadRequestException,
 } from '@nestjs/common';
 import { ApiTags, ApiBearerAuth, ApiOperation } from '@nestjs/swagger';
 import { ManageCompensationUseCase } from '../application/manage-compensation.use-case';
@@ -14,9 +21,7 @@ import { EmployeeTenantGuard } from '../../employee/infrastructure/employee-tena
 @ApiBearerAuth()
 @Controller()
 export class CompensationController {
-  constructor(
-    private readonly manageCompensationUseCase: ManageCompensationUseCase,
-  ) {}
+  constructor(private readonly manageCompensationUseCase: ManageCompensationUseCase) {}
 
   @Post('employment-relationships/:relationshipId/compensation')
   @ApiOperation({ summary: 'Create a compensation agreement' })
@@ -27,7 +32,9 @@ export class CompensationController {
   ) {
     try {
       return await this.manageCompensationUseCase.create({
-        ...dto, relationshipId, changedBy: user?.id || 'system',
+        ...dto,
+        relationshipId,
+        changedBy: user?.id || 'system',
       } as any);
     } catch (error: any) {
       throw new BadRequestException(error.message);
@@ -44,7 +51,9 @@ export class CompensationController {
   ) {
     try {
       return await this.manageCompensationUseCase.adjust({
-        ...dto, relationshipId, previousAgreementId: agreementId,
+        ...dto,
+        relationshipId,
+        previousAgreementId: agreementId,
         changedBy: user?.id || 'system',
       } as any);
     } catch (error: any) {

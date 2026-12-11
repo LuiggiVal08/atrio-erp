@@ -42,8 +42,7 @@ export function CashTurnSummary({
     totals?.digitalBase ?? digitalEntries.reduce((sum, entry) => sum + entry.baseAmount, 0);
   const totalBase = expectedBase + digitalBase;
   const normalizedBaseCurrency = normalizeCurrency(baseCurrency);
-  const usdRate =
-    normalizedBaseCurrency === 'USD' ? 1 : Number(rates.USD ?? rates.Usd ?? 0);
+  const usdRate = normalizedBaseCurrency === 'USD' ? 1 : Number(rates.USD ?? rates.Usd ?? 0);
   const approxUsd = usdRate > 0 ? totalBase / usdRate : null;
   const currencies = Array.from(
     new Set([...Object.keys(expectedByCurrency), ...Object.keys(countedByCurrency)]),
@@ -72,8 +71,8 @@ export function CashTurnSummary({
           {formatMoney(expectedBase, baseCurrency)}
         </p>
         <p className="mt-1 text-xs text-text-muted">
-          {t('cash.audit.openingBalance')}:{' '}
-          {formatMoney(totals?.openingBalance ?? 0, baseCurrency)} · Ventas en efectivo
+          {t('cash.audit.openingBalance')}: {formatMoney(totals?.openingBalance ?? 0, baseCurrency)}{' '}
+          · Ventas en efectivo
         </p>
       </div>
       <div className="rounded-lg border border-border bg-surface p-3">
@@ -90,7 +89,9 @@ export function CashTurnSummary({
         </p>
         <p className="mt-1 text-xs text-text-muted">
           Efectivo + Digital
-          {approxUsd != null ? ` · Equiv. aprox. US$ ${approxUsd.toLocaleString(locale || 'es', { maximumFractionDigits: 2 })}` : ''}
+          {approxUsd != null
+            ? ` · Equiv. aprox. US$ ${approxUsd.toLocaleString(locale || 'es', { maximumFractionDigits: 2 })}`
+            : ''}
         </p>
       </div>
     </div>

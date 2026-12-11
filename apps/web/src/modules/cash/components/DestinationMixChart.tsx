@@ -19,7 +19,11 @@ const COLORS: Record<DestinationType, string> = {
   WALLET: 'var(--accent-secondary)',
 };
 
-const SERIES: Array<{ key: 'cash' | 'bank' | 'wallet'; destination: DestinationType; labelKey: string }> = [
+const SERIES: Array<{
+  key: 'cash' | 'bank' | 'wallet';
+  destination: DestinationType;
+  labelKey: string;
+}> = [
   { key: 'cash', destination: 'CASH_DRAWER', labelKey: 'cash.destinationMix.cash' },
   { key: 'bank', destination: 'BANK_ACCOUNT', labelKey: 'cash.destinationMix.bank' },
   { key: 'wallet', destination: 'WALLET', labelKey: 'cash.destinationMix.wallet' },
@@ -38,9 +42,9 @@ function parseDay(value: string): Date {
 }
 
 function dayLabel(value: string, locale: string, dense: boolean): string {
-  return new Intl.DateTimeFormat(locale, dense
-    ? { day: '2-digit', month: 'short' }
-    : { weekday: 'short', day: '2-digit' },
+  return new Intl.DateTimeFormat(
+    locale,
+    dense ? { day: '2-digit', month: 'short' } : { weekday: 'short', day: '2-digit' },
   ).format(parseDay(value));
 }
 
@@ -130,7 +134,9 @@ export function DestinationMixChart({
                 name={t(series.labelKey)}
                 stroke={COLORS[series.destination]}
                 strokeWidth={2}
-                dot={showDots ? { r: 1.5, strokeWidth: 0, fill: COLORS[series.destination] } : false}
+                dot={
+                  showDots ? { r: 1.5, strokeWidth: 0, fill: COLORS[series.destination] } : false
+                }
                 activeDot={{ r: 4 }}
               />
             ))}

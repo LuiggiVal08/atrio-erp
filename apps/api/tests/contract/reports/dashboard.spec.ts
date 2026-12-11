@@ -15,41 +15,31 @@ describe('Reports - Dashboard API Contract', () => {
 
   describe('GET /api/v1/reports/dashboard/summary', () => {
     it('should return 401 without auth token', () => {
-      return request(app.getHttpServer())
-        .get('/api/v1/reports/dashboard/summary')
-        .expect(401);
+      return request(app.getHttpServer()).get('/api/v1/reports/dashboard/summary').expect(401);
     });
   });
 
   describe('GET /api/v1/reports/dashboard/sales-trend', () => {
     it('should return 401 without auth token', () => {
-      return request(app.getHttpServer())
-        .get('/api/v1/reports/dashboard/sales-trend')
-        .expect(401);
+      return request(app.getHttpServer()).get('/api/v1/reports/dashboard/sales-trend').expect(401);
     });
   });
 
   describe('GET /api/v1/reports/dashboard/top-products', () => {
     it('should return 401 without auth token', () => {
-      return request(app.getHttpServer())
-        .get('/api/v1/reports/dashboard/top-products')
-        .expect(401);
+      return request(app.getHttpServer()).get('/api/v1/reports/dashboard/top-products').expect(401);
     });
   });
 
   describe('GET /api/v1/reports/dashboard/low-stock', () => {
     it('should return 401 without auth token', () => {
-      return request(app.getHttpServer())
-        .get('/api/v1/reports/dashboard/low-stock')
-        .expect(401);
+      return request(app.getHttpServer()).get('/api/v1/reports/dashboard/low-stock').expect(401);
     });
   });
 
   describe('GET /api/v1/reports/dashboard/kpis', () => {
     it('should return 401 without auth token', () => {
-      return request(app.getHttpServer())
-        .get('/api/v1/reports/dashboard/kpis')
-        .expect(401);
+      return request(app.getHttpServer()).get('/api/v1/reports/dashboard/kpis').expect(401);
     });
   });
 
@@ -64,9 +54,7 @@ describe('Reports - Dashboard API Contract', () => {
 
   describe('GET /api/v1/reports/widgets', () => {
     it('should return 401 without auth token', () => {
-      return request(app.getHttpServer())
-        .get('/api/v1/reports/widgets')
-        .expect(401);
+      return request(app.getHttpServer()).get('/api/v1/reports/widgets').expect(401);
     });
   });
 
@@ -90,9 +78,7 @@ describe('Reports - Dashboard API Contract', () => {
 
   describe('DELETE /api/v1/reports/widgets/:id', () => {
     it('should return 401 without auth token', () => {
-      return request(app.getHttpServer())
-        .delete('/api/v1/reports/widgets/widget-1')
-        .expect(401);
+      return request(app.getHttpServer()).delete('/api/v1/reports/widgets/widget-1').expect(401);
     });
   });
 

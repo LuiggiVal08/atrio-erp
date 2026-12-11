@@ -16,9 +16,14 @@ const TEST_USER_ID = '00000000-0000-4000-8000-000000000002';
 const TEST_ROLE_ID = '00000000-0000-4000-8000-000000000003';
 
 const DOCUMENT_PERMISSIONS = [
-  'documents:create', 'documents:read', 'documents:submit',
-  'documents:approve', 'documents:reject', 'documents:transition',
-  'documents:counter', 'documents:delete',
+  'documents:create',
+  'documents:read',
+  'documents:submit',
+  'documents:approve',
+  'documents:reject',
+  'documents:transition',
+  'documents:counter',
+  'documents:delete',
 ];
 
 describeIf('Document Engine E2E', () => {
@@ -31,7 +36,9 @@ describeIf('Document Engine E2E', () => {
     prisma = new PrismaClient();
     await prisma.$connect();
 
-    await prisma.$executeRawUnsafe('TRUNCATE TABLE audit_logs, user_roles, role_permissions, permissions, roles, users, tenants CASCADE');
+    await prisma.$executeRawUnsafe(
+      'TRUNCATE TABLE audit_logs, user_roles, role_permissions, permissions, roles, users, tenants CASCADE',
+    );
 
     await prisma.tenant.create({
       data: {
@@ -77,14 +84,18 @@ describeIf('Document Engine E2E', () => {
     });
 
     for (const perm of permRecords) {
-      await prisma.rolePermission.create({
-        data: { roleId: TEST_ROLE_ID, permissionId: perm.id },
-      }).catch(() => {});
+      await prisma.rolePermission
+        .create({
+          data: { roleId: TEST_ROLE_ID, permissionId: perm.id },
+        })
+        .catch(() => {});
     }
 
-    await prisma.userRole.create({
-      data: { userId: TEST_USER_ID, roleId: TEST_ROLE_ID },
-    }).catch(() => {});
+    await prisma.userRole
+      .create({
+        data: { userId: TEST_USER_ID, roleId: TEST_ROLE_ID },
+      })
+      .catch(() => {});
 
     const moduleFixture: TestingModule = await Test.createTestingModule({
       imports: [AppModule],
@@ -95,17 +106,22 @@ describeIf('Document Engine E2E', () => {
     await app.init();
 
     jwtService = app.get(JwtService);
-    authToken = jwtService.sign({
-      sub: TEST_USER_ID,
-      tenantId: TEST_TENANT_ID,
-      jti: 'test-jti',
-    }, { secret: process.env.JWT_SECRET || 'dev-secret' });
+    authToken = jwtService.sign(
+      {
+        sub: TEST_USER_ID,
+        tenantId: TEST_TENANT_ID,
+        jti: 'test-jti',
+      },
+      { secret: process.env.JWT_SECRET || 'dev-secret' },
+    );
   });
 
   afterAll(async () => {
     if (app) await app.close();
     if (prisma) {
-      await prisma.$executeRawUnsafe('TRUNCATE TABLE audit_logs, user_roles, role_permissions, document_events, document_lines, documents, permissions, roles, users, tenants CASCADE');
+      await prisma.$executeRawUnsafe(
+        'TRUNCATE TABLE audit_logs, user_roles, role_permissions, document_events, document_lines, documents, permissions, roles, users, tenants CASCADE',
+      );
       await prisma.$disconnect();
     }
   });
@@ -119,9 +135,7 @@ describeIf('Document Engine E2E', () => {
       .send({
         documentType: 'sales_invoice',
         currency: 'VED',
-        lines: [
-          { description: 'Widget A', quantity: 5, unitPrice: 100, taxRate: 16 },
-        ],
+        lines: [{ description: 'Widget A', quantity: 5, unitPrice: 100, taxRate: 16 }],
       });
 
     expect(res.status).toBe(201);
@@ -182,9 +196,7 @@ describeIf('Document Engine E2E', () => {
       .send({
         counterDocumentType: 'credit_note',
         reason: 'Price adjustment',
-        lines: [
-          { description: 'Correction', quantity: 1, unitPrice: -50, taxRate: 0 },
-        ],
+        lines: [{ description: 'Correction', quantity: 1, unitPrice: -50, taxRate: 0 }],
       });
 
     expect(res.status).toBe(201);
@@ -231,9 +243,7 @@ describeIf('Document Engine E2E', () => {
   });
 
   it('returns 401 without auth token', async () => {
-    await request(app.getHttpServer())
-      .get(`/tenants/${TEST_TENANT_ID}/documents`)
-      .expect(401);
+    await request(app.getHttpServer()).get(`/tenants/${TEST_TENANT_ID}/documents`).expect(401);
   });
 
   it('returns 401 with invalid auth token', async () => {

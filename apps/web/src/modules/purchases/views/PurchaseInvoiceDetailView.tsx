@@ -32,7 +32,10 @@ import {
 } from '@/shared/validation/purchase-invoice';
 import { formatMoney } from '@/shared/lib/format';
 import { useBaseCurrency } from '@/shared/hooks/useBaseCurrency';
-import { useEffectiveCurrencies, useTenantCurrencies } from '@/modules/localization/hooks/useCurrencyConfig';
+import {
+  useEffectiveCurrencies,
+  useTenantCurrencies,
+} from '@/modules/localization/hooks/useCurrencyConfig';
 
 const steps = [
   { key: 'pending', label: 'Pendiente' },
@@ -106,8 +109,12 @@ export function PurchaseInvoiceDetailView() {
           paymentMethod: value.paymentMethod,
           ...(value.exchangeRate ? { exchangeRate: Number(value.exchangeRate) } : {}),
           ...(value.rateReason?.trim() ? { rateReason: value.rateReason.trim() } : {}),
-          ...(paymentSource === 'cash' && value.cashRegisterId ? { cashRegisterId: value.cashRegisterId } : {}),
-          ...(paymentSource === 'bank' && value.bankAccountId ? { bankAccountId: value.bankAccountId } : {}),
+          ...(paymentSource === 'cash' && value.cashRegisterId
+            ? { cashRegisterId: value.cashRegisterId }
+            : {}),
+          ...(paymentSource === 'bank' && value.bankAccountId
+            ? { bankAccountId: value.bankAccountId }
+            : {}),
         });
       } catch (error) {
         const result = applyServerErrors(paymentForm, error);
@@ -128,11 +135,14 @@ export function PurchaseInvoiceDetailView() {
   const allowedCurrencies = effectiveCurrencies.length
     ? effectiveCurrencies.map((item) => item.currency)
     : tenantCurrencies.filter((item) => item.isEnabled).map((item) => item.currency);
-  const bankCurrencyOption = paymentSource === 'bank' && bankCurrency && allowedCurrencies.includes(bankCurrency)
-    ? bankCurrency
-    : null;
+  const bankCurrencyOption =
+    paymentSource === 'bank' && bankCurrency && allowedCurrencies.includes(bankCurrency)
+      ? bankCurrency
+      : null;
   const optionCurrencies = allowedCurrencies.length
-    ? (bankCurrencyOption ? [bankCurrencyOption, ...allowedCurrencies] : allowedCurrencies)
+    ? bankCurrencyOption
+      ? [bankCurrencyOption, ...allowedCurrencies]
+      : allowedCurrencies
     : [invoice?.currency ?? baseCurrency];
   const paymentCurrencyOptions = Array.from(new Set(optionCurrencies)).map((currency) => ({
     value: currency,
@@ -200,8 +210,14 @@ export function PurchaseInvoiceDetailView() {
   if (isError || !invoice) {
     return (
       <div className="p-6">
-        <p role="alert" className="text-sm text-danger">No se pudo cargar la factura.</p>
-        <button type="button" onClick={() => void refetch()} className="mt-3 rounded-lg border border-border px-3 py-1.5 text-sm">
+        <p role="alert" className="text-sm text-danger">
+          No se pudo cargar la factura.
+        </p>
+        <button
+          type="button"
+          onClick={() => void refetch()}
+          className="mt-3 rounded-lg border border-border px-3 py-1.5 text-sm"
+        >
           Reintentar
         </button>
       </div>
@@ -240,7 +256,10 @@ export function PurchaseInvoiceDetailView() {
       <div className="flex-1 overflow-auto p-6">
         <div className="mx-auto max-w-6xl space-y-6">
           {actionError ? (
-            <p role="alert" className="rounded-lg border border-danger bg-danger/10 px-3 py-2 text-sm text-danger">
+            <p
+              role="alert"
+              className="rounded-lg border border-danger bg-danger/10 px-3 py-2 text-sm text-danger"
+            >
               {actionError}
             </p>
           ) : null}
@@ -250,7 +269,9 @@ export function PurchaseInvoiceDetailView() {
               <li key={step.key} className="flex items-center gap-2">
                 <span
                   className={`rounded-full px-3 py-1 text-xs ${
-                    index <= currentStep ? 'bg-accent text-on-accent' : 'bg-surface text-text-secondary'
+                    index <= currentStep
+                      ? 'bg-accent text-on-accent'
+                      : 'bg-surface text-text-secondary'
                   }`}
                 >
                   {step.label}
@@ -261,13 +282,36 @@ export function PurchaseInvoiceDetailView() {
           </ol>
 
           <section className="grid gap-4 rounded-xl border border-border p-5 md:grid-cols-4">
-            <div><p className="text-xs text-text-secondary">Subtotal</p><p className="font-medium">{formatMoney(invoice.subtotal, invoice.currency)}</p></div>
-            <div><p className="text-xs text-text-secondary">Impuestos</p><p className="font-medium">{formatMoney(invoice.taxAmount, invoice.currency)}</p></div>
-            <div><p className="text-xs text-text-secondary">Crédito fiscal</p><p className="font-medium">{formatMoney(invoice.creditFiscalAmount, invoice.currency)}</p></div>
-            <div><p className="text-xs text-text-secondary">Total</p><p className="font-medium">{formatMoney(invoice.total, invoice.currency)}</p></div>
-            <div><p className="text-xs text-text-secondary">Pagado</p><p className="font-medium">{formatMoney(invoice.paidAmount, invoice.currency)}</p></div>
-            <div><p className="text-xs text-text-secondary">Créditos aplicados</p><p className="font-medium">{formatMoney(invoice.creditedAmount, invoice.currency)}</p></div>
-            <div><p className="text-xs text-text-secondary">Saldo</p><p className="font-medium">{formatMoney(balance, invoice.currency)}</p></div>
+            <div>
+              <p className="text-xs text-text-secondary">Subtotal</p>
+              <p className="font-medium">{formatMoney(invoice.subtotal, invoice.currency)}</p>
+            </div>
+            <div>
+              <p className="text-xs text-text-secondary">Impuestos</p>
+              <p className="font-medium">{formatMoney(invoice.taxAmount, invoice.currency)}</p>
+            </div>
+            <div>
+              <p className="text-xs text-text-secondary">Crédito fiscal</p>
+              <p className="font-medium">
+                {formatMoney(invoice.creditFiscalAmount, invoice.currency)}
+              </p>
+            </div>
+            <div>
+              <p className="text-xs text-text-secondary">Total</p>
+              <p className="font-medium">{formatMoney(invoice.total, invoice.currency)}</p>
+            </div>
+            <div>
+              <p className="text-xs text-text-secondary">Pagado</p>
+              <p className="font-medium">{formatMoney(invoice.paidAmount, invoice.currency)}</p>
+            </div>
+            <div>
+              <p className="text-xs text-text-secondary">Créditos aplicados</p>
+              <p className="font-medium">{formatMoney(invoice.creditedAmount, invoice.currency)}</p>
+            </div>
+            <div>
+              <p className="text-xs text-text-secondary">Saldo</p>
+              <p className="font-medium">{formatMoney(balance, invoice.currency)}</p>
+            </div>
             <div>
               <p className="text-xs text-text-secondary">Conciliación</p>
               <p className="font-medium">{invoice.matchStatus ?? 'Pendiente'}</p>
@@ -276,7 +320,9 @@ export function PurchaseInvoiceDetailView() {
 
           {invoice.matchDetails ? (
             <details className="rounded-xl border border-border p-4">
-              <summary className="cursor-pointer text-sm font-medium">Detalle de conciliación</summary>
+              <summary className="cursor-pointer text-sm font-medium">
+                Detalle de conciliación
+              </summary>
               <pre className="mt-3 overflow-auto text-xs text-text-secondary">
                 {JSON.stringify(invoice.matchDetails, null, 2)}
               </pre>
@@ -298,9 +344,15 @@ export function PurchaseInvoiceDetailView() {
                 {(invoice.lines ?? []).map((line) => (
                   <tr key={line.documentLineId} className="border-b border-border">
                     <td className="py-2">{line.description}</td>
-                    <td className="py-2 text-right">{line.quantity.toLocaleString('es-VE', { maximumFractionDigits: 4 })}</td>
-                    <td className="py-2 text-right">{formatMoney(line.unitPrice, invoice.currency)}</td>
-                    <td className="py-2 text-right">{formatMoney(line.lineTotal, invoice.currency)}</td>
+                    <td className="py-2 text-right">
+                      {line.quantity.toLocaleString('es-VE', { maximumFractionDigits: 4 })}
+                    </td>
+                    <td className="py-2 text-right">
+                      {formatMoney(line.unitPrice, invoice.currency)}
+                    </td>
+                    <td className="py-2 text-right">
+                      {formatMoney(line.lineTotal, invoice.currency)}
+                    </td>
                   </tr>
                 ))}
               </tbody>
@@ -311,11 +363,23 @@ export function PurchaseInvoiceDetailView() {
             {canApprove ? (
               <form
                 className="space-y-3 rounded-xl border border-border p-5"
-                onSubmit={(event) => { event.preventDefault(); event.stopPropagation(); void approveForm.handleSubmit(); }}
+                onSubmit={(event) => {
+                  event.preventDefault();
+                  event.stopPropagation();
+                  void approveForm.handleSubmit();
+                }}
               >
                 <h2 className="text-sm font-semibold">Aprobar factura</h2>
-                <FormInput form={approveForm} name="varianceReason" label="Motivo de discrepancia" />
-                <button type="submit" disabled={approve.isPending} className="rounded-lg bg-accent px-4 py-2 text-sm font-medium text-on-accent disabled:opacity-50">
+                <FormInput
+                  form={approveForm}
+                  name="varianceReason"
+                  label="Motivo de discrepancia"
+                />
+                <button
+                  type="submit"
+                  disabled={approve.isPending}
+                  className="rounded-lg bg-accent px-4 py-2 text-sm font-medium text-on-accent disabled:opacity-50"
+                >
                   Aprobar
                 </button>
               </form>
@@ -324,7 +388,11 @@ export function PurchaseInvoiceDetailView() {
             {canSettle && balance > 0 ? (
               <form
                 className="space-y-3 rounded-xl border border-border p-5"
-                onSubmit={(event) => { event.preventDefault(); event.stopPropagation(); void paymentForm.handleSubmit(); }}
+                onSubmit={(event) => {
+                  event.preventDefault();
+                  event.stopPropagation();
+                  void paymentForm.handleSubmit();
+                }}
               >
                 <h2 className="text-sm font-semibold">Registrar pago</h2>
                 <div className="grid gap-2">
@@ -337,7 +405,10 @@ export function PurchaseInvoiceDetailView() {
                     value={paymentSource}
                     onValueChange={(source) => {
                       setPaymentSource(source);
-                      paymentForm.setFieldValue(source === 'cash' ? 'bankAccountId' : 'cashRegisterId', '');
+                      paymentForm.setFieldValue(
+                        source === 'cash' ? 'bankAccountId' : 'cashRegisterId',
+                        '',
+                      );
                     }}
                     size="sm"
                     ariaLabel="Origen del pago"
@@ -350,7 +421,10 @@ export function PurchaseInvoiceDetailView() {
                     label="Caja"
                     required
                     placeholder="Selecciona una caja"
-                    options={(registers ?? []).map((register) => ({ value: register.id, label: register.name }))}
+                    options={(registers ?? []).map((register) => ({
+                      value: register.id,
+                      label: register.name,
+                    }))}
                   />
                 ) : (
                   <FormSelect
@@ -359,10 +433,12 @@ export function PurchaseInvoiceDetailView() {
                     label="Cuenta bancaria"
                     required
                     placeholder="Selecciona una cuenta bancaria"
-                    options={(bankAccounts ?? []).filter((account) => account.isActive).map((account) => ({
-                      value: account.id,
-                      label: `${account.bankName} · ${account.accountNumber} · ${account.currency}`,
-                    }))}
+                    options={(bankAccounts ?? [])
+                      .filter((account) => account.isActive)
+                      .map((account) => ({
+                        value: account.id,
+                        label: `${account.bankName} · ${account.accountNumber} · ${account.currency}`,
+                      }))}
                   />
                 )}
                 <FormSelect
@@ -379,7 +455,15 @@ export function PurchaseInvoiceDetailView() {
                   required
                   options={paymentCurrencyOptions}
                 />
-                <FormInput form={paymentForm} name="amount" label="Monto" type="number" min={0} step="0.01" required />
+                <FormInput
+                  form={paymentForm}
+                  name="amount"
+                  label="Monto"
+                  type="number"
+                  min={0}
+                  step="0.01"
+                  required
+                />
                 {paymentCurrency !== baseCurrency ? (
                   <>
                     <FormInput
@@ -400,18 +484,29 @@ export function PurchaseInvoiceDetailView() {
                     </p>
                     {estimatedBaseAmount !== null ? (
                       <p className="text-xs font-medium text-text-primary">
-                        Equivalente estimado en {baseCurrency}: {formatMoney(estimatedBaseAmount, baseCurrency)}
+                        Equivalente estimado en {baseCurrency}:{' '}
+                        {formatMoney(estimatedBaseAmount, baseCurrency)}
                       </p>
                     ) : null}
                   </>
                 ) : null}
-                <FormInput form={paymentForm} name="paymentReference" label="Referencia de pago" required />
+                <FormInput
+                  form={paymentForm}
+                  name="paymentReference"
+                  label="Referencia de pago"
+                  required
+                />
                 {paymentCurrency !== baseCurrency ? (
                   <p className="text-xs text-text-secondary">
-                    El IGTF se calcula sobre el monto pagado en {paymentCurrency} y no modifica el saldo de la factura.
+                    El IGTF se calcula sobre el monto pagado en {paymentCurrency} y no modifica el
+                    saldo de la factura.
                   </p>
                 ) : null}
-                <button type="submit" disabled={pay.isPending} className="rounded-lg bg-accent px-4 py-2 text-sm font-medium text-on-accent disabled:opacity-50">
+                <button
+                  type="submit"
+                  disabled={pay.isPending}
+                  className="rounded-lg bg-accent px-4 py-2 text-sm font-medium text-on-accent disabled:opacity-50"
+                >
                   Registrar pago
                 </button>
               </form>
@@ -420,12 +515,28 @@ export function PurchaseInvoiceDetailView() {
             {canSettle && balance > 0 ? (
               <form
                 className="space-y-3 rounded-xl border border-border p-5"
-                onSubmit={(event) => { event.preventDefault(); event.stopPropagation(); void creditForm.handleSubmit(); }}
+                onSubmit={(event) => {
+                  event.preventDefault();
+                  event.stopPropagation();
+                  void creditForm.handleSubmit();
+                }}
               >
                 <h2 className="text-sm font-semibold">Aplicar crédito de proveedor</h2>
-                <FormInput form={creditForm} name="amount" label="Monto" type="number" min={0} step="0.01" required />
+                <FormInput
+                  form={creditForm}
+                  name="amount"
+                  label="Monto"
+                  type="number"
+                  min={0}
+                  step="0.01"
+                  required
+                />
                 <FormInput form={creditForm} name="reason" label="Motivo" required />
-                <button type="submit" disabled={credit.isPending} className="rounded-lg bg-accent px-4 py-2 text-sm font-medium text-on-accent disabled:opacity-50">
+                <button
+                  type="submit"
+                  disabled={credit.isPending}
+                  className="rounded-lg bg-accent px-4 py-2 text-sm font-medium text-on-accent disabled:opacity-50"
+                >
                   Aplicar crédito
                 </button>
               </form>
@@ -440,7 +551,10 @@ export function PurchaseInvoiceDetailView() {
                   onClick={() => {
                     setActionError('');
                     close.mutate(invoice.id, {
-                      onError: (error) => setActionError(extractServerMessage(error, 'No se pudo cerrar la factura.')),
+                      onError: (error) =>
+                        setActionError(
+                          extractServerMessage(error, 'No se pudo cerrar la factura.'),
+                        ),
                     });
                   }}
                   className="rounded-lg bg-accent px-4 py-2 text-sm font-medium text-on-accent disabled:opacity-50"
@@ -453,11 +567,19 @@ export function PurchaseInvoiceDetailView() {
             {canCancel ? (
               <form
                 className="space-y-3 rounded-xl border border-border p-5"
-                onSubmit={(event) => { event.preventDefault(); event.stopPropagation(); void cancelForm.handleSubmit(); }}
+                onSubmit={(event) => {
+                  event.preventDefault();
+                  event.stopPropagation();
+                  void cancelForm.handleSubmit();
+                }}
               >
                 <h2 className="text-sm font-semibold">Anular factura</h2>
                 <FormInput form={cancelForm} name="reason" label="Motivo de anulación" required />
-                <button type="submit" disabled={cancel.isPending} className="rounded-lg border border-danger px-4 py-2 text-sm font-medium text-danger disabled:opacity-50">
+                <button
+                  type="submit"
+                  disabled={cancel.isPending}
+                  className="rounded-lg border border-danger px-4 py-2 text-sm font-medium text-danger disabled:opacity-50"
+                >
                   Anular
                 </button>
               </form>

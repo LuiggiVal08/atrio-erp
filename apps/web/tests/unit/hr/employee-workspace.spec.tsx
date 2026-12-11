@@ -10,8 +10,14 @@ import { useAdjustCompensation } from '@/modules/hr/hooks/useEmployees';
 import { EmployeeListView } from '@/modules/hr/views/EmployeeListView';
 import { EmployeeFormView } from '@/modules/hr/views/EmployeeFormView';
 
-vi.mock('@/shared/lib/api/client', () => ({ default: { get: vi.fn(), post: vi.fn(), patch: vi.fn() } }));
-vi.mock('@/shared/ui/DocumentInput', () => ({ DocumentInput: ({ value, onChange }: any) => <input aria-label="Documento" value={value} onChange={e => onChange(e.target.value)} /> }));
+vi.mock('@/shared/lib/api/client', () => ({
+  default: { get: vi.fn(), post: vi.fn(), patch: vi.fn() },
+}));
+vi.mock('@/shared/ui/DocumentInput', () => ({
+  DocumentInput: ({ value, onChange }: any) => (
+    <input aria-label="Documento" value={value} onChange={(e) => onChange(e.target.value)} />
+  ),
+}));
 vi.mock('@/shared/ui/PhoneInput', () => ({ PhoneInput: () => null }));
 
 function wrapperFor(client: QueryClient) {
@@ -25,11 +31,28 @@ function wrapperFor(client: QueryClient) {
 beforeEach(() => {
   useTenantStore.setState({ activeTenantId: 'tenant-a' });
   vi.mocked(api.get).mockImplementation(async (url: string) => {
-    if (url.endsWith('/departments')) return { data: [{ id: 'dept', name: 'Ventas', isActive: true }] };
+    if (url.endsWith('/departments'))
+      return { data: [{ id: 'dept', name: 'Ventas', isActive: true }] };
     if (url.endsWith('/positions')) return { data: [] };
     if (url.endsWith('/employment-relationships')) return { data: [] };
-    if (url === '/tenants/tenant-a' || url === '/tenants/tenant-b') return { data: { baseCurrency: 'VED' } };
-    if (url.endsWith('/employees')) return { data: [{ id: 'emp', firstName: 'Ana', lastName: 'Perez', identityDoc: '123', hireDate: '2026-01-01', baseSalary: 100, department: 'Ventas', position: 'Vendedor', status: 'active' }] };
+    if (url === '/tenants/tenant-a' || url === '/tenants/tenant-b')
+      return { data: { baseCurrency: 'VED' } };
+    if (url.endsWith('/employees'))
+      return {
+        data: [
+          {
+            id: 'emp',
+            firstName: 'Ana',
+            lastName: 'Perez',
+            identityDoc: '123',
+            hireDate: '2026-01-01',
+            baseSalary: 100,
+            department: 'Ventas',
+            position: 'Vendedor',
+            status: 'active',
+          },
+        ],
+      };
     return { data: null };
   });
   vi.mocked(api.post).mockResolvedValue({ data: {} });
@@ -52,7 +75,9 @@ describe('employee workspace regressions', () => {
     act(() => useTenantStore.getState().setActiveTenant('tenant-b'));
 
     await waitFor(() => expect(api.get).toHaveBeenCalledWith('/tenants/tenant-b/departments'));
-    expect(client.getQueryCache().findAll({ queryKey: ['departments', 'tenant-b'] })).toHaveLength(1);
+    expect(client.getQueryCache().findAll({ queryKey: ['departments', 'tenant-b'] })).toHaveLength(
+      1,
+    );
   });
 
   it('offers VES instead of VED derived from the tenant base currency', async () => {
@@ -60,7 +85,9 @@ describe('employee workspace regressions', () => {
     render(
       <QueryClientProvider client={client}>
         <MemoryRouter initialEntries={['/employees/new']}>
-          <Routes><Route path="/employees/new" element={<EmployeeFormView />} /></Routes>
+          <Routes>
+            <Route path="/employees/new" element={<EmployeeFormView />} />
+          </Routes>
         </MemoryRouter>
       </QueryClientProvider>,
     );
@@ -111,9 +138,11 @@ describe('employee workspace regressions', () => {
     }
     await waitFor(() =>
       expect(
-        vi.mocked(api.get).mock.calls.filter(
-          ([url]) => typeof url === 'string' && url.endsWith('/tenants/tenant-a/employees'),
-        ),
+        vi
+          .mocked(api.get)
+          .mock.calls.filter(
+            ([url]) => typeof url === 'string' && url.endsWith('/tenants/tenant-a/employees'),
+          ),
       ).toHaveLength(2),
     );
   });

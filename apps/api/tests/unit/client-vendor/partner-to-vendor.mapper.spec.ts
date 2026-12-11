@@ -6,17 +6,31 @@ describe('PartnerToVendorMapper', () => {
   const now = new Date('2026-01-01');
 
   const basePartner: PartnerWithRelations = {
-    id: 'v1', tenantId: 't1', type: 'COMPANY', legalName: 'Supply Corp',
+    id: 'v1',
+    tenantId: 't1',
+    type: 'COMPANY',
+    legalName: 'Supply Corp',
     taxId: { value: 'J-456', country: 'VE', type: 'J' },
-    commercialName: null, website: null, status: 'ACTIVE',
-    metadataSource: null, metadataNotes: null, externalId: 'DOC-002',
-    createdById: 'sys', updatedById: 'sys',
-    createdAt: now, updatedAt: now, deletedAt: null,
+    commercialName: null,
+    website: null,
+    status: 'ACTIVE',
+    metadataSource: null,
+    metadataNotes: null,
+    externalId: 'DOC-002',
+    createdById: 'sys',
+    updatedById: 'sys',
+    createdAt: now,
+    updatedAt: now,
+    deletedAt: null,
     roles: [{ role: 'SUPPLIER', assignedAt: now }],
-    tags: [], contacts: [], addresses: [],
+    tags: [],
+    contacts: [],
+    addresses: [],
   };
 
-  beforeEach(() => { mapper = new PartnerToVendorMapper(); });
+  beforeEach(() => {
+    mapper = new PartnerToVendorMapper();
+  });
 
   it('should map PartnerWithRelations to Vendor', () => {
     const vendor = mapper.toVendor(basePartner);
@@ -30,7 +44,16 @@ describe('PartnerToVendorMapper', () => {
     const p = {
       ...basePartner,
       contacts: [
-        { id: 'c1', fullName: 'Jane', email: 'jane@s.com', phone: '555-1000', mobile: null, position: null, isPrimary: true, deletedAt: null },
+        {
+          id: 'c1',
+          fullName: 'Jane',
+          email: 'jane@s.com',
+          phone: '555-1000',
+          mobile: null,
+          position: null,
+          isPrimary: true,
+          deletedAt: null,
+        },
       ],
     };
     const vendor = mapper.toVendor(p);
@@ -42,8 +65,28 @@ describe('PartnerToVendorMapper', () => {
     const p = {
       ...basePartner,
       contacts: [
-        { id: 'c1', fullName: 'Luis', position: 'Ventas', email: 'luis@s.com', phone: '111', mobile: null, isPrimary: true, deletedAt: null },
-        { id: 'c2', fullName: 'Ana', position: 'Dueño', email: 'ana@s.com', phone: '222', mobile: null, identificationType: 'CI_VE', identificationNumber: 'V12345678', isPrimary: false, deletedAt: null },
+        {
+          id: 'c1',
+          fullName: 'Luis',
+          position: 'Ventas',
+          email: 'luis@s.com',
+          phone: '111',
+          mobile: null,
+          isPrimary: true,
+          deletedAt: null,
+        },
+        {
+          id: 'c2',
+          fullName: 'Ana',
+          position: 'Dueño',
+          email: 'ana@s.com',
+          phone: '222',
+          mobile: null,
+          identificationType: 'CI_VE',
+          identificationNumber: 'V12345678',
+          isPrimary: false,
+          deletedAt: null,
+        },
       ],
     };
     const vendor = mapper.toVendor(p);
@@ -57,9 +100,14 @@ describe('PartnerToVendorMapper', () => {
 
   it('should populate vendor name fields from legacy CreateVendorData', () => {
     const vendor = mapper.toVendor(basePartner, {
-      tenantId: 't1', documentId: 'D1', legalName: 'X', taxId: 'J-1',
-      firstName: 'John', lastName: 'Doe',
-      contactFirstName: 'Jane', contactEmail: 'jane@x.com',
+      tenantId: 't1',
+      documentId: 'D1',
+      legalName: 'X',
+      taxId: 'J-1',
+      firstName: 'John',
+      lastName: 'Doe',
+      contactFirstName: 'Jane',
+      contactEmail: 'jane@x.com',
     });
     expect(vendor.firstName).toBe('John');
     expect(vendor.lastName).toBe('Doe');
@@ -68,8 +116,12 @@ describe('PartnerToVendorMapper', () => {
   });
 
   it('matchesActiveFilter should filter by partner status', () => {
-    expect(mapper.matchesActiveFilter({ ...basePartner, status: 'ACTIVE' as const }, true)).toBe(true);
-    expect(mapper.matchesActiveFilter({ ...basePartner, status: 'INACTIVE' as const }, true)).toBe(false);
+    expect(mapper.matchesActiveFilter({ ...basePartner, status: 'ACTIVE' as const }, true)).toBe(
+      true,
+    );
+    expect(mapper.matchesActiveFilter({ ...basePartner, status: 'INACTIVE' as const }, true)).toBe(
+      false,
+    );
   });
 
   describe('determineType', () => {

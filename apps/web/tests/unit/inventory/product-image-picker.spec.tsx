@@ -22,7 +22,9 @@ describe('ProductImagePicker formats', () => {
     fireEvent.change(input, {
       target: { files: [new File(['x'], 'notes.txt', { type: 'text/plain' })] },
     });
-    expect(screen.getByRole('alert').textContent).toContain('Se omitieron 1 archivo(s) no compatibles');
+    expect(screen.getByRole('alert').textContent).toContain(
+      'Se omitieron 1 archivo(s) no compatibles',
+    );
     expect(screen.getByText('0/3')).toBeTruthy();
   });
 

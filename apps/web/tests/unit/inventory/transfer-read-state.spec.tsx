@@ -31,7 +31,10 @@ function defaultListState(): typeof state.list {
   };
 }
 
-function renderTransfer(route = '/inventory/transfers', listState: Partial<typeof state.list> = {}) {
+function renderTransfer(
+  route = '/inventory/transfers',
+  listState: Partial<typeof state.list> = {},
+) {
   state.list = { ...defaultListState(), ...listState };
   state.create = { mutateAsync: vi.fn().mockResolvedValue({}), isPending: false };
   return render(
@@ -42,9 +45,12 @@ function renderTransfer(route = '/inventory/transfers', listState: Partial<typeo
   );
 }
 
-const originSelect = () => document.querySelector('#transfer-origin-warehouse') as HTMLSelectElement | null;
-const destinationSelect = () => screen.getByLabelText(/inventory\.transfer\.to/) as HTMLSelectElement;
-const quantityInput = () => screen.getByLabelText(/inventory\.transfer\.quantity/) as HTMLInputElement;
+const originSelect = () =>
+  document.querySelector('#transfer-origin-warehouse') as HTMLSelectElement | null;
+const destinationSelect = () =>
+  screen.getByLabelText(/inventory\.transfer\.to/) as HTMLSelectElement;
+const quantityInput = () =>
+  screen.getByLabelText(/inventory\.transfer\.quantity/) as HTMLInputElement;
 
 afterEach(() => {
   cleanup();
@@ -79,7 +85,9 @@ vi.mock('@/modules/inventory/hooks/useWarehouses', () => ({
 }));
 vi.mock('@/modules/inventory/hooks/useInventoryList', () => ({
   useInventoryList: () => ({}),
-  useInventoryProducts: () => ({ data: [{ id: 'p', sku: 'SKU-1', name: 'Producto', barcode: null }] }),
+  useInventoryProducts: () => ({
+    data: [{ id: 'p', sku: 'SKU-1', name: 'Producto', barcode: null }],
+  }),
 }));
 vi.mock('@/modules/inventory/hooks/useStockMovements', () => ({
   useStockBalances: () => ({
@@ -104,7 +112,9 @@ describe('TransferListView read state', () => {
 
 describe('TransferListView deep link contract', () => {
   it('treats destinationWarehouseId as destination and leaves origin empty', () => {
-    renderTransfer('/inventory/transfers?productId=p&destinationWarehouseId=wh-destination&quantity=2');
+    renderTransfer(
+      '/inventory/transfers?productId=p&destinationWarehouseId=wh-destination&quantity=2',
+    );
 
     expect(originSelect()?.value).toBe('');
     expect(destinationSelect().value).toBe('wh-destination');
@@ -120,7 +130,9 @@ describe('TransferListView deep link contract', () => {
   });
 
   it('lets the schema reject a zero quantity instead of replacing it with 1', async () => {
-    renderTransfer('/inventory/transfers?productId=p&destinationWarehouseId=wh-destination&quantity=0');
+    renderTransfer(
+      '/inventory/transfers?productId=p&destinationWarehouseId=wh-destination&quantity=0',
+    );
 
     fireEvent.change(originSelect()!, { target: { value: 'wh-origin' } });
     fireEvent.click(screen.getByRole('button', { name: 'common.create' }));
@@ -130,28 +142,36 @@ describe('TransferListView deep link contract', () => {
   });
 
   it('clears deep-link params after creating the transfer', async () => {
-    renderTransfer('/inventory/transfers?productId=p&destinationWarehouseId=wh-destination&quantity=2');
+    renderTransfer(
+      '/inventory/transfers?productId=p&destinationWarehouseId=wh-destination&quantity=2',
+    );
 
     fireEvent.change(originSelect()!, { target: { value: 'wh-origin' } });
     fireEvent.click(screen.getByRole('button', { name: 'common.create' }));
 
-    await vi.waitFor(() => expect(state.create.mutateAsync).toHaveBeenCalledWith({
-      productId: 'p',
-      fromWarehouseId: 'wh-origin',
-      toWarehouseId: 'wh-destination',
-      quantity: 2,
-    }));
+    await vi.waitFor(() =>
+      expect(state.create.mutateAsync).toHaveBeenCalledWith({
+        productId: 'p',
+        fromWarehouseId: 'wh-origin',
+        toWarehouseId: 'wh-destination',
+        quantity: 2,
+      }),
+    );
     await vi.waitFor(() => expect(screen.getByTestId('location').textContent).toBe(''));
     expect(originSelect()).toBeNull();
   });
 
   it('uses the same quantity step as the rest of the module', () => {
-    renderTransfer('/inventory/transfers?productId=p&destinationWarehouseId=wh-destination&quantity=2');
+    renderTransfer(
+      '/inventory/transfers?productId=p&destinationWarehouseId=wh-destination&quantity=2',
+    );
     expect(quantityInput().step).toBe('0.01');
   });
 
   it('clears deep-link params when the drawer is cancelled and reopens an empty form', () => {
-    renderTransfer('/inventory/transfers?productId=p&destinationWarehouseId=wh-destination&quantity=2');
+    renderTransfer(
+      '/inventory/transfers?productId=p&destinationWarehouseId=wh-destination&quantity=2',
+    );
 
     fireEvent.click(screen.getByRole('button', { name: 'common.cancel' }));
 

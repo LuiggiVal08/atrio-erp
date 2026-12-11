@@ -15,13 +15,29 @@ vi.mock('@/shared/lib/api/client', () => {
     default: {
       get: vi.fn().mockImplementation((url: string) => {
         if (url === '/inventory/categories') {
-          return Promise.resolve({ data: [{ id: 'cat-1', name: 'Herramientas' }, { id: 'cat-2', name: 'Electricidad' }] });
+          return Promise.resolve({
+            data: [
+              { id: 'cat-1', name: 'Herramientas' },
+              { id: 'cat-2', name: 'Electricidad' },
+            ],
+          });
         }
         if (url === '/inventory/brands') {
           return Promise.resolve({ data: [...brands] });
         }
         if (url === '/localization/taxes') {
-          return Promise.resolve({ data: [{ id: 'tax-1', name: 'IVA 16%', rate: 16, type: 'VAT', country: 'VE', isActive: true }] });
+          return Promise.resolve({
+            data: [
+              {
+                id: 'tax-1',
+                name: 'IVA 16%',
+                rate: 16,
+                type: 'VAT',
+                country: 'VE',
+                isActive: true,
+              },
+            ],
+          });
         }
         if (url === '/inventory/products/summary') {
           return Promise.resolve({
@@ -29,7 +45,14 @@ vi.mock('@/shared/lib/api/client', () => {
               totalProducts: 0,
               stockHealth: { healthy: 0, low: 0, out: 0, overstock: 0 },
               valuation: { currency: 'VED', totalValue: 0, categories: [] },
-              coverage: { periodDays: 30, medianDays: null, under7: 0, from7to30: 0, over30: 0, noSales: 0 },
+              coverage: {
+                periodDays: 30,
+                medianDays: null,
+                under7: 0,
+                from7to30: 0,
+                over30: 0,
+                noSales: 0,
+              },
             },
           });
         }
@@ -48,18 +71,44 @@ vi.mock('@/shared/lib/api/client', () => {
 });
 vi.mock('@/core/components/VirtualGrid', () => ({ VirtualGrid: () => null }));
 vi.mock('@/modules/inventory/hooks/useInventoryList', () => ({
-  useInventoryList: () => ({ refetch: vi.fn(), isFetching: false, isLoading: false, items: [], total: 0 }),
+  useInventoryList: () => ({
+    refetch: vi.fn(),
+    isFetching: false,
+    isLoading: false,
+    items: [],
+    total: 0,
+  }),
   useInventoryProducts: () => ({ data: [] }),
 }));
 vi.mock('@/modules/inventory/store/inventory-store', () => ({
-  useInventoryStore: () => ({ filter: '', categoryFilter: '', brandFilter: '', statusFilter: 'all', setFilter: vi.fn(), setCategoryFilter: vi.fn(), setBrandFilter: vi.fn(), setStatusFilter: vi.fn(), setSort: vi.fn(), sortColumn: null, sortDirection: 'asc', page: 1, pageSize: 25, setPage: vi.fn(), setPageSize: vi.fn() }),
+  useInventoryStore: () => ({
+    filter: '',
+    categoryFilter: '',
+    brandFilter: '',
+    statusFilter: 'all',
+    setFilter: vi.fn(),
+    setCategoryFilter: vi.fn(),
+    setBrandFilter: vi.fn(),
+    setStatusFilter: vi.fn(),
+    setSort: vi.fn(),
+    sortColumn: null,
+    sortDirection: 'asc',
+    page: 1,
+    pageSize: 25,
+    setPage: vi.fn(),
+    setPageSize: vi.fn(),
+  }),
 }));
 
 async function openProductForm() {
-  const client = new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } });
+  const client = new QueryClient({
+    defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
+  });
   render(
     <MemoryRouter>
-      <QueryClientProvider client={client}><InventoryListView /></QueryClientProvider>
+      <QueryClientProvider client={client}>
+        <InventoryListView />
+      </QueryClientProvider>
     </MemoryRouter>,
   );
   fireEvent.click(screen.getByRole('button', { name: 'Crear producto' }));
@@ -69,7 +118,9 @@ async function openProductForm() {
   fireEvent.change(screen.getByLabelText('Precio de venta'), { target: { value: '25' } });
   const taxSelect = document.getElementById('product-tax');
   if (taxSelect) {
-    await waitFor(() => expect(document.querySelector('#product-tax option[value="tax-1"]')).not.toBeNull());
+    await waitFor(() =>
+      expect(document.querySelector('#product-tax option[value="tax-1"]')).not.toBeNull(),
+    );
     fireEvent.change(taxSelect, { target: { value: 'tax-1' } });
   }
 }
@@ -94,11 +145,16 @@ describe('product creation with searchable category and brand', () => {
     fireEvent.click(await screen.findByRole('option', { name: 'Truper' }));
 
     fireEvent.click(screen.getByRole('button', { name: 'Guardar' }));
-    await waitFor(() => expect(api.post).toHaveBeenCalledWith('/inventory/products', expect.objectContaining({
-      sku: 'TEST-SKU',
-      categoryId: 'cat-2',
-      brandId: 'brand-1',
-    })));
+    await waitFor(() =>
+      expect(api.post).toHaveBeenCalledWith(
+        '/inventory/products',
+        expect.objectContaining({
+          sku: 'TEST-SKU',
+          categoryId: 'cat-2',
+          brandId: 'brand-1',
+        }),
+      ),
+    );
   });
 
   it('quick-creates a brand and selects it automatically', async () => {
@@ -107,21 +163,34 @@ describe('product creation with searchable category and brand', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Nueva marca' }));
     const brandInput = screen.getByPlaceholderText('Nueva marca');
     fireEvent.change(brandInput, { target: { value: 'Nueva Marca' } });
-    const quickCreate = within(brandInput.closest('.mt-2')!).getByRole('button', { name: 'Guardar' });
+    const quickCreate = within(brandInput.closest('.mt-2')!).getByRole('button', {
+      name: 'Guardar',
+    });
     fireEvent.click(quickCreate);
 
-    await waitFor(() => expect(api.post).toHaveBeenCalledWith('/inventory/brands', { name: 'Nueva Marca' }));
-    await waitFor(() => expect((screen.getByLabelText('Marca') as HTMLInputElement).value).toBe('Nueva Marca'));
+    await waitFor(() =>
+      expect(api.post).toHaveBeenCalledWith('/inventory/brands', { name: 'Nueva Marca' }),
+    );
+    await waitFor(() =>
+      expect((screen.getByLabelText('Marca') as HTMLInputElement).value).toBe('Nueva Marca'),
+    );
 
     fireEvent.click(screen.getByRole('button', { name: 'Guardar' }));
-    await waitFor(() => expect(api.post).toHaveBeenCalledWith('/inventory/products', expect.objectContaining({
-      brandId: 'brand-new',
-    })));
+    await waitFor(() =>
+      expect(api.post).toHaveBeenCalledWith(
+        '/inventory/products',
+        expect.objectContaining({
+          brandId: 'brand-new',
+        }),
+      ),
+    );
   });
 
   it('offers consumption-only input behavior for INPUT products and submits it', async () => {
     await openProductForm();
-    fireEvent.change(screen.getByLabelText('Comportamiento de inventario'), { target: { value: 'INPUT' } });
+    fireEvent.change(screen.getByLabelText('Comportamiento de inventario'), {
+      target: { value: 'INPUT' },
+    });
 
     const inputBehavior = screen.getByLabelText('Comportamiento de entrada') as HTMLSelectElement;
     expect(within(inputBehavior).getByRole('option', { name: 'Solo consumo' })).toBeTruthy();
@@ -130,17 +199,24 @@ describe('product creation with searchable category and brand', () => {
     fireEvent.change(screen.getByLabelText('Precio de venta'), { target: { value: '0' } });
 
     fireEvent.click(screen.getByRole('button', { name: 'Guardar' }));
-    await waitFor(() => expect(api.post).toHaveBeenCalledWith('/inventory/products', expect.objectContaining({
-      inventoryBehavior: 'INPUT',
-      inputBehavior: 'SOLO_CONSUMO',
-      unitPrice: 0,
-      isService: false,
-    })));
+    await waitFor(() =>
+      expect(api.post).toHaveBeenCalledWith(
+        '/inventory/products',
+        expect.objectContaining({
+          inventoryBehavior: 'INPUT',
+          inputBehavior: 'SOLO_CONSUMO',
+          unitPrice: 0,
+          isService: false,
+        }),
+      ),
+    );
   });
 
   it('hides purchase and stock fields for SERVICE products', async () => {
     await openProductForm();
-    fireEvent.change(screen.getByLabelText('Comportamiento de inventario'), { target: { value: 'SERVICE' } });
+    fireEvent.change(screen.getByLabelText('Comportamiento de inventario'), {
+      target: { value: 'SERVICE' },
+    });
 
     for (const label of [
       'Unidad de compra',

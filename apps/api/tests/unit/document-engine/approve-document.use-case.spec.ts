@@ -2,7 +2,10 @@ import { ApproveDocumentUseCase } from '../../../src/modules/document-engine/app
 import { DocumentRepository } from '../../../src/modules/document-engine/domain/document.repository.interface';
 import { DocumentStateMachine } from '../../../src/modules/document-engine/domain/document-state-machine';
 import { DocumentEventEmitter } from '../../../src/modules/document-engine/infrastructure/document-event-emitter';
-import { DocumentType, DocumentStatus } from '../../../src/modules/document-engine/domain/document.entity';
+import {
+  DocumentType,
+  DocumentStatus,
+} from '../../../src/modules/document-engine/domain/document.entity';
 
 describe('ApproveDocumentUseCase', () => {
   let useCase: ApproveDocumentUseCase;
@@ -71,7 +74,13 @@ describe('ApproveDocumentUseCase', () => {
       },
     };
 
-    useCase = new ApproveDocumentUseCase(repository, stateMachine, eventEmitter, prisma, rates as any);
+    useCase = new ApproveDocumentUseCase(
+      repository,
+      stateMachine,
+      eventEmitter,
+      prisma,
+      rates as any,
+    );
   });
 
   it('should approve a pending document', async () => {
@@ -94,7 +103,9 @@ describe('ApproveDocumentUseCase', () => {
       }),
     );
     expect(prisma.documentEvent.create).toHaveBeenCalledWith(
-      expect.objectContaining({ data: expect.objectContaining({ eventType: 'document.approved' }) }),
+      expect.objectContaining({
+        data: expect.objectContaining({ eventType: 'document.approved' }),
+      }),
     );
     expect(eventEmitter.emit).toHaveBeenCalledWith(
       'document.approved',

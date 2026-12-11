@@ -1,4 +1,16 @@
-import { Controller, Post, Get, Delete, Param, UseGuards, UseInterceptors, UploadedFile, UploadedFiles, NotFoundException, BadRequestException } from '@nestjs/common';
+import {
+  Controller,
+  Post,
+  Get,
+  Delete,
+  Param,
+  UseGuards,
+  UseInterceptors,
+  UploadedFile,
+  UploadedFiles,
+  NotFoundException,
+  BadRequestException,
+} from '@nestjs/common';
 import { ApiTags, ApiOperation, ApiBearerAuth, ApiConsumes } from '@nestjs/swagger';
 import { FileInterceptor, FilesInterceptor } from '@nestjs/platform-express';
 import { diskStorage, memoryStorage } from 'multer';
@@ -23,7 +35,11 @@ interface AuthUser {
   tenantId: string;
 }
 
-const imageFileFilter = (_req: any, file: Express.Multer.File, callback: (error: Error | null, acceptFile: boolean) => void) => {
+const imageFileFilter = (
+  _req: any,
+  file: Express.Multer.File,
+  callback: (error: Error | null, acceptFile: boolean) => void,
+) => {
   const allowedExtensions = /\.(jpg|jpeg|png|webp|gif)$/i;
   if (!allowedExtensions.test(extname(file.originalname))) {
     return callback(new Error('Only image files (jpg, png, webp, gif) are allowed'), false);
@@ -107,7 +123,9 @@ export class ProductImageController {
     @UploadedFiles() files: Express.Multer.File[],
     @CurrentUser() user: AuthUser,
   ) {
-    const product = await this.prisma.product.findFirst({ where: { id, tenantId: user.tenantId, deletedAt: null } });
+    const product = await this.prisma.product.findFirst({
+      where: { id, tenantId: user.tenantId, deletedAt: null },
+    });
     if (!product) throw new NotFoundException('Product not found');
     if (!files?.length) throw new BadRequestException('No images provided');
 
@@ -126,7 +144,9 @@ export class ProductImageController {
       },
       include: { file: true },
     });
-    const existingByChecksum = new Map(existingLinks.map((link) => [link.file.checksumSha256, link.file]));
+    const existingByChecksum = new Map(
+      existingLinks.map((link) => [link.file.checksumSha256, link.file]),
+    );
     const toUpload = unique.filter((item) => !existingByChecksum.has(item.checksum));
 
     const existingCount = await this.prisma.productFile.count({
@@ -147,34 +167,42 @@ export class ProductImageController {
 
       const records = toUpload.length
         ? await this.prisma.$transaction(
-          toUpload.map((item) => this.prisma.file.create({
-            data: {
-              tenantId: user.tenantId,
-              originalName: item.file.originalname,
-              storageKey: item.storageKey,
-              mimeType: item.file.mimetype,
-              sizeBytes: BigInt(item.file.size),
-              checksumSha256: item.checksum,
-              uploadedById: user.id,
-              productFile: { create: { productId: id } },
-            },
-          })),
-        )
+            toUpload.map((item) =>
+              this.prisma.file.create({
+                data: {
+                  tenantId: user.tenantId,
+                  originalName: item.file.originalname,
+                  storageKey: item.storageKey,
+                  mimeType: item.file.mimetype,
+                  sizeBytes: BigInt(item.file.size),
+                  checksumSha256: item.checksum,
+                  uploadedById: user.id,
+                  productFile: { create: { productId: id } },
+                },
+              }),
+            ),
+          )
         : [];
 
-      const created = await Promise.all(toUpload.map(async (item, index) => ({
-        id: records[index].id,
-        url: await this.storage.getSignedUrl(user.tenantId, item.storageKey),
-        originalName: records[index].originalName,
-      })));
-      const existing = await Promise.all(existingLinks.map(async ({ file }) => ({
-        id: file.id,
-        url: await this.storage.getSignedUrl(user.tenantId, file.storageKey),
-        originalName: file.originalName,
-      })));
+      const created = await Promise.all(
+        toUpload.map(async (item, index) => ({
+          id: records[index].id,
+          url: await this.storage.getSignedUrl(user.tenantId, item.storageKey),
+          originalName: records[index].originalName,
+        })),
+      );
+      const existing = await Promise.all(
+        existingLinks.map(async ({ file }) => ({
+          id: file.id,
+          url: await this.storage.getSignedUrl(user.tenantId, file.storageKey),
+          originalName: file.originalName,
+        })),
+      );
       return [...existing, ...created];
     } catch (error) {
-      await Promise.allSettled(uploadedKeys.map((key) => this.storage.deleteAsset(user.tenantId, key)));
+      await Promise.allSettled(
+        uploadedKeys.map((key) => this.storage.deleteAsset(user.tenantId, key)),
+      );
       throw error;
     }
   }
@@ -188,17 +216,23 @@ export class ProductImageController {
       include: { file: true },
       orderBy: { file: { createdAt: 'asc' } },
     });
-    return Promise.all(links.map(async ({ file }) => ({
-      id: file.id,
-      url: await this.storage.getSignedUrl(user.tenantId, file.storageKey),
-      originalName: file.originalName,
-    })));
+    return Promise.all(
+      links.map(async ({ file }) => ({
+        id: file.id,
+        url: await this.storage.getSignedUrl(user.tenantId, file.storageKey),
+        originalName: file.originalName,
+      })),
+    );
   }
 
   @Delete(':id/images/:fileId')
   @RequirePermission('inventory:product:update')
   @ApiOperation({ summary: 'Delete a product image' })
-  async deleteImageById(@Param('id') id: string, @Param('fileId') fileId: string, @CurrentUser() user: AuthUser) {
+  async deleteImageById(
+    @Param('id') id: string,
+    @Param('fileId') fileId: string,
+    @CurrentUser() user: AuthUser,
+  ) {
     const link = await this.prisma.productFile.findFirst({
       where: { productId: id, fileId, tenantId: user.tenantId },
       include: { file: true },
@@ -206,7 +240,9 @@ export class ProductImageController {
     if (!link) throw new NotFoundException('Image not found');
 
     await this.prisma.$transaction([
-      this.prisma.productFile.delete({ where: { tenantId_fileId: { tenantId: user.tenantId, fileId } } }),
+      this.prisma.productFile.delete({
+        where: { tenantId_fileId: { tenantId: user.tenantId, fileId } },
+      }),
       this.prisma.file.update({ where: { id: fileId }, data: { deletedAt: new Date() } }),
     ]);
     await this.storage.deleteAsset(user.tenantId, link.file.storageKey);

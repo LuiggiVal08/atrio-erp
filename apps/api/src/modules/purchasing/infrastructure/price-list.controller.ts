@@ -1,4 +1,15 @@
-import { BadRequestException, Controller, Get, Post, Patch, Delete, Param, Body, Query, UseGuards } from '@nestjs/common';
+import {
+  BadRequestException,
+  Controller,
+  Get,
+  Post,
+  Patch,
+  Delete,
+  Param,
+  Body,
+  Query,
+  UseGuards,
+} from '@nestjs/common';
 import { ApiTags, ApiOperation } from '@nestjs/swagger';
 import { JwtAuthGuard } from '@/common/auth/jwt-auth.guard';
 import { RbacGuard } from '@/common/auth/rbac.guard';
@@ -70,8 +81,17 @@ export class PriceListController {
     @Query('date') date?: string,
   ) {
     if (!vendorId) throw new BadRequestException('vendorId is required');
-    const ids = (productIds ?? '').split(',').map((id) => id.trim()).filter(Boolean);
-    return this.priceListService.resolvePrices(user.effectiveTenantId, vendorId, ids, currency, date);
+    const ids = (productIds ?? '')
+      .split(',')
+      .map((id) => id.trim())
+      .filter(Boolean);
+    return this.priceListService.resolvePrices(
+      user.effectiveTenantId,
+      vendorId,
+      ids,
+      currency,
+      date,
+    );
   }
 
   @Get(':id/revisions')
@@ -105,7 +125,11 @@ export class PriceListController {
   @Post(':id/items')
   @RequirePermission('purchasing:price-list:update')
   @ApiOperation({ summary: 'Add item by appending a new price list revision' })
-  async addItem(@Param('id') id: string, @Body() dto: AddPriceListItemDto, @CurrentUser() user: any) {
+  async addItem(
+    @Param('id') id: string,
+    @Body() dto: AddPriceListItemDto,
+    @CurrentUser() user: any,
+  ) {
     return this.priceListService.addItem(user.effectiveTenantId, id, dto, user.id);
   }
 
@@ -124,7 +148,11 @@ export class PriceListController {
   @Delete(':id/items/:itemId')
   @RequirePermission('purchasing:price-list:update')
   @ApiOperation({ summary: 'Remove an item by appending a new price list revision' })
-  async removeItem(@Param('id') id: string, @Param('itemId') itemId: string, @CurrentUser() user: any) {
+  async removeItem(
+    @Param('id') id: string,
+    @Param('itemId') itemId: string,
+    @CurrentUser() user: any,
+  ) {
     return this.priceListService.removeItem(user.effectiveTenantId, id, itemId, user.id);
   }
 

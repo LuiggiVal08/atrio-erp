@@ -1,4 +1,18 @@
-import { Controller, Get, Post, Patch, Put, Delete, Body, Param, Query, UseGuards, HttpCode, HttpStatus, Req } from '@nestjs/common';
+import {
+  Controller,
+  Get,
+  Post,
+  Patch,
+  Put,
+  Delete,
+  Body,
+  Param,
+  Query,
+  UseGuards,
+  HttpCode,
+  HttpStatus,
+  Req,
+} from '@nestjs/common';
 import { ApiTags, ApiBearerAuth, ApiOperation } from '@nestjs/swagger';
 import { JwtAuthGuard } from '@/common/auth/jwt-auth.guard';
 import { RbacGuard } from '@/common/auth/rbac.guard';
@@ -42,7 +56,9 @@ export class ReportsController {
   @RequirePermission('reports:dashboard:view')
   @ApiOperation({ summary: 'Sales trend' })
   async getSalesTrend(@Req() req: any, @Query() query: ReportQueryDto) {
-    const dateFrom = query.dateFrom ? new Date(query.dateFrom) : new Date(Date.now() - 30 * 86400000);
+    const dateFrom = query.dateFrom
+      ? new Date(query.dateFrom)
+      : new Date(Date.now() - 30 * 86400000);
     const dateTo = query.dateTo ? new Date(query.dateTo) : new Date();
     return this.dashboardService.getSalesTrend(req.user.effectiveTenantId, dateFrom, dateTo);
   }
@@ -76,13 +92,11 @@ export class ReportsController {
   @RequirePermission('reports:dashboard:view')
   @ApiOperation({ summary: 'Income, expenses and balance for a period' })
   async getFinancialSummary(@Req() req: any, @Query() query: ReportQueryDto) {
-    const dateFrom = query.dateFrom ? new Date(query.dateFrom) : new Date(new Date().getFullYear(), new Date().getMonth(), 1);
+    const dateFrom = query.dateFrom
+      ? new Date(query.dateFrom)
+      : new Date(new Date().getFullYear(), new Date().getMonth(), 1);
     const dateTo = query.dateTo ? new Date(query.dateTo) : new Date();
-    return this.dashboardService.getFinancialSummary(
-      req.user.effectiveTenantId,
-      dateFrom,
-      dateTo,
-    );
+    return this.dashboardService.getFinancialSummary(req.user.effectiveTenantId, dateFrom, dateTo);
   }
 
   @Get('dashboard/low-stock')
@@ -160,10 +174,18 @@ export class ReportsController {
   @Put('widgets/reorder')
   @RequirePermission('reports:dashboard:manage')
   @ApiOperation({ summary: 'Reorder widgets' })
-  async reorderWidgets(@Req() req: any, @Body() order: { id: string; positionX: number; positionY: number }[]) {
+  async reorderWidgets(
+    @Req() req: any,
+    @Body() order: { id: string; positionX: number; positionY: number }[],
+  ) {
     const results = [];
     for (const item of order) {
-      results.push(await this.repo.updateWidget(item.id, { positionX: item.positionX, positionY: item.positionY }));
+      results.push(
+        await this.repo.updateWidget(item.id, {
+          positionX: item.positionX,
+          positionY: item.positionY,
+        }),
+      );
     }
     return results;
   }
@@ -289,6 +311,9 @@ export class ReportsController {
   @RequirePermission('reports:definitions:view')
   @ApiOperation({ summary: 'List executions for definition' })
   async listExecutions(@Req() req: any, @Param('id') id: string) {
-    return this.repo.findExecutions({ tenantId: req.user.effectiveTenantId, reportDefinitionId: id });
+    return this.repo.findExecutions({
+      tenantId: req.user.effectiveTenantId,
+      reportDefinitionId: id,
+    });
   }
 }

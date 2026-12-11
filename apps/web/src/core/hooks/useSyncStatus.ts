@@ -44,7 +44,9 @@ export function useSyncStatus(isOnline: boolean): SyncState {
 
   useEffect(() => {
     void checkPending();
-    const interval = window.setInterval(() => { void checkPending(); }, SYNC_CHECK_INTERVAL_MS);
+    const interval = window.setInterval(() => {
+      void checkPending();
+    }, SYNC_CHECK_INTERVAL_MS);
     return () => window.clearInterval(interval);
   }, [checkPending]);
 

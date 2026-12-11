@@ -27,9 +27,18 @@ export interface StockBalance {
   committedQuantity?: number;
   updatedAt: string;
   product: {
-    id: string; name: string; sku: string; minStock?: number; maxStock?: number | null;
-    reorderPoint?: number; baseUnit?: string; purchaseUnit?: string | null; conversionFactor?: number;
-    supplierSku?: string | null; unitPrice?: number; costPrice?: number;
+    id: string;
+    name: string;
+    sku: string;
+    minStock?: number;
+    maxStock?: number | null;
+    reorderPoint?: number;
+    baseUnit?: string;
+    purchaseUnit?: string | null;
+    conversionFactor?: number;
+    supplierSku?: string | null;
+    unitPrice?: number;
+    costPrice?: number;
   };
   warehouse: { id: string; name: string; code: string | null; branchId: string | null };
 }
@@ -71,8 +80,13 @@ export interface StockLot {
   product: { id: string; name: string; sku: string; baseUnit?: string | null } | null;
   warehouse: { id: string; name: string; code: string | null; branchId: string | null } | null;
   movements?: Array<{
-    id: string; type: string; quantity: number; referenceType: string | null;
-    referenceId: string | null; createdAt: string; reason: string | null;
+    id: string;
+    type: string;
+    quantity: number;
+    referenceType: string | null;
+    referenceId: string | null;
+    createdAt: string;
+    reason: string | null;
   }>;
 }
 
@@ -99,10 +113,12 @@ export interface StockLotPage {
 }
 
 export interface MovementPage {
-  items: Array<StockMovement & {
-    product?: { id: string; name: string; sku: string };
-    warehouse?: { id: string; name: string; code: string | null; branchId: string | null };
-  }>;
+  items: Array<
+    StockMovement & {
+      product?: { id: string; name: string; sku: string };
+      warehouse?: { id: string; name: string; code: string | null; branchId: string | null };
+    }
+  >;
   total: number;
   page: number;
   pageSize: number;
@@ -112,7 +128,8 @@ export function useStockMovements(productId: string, warehouseId: string) {
   const tenantId = useTenantStore((state) => state.activeTenantId);
   return useQuery<StockMovement[]>({
     queryKey: ['stock-movements', tenantId, productId, warehouseId],
-    queryFn: async ({ signal }) => (await api.get(`/inventory/stock/${productId}/${warehouseId}/movements`, { signal })).data,
+    queryFn: async ({ signal }) =>
+      (await api.get(`/inventory/stock/${productId}/${warehouseId}/movements`, { signal })).data,
     enabled: !!tenantId && !!productId && !!warehouseId,
     ...txQueryOptions(),
   });
@@ -132,7 +149,8 @@ export function useAllStockMovements(filters: MovementFilters = {}) {
   const tenantId = useTenantStore((state) => state.activeTenantId);
   return useQuery<MovementPage>({
     queryKey: ['stock-movements-all', tenantId, filters],
-    queryFn: async ({ signal }) => (await api.get('/inventory/stock/movements', { params: filters, signal })).data,
+    queryFn: async ({ signal }) =>
+      (await api.get('/inventory/stock/movements', { params: filters, signal })).data,
     enabled: !!tenantId,
     ...listQueryOptions(txQueryOptions()),
   });
@@ -142,7 +160,8 @@ export function useAllStockLots(filters: StockLotFilters = {}) {
   const tenantId = useTenantStore((state) => state.activeTenantId);
   return useQuery<StockLotPage>({
     queryKey: ['stock-lots-all', tenantId, filters],
-    queryFn: async ({ signal }) => (await api.get('/inventory/stock-lots', { params: filters, signal })).data,
+    queryFn: async ({ signal }) =>
+      (await api.get('/inventory/stock-lots', { params: filters, signal })).data,
     enabled: !!tenantId,
     ...listQueryOptions(txQueryOptions()),
   });
@@ -159,9 +178,16 @@ export function useStockLot(id: string) {
 }
 
 export interface AdjustStockInput {
-  productId: string; warehouseId: string; type: 'in' | 'out'; quantity: number; reason: string;
-  operationId: string; expectedQuantity?: number;
-  lotNumber?: string; serialNumber?: string; expirationDate?: string;
+  productId: string;
+  warehouseId: string;
+  type: 'in' | 'out';
+  quantity: number;
+  reason: string;
+  operationId: string;
+  expectedQuantity?: number;
+  lotNumber?: string;
+  serialNumber?: string;
+  expirationDate?: string;
 }
 
 export function useAdjustStock() {
@@ -171,10 +197,17 @@ export function useAdjustStock() {
     mutationKey: ['stock-adjustment', tenantId],
     mutationFn: async ({ productId, warehouseId, ...body }: AdjustStockInput) =>
       (await api.post(`/inventory/stock/${productId}/${warehouseId}/adjust`, body)).data,
-    onSuccess: () => Promise.all(
-      ['stock-balances', 'stock-movements-all', 'stock-movements', 'inventory', 'product', 'reorder-points', 'warehouses'].map(
-        (key) => queryClient.invalidateQueries({ queryKey: [key] }),
+    onSuccess: () =>
+      Promise.all(
+        [
+          'stock-balances',
+          'stock-movements-all',
+          'stock-movements',
+          'inventory',
+          'product',
+          'reorder-points',
+          'warehouses',
+        ].map((key) => queryClient.invalidateQueries({ queryKey: [key] })),
       ),
-    ),
   });
 }

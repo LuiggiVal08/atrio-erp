@@ -3,7 +3,10 @@ import { DocumentRepository } from '../../../src/modules/document-engine/domain/
 import { DocumentEventRepository } from '../../../src/modules/document-engine/domain/document-event.repository.interface';
 import { DocumentStateMachine } from '../../../src/modules/document-engine/domain/document-state-machine';
 import { DocumentEventEmitter } from '../../../src/modules/document-engine/infrastructure/document-event-emitter';
-import { DocumentType, DocumentStatus } from '../../../src/modules/document-engine/domain/document.entity';
+import {
+  DocumentType,
+  DocumentStatus,
+} from '../../../src/modules/document-engine/domain/document.entity';
 
 describe('TransitionDocumentUseCase', () => {
   let useCase: TransitionDocumentUseCase;
@@ -56,36 +59,49 @@ describe('TransitionDocumentUseCase', () => {
     prisma = {
       $transaction: jest.fn(),
     };
-    useCase = new TransitionDocumentUseCase(repository, stateMachine, eventRepo, eventEmitter, prisma);
+    useCase = new TransitionDocumentUseCase(
+      repository,
+      stateMachine,
+      eventRepo,
+      eventEmitter,
+      prisma,
+    );
   });
 
   it('should transition from approved to delivered', async () => {
     repository.findById.mockResolvedValue({ ...baseDoc, status: DocumentStatus.APPROVED });
     prisma.$transaction.mockImplementation((promises: Promise<any>[]) => Promise.all(promises));
     prisma.document = {
-      update: jest.fn().mockResolvedValue({ ...baseDoc, status: DocumentStatus.DELIVERED, lines: [] }),
+      update: jest
+        .fn()
+        .mockResolvedValue({ ...baseDoc, status: DocumentStatus.DELIVERED, lines: [] }),
     };
     prisma.documentEvent = {
       create: jest.fn().mockResolvedValue({}),
     };
 
-    const result = await useCase.execute('doc-1', DocumentStatus.DELIVERED, { tenantId: 'tenant-1', userId: 'user-1' });
+    const result = await useCase.execute('doc-1', DocumentStatus.DELIVERED, {
+      tenantId: 'tenant-1',
+      userId: 'user-1',
+    });
 
     expect(result.status).toBe(DocumentStatus.DELIVERED);
     expect(prisma.documentEvent.create).toHaveBeenCalledWith(
       expect.objectContaining({ data: expect.objectContaining({ eventType: 'document.deliver' }) }),
     );
-    expect(eventEmitter.emit).toHaveBeenCalledWith(
-      'document.deliver',
-      expect.any(Object),
-    );
+    expect(eventEmitter.emit).toHaveBeenCalledWith('document.deliver', expect.any(Object));
   });
 
   it('should persist rejection reason on reject', async () => {
     repository.findById.mockResolvedValue({ ...baseDoc, status: DocumentStatus.PENDING_APPROVAL });
     prisma.$transaction.mockImplementation((promises: Promise<any>[]) => Promise.all(promises));
     prisma.document = {
-      update: jest.fn().mockResolvedValue({ ...baseDoc, status: DocumentStatus.DRAFT, rejectionReason: 'Missing items', lines: [] }),
+      update: jest.fn().mockResolvedValue({
+        ...baseDoc,
+        status: DocumentStatus.DRAFT,
+        rejectionReason: 'Missing items',
+        lines: [],
+      }),
     };
     prisma.documentEvent = {
       create: jest.fn().mockResolvedValue({}),
@@ -117,7 +133,10 @@ describe('TransitionDocumentUseCase', () => {
     repository.findById.mockResolvedValue({ ...baseDoc, status: DocumentStatus.DRAFT });
 
     await expect(
-      useCase.execute('doc-1', DocumentStatus.DELIVERED, { tenantId: 'tenant-1', userId: 'user-1' }),
+      useCase.execute('doc-1', DocumentStatus.DELIVERED, {
+        tenantId: 'tenant-1',
+        userId: 'user-1',
+      }),
     ).rejects.toThrow(/Invalid transition/);
   });
 

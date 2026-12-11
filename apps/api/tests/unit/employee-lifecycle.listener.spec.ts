@@ -15,7 +15,9 @@ describe('EmployeeLifecycleListener', () => {
       findByEmployee: jest.fn().mockResolvedValue([relationship('rel-1', 'ACTIVE')]),
     };
     const positionRepository = {
-      findCurrentAssignment: jest.fn().mockResolvedValue({ id: 'asg-1', tenantId: 't1', endDate: null }),
+      findCurrentAssignment: jest
+        .fn()
+        .mockResolvedValue({ id: 'asg-1', tenantId: 't1', endDate: null }),
       endAssignment: jest.fn().mockResolvedValue({ id: 'asg-1' }),
     };
     const manageEmployment = { terminate: jest.fn().mockResolvedValue({ id: 'rel-1' }) };
@@ -25,21 +27,34 @@ describe('EmployeeLifecycleListener', () => {
       manageEmployment as any,
     );
 
-    await listener.handleDeactivated({ employeeId: 'emp-1', tenantId: 't1', effectiveDate: '2026-11-14' });
+    await listener.handleDeactivated({
+      employeeId: 'emp-1',
+      tenantId: 't1',
+      effectiveDate: '2026-11-14',
+    });
 
-    expect(manageEmployment.terminate).toHaveBeenCalledWith('rel-1', '2026-11-14', 'OTHER', 'system');
+    expect(manageEmployment.terminate).toHaveBeenCalledWith(
+      'rel-1',
+      '2026-11-14',
+      'OTHER',
+      'system',
+    );
     expect(positionRepository.endAssignment).toHaveBeenCalledWith('asg-1', '2026-11-14');
   });
 
   it('ignores already terminated relationships, foreign tenants and ended assignments', async () => {
     const employmentRepository = {
-      findByEmployee: jest.fn().mockResolvedValue([
-        relationship('rel-done', 'TERMINATED'),
-        relationship('rel-foreign', 'ACTIVE', 't2'),
-      ]),
+      findByEmployee: jest
+        .fn()
+        .mockResolvedValue([
+          relationship('rel-done', 'TERMINATED'),
+          relationship('rel-foreign', 'ACTIVE', 't2'),
+        ]),
     };
     const positionRepository = {
-      findCurrentAssignment: jest.fn().mockResolvedValue({ id: 'asg-1', tenantId: 't2', endDate: null }),
+      findCurrentAssignment: jest
+        .fn()
+        .mockResolvedValue({ id: 'asg-1', tenantId: 't2', endDate: null }),
       endAssignment: jest.fn(),
     };
     const manageEmployment = { terminate: jest.fn() };

@@ -7,7 +7,10 @@ import { ReadErrorAlert } from '@/core/components/ReadErrorAlert';
 import { toastService } from '@/core/services/toast-service';
 import { applyServerErrors, FormInput, FormSelect, resolveServerErrorMessage } from '@/shared/form';
 import { useTranslation } from '@/shared/hooks/useTranslation';
-import { productionEntryDefaults, productionEntryFormSchema } from '@/shared/validation/production-entry';
+import {
+  productionEntryDefaults,
+  productionEntryFormSchema,
+} from '@/shared/validation/production-entry';
 import { useWarehouses } from '@/modules/inventory/hooks/useWarehouses';
 import { useInventoryProducts } from '@/modules/inventory/hooks/useInventoryList';
 import {
@@ -47,7 +50,10 @@ export function ProductionEntryListView() {
         form.reset();
         setShowForm(false);
       } catch (err) {
-        const message = resolveServerErrorMessage(applyServerErrors(form, err), t('production.createError'));
+        const message = resolveServerErrorMessage(
+          applyServerErrors(form, err),
+          t('production.createError'),
+        );
         toastService.error(message);
       }
     },
@@ -56,7 +62,11 @@ export function ProductionEntryListView() {
   const values = useStore(form.store, (state) => state.values);
   const expectedBehavior = values.kind === 'CONSUMPTION' ? 'INPUT' : 'ELABORATED';
   const productOptions = products
-    .filter((product) => (product.inventoryBehavior ?? (product.isService ? 'SERVICE' : 'RESALE')) === expectedBehavior)
+    .filter(
+      (product) =>
+        (product.inventoryBehavior ?? (product.isService ? 'SERVICE' : 'RESALE')) ===
+        expectedBehavior,
+    )
     .map((product) => ({ value: product.id, label: `${product.sku} · ${product.name}` }));
 
   return (
@@ -72,13 +82,19 @@ export function ProductionEntryListView() {
             {t('production.new')}
           </button>
         </div>
-        {isError && <ReadErrorAlert error={error} onRetry={() => void refetch()} retrying={isLoading} />}
+        {isError && (
+          <ReadErrorAlert error={error} onRetry={() => void refetch()} retrying={isLoading} />
+        )}
         <div className="overflow-hidden rounded-lg border border-border bg-surface">
           {entries.map((entry) => (
-            <div key={entry.id} className="flex flex-wrap items-center justify-between gap-3 border-b border-border px-4 py-3 last:border-b-0">
+            <div
+              key={entry.id}
+              className="flex flex-wrap items-center justify-between gap-3 border-b border-border px-4 py-3 last:border-b-0"
+            >
               <div>
                 <p className="text-sm font-semibold text-text-primary">
-                  {t(`production.kind.${entry.kind}`)} · {entry.lines.length} {t('production.lines')}
+                  {t(`production.kind.${entry.kind}`)} · {entry.lines.length}{' '}
+                  {t('production.lines')}
                 </p>
                 <p className="text-xs text-text-secondary">
                   {new Date(entry.createdAt).toLocaleString()} · {entry.operationKey ?? '—'}
@@ -112,7 +128,9 @@ export function ProductionEntryListView() {
             </div>
           ))}
           {!isLoading && entries.length === 0 && (
-            <p className="px-4 py-6 text-center text-sm text-text-secondary">{t('production.empty')}</p>
+            <p className="px-4 py-6 text-center text-sm text-text-secondary">
+              {t('production.empty')}
+            </p>
           )}
         </div>
       </ListPage>
@@ -122,8 +140,13 @@ export function ProductionEntryListView() {
           <Drawer.Content placement="right">
             <Drawer.Dialog className="flex h-full w-full flex-col bg-overlay p-0 sm:w-[480px]">
               <Drawer.Header className="flex shrink-0 items-center justify-between border-b border-border px-6 py-4">
-                <Drawer.Heading className="font-brand text-base font-extrabold text-text-primary">{t('production.new')}</Drawer.Heading>
-                <Drawer.CloseTrigger aria-label={t('common.close')} className="rounded-md p-1.5 text-text-secondary hover:bg-surface-hover hover:text-text-primary">
+                <Drawer.Heading className="font-brand text-base font-extrabold text-text-primary">
+                  {t('production.new')}
+                </Drawer.Heading>
+                <Drawer.CloseTrigger
+                  aria-label={t('common.close')}
+                  className="rounded-md p-1.5 text-text-secondary hover:bg-surface-hover hover:text-text-primary"
+                >
                   <X size={16} aria-hidden="true" />
                 </Drawer.CloseTrigger>
               </Drawer.Header>
@@ -151,10 +174,23 @@ export function ProductionEntryListView() {
                     name="warehouseId"
                     label={t('inventory.warehouse')}
                     id="production-warehouse"
-                    options={warehouses.map((warehouse) => ({ value: warehouse.id, label: warehouse.name }))}
+                    options={warehouses.map((warehouse) => ({
+                      value: warehouse.id,
+                      label: warehouse.name,
+                    }))}
                   />
-                  <FormInput form={form} name="operationKey" label={t('production.operationKey')} id="production-operation-key" />
-                  <FormInput form={form} name="notes" label={t('common.notes')} id="production-notes" />
+                  <FormInput
+                    form={form}
+                    name="operationKey"
+                    label={t('production.operationKey')}
+                    id="production-operation-key"
+                  />
+                  <FormInput
+                    form={form}
+                    name="notes"
+                    label={t('common.notes')}
+                    id="production-notes"
+                  />
                   <FormSelect
                     form={form}
                     name="lines[0].productId"
@@ -163,8 +199,24 @@ export function ProductionEntryListView() {
                     options={productOptions}
                   />
                   <div className="grid grid-cols-2 gap-4">
-                    <FormInput form={form} name="lines[0].quantity" label={t('inventory.quantity')} id="production-quantity" type="number" min={0} step={0.01} />
-                    <FormInput form={form} name="lines[0].unitCost" label={t('inventory.product.purchaseCost')} id="production-unit-cost" type="number" min={0} step={0.01} />
+                    <FormInput
+                      form={form}
+                      name="lines[0].quantity"
+                      label={t('inventory.quantity')}
+                      id="production-quantity"
+                      type="number"
+                      min={0}
+                      step={0.01}
+                    />
+                    <FormInput
+                      form={form}
+                      name="lines[0].unitCost"
+                      label={t('inventory.product.purchaseCost')}
+                      id="production-unit-cost"
+                      type="number"
+                      min={0}
+                      step={0.01}
+                    />
                   </div>
                   <button
                     type="submit"

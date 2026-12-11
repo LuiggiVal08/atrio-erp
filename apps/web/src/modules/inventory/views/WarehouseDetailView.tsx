@@ -34,18 +34,24 @@ export function WarehouseDetailView() {
   const { data: defaultWarehouse } = defaultQuery;
   const branchesQuery = useBranches(true);
   const { data: branches = [] } = branchesQuery;
-  const readFailure = locale === 'en' ? 'Could not load warehouse data. Try again.' : 'No se pudieron cargar los datos del almacén. Reintenta.';
+  const readFailure =
+    locale === 'en'
+      ? 'Could not load warehouse data. Try again.'
+      : 'No se pudieron cargar los datos del almacén. Reintenta.';
   const updateWarehouse = useUpdateWarehouse();
   const setDefaultWarehouse = useSetDefaultWarehouse();
   const [tab, setTab] = useState<TabKey>('general');
   const [editing, setEditing] = useState(false);
   const [serverError, setServerError] = useState('');
 
-  const initialValues = useMemo<WarehouseFormValues>(() => ({
-    name: warehouse?.name ?? '',
-    code: warehouse?.code ?? '',
-    branchId: warehouse?.branchId ?? '',
-  }), [warehouse?.id, warehouse?.name, warehouse?.code, warehouse?.branchId]);
+  const initialValues = useMemo<WarehouseFormValues>(
+    () => ({
+      name: warehouse?.name ?? '',
+      code: warehouse?.code ?? '',
+      branchId: warehouse?.branchId ?? '',
+    }),
+    [warehouse?.id, warehouse?.name, warehouse?.code, warehouse?.branchId],
+  );
 
   const form = useForm({
     // reset() also changes TanStack defaults. Passing empty defaults on the next
@@ -92,12 +98,21 @@ export function WarehouseDetailView() {
       <div className="grid place-items-center gap-3 p-10 text-center">
         <p role={isError ? 'alert' : undefined} className="text-sm text-text-secondary">
           {(error as { response?: { status?: number } })?.response?.status === 404
-            ? t('inventory.warehouseView.notFound') : readFailure}
+            ? t('inventory.warehouseView.notFound')
+            : readFailure}
         </p>
-        <button type="button" onClick={() => void refetch()} disabled={isFetching} className="text-xs font-semibold text-accent disabled:opacity-50">
+        <button
+          type="button"
+          onClick={() => void refetch()}
+          disabled={isFetching}
+          className="text-xs font-semibold text-accent disabled:opacity-50"
+        >
           {isFetching ? t('common.loading') : t('common.retry')}
         </button>
-        <Link to="/inventory/warehouses" className="text-xs font-semibold text-accent hover:underline">
+        <Link
+          to="/inventory/warehouses"
+          className="text-xs font-semibold text-accent hover:underline"
+        >
           {t('inventory.warehouseView.backToWarehouses')}
         </Link>
       </div>
@@ -105,14 +120,27 @@ export function WarehouseDetailView() {
   }
 
   const isDefault = defaultWarehouse?.id === warehouse.id;
-  const branchInactive = !!warehouse.branchId && !branches.some((branch) => branch.id === warehouse.branchId && branch.isActive);
+  const branchInactive =
+    !!warehouse.branchId &&
+    !branches.some((branch) => branch.id === warehouse.branchId && branch.isActive);
   const actionBlocked = editing || updateWarehouse.isPending || setDefaultWarehouse.isPending;
-  const deactivateBlocked = warehouse.isActive && (isDefault || defaultQuery.isPending || defaultQuery.isError);
-  const reactivateBlocked = !warehouse.isActive && !!warehouse.branchId && (branchInactive || branchesQuery.isPending || branchesQuery.isError);
+  const deactivateBlocked =
+    warehouse.isActive && (isDefault || defaultQuery.isPending || defaultQuery.isError);
+  const reactivateBlocked =
+    !warehouse.isActive &&
+    !!warehouse.branchId &&
+    (branchInactive || branchesQuery.isPending || branchesQuery.isError);
   const runAction = async (action: () => Promise<unknown>) => {
     setServerError('');
-    try { await action(); } catch (actionError) {
-      setServerError(resolveServerErrorMessage(applyServerErrors(form, actionError), t('common.saveUnconfirmed')));
+    try {
+      await action();
+    } catch (actionError) {
+      setServerError(
+        resolveServerErrorMessage(
+          applyServerErrors(form, actionError),
+          t('common.saveUnconfirmed'),
+        ),
+      );
     }
   };
   const branchName = branches.find((branch) => branch.id === warehouse.branchId)?.name ?? null;
@@ -160,7 +188,9 @@ export function WarehouseDetailView() {
               <span
                 className={`rounded-full px-2 py-0.5 text-[10px] font-semibold ${warehouse.isActive ? 'bg-success/10 text-success' : 'bg-error/10 text-error'}`}
               >
-                {warehouse.isActive ? t('inventory.warehouseView.active') : t('inventory.warehouseView.inactive')}
+                {warehouse.isActive
+                  ? t('inventory.warehouseView.active')
+                  : t('inventory.warehouseView.inactive')}
               </span>
             </div>
           </div>
@@ -169,7 +199,15 @@ export function WarehouseDetailView() {
               <button
                 type="button"
                 onClick={() => void runAction(() => setDefaultWarehouse.mutateAsync(warehouse.id))}
-                disabled={!warehouse.isActive || branchInactive || branchesQuery.isPending || branchesQuery.isError || defaultQuery.isPending || defaultQuery.isError || actionBlocked}
+                disabled={
+                  !warehouse.isActive ||
+                  branchInactive ||
+                  branchesQuery.isPending ||
+                  branchesQuery.isError ||
+                  defaultQuery.isPending ||
+                  defaultQuery.isError ||
+                  actionBlocked
+                }
                 aria-busy={setDefaultWarehouse.isPending}
                 className="inline-flex items-center gap-1.5 rounded-lg border border-border px-3 py-1.5 text-xs font-semibold text-text-primary hover:bg-surface-hover disabled:cursor-not-allowed disabled:opacity-40"
               >
@@ -179,12 +217,27 @@ export function WarehouseDetailView() {
             )}
             <button
               type="button"
-              onClick={() => void runAction(() => updateWarehouse.mutateAsync({ id: warehouse.id, data: { isActive: !warehouse.isActive } }))}
+              onClick={() =>
+                void runAction(() =>
+                  updateWarehouse.mutateAsync({
+                    id: warehouse.id,
+                    data: { isActive: !warehouse.isActive },
+                  }),
+                )
+              }
               disabled={actionBlocked || deactivateBlocked || reactivateBlocked}
               aria-busy={updateWarehouse.isPending}
-              title={deactivateBlocked && isDefault
-                ? (locale === 'en' ? 'Select another default warehouse before deactivating.' : 'Selecciona otro almacén predeterminado antes de desactivar.')
-                : reactivateBlocked ? (locale === 'en' ? 'Activate the branch first.' : 'Activa primero la sucursal.') : undefined}
+              title={
+                deactivateBlocked && isDefault
+                  ? locale === 'en'
+                    ? 'Select another default warehouse before deactivating.'
+                    : 'Selecciona otro almacén predeterminado antes de desactivar.'
+                  : reactivateBlocked
+                    ? locale === 'en'
+                      ? 'Activate the branch first.'
+                      : 'Activa primero la sucursal.'
+                    : undefined
+              }
               className="rounded-lg border border-border px-3 py-1.5 text-xs font-semibold text-text-primary hover:bg-surface-hover disabled:cursor-not-allowed disabled:opacity-40"
             >
               {warehouse.isActive
@@ -218,10 +271,25 @@ export function WarehouseDetailView() {
         {(isError || branchesQuery.isError || defaultQuery.isError) && (
           <div role="alert" className="mb-4 text-sm text-error">
             {readFailure}
-            <button type="button" onClick={() => { void refetch(); void branchesQuery.refetch(); void defaultQuery.refetch(); }} disabled={isFetching || branchesQuery.isFetching || defaultQuery.isFetching} className="ml-3 font-semibold text-accent disabled:opacity-50">{t('common.retry')}</button>
+            <button
+              type="button"
+              onClick={() => {
+                void refetch();
+                void branchesQuery.refetch();
+                void defaultQuery.refetch();
+              }}
+              disabled={isFetching || branchesQuery.isFetching || defaultQuery.isFetching}
+              className="ml-3 font-semibold text-accent disabled:opacity-50"
+            >
+              {t('common.retry')}
+            </button>
           </div>
         )}
-        {!editing && serverError && <p role="alert" className="mb-4 text-sm text-error">{serverError}</p>}
+        {!editing && serverError && (
+          <p role="alert" className="mb-4 text-sm text-error">
+            {serverError}
+          </p>
+        )}
         {tab === 'general' && (
           <div className="grid gap-4">
             <section
@@ -274,8 +342,16 @@ export function WarehouseDetailView() {
                       label={t('inventory.warehouseView.branch')}
                       ariaLabel={t('inventory.warehouseView.branch')}
                       placeholder={t('inventory.warehouseView.noBranch')}
-                      disabled={branchesQuery.isPending || branchesQuery.isError || updateWarehouse.isPending}
-                      options={branches.map((branch) => ({ value: branch.id, label: `${branch.name}${branch.isActive ? '' : ` (${t('inventory.branchView.inactive')})`}`, disabled: !branch.isActive }))}
+                      disabled={
+                        branchesQuery.isPending ||
+                        branchesQuery.isError ||
+                        updateWarehouse.isPending
+                      }
+                      options={branches.map((branch) => ({
+                        value: branch.id,
+                        label: `${branch.name}${branch.isActive ? '' : ` (${t('inventory.branchView.inactive')})`}`,
+                        disabled: !branch.isActive,
+                      }))}
                     />
                   </div>
                   <div className="flex items-center justify-between gap-3 border-t border-border px-4 py-3">
@@ -289,7 +365,11 @@ export function WarehouseDetailView() {
                     <div className="flex shrink-0 items-center gap-2">
                       <button
                         type="button"
-                        onClick={() => { form.reset(initialValues); setServerError(''); setEditing(false); }}
+                        onClick={() => {
+                          form.reset(initialValues);
+                          setServerError('');
+                          setEditing(false);
+                        }}
                         disabled={updateWarehouse.isPending}
                         className="rounded-lg px-3 py-2 text-xs text-text-secondary hover:text-text-primary"
                       >
@@ -297,7 +377,15 @@ export function WarehouseDetailView() {
                       </button>
                       <button
                         type="submit"
-                        disabled={updateWarehouse.isPending || branchesQuery.isPending || branchesQuery.isError || (!!selectedBranchId && !branches.some((branch) => branch.id === selectedBranchId && branch.isActive))}
+                        disabled={
+                          updateWarehouse.isPending ||
+                          branchesQuery.isPending ||
+                          branchesQuery.isError ||
+                          (!!selectedBranchId &&
+                            !branches.some(
+                              (branch) => branch.id === selectedBranchId && branch.isActive,
+                            ))
+                        }
                         aria-busy={updateWarehouse.isPending}
                         className="rounded-lg bg-accent px-3 py-2 text-xs font-semibold text-on-accent disabled:opacity-50"
                       >
@@ -325,11 +413,22 @@ export function WarehouseDetailView() {
               )}
             </section>
 
-            <WarehouseStockTab summary={summary} isLoading={summaryLoading} isError={summaryQuery.isError} isFetching={summaryQuery.isFetching} onRetry={() => void summaryQuery.refetch()} />
+            <WarehouseStockTab
+              summary={summary}
+              isLoading={summaryLoading}
+              isError={summaryQuery.isError}
+              isFetching={summaryQuery.isFetching}
+              onRetry={() => void summaryQuery.refetch()}
+            />
           </div>
         )}
 
-        {tab === 'locations' && <StorageLocationTree warehouseId={warehouse.id} warehouseActive={warehouse.isActive && !branchInactive} />}
+        {tab === 'locations' && (
+          <StorageLocationTree
+            warehouseId={warehouse.id}
+            warehouseActive={warehouse.isActive && !branchInactive}
+          />
+        )}
       </div>
     </div>
   );

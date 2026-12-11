@@ -5,11 +5,15 @@ export const productionEntryFormSchema = z.object({
   kind: z.enum(['CONSUMPTION', 'OUTPUT']),
   operationKey: z.string().trim().max(120).optional(),
   notes: z.string().max(1000).optional(),
-  lines: z.array(z.object({
-    productId: z.string().uuid(),
-    quantity: z.coerce.number().positive(),
-    unitCost: z.coerce.number().min(0).default(0),
-  })).min(1),
+  lines: z
+    .array(
+      z.object({
+        productId: z.string().uuid(),
+        quantity: z.coerce.number().positive(),
+        unitCost: z.coerce.number().min(0).default(0),
+      }),
+    )
+    .min(1),
 });
 
 export type ProductionEntryFormValues = z.input<typeof productionEntryFormSchema>;

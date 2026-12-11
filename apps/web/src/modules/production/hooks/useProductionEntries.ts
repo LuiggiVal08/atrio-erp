@@ -58,7 +58,8 @@ export function useCreateProductionEntry() {
 export function usePostProductionEntry() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: async (id: string) => (await api.post(`/inventory/production-entries/${id}/post`)).data,
+    mutationFn: async (id: string) =>
+      (await api.post(`/inventory/production-entries/${id}/post`)).data,
     onSuccess: () => invalidateProductionData(queryClient),
   });
 }
@@ -66,7 +67,8 @@ export function usePostProductionEntry() {
 export function useCancelProductionEntry() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: async (id: string) => (await api.post(`/inventory/production-entries/${id}/cancel`)).data,
+    mutationFn: async (id: string) =>
+      (await api.post(`/inventory/production-entries/${id}/cancel`)).data,
     onSuccess: () => invalidateProductionData(queryClient),
   });
 }

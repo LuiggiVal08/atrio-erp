@@ -1,5 +1,9 @@
 import { ContractRepository } from '../domain/contract.repository.interface';
-import { type Contract, type CreateContractData, type RenewContractData } from '../domain/contract.entity';
+import {
+  type Contract,
+  type CreateContractData,
+  type RenewContractData,
+} from '../domain/contract.entity';
 import { EmploymentRepository } from '../domain/employment.repository.interface';
 
 export class ManageContractUseCase {
@@ -13,7 +17,9 @@ export class ManageContractUseCase {
     if (!rel) throw new Error('Employment relationship not found');
 
     const overlapping = await this.contractRepository.findOverlapping(
-      data.relationshipId, new Date(data.startDate), data.endDate ? new Date(data.endDate) : null,
+      data.relationshipId,
+      new Date(data.startDate),
+      data.endDate ? new Date(data.endDate) : null,
     );
     if (overlapping.length > 0) throw new Error('Overlapping contracts are not allowed');
 
@@ -25,7 +31,11 @@ export class ManageContractUseCase {
       relationshipId: data.relationshipId,
       changeType: 'CONTRACT_CREATED',
       reason: (data.reason as any) || 'OTHER',
-      newValue: { contractId: contract.id, contractType: data.contractType, startDate: data.startDate } as any,
+      newValue: {
+        contractId: contract.id,
+        contractType: data.contractType,
+        startDate: data.startDate,
+      } as any,
       changedBy: (data as any).changedBy,
     });
 
@@ -38,10 +48,13 @@ export class ManageContractUseCase {
 
     const previous = await this.contractRepository.findById(data.previousContractId);
     if (!previous) throw new Error('Previous contract not found');
-    if (previous.relationshipId !== data.relationshipId) throw new Error('Previous contract does not belong to this relationship');
+    if (previous.relationshipId !== data.relationshipId)
+      throw new Error('Previous contract does not belong to this relationship');
 
     const overlapping = await this.contractRepository.findOverlapping(
-      data.relationshipId, new Date(data.startDate), data.endDate ? new Date(data.endDate) : null,
+      data.relationshipId,
+      new Date(data.startDate),
+      data.endDate ? new Date(data.endDate) : null,
     );
     if (overlapping.length > 0) throw new Error('Overlapping contracts are not allowed');
 
@@ -60,19 +73,32 @@ export class ManageContractUseCase {
       changeType: 'CONTRACT_RENEWED',
       reason: (data.reason as any) || 'OTHER',
       previousValue: { contractId: previous.id, contractType: previous.contractType } as any,
-      newValue: { contractId: contract.id, contractType: data.contractType, startDate: data.startDate } as any,
+      newValue: {
+        contractId: contract.id,
+        contractType: data.contractType,
+        startDate: data.startDate,
+      } as any,
       changedBy: (data as any).changedBy,
     });
 
     return contract;
   }
 
-  async terminate(contractId: string, terminatedAt: string, reason: string, changedBy?: string): Promise<Contract> {
+  async terminate(
+    contractId: string,
+    terminatedAt: string,
+    reason: string,
+    changedBy?: string,
+  ): Promise<Contract> {
     const contract = await this.contractRepository.findById(contractId);
     if (!contract) throw new Error('Contract not found');
     if (contract.terminatedAt) throw new Error('Contract is already terminated');
 
-    const result = await this.contractRepository.terminate({ contractId, terminatedAt, reason: reason as any });
+    const result = await this.contractRepository.terminate({
+      contractId,
+      terminatedAt,
+      reason: reason as any,
+    });
 
     await this.employmentRepository.addChange({
       relationshipId: contract.relationshipId,
@@ -87,7 +113,10 @@ export class ManageContractUseCase {
   }
 
   async findCurrent(relationshipId: string, effectiveDate?: string): Promise<Contract | null> {
-    return this.contractRepository.findCurrentAt(relationshipId, effectiveDate ? new Date(effectiveDate) : undefined);
+    return this.contractRepository.findCurrentAt(
+      relationshipId,
+      effectiveDate ? new Date(effectiveDate) : undefined,
+    );
   }
 
   async findHistory(relationshipId: string): Promise<Contract[]> {

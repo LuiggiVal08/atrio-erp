@@ -107,15 +107,16 @@ export function SalesReturnListView() {
 
   const resolution = useStore(form.store, (state) => state.values.resolution);
 
-  
   const [sortColumn, setSortColumn] = useState<string | null>(null);
   const [sortDirection, setSortDirection] = useState<'asc' | 'desc'>('asc');
   const sortedRows = useMemo(() => {
     if (!sortColumn) return returns;
     const dir = sortDirection === 'asc' ? 1 : -1;
-    return [...returns].sort((a: any, b: any) => dir * compareSortValues(a?.[sortColumn], b?.[sortColumn]));
+    return [...returns].sort(
+      (a: any, b: any) => dir * compareSortValues(a?.[sortColumn], b?.[sortColumn]),
+    );
   }, [returns, sortColumn, sortDirection]);
-const pagination = usePagination(sortedRows, { resetKey: `${sortColumn}|${sortDirection}` });
+  const pagination = usePagination(sortedRows, { resetKey: `${sortColumn}|${sortDirection}` });
 
   const columns: GridColumn<(typeof returns)[number]>[] = [
     { key: 'id', label: 'Devolución', width: 220 },
@@ -213,7 +214,13 @@ const pagination = usePagination(sortedRows, { resetKey: `${sortColumn}|${sortDi
       </div>
       <div className="flex-1 overflow-auto p-6">
         <VirtualGrid
-          data={pagination.pageItems} onSort={(col, dir) => { setSortColumn(String(col)); setSortDirection(dir); }} sortColumn={sortColumn ?? undefined} sortDirection={sortDirection}
+          data={pagination.pageItems}
+          onSort={(col, dir) => {
+            setSortColumn(String(col));
+            setSortDirection(dir);
+          }}
+          sortColumn={sortColumn ?? undefined}
+          sortDirection={sortDirection}
           columns={columns}
           loading={isLoading}
           emptyMessage="No hay devoluciones registradas"

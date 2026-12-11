@@ -48,7 +48,8 @@ describe('Reports Cleanup Expiry (integration)', () => {
       },
     });
 
-    const { ReportCleanupService } = await import('../../../src/modules/reports/application/report-cleanup.service');
+    const { ReportCleanupService } =
+      await import('../../../src/modules/reports/application/report-cleanup.service');
     const cleanupService = app.get(ReportCleanupService);
 
     const deletedCount = await cleanupService.cleanupExpired();

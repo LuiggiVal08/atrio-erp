@@ -35,11 +35,13 @@ export function EmployeeDetailView() {
           <h1 className="text-lg font-bold text-text-primary">
             {employee.firstName} {employee.lastName}
           </h1>
-          <span className={`rounded px-2 py-0.5 text-[10px] font-medium ${
-            employee.status === 'active'
-              ? 'bg-success/10 text-success'
-              : 'bg-surface-hover text-text-secondary'
-          }`}>
+          <span
+            className={`rounded px-2 py-0.5 text-[10px] font-medium ${
+              employee.status === 'active'
+                ? 'bg-success/10 text-success'
+                : 'bg-surface-hover text-text-secondary'
+            }`}
+          >
             {employee.status === 'active' ? 'Activo' : 'Inactivo'}
           </span>
         </div>
@@ -68,38 +70,54 @@ export function EmployeeDetailView() {
                 </p>
               </div>
               <div>
-                <span className="text-xs font-medium text-text-secondary">Documento de Identidad</span>
+                <span className="text-xs font-medium text-text-secondary">
+                  Documento de Identidad
+                </span>
                 <p className="mt-0.5 text-sm text-text-primary">{employee.identityDoc}</p>
               </div>
               {employee.taxIdentifier && (
                 <div>
-                  <span className="text-xs font-medium text-text-secondary">{t('hr.employee.taxIdentifier')}</span>
+                  <span className="text-xs font-medium text-text-secondary">
+                    {t('hr.employee.taxIdentifier')}
+                  </span>
                   <p className="mt-0.5 text-sm text-text-primary">{employee.taxIdentifier}</p>
                 </div>
               )}
               {employee.phone && (
                 <div>
-                  <span className="text-xs font-medium text-text-secondary">{t('hr.employee.phone')}</span>
+                  <span className="text-xs font-medium text-text-secondary">
+                    {t('hr.employee.phone')}
+                  </span>
                   <p className="mt-0.5 text-sm text-text-primary">{employee.phone}</p>
                 </div>
               )}
               {employee.email && (
                 <div>
-                  <span className="text-xs font-medium text-text-secondary">{t('hr.employee.email')}</span>
+                  <span className="text-xs font-medium text-text-secondary">
+                    {t('hr.employee.email')}
+                  </span>
                   <p className="mt-0.5 text-sm text-text-primary">{employee.email}</p>
                 </div>
               )}
               {employee.address && (
                 <div>
-                  <span className="text-xs font-medium text-text-secondary">{t('hr.employee.address')}</span>
-                  <p className="mt-0.5 whitespace-pre-wrap text-sm text-text-primary">{employee.address}</p>
+                  <span className="text-xs font-medium text-text-secondary">
+                    {t('hr.employee.address')}
+                  </span>
+                  <p className="mt-0.5 whitespace-pre-wrap text-sm text-text-primary">
+                    {employee.address}
+                  </p>
                 </div>
               )}
               {(employee.emergencyContactName || employee.emergencyContactPhone) && (
                 <div>
-                  <span className="text-xs font-medium text-text-secondary">{t('hr.employee.emergencyContact')}</span>
+                  <span className="text-xs font-medium text-text-secondary">
+                    {t('hr.employee.emergencyContact')}
+                  </span>
                   <p className="mt-0.5 text-sm text-text-primary">
-                    {[employee.emergencyContactName, employee.emergencyContactPhone].filter(Boolean).join(' · ')}
+                    {[employee.emergencyContactName, employee.emergencyContactPhone]
+                      .filter(Boolean)
+                      .join(' · ')}
                   </p>
                 </div>
               )}

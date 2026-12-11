@@ -2,10 +2,24 @@ import { useEffect, useMemo, useState } from 'react';
 import { isAxiosError } from 'axios';
 import { useForm, useStore } from '@tanstack/react-form';
 import { Drawer, Switch } from '@heroui/react';
-import { AlertTriangle, ArrowLeftRight, Banknote, CreditCard, Ellipsis, Smartphone, X, type LucideIcon } from 'lucide-react';
+import {
+  AlertTriangle,
+  ArrowLeftRight,
+  Banknote,
+  CreditCard,
+  Ellipsis,
+  Smartphone,
+  X,
+  type LucideIcon,
+} from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { useTranslation } from '@/shared/hooks/useTranslation';
-import { usePaymentMethods, type PaymentDestinationType, type PaymentMethod, type PaymentMethodType } from '@/modules/cash/hooks/usePaymentMethods';
+import {
+  usePaymentMethods,
+  type PaymentDestinationType,
+  type PaymentMethod,
+  type PaymentMethodType,
+} from '@/modules/cash/hooks/usePaymentMethods';
 import { useCreatePaymentMethod } from '@/modules/cash/hooks/useCreatePaymentMethod';
 import { useUpdatePaymentMethod } from '@/modules/cash/hooks/useUpdatePaymentMethod';
 import { useBankAccounts } from '@/modules/cash/hooks/useBankAccounts';
@@ -17,8 +31,17 @@ import { ListPagination } from '@/core/components/ListPagination';
 import { usePagination } from '@/shared/hooks/usePagination';
 import { compareSortValues } from '@/shared/hooks/useTableSort';
 import { toastService } from '@/core/services/toast-service';
-import { applyServerErrors, clearServerErrors, FormInput, FormSelect, resolveServerErrorMessage } from '@/shared/form';
-import { paymentMethodFormSchema, type PaymentMethodFormValues } from '@/shared/validation/payment-method';
+import {
+  applyServerErrors,
+  clearServerErrors,
+  FormInput,
+  FormSelect,
+  resolveServerErrorMessage,
+} from '@/shared/form';
+import {
+  paymentMethodFormSchema,
+  type PaymentMethodFormValues,
+} from '@/shared/validation/payment-method';
 import { useTenantStore } from '@/core/tenant/store';
 import { useTenant } from '@/modules/settings/hooks/useTenant';
 
@@ -38,7 +61,15 @@ const typeIcons: Record<PaymentMethodType, LucideIcon> = {
   OTHER: Ellipsis,
 };
 
-function PaymentMethodTypeIcon({ type, size = 14, className }: { type: PaymentMethodType; size?: number; className?: string }) {
+function PaymentMethodTypeIcon({
+  type,
+  size = 14,
+  className,
+}: {
+  type: PaymentMethodType;
+  size?: number;
+  className?: string;
+}) {
   const Icon = typeIcons[type] ?? Ellipsis;
   return <Icon size={size} className={className} aria-hidden="true" />;
 }
@@ -82,14 +113,17 @@ export function PaymentMethodListView() {
   const { data: taxes = [] } = useTaxes();
   const transactionTaxes = taxes.filter((tax) => tax.type === 'TRANSACTION_TAX' && tax.isActive);
   const localizationFeatures = tenant?.localization?.features;
-  const requiresIgtf = localizationFeatures?.requiresIgtf ?? localizationFeatures?.requiresIGTF ?? false;
+  const requiresIgtf =
+    localizationFeatures?.requiresIgtf ?? localizationFeatures?.requiresIGTF ?? false;
   const isIgtfRelevant = requiresIgtf || tenant?.isSpecialTaxpayer === true;
   const baseCurrency = tenant?.baseCurrency?.toUpperCase();
 
   const methodCurrency = (method: PaymentMethod) => {
     if (method.defaultDestinationCurrency) return method.defaultDestinationCurrency.toUpperCase();
     if (method.defaultAccountId) {
-      return accounts.find((account) => account.id === method.defaultAccountId)?.currency.toUpperCase();
+      return accounts
+        .find((account) => account.id === method.defaultAccountId)
+        ?.currency.toUpperCase();
     }
     if (method.defaultWalletId) {
       return wallets.find((wallet) => wallet.id === method.defaultWalletId)?.currency.toUpperCase();
@@ -98,12 +132,14 @@ export function PaymentMethodListView() {
   };
   const foreignMethodsWithoutIgtf = methods.filter((method) => {
     const currency = methodCurrency(method);
-    return isIgtfRelevant
-      && !!baseCurrency
-      && !!currency
-      && currency !== baseCurrency
-      && method.isActive
-      && !method.applyTransactionTax;
+    return (
+      isIgtfRelevant &&
+      !!baseCurrency &&
+      !!currency &&
+      currency !== baseCurrency &&
+      method.isActive &&
+      !method.applyTransactionTax
+    );
   });
   const createMethod = useCreatePaymentMethod();
   const updateMethod = useUpdatePaymentMethod();
@@ -116,7 +152,8 @@ export function PaymentMethodListView() {
     validators: { onSubmit: paymentMethodFormSchema },
     onSubmit: async ({ value }) => {
       setServerError('');
-      const commissionRate = value.commissionPercent === undefined ? null : value.commissionPercent / 100;
+      const commissionRate =
+        value.commissionPercent === undefined ? null : value.commissionPercent / 100;
       const data = {
         name: value.name.trim(),
         type: value.type,
@@ -150,7 +187,8 @@ export function PaymentMethodListView() {
         setEditingMethod(null);
         setShowForm(false);
       } catch (error) {
-        const timedOut = isAxiosError(error) && (error.code === 'ECONNABORTED' || error.code === 'ETIMEDOUT');
+        const timedOut =
+          isAxiosError(error) && (error.code === 'ECONNABORTED' || error.code === 'ETIMEDOUT');
         if (timedOut) {
           await refetch();
           toastService.error(
@@ -208,8 +246,10 @@ export function PaymentMethodListView() {
       {
         name: editingMethod.name,
         type: editingMethod.type,
-        destinationType: editingMethod.destinationType ?? defaultDestinationForType(editingMethod.type),
-        commissionPercent: editingMethod.commissionRate === null ? undefined : editingMethod.commissionRate * 100,
+        destinationType:
+          editingMethod.destinationType ?? defaultDestinationForType(editingMethod.type),
+        commissionPercent:
+          editingMethod.commissionRate === null ? undefined : editingMethod.commissionRate * 100,
         defaultAccountId: editingMethod.defaultAccountId ?? undefined,
         defaultWalletId: editingMethod.defaultWalletId ?? undefined,
         isActive: editingMethod.isActive,
@@ -222,22 +262,37 @@ export function PaymentMethodListView() {
 
   useEffect(() => {
     if (!showForm || editingMethod) return;
-    if (destinationType === 'BANK_ACCOUNT' && defaultAccountId === undefined && accounts.length === 1) {
+    if (
+      destinationType === 'BANK_ACCOUNT' &&
+      defaultAccountId === undefined &&
+      accounts.length === 1
+    ) {
       form.setFieldValue('defaultAccountId', accounts[0].id);
     }
     if (destinationType === 'WALLET' && defaultWalletId === undefined && wallets.length === 1) {
       form.setFieldValue('defaultWalletId', wallets[0].id);
     }
-  }, [showForm, editingMethod, destinationType, defaultAccountId, defaultWalletId, accounts, wallets, form]);
+  }, [
+    showForm,
+    editingMethod,
+    destinationType,
+    defaultAccountId,
+    defaultWalletId,
+    accounts,
+    wallets,
+    form,
+  ]);
 
   const [sortColumn, setSortColumn] = useState<string | null>(null);
   const [sortDirection, setSortDirection] = useState<'asc' | 'desc'>('asc');
   const sortedRows = useMemo(() => {
     if (!sortColumn) return methods;
     const dir = sortDirection === 'asc' ? 1 : -1;
-    return [...methods].sort((a: any, b: any) => dir * compareSortValues(a?.[sortColumn], b?.[sortColumn]));
+    return [...methods].sort(
+      (a: any, b: any) => dir * compareSortValues(a?.[sortColumn], b?.[sortColumn]),
+    );
   }, [methods, sortColumn, sortDirection]);
-const pagination = usePagination(sortedRows, { resetKey: `${sortColumn}|${sortDirection}` });
+  const pagination = usePagination(sortedRows, { resetKey: `${sortColumn}|${sortDirection}` });
 
   const columns: GridColumn<PaymentMethod>[] = [
     {
@@ -260,7 +315,9 @@ const pagination = usePagination(sortedRows, { resetKey: `${sortColumn}|${sortDi
           OTHER: 'bg-surface-hover text-text-secondary',
         };
         return (
-          <span className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${styles[methodType] ?? styles.OTHER}`}>
+          <span
+            className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${styles[methodType] ?? styles.OTHER}`}
+          >
             <PaymentMethodTypeIcon type={methodType} size={12} />
             {typeLabels[methodType] ?? String(value)}
           </span>
@@ -273,7 +330,11 @@ const pagination = usePagination(sortedRows, { resetKey: `${sortColumn}|${sortDi
       width: 150,
       render: (value, row) => (
         <span className="inline-flex items-center rounded-full border border-border bg-canvas px-2.5 py-0.5 text-[11px] font-medium text-text-secondary">
-          {destinationLabels[(value ?? row.destinationType ?? 'CASH_DRAWER') as PaymentDestinationType]}
+          {
+            destinationLabels[
+              (value ?? row.destinationType ?? 'CASH_DRAWER') as PaymentDestinationType
+            ]
+          }
         </span>
       ),
     },
@@ -319,11 +380,15 @@ const pagination = usePagination(sortedRows, { resetKey: `${sortColumn}|${sortDi
       width: 200,
       render: (_, row) => {
         const name = row.defaultWalletId
-          ? wallets.find((wallet) => wallet.id === row.defaultWalletId)?.name ?? 'Billetera'
+          ? (wallets.find((wallet) => wallet.id === row.defaultWalletId)?.name ?? 'Billetera')
           : row.defaultAccountId
-            ? accounts.find((account) => account.id === row.defaultAccountId)?.name ?? 'Cuenta'
+            ? (accounts.find((account) => account.id === row.defaultAccountId)?.name ?? 'Cuenta')
             : null;
-        return name ? <span className="text-sm text-text-primary">{name}</span> : <span className="text-text-muted">—</span>;
+        return name ? (
+          <span className="text-sm text-text-primary">{name}</span>
+        ) : (
+          <span className="text-text-muted">—</span>
+        );
       },
     },
     {
@@ -337,7 +402,10 @@ const pagination = usePagination(sortedRows, { resetKey: `${sortColumn}|${sortDi
               value ? 'bg-success/10 text-success' : 'bg-surface-hover text-text-secondary'
             }`}
           >
-            <span className={`h-1.5 w-1.5 rounded-full ${value ? 'bg-success' : 'bg-text-muted'}`} aria-hidden="true" />
+            <span
+              className={`h-1.5 w-1.5 rounded-full ${value ? 'bg-success' : 'bg-text-muted'}`}
+              aria-hidden="true"
+            />
             {value ? 'Activo' : 'Inactivo'}
           </span>
           {row.isActive && row.linkedDestinationInactive && (
@@ -353,15 +421,15 @@ const pagination = usePagination(sortedRows, { resetKey: `${sortColumn}|${sortDi
       label: '',
       width: 100,
       align: 'right',
-        render: (_, row) => (
-          <button
-            type="button"
-            onClick={() => openEditForm(row)}
-            className="rounded-md border border-border px-2.5 py-1 text-xs font-medium text-text-primary transition-colors hover:border-accent hover:text-accent"
-          >
-            Editar
-          </button>
-        ),
+      render: (_, row) => (
+        <button
+          type="button"
+          onClick={() => openEditForm(row)}
+          className="rounded-md border border-border px-2.5 py-1 text-xs font-medium text-text-primary transition-colors hover:border-accent hover:text-accent"
+        >
+          Editar
+        </button>
+      ),
     },
   ];
   const visibleColumns = requiresIgtf
@@ -370,17 +438,23 @@ const pagination = usePagination(sortedRows, { resetKey: `${sortColumn}|${sortDi
 
   const isSaving = createMethod.isPending || updateMethod.isPending;
   const isSystemMethod = editingMethod?.isSystem === true;
-  const selectedDestinationCurrency = destinationType === 'BANK_ACCOUNT'
-    ? accounts.find((account) => account.id === defaultAccountId)?.currency
-      ?? (editingMethod?.destinationType === destinationType ? editingMethod.defaultDestinationCurrency : undefined)
-    : destinationType === 'WALLET'
-      ? wallets.find((wallet) => wallet.id === defaultWalletId)?.currency
-        ?? (editingMethod?.destinationType === destinationType ? editingMethod.defaultDestinationCurrency : undefined)
-      : undefined;
-  const selectedDestinationIsForeign = isIgtfRelevant
-    && !!baseCurrency
-    && !!selectedDestinationCurrency
-    && selectedDestinationCurrency.toUpperCase() !== baseCurrency;
+  const selectedDestinationCurrency =
+    destinationType === 'BANK_ACCOUNT'
+      ? (accounts.find((account) => account.id === defaultAccountId)?.currency ??
+        (editingMethod?.destinationType === destinationType
+          ? editingMethod.defaultDestinationCurrency
+          : undefined))
+      : destinationType === 'WALLET'
+        ? (wallets.find((wallet) => wallet.id === defaultWalletId)?.currency ??
+          (editingMethod?.destinationType === destinationType
+            ? editingMethod.defaultDestinationCurrency
+            : undefined))
+        : undefined;
+  const selectedDestinationIsForeign =
+    isIgtfRelevant &&
+    !!baseCurrency &&
+    !!selectedDestinationCurrency &&
+    selectedDestinationCurrency.toUpperCase() !== baseCurrency;
 
   const methodFields = (
     <form
@@ -393,27 +467,38 @@ const pagination = usePagination(sortedRows, { resetKey: `${sortColumn}|${sortDi
     >
       {isSystemMethod && (
         <p className="rounded-lg border border-border bg-surface px-3 py-2 text-xs text-text-secondary">
-          Método del sistema: solo puedes ajustar comisión e IGTF. El tipo, destino y estado quedan fijos para no romper el flujo de caja.
+          Método del sistema: solo puedes ajustar comisión e IGTF. El tipo, destino y estado quedan
+          fijos para no romper el flujo de caja.
         </p>
       )}
       {selectedDestinationIsForeign && (
-        <div role="alert" className="flex items-start gap-2 rounded-lg border border-warning/30 bg-warning/10 px-3 py-2.5 text-xs leading-relaxed text-text-primary">
+        <div
+          role="alert"
+          className="flex items-start gap-2 rounded-lg border border-warning/30 bg-warning/10 px-3 py-2.5 text-xs leading-relaxed text-text-primary"
+        >
           <AlertTriangle size={16} className="mt-0.5 shrink-0 text-warning" aria-hidden="true" />
-          <p>Este método recibe en {selectedDestinationCurrency}. Revisa si corresponde activar <strong>Aplica IGTF (3%)</strong>.</p>
+          <p>
+            Este método recibe en {selectedDestinationCurrency}. Revisa si corresponde activar{' '}
+            <strong>Aplica IGTF (3%)</strong>.
+          </p>
         </div>
       )}
       <div className="grid grid-cols-2 gap-4">
-        <FormInput form={form} name="name" label="Nombre" placeholder="Ej. Pago móvil" required disabled={isSystemMethod} />
+        <FormInput
+          form={form}
+          name="name"
+          label="Nombre"
+          placeholder="Ej. Pago móvil"
+          required
+          disabled={isSystemMethod}
+        />
         <div className="flex items-center gap-2">
           <FormSelect
             form={form}
             name="type"
             label="Tipo"
             disabled={isSystemMethod}
-            options={(isSystemMethod
-              ? [{ value: 'CASH', label: 'Efectivo' }]
-              : []
-            ).concat([
+            options={(isSystemMethod ? [{ value: 'CASH', label: 'Efectivo' }] : []).concat([
               { value: 'TRANSFER', label: 'Transferencia' },
               { value: 'CARD_POS', label: 'Tarjeta / punto' },
               { value: 'DIGITAL', label: 'Digital' },
@@ -552,15 +637,22 @@ const pagination = usePagination(sortedRows, { resetKey: `${sortColumn}|${sortDi
         }
       >
         {foreignMethodsWithoutIgtf.length > 0 && (
-          <div role="alert" className="flex items-start gap-3 rounded-lg border border-warning/30 bg-warning/10 px-4 py-3 text-sm text-text-primary">
+          <div
+            role="alert"
+            className="flex items-start gap-3 rounded-lg border border-warning/30 bg-warning/10 px-4 py-3 text-sm text-text-primary"
+          >
             <AlertTriangle size={18} className="mt-0.5 shrink-0 text-warning" aria-hidden="true" />
             <div className="space-y-1">
               <p className="font-medium">Hay métodos activos en divisas sin IGTF configurado.</p>
               <p className="text-xs text-text-secondary">
-                Revisa {foreignMethodsWithoutIgtf.map((method) => method.name).join(', ')} y activa IGTF (3%) cuando corresponda.
+                Revisa {foreignMethodsWithoutIgtf.map((method) => method.name).join(', ')} y activa
+                IGTF (3%) cuando corresponda.
               </p>
               {!requiresIgtf && (
-                <Link to="/settings" className="inline-flex text-xs font-semibold text-warning underline underline-offset-2 hover:text-text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-warning">
+                <Link
+                  to="/settings"
+                  className="inline-flex text-xs font-semibold text-warning underline underline-offset-2 hover:text-text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-warning"
+                >
                   Revisar configuración fiscal
                 </Link>
               )}
@@ -569,14 +661,26 @@ const pagination = usePagination(sortedRows, { resetKey: `${sortColumn}|${sortDi
         )}
         {isError ? (
           <div className="flex min-h-0 flex-1 flex-col items-center justify-center gap-3 text-center">
-            <p className="text-sm text-text-secondary">No se pudieron cargar los métodos de pago.</p>
-            <button type="button" onClick={() => void refetch()} className="rounded-lg border border-border px-3 py-1.5 text-xs font-medium text-text-primary hover:border-accent hover:text-accent">
+            <p className="text-sm text-text-secondary">
+              No se pudieron cargar los métodos de pago.
+            </p>
+            <button
+              type="button"
+              onClick={() => void refetch()}
+              className="rounded-lg border border-border px-3 py-1.5 text-xs font-medium text-text-primary hover:border-accent hover:text-accent"
+            >
               Reintentar
             </button>
           </div>
         ) : (
           <VirtualGrid
-            data={pagination.pageItems} onSort={(col, dir) => { setSortColumn(String(col)); setSortDirection(dir); }} sortColumn={sortColumn ?? undefined} sortDirection={sortDirection}
+            data={pagination.pageItems}
+            onSort={(col, dir) => {
+              setSortColumn(String(col));
+              setSortDirection(dir);
+            }}
+            sortColumn={sortColumn ?? undefined}
+            sortDirection={sortDirection}
             columns={visibleColumns}
             loading={isLoading}
             emptyMessage="No hay métodos de pago"
@@ -594,7 +698,9 @@ const pagination = usePagination(sortedRows, { resetKey: `${sortColumn}|${sortDi
             <Drawer.Dialog className="flex h-full w-full flex-col bg-overlay p-0 sm:w-[520px]">
               <Drawer.Header className="flex shrink-0 items-center justify-between border-b border-border px-6 py-4">
                 <Drawer.Heading className="font-brand text-base font-extrabold text-text-primary">
-                  {editingMethod ? t('cash.paymentMethodForm.edit') : t('cash.paymentMethodForm.create')}
+                  {editingMethod
+                    ? t('cash.paymentMethodForm.edit')
+                    : t('cash.paymentMethodForm.create')}
                 </Drawer.Heading>
                 <Drawer.CloseTrigger
                   aria-label={t('common.close')}

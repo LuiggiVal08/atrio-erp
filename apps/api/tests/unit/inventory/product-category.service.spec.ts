@@ -72,7 +72,9 @@ describe('ProductCategoryService', () => {
     service = new ProductCategoryService(mockRepo, mockPrisma, mockStorage);
     jest.resetAllMocks();
     mockPrisma.file.findMany.mockResolvedValue([]);
-    (mockRepo.findAllCategories as jest.Mock).mockResolvedValue([{ id: 'cat-1', imageFileId: null }]);
+    (mockRepo.findAllCategories as jest.Mock).mockResolvedValue([
+      { id: 'cat-1', imageFileId: null },
+    ]);
     (mockRepo.countProductsByCategoryIds as jest.Mock).mockResolvedValue({});
   });
 
@@ -103,7 +105,9 @@ describe('ProductCategoryService', () => {
 
   it('should reject delete when products are associated', async () => {
     (mockRepo.countProductsByCategory as jest.Mock).mockResolvedValue(3);
-    await expect(service.delete('tenant-1', 'cat-1')).rejects.toThrow('producto(s) están asociados');
+    await expect(service.delete('tenant-1', 'cat-1')).rejects.toThrow(
+      'producto(s) están asociados',
+    );
     expect(mockRepo.deleteCategory).not.toHaveBeenCalled();
   });
 

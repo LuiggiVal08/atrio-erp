@@ -9,9 +9,23 @@ import { useUpdateVendor } from '@/modules/client-vendor/hooks/useUpdateVendor';
 import { useUpdateClient } from '@/modules/client-vendor/hooks/useUpdateClient';
 import { toastService } from '@/core/services/toast-service';
 import { MultiSelect } from '@/shared/ui/MultiSelect';
-import { applyServerErrors, clearServerErrors, FormAddressInput, FormDocumentInput, FormInput, FormSelect, resolveServerErrorMessage } from '@/shared/form';
-import { fichaTerceroFormSchema, type FichaTerceroFormValues } from '@/shared/validation/ficha-tercero';
-import { useFichaTercero, type ThirdPartyKind } from '@/modules/client-vendor/hooks/useFichaTercero';
+import {
+  applyServerErrors,
+  clearServerErrors,
+  FormAddressInput,
+  FormDocumentInput,
+  FormInput,
+  FormSelect,
+  resolveServerErrorMessage,
+} from '@/shared/form';
+import {
+  fichaTerceroFormSchema,
+  type FichaTerceroFormValues,
+} from '@/shared/validation/ficha-tercero';
+import {
+  useFichaTercero,
+  type ThirdPartyKind,
+} from '@/modules/client-vendor/hooks/useFichaTercero';
 import {
   usePartnerPaymentCurrencies,
   useUpsertPartnerPaymentCurrency,
@@ -71,10 +85,13 @@ const emptyForm: FichaTerceroFormValues = {
 
 const labelClass = 'text-xs text-text-secondary';
 const valueClass = 'font-medium text-text-primary';
-const inputClass = 'mt-0.5 w-full rounded-lg border border-border bg-canvas px-3 py-2 text-sm text-text-primary focus:border-accent focus:outline-none';
+const inputClass =
+  'mt-0.5 w-full rounded-lg border border-border bg-canvas px-3 py-2 text-sm text-text-primary focus:border-accent focus:outline-none';
 
 const newContactKey = () =>
-  typeof crypto !== 'undefined' && 'randomUUID' in crypto ? crypto.randomUUID() : `${Date.now()}-${Math.random()}`;
+  typeof crypto !== 'undefined' && 'randomUUID' in crypto
+    ? crypto.randomUUID()
+    : `${Date.now()}-${Math.random()}`;
 
 const isOwnerContact = (contact: ContactDraft) => contact.position === 'Dueño';
 
@@ -94,13 +111,19 @@ function PartnerPaymentCurrenciesSection({ partnerId }: { partnerId: string }) {
   const baseCurrency = tenantCurrencies.find((item) => item.isBase)?.currency ?? '';
 
   const modeFor = (reference: string, settlement: string): SettlementMode =>
-    settlement === reference ? 'SAME_AS_INVOICE' : settlement === baseCurrency ? 'BASE_CURRENCY' : 'ALTERNATE_CURRENCY';
+    settlement === reference
+      ? 'SAME_AS_INVOICE'
+      : settlement === baseCurrency
+        ? 'BASE_CURRENCY'
+        : 'ALTERNATE_CURRENCY';
   const modeLabel = (policy: PartnerPaymentCurrency) =>
     t(`crm.ficha.paymentCurrencies.modes.${policy.settlementMode}`);
 
   return (
     <section className="rounded-lg border border-border bg-surface p-6">
-      <h2 className="mb-1 text-sm font-bold text-text-primary">{t('crm.ficha.paymentCurrencies.title')}</h2>
+      <h2 className="mb-1 text-sm font-bold text-text-primary">
+        {t('crm.ficha.paymentCurrencies.title')}
+      </h2>
       <p className="mb-4 text-xs text-text-muted">{t('crm.ficha.paymentCurrencies.subtitle')}</p>
 
       <div className="grid gap-3 sm:grid-cols-[1fr_1fr_auto]">
@@ -167,7 +190,10 @@ function PartnerPaymentCurrenciesSection({ partnerId }: { partnerId: string }) {
           </p>
         )}
         {policies.map((policy) => (
-          <div key={policy.id} className="grid gap-3 rounded-lg border border-border bg-canvas p-3 sm:grid-cols-[1fr_1fr_1fr_auto]">
+          <div
+            key={policy.id}
+            className="grid gap-3 rounded-lg border border-border bg-canvas p-3 sm:grid-cols-[1fr_1fr_1fr_auto]"
+          >
             <span className="self-center text-sm text-text-secondary">
               {t('crm.ficha.paymentCurrencies.currency')}:{' '}
               <span className="font-medium text-text-primary">{policy.currency}</span>
@@ -181,7 +207,12 @@ function PartnerPaymentCurrenciesSection({ partnerId }: { partnerId: string }) {
             <span className="self-center text-xs text-text-secondary">{modeLabel(policy)}</span>
             <button
               type="button"
-              onClick={() => remove.mutate({ currency: policy.currency, settlementCurrency: policy.settlementCurrency || undefined })}
+              onClick={() =>
+                remove.mutate({
+                  currency: policy.currency,
+                  settlementCurrency: policy.settlementCurrency || undefined,
+                })
+              }
               disabled={remove.isPending}
               className="self-center rounded-lg border border-border px-3 py-2 text-xs font-medium text-error hover:bg-error/10 disabled:opacity-50"
             >
@@ -234,16 +265,18 @@ export function FichaTerceroView({ id, kind }: FichaTerceroViewProps) {
             categoryIds: value.categoryIds,
             brandIds: value.brandIds,
             defaultCurrency: value.defaultCurrency || undefined,
-            address: addressLine ? {
-              country: value.address.country.trim(),
-              state: value.address.state.trim(),
-              city: value.address.city.trim(),
-              stateCode: value.address.stateCode || undefined,
-              cityId: value.address.cityId || undefined,
-              addressLine,
-              reference: value.address.reference.trim() || undefined,
-              postalCode: value.address.postalCode.trim() || undefined,
-            } : null,
+            address: addressLine
+              ? {
+                  country: value.address.country.trim(),
+                  state: value.address.state.trim(),
+                  city: value.address.city.trim(),
+                  stateCode: value.address.stateCode || undefined,
+                  cityId: value.address.cityId || undefined,
+                  addressLine,
+                  reference: value.address.reference.trim() || undefined,
+                  postalCode: value.address.postalCode.trim() || undefined,
+                }
+              : null,
             contacts: validContacts.map((contact) => ({
               id: contact.id,
               fullName: contact.fullName.trim(),
@@ -264,16 +297,18 @@ export function FichaTerceroView({ id, kind }: FichaTerceroViewProps) {
             taxId: value.taxId.trim() || value.documentId.trim() || undefined,
             email: value.email.trim() || null,
             phone: value.phone.trim() || null,
-            address: addressLine ? {
-              country: value.address.country.trim(),
-              state: value.address.state.trim(),
-              city: value.address.city.trim(),
-              stateCode: value.address.stateCode || undefined,
-              cityId: value.address.cityId || undefined,
-              addressLine,
-              reference: value.address.reference.trim() || undefined,
-              postalCode: value.address.postalCode.trim() || undefined,
-            } : null,
+            address: addressLine
+              ? {
+                  country: value.address.country.trim(),
+                  state: value.address.state.trim(),
+                  city: value.address.city.trim(),
+                  stateCode: value.address.stateCode || undefined,
+                  cityId: value.address.cityId || undefined,
+                  addressLine,
+                  reference: value.address.reference.trim() || undefined,
+                  postalCode: value.address.postalCode.trim() || undefined,
+                }
+              : null,
           });
         }
         toastService.success(t('crm.ficha.saveSuccess'));
@@ -305,7 +340,11 @@ export function FichaTerceroView({ id, kind }: FichaTerceroViewProps) {
     return (
       <div className="flex h-full flex-col items-center justify-center gap-3">
         <ReadErrorAlert error={error} onRetry={() => void refetch()} retrying={isFetching} />
-        <button type="button" onClick={goBack} className="rounded-lg border border-border min-h-10 px-5 py-2.5 text-sm hover:text-text-primary">
+        <button
+          type="button"
+          onClick={goBack}
+          className="rounded-lg border border-border min-h-10 px-5 py-2.5 text-sm hover:text-text-primary"
+        >
           {t('crm.ficha.back')}
         </button>
       </div>
@@ -315,7 +354,11 @@ export function FichaTerceroView({ id, kind }: FichaTerceroViewProps) {
     return (
       <div className="flex h-full flex-col items-center justify-center gap-3 text-text-secondary">
         <p>{t('common.notFound')}</p>
-        <button type="button" onClick={goBack} className="rounded-lg border border-border min-h-10 px-5 py-2.5 text-sm hover:text-text-primary">
+        <button
+          type="button"
+          onClick={goBack}
+          className="rounded-lg border border-border min-h-10 px-5 py-2.5 text-sm hover:text-text-primary"
+        >
           {t('crm.ficha.back')}
         </button>
       </div>
@@ -345,16 +388,16 @@ export function FichaTerceroView({ id, kind }: FichaTerceroViewProps) {
       categoryIds: fichaCategories.map((category) => category.id),
       brandIds: ficha.brandIds ?? [],
       defaultCurrency: (ficha.defaultCurrency ?? '') as FichaTerceroFormValues['defaultCurrency'],
-        address: {
-          country: ficha.address?.country ?? 'VE',
-          state: ficha.address?.state ?? '',
-          city: ficha.address?.city ?? '',
-          stateCode: ficha.address?.stateCode ?? undefined,
-          cityId: ficha.address?.cityId ?? undefined,
-          addressLine: ficha.address?.line1 ?? '',
-          reference: ficha.address?.line2 ?? '',
-          postalCode: ficha.address?.postalCode ?? '',
-        },
+      address: {
+        country: ficha.address?.country ?? 'VE',
+        state: ficha.address?.state ?? '',
+        city: ficha.address?.city ?? '',
+        stateCode: ficha.address?.stateCode ?? undefined,
+        cityId: ficha.address?.cityId ?? undefined,
+        addressLine: ficha.address?.line1 ?? '',
+        reference: ficha.address?.line2 ?? '',
+        postalCode: ficha.address?.postalCode ?? '',
+      },
     });
     setContactDrafts(
       contacts.map((contact) => ({
@@ -394,7 +437,9 @@ export function FichaTerceroView({ id, kind }: FichaTerceroViewProps) {
   };
 
   const updateContact = (key: string, patch: Partial<ContactDraft>) => {
-    setContactDrafts((prev) => prev.map((contact) => (contact.key === key ? { ...contact, ...patch } : contact)));
+    setContactDrafts((prev) =>
+      prev.map((contact) => (contact.key === key ? { ...contact, ...patch } : contact)),
+    );
   };
 
   const removeContact = (key: string) => {
@@ -410,14 +455,20 @@ export function FichaTerceroView({ id, kind }: FichaTerceroViewProps) {
   };
 
   const setPrimaryContact = (key: string) => {
-    setContactDrafts((prev) => prev.map((contact) => ({ ...contact, isPrimary: contact.key === key })));
+    setContactDrafts((prev) =>
+      prev.map((contact) => ({ ...contact, isPrimary: contact.key === key })),
+    );
   };
 
   return (
     <div className="mx-auto flex h-full max-w-4xl flex-col">
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border px-6 py-3">
         <div className="flex items-center gap-3">
-          <button type="button" onClick={goBack} className="rounded-lg border border-border px-2 py-1 text-xs text-text-secondary hover:text-text-primary">
+          <button
+            type="button"
+            onClick={goBack}
+            className="rounded-lg border border-border px-2 py-1 text-xs text-text-secondary hover:text-text-primary"
+          >
             ← {t('crm.ficha.back')}
           </button>
           <div>
@@ -429,12 +480,18 @@ export function FichaTerceroView({ id, kind }: FichaTerceroViewProps) {
           </div>
         </div>
         <div className="flex items-center gap-2">
-          <span className={`rounded-full px-2.5 py-1 text-xs font-medium ${active ? 'bg-success/10 text-success' : 'bg-surface-hover text-text-secondary'}`}>
+          <span
+            className={`rounded-full px-2.5 py-1 text-xs font-medium ${active ? 'bg-success/10 text-success' : 'bg-surface-hover text-text-secondary'}`}
+          >
             {t(active ? 'crm.ficha.active' : 'crm.ficha.inactive')}
           </span>
           {editing ? (
             <>
-              <button type="button" onClick={cancelEdit} className="rounded-lg border border-border min-h-10 px-5 py-2.5 text-sm text-text-secondary hover:text-text-primary">
+              <button
+                type="button"
+                onClick={cancelEdit}
+                className="rounded-lg border border-border min-h-10 px-5 py-2.5 text-sm text-text-secondary hover:text-text-primary"
+              >
                 {t('common.cancel')}
               </button>
               <button
@@ -447,7 +504,11 @@ export function FichaTerceroView({ id, kind }: FichaTerceroViewProps) {
               </button>
             </>
           ) : (
-            <button type="button" onClick={startEdit} className="rounded-lg bg-accent min-h-10 px-5 py-2.5 text-sm font-semibold text-on-accent hover:bg-accent-hover">
+            <button
+              type="button"
+              onClick={startEdit}
+              className="rounded-lg bg-accent min-h-10 px-5 py-2.5 text-sm font-semibold text-on-accent hover:bg-accent-hover"
+            >
               {t('common.edit')}
             </button>
           )}
@@ -456,7 +517,10 @@ export function FichaTerceroView({ id, kind }: FichaTerceroViewProps) {
 
       <div className="flex-1 space-y-6 overflow-auto p-6">
         {serverError && (
-          <p role="alert" className="rounded-lg border border-error/30 bg-error/10 px-4 py-2 text-sm text-error">
+          <p
+            role="alert"
+            className="rounded-lg border border-error/30 bg-error/10 px-4 py-2 text-sm text-error"
+          >
             {serverError}
           </p>
         )}
@@ -466,7 +530,13 @@ export function FichaTerceroView({ id, kind }: FichaTerceroViewProps) {
           {editing ? (
             <div className="grid grid-cols-1 gap-4 text-sm sm:grid-cols-2">
               <FormInput form={form} name="legalName" label={t('crm.ficha.legalName')} required />
-              {isVendor && <FormInput form={form} name="commercialName" label={t('crm.ficha.commercialName')} />}
+              {isVendor && (
+                <FormInput
+                  form={form}
+                  name="commercialName"
+                  label={t('crm.ficha.commercialName')}
+                />
+              )}
               <FormDocumentInput
                 form={form}
                 name="documentId"
@@ -500,8 +570,21 @@ export function FichaTerceroView({ id, kind }: FichaTerceroViewProps) {
                       { value: 'credito-30', label: 'Crédito 30 días' },
                     ]}
                   />
-                  <FormInput form={form} name="deliveryDays" label={t('crm.ficha.deliveryDays')} type="number" min={0} />
-                  <FormInput form={form} name="notes" label={t('crm.ficha.notes')} multiline rows={2} className="sm:col-span-2" />
+                  <FormInput
+                    form={form}
+                    name="deliveryDays"
+                    label={t('crm.ficha.deliveryDays')}
+                    type="number"
+                    min={0}
+                  />
+                  <FormInput
+                    form={form}
+                    name="notes"
+                    label={t('crm.ficha.notes')}
+                    multiline
+                    rows={2}
+                    className="sm:col-span-2"
+                  />
                 </>
               )}
             </div>
@@ -512,21 +595,29 @@ export function FichaTerceroView({ id, kind }: FichaTerceroViewProps) {
                 <Field label={t('crm.ficha.taxId')} value={ficha.taxId} />
                 <Field label={t('crm.ficha.phone')} value={ficha.phone} />
                 <Field label={t('crm.ficha.email')} value={ficha.email} />
-                {isVendor && <Field label={t('crm.ficha.commercialName')} value={ficha.commercialName} />}
+                {isVendor && (
+                  <Field label={t('crm.ficha.commercialName')} value={ficha.commercialName} />
+                )}
                 {isVendor && <Field label={t('crm.ficha.website')} value={ficha.website} />}
-                {isVendor && <Field label={t('crm.ficha.paymentTerms')} value={ficha.paymentTerms} />}
+                {isVendor && (
+                  <Field label={t('crm.ficha.paymentTerms')} value={ficha.paymentTerms} />
+                )}
                 {isVendor && (
                   <Field
                     label={t('crm.ficha.deliveryDays')}
                     value={ficha.deliveryDays != null ? String(ficha.deliveryDays) : null}
                   />
                 )}
-                {isVendor && <Field label="Moneda por defecto" value={ficha.defaultCurrency ?? null} />}
+                {isVendor && (
+                  <Field label="Moneda por defecto" value={ficha.defaultCurrency ?? null} />
+                )}
               </div>
               {ficha.metadataNotes && (
                 <div className="mt-4 border-t border-border pt-4">
                   <span className={labelClass}>{t('crm.ficha.notes')}</span>
-                  <p className="mt-1 whitespace-pre-line text-sm text-text-primary">{ficha.metadataNotes}</p>
+                  <p className="mt-1 whitespace-pre-line text-sm text-text-primary">
+                    {ficha.metadataNotes}
+                  </p>
                 </div>
               )}
             </>
@@ -556,12 +647,17 @@ export function FichaTerceroView({ id, kind }: FichaTerceroViewProps) {
 
         {isVendor && (
           <section className="rounded-lg border border-border bg-surface p-6">
-            <h2 className="mb-3 text-sm font-bold text-text-primary">{t('crm.ficha.categories')}</h2>
+            <h2 className="mb-3 text-sm font-bold text-text-primary">
+              {t('crm.ficha.categories')}
+            </h2>
             {editing ? (
               <form.Subscribe selector={(state) => state.values.categoryIds}>
                 {(categoryIds) => (
                   <MultiSelect
-                    options={(categories ?? []).map((category: any) => ({ id: category.id, label: category.name }))}
+                    options={(categories ?? []).map((category: any) => ({
+                      id: category.id,
+                      label: category.name,
+                    }))}
                     value={categoryIds}
                     onChange={(value) => form.setFieldValue('categoryIds', value)}
                     ariaLabel={t('crm.ficha.categories')}
@@ -574,7 +670,10 @@ export function FichaTerceroView({ id, kind }: FichaTerceroViewProps) {
             ) : fichaCategories.length > 0 ? (
               <div className="flex flex-wrap gap-2">
                 {fichaCategories.map((category) => (
-                  <span key={category.id} className="rounded-full border border-border/70 bg-surface-hover px-2.5 py-1 text-xs font-medium text-text-secondary">
+                  <span
+                    key={category.id}
+                    className="rounded-full border border-border/70 bg-surface-hover px-2.5 py-1 text-xs font-medium text-text-secondary"
+                  >
                     {category.name}
                   </span>
                 ))}
@@ -605,7 +704,10 @@ export function FichaTerceroView({ id, kind }: FichaTerceroViewProps) {
             ) : fichaBrands.length > 0 ? (
               <div className="flex flex-wrap gap-2">
                 {fichaBrands.map((brand) => (
-                  <span key={brand.id} className="rounded-full border border-border/70 bg-surface-hover px-2.5 py-1 text-xs font-medium text-text-secondary">
+                  <span
+                    key={brand.id}
+                    className="rounded-full border border-border/70 bg-surface-hover px-2.5 py-1 text-xs font-medium text-text-secondary"
+                  >
                     {brand.name}
                   </span>
                 ))}
@@ -624,7 +726,11 @@ export function FichaTerceroView({ id, kind }: FichaTerceroViewProps) {
                 <p className="mt-0.5 text-xs text-text-secondary">{t('crm.ficha.contactsHint')}</p>
               </div>
               {editing && (
-                <button type="button" onClick={addContact} className="rounded-lg border border-border min-h-10 px-5 py-2.5 text-sm font-medium text-text-secondary hover:bg-surface-hover hover:text-text-primary">
+                <button
+                  type="button"
+                  onClick={addContact}
+                  className="rounded-lg border border-border min-h-10 px-5 py-2.5 text-sm font-medium text-text-secondary hover:bg-surface-hover hover:text-text-primary"
+                >
                   + {t('crm.ficha.addContact')}
                 </button>
               )}
@@ -639,24 +745,32 @@ export function FichaTerceroView({ id, kind }: FichaTerceroViewProps) {
                   {contactDrafts.map((contact) => (
                     <li key={contact.key} className="grid grid-cols-1 gap-3 p-4 sm:grid-cols-2">
                       <div>
-                        <label className={labelClass} htmlFor={`contact-name-${contact.key}`}>{t('crm.ficha.contactName')}</label>
+                        <label className={labelClass} htmlFor={`contact-name-${contact.key}`}>
+                          {t('crm.ficha.contactName')}
+                        </label>
                         <input
                           id={`contact-name-${contact.key}`}
                           type="text"
                           value={contact.fullName}
-                          onChange={(event) => updateContact(contact.key, { fullName: event.target.value })}
+                          onChange={(event) =>
+                            updateContact(contact.key, { fullName: event.target.value })
+                          }
                           className={inputClass}
                         />
                       </div>
                       <div>
-                        <label className={labelClass} htmlFor={`contact-position-${contact.key}`}>{t('crm.ficha.position')}</label>
+                        <label className={labelClass} htmlFor={`contact-position-${contact.key}`}>
+                          {t('crm.ficha.position')}
+                        </label>
                         {isOwnerContact(contact) ? (
                           <p className={`${valueClass} mt-2`}>{contact.position}</p>
                         ) : (
                           <select
                             id={`contact-position-${contact.key}`}
                             value={contact.position}
-                            onChange={(event) => updateContact(contact.key, { position: event.target.value })}
+                            onChange={(event) =>
+                              updateContact(contact.key, { position: event.target.value })
+                            }
                             className={inputClass}
                           >
                             <option value="Ventas">Ventas</option>
@@ -668,52 +782,77 @@ export function FichaTerceroView({ id, kind }: FichaTerceroViewProps) {
                         )}
                       </div>
                       <div>
-                        <label className={labelClass} htmlFor={`contact-email-${contact.key}`}>{t('crm.ficha.email')}</label>
+                        <label className={labelClass} htmlFor={`contact-email-${contact.key}`}>
+                          {t('crm.ficha.email')}
+                        </label>
                         <input
                           id={`contact-email-${contact.key}`}
                           type="email"
                           value={contact.email}
-                          onChange={(event) => updateContact(contact.key, { email: event.target.value })}
+                          onChange={(event) =>
+                            updateContact(contact.key, { email: event.target.value })
+                          }
                           className={inputClass}
                         />
                       </div>
                       <div>
-                        <label className={labelClass} htmlFor={`contact-phone-${contact.key}`}>{t('crm.ficha.phone')}</label>
+                        <label className={labelClass} htmlFor={`contact-phone-${contact.key}`}>
+                          {t('crm.ficha.phone')}
+                        </label>
                         <input
                           id={`contact-phone-${contact.key}`}
                           type="tel"
                           value={contact.phone}
-                          onChange={(event) => updateContact(contact.key, { phone: event.target.value })}
+                          onChange={(event) =>
+                            updateContact(contact.key, { phone: event.target.value })
+                          }
                           className={inputClass}
                         />
                       </div>
                       <div>
-                        <label className={labelClass} htmlFor={`contact-mobile-${contact.key}`}>{t('crm.ficha.mobile')}</label>
+                        <label className={labelClass} htmlFor={`contact-mobile-${contact.key}`}>
+                          {t('crm.ficha.mobile')}
+                        </label>
                         <input
                           id={`contact-mobile-${contact.key}`}
                           type="tel"
                           value={contact.mobile}
-                          onChange={(event) => updateContact(contact.key, { mobile: event.target.value })}
+                          onChange={(event) =>
+                            updateContact(contact.key, { mobile: event.target.value })
+                          }
                           className={inputClass}
                         />
                       </div>
                       <div>
-                        <label className={labelClass} htmlFor={`contact-id-${contact.key}`}>{t('crm.ficha.identificationNumber')}</label>
+                        <label className={labelClass} htmlFor={`contact-id-${contact.key}`}>
+                          {t('crm.ficha.identificationNumber')}
+                        </label>
                         <input
                           id={`contact-id-${contact.key}`}
                           type="text"
                           value={contact.identificationNumber}
-                          onChange={(event) => updateContact(contact.key, { identificationNumber: event.target.value })}
+                          onChange={(event) =>
+                            updateContact(contact.key, { identificationNumber: event.target.value })
+                          }
                           className={inputClass}
                         />
                       </div>
                       <div className="flex items-center justify-between sm:col-span-2">
                         <label className="flex items-center gap-2 text-xs text-text-secondary">
-                          <input type="radio" name="primary-contact" checked={contact.isPrimary} onChange={() => setPrimaryContact(contact.key)} />
+                          <input
+                            type="radio"
+                            name="primary-contact"
+                            checked={contact.isPrimary}
+                            onChange={() => setPrimaryContact(contact.key)}
+                          />
                           {t('crm.ficha.primary')}
                         </label>
                         {!isOwnerContact(contact) && (
-                          <button type="button" onClick={() => removeContact(contact.key)} className="text-xs text-text-secondary hover:text-error">
+                          <button
+                            type="button"
+                            onClick={() => removeContact(contact.key)}
+                            className="text-xs text-text-secondary hover:text-error"
+                          >
                             {t('crm.ficha.removeContact')}
                           </button>
                         )}
@@ -727,7 +866,10 @@ export function FichaTerceroView({ id, kind }: FichaTerceroViewProps) {
             ) : (
               <ul className="divide-y divide-border overflow-hidden rounded-lg border border-border">
                 {contacts.map((contact) => (
-                  <li key={contact.id} className="grid grid-cols-1 gap-2 p-4 text-sm sm:grid-cols-2">
+                  <li
+                    key={contact.id}
+                    className="grid grid-cols-1 gap-2 p-4 text-sm sm:grid-cols-2"
+                  >
                     <div>
                       <span className={labelClass}>{t('crm.ficha.contactName')}</span>
                       <p className={valueClass}>
@@ -746,7 +888,10 @@ export function FichaTerceroView({ id, kind }: FichaTerceroViewProps) {
                     <Field label={t('crm.ficha.email')} value={contact.email} />
                     <Field label={t('crm.ficha.phone')} value={contact.phone} />
                     <Field label={t('crm.ficha.mobile')} value={contact.mobile} />
-                    <Field label={t('crm.ficha.identificationNumber')} value={contact.identificationNumber} />
+                    <Field
+                      label={t('crm.ficha.identificationNumber')}
+                      value={contact.identificationNumber}
+                    />
                   </li>
                 ))}
               </ul>

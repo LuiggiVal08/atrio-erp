@@ -37,13 +37,14 @@ export const PAYROLL_REPOSITORY = 'PAYROLL_REPOSITORY';
         snapshotResolver: PayrollSnapshotResolver,
         eventEmitter: EventEmitter2,
         cashMovementService: CashMovementService,
-      ) => new ManagePayrollUseCase(
-        payrollRepo,
-        employmentRepo,
-        snapshotResolver,
-        eventEmitter,
-        cashMovementService,
-      ),
+      ) =>
+        new ManagePayrollUseCase(
+          payrollRepo,
+          employmentRepo,
+          snapshotResolver,
+          eventEmitter,
+          cashMovementService,
+        ),
       inject: [
         PAYROLL_REPOSITORY,
         EMPLOYMENT_REPOSITORY,

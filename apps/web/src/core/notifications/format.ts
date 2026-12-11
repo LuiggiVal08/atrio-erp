@@ -16,10 +16,17 @@ export interface ApprovalSummary {
 }
 
 function isSameDay(a: Date, b: Date): boolean {
-  return a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate();
+  return (
+    a.getFullYear() === b.getFullYear() &&
+    a.getMonth() === b.getMonth() &&
+    a.getDate() === b.getDate()
+  );
 }
 
-export function groupNotificationsByPeriod(items: NotificationItem[], now = new Date()): NotificationGroup[] {
+export function groupNotificationsByPeriod(
+  items: NotificationItem[],
+  now = new Date(),
+): NotificationGroup[] {
   const today = items.filter((item) => isSameDay(new Date(item.createdAt), now));
   const earlier = items.filter((item) => !isSameDay(new Date(item.createdAt), now));
   const groups: NotificationGroup[] = [
@@ -61,7 +68,9 @@ export function formatNotificationTitle(t: Translate, item: NotificationItem): s
   });
 
   const extra = Object.entries(item.params)
-    .filter(([key, value]) => !consumed.has(key) && value !== null && value !== undefined && value !== '')
+    .filter(
+      ([key, value]) => !consumed.has(key) && value !== null && value !== undefined && value !== '',
+    )
     .map(([, value]) => String(value));
   if (extra.length > 0) text += ` (${extra.join(' · ')})`;
   return text;
@@ -70,7 +79,8 @@ export function formatNotificationTitle(t: Translate, item: NotificationItem): s
 export function formatNotificationTime(item: NotificationItem, locale = 'es'): string {
   const date = new Date(item.createdAt);
   const isToday = isSameDay(date, new Date());
-  return new Intl.DateTimeFormat(locale === 'en' ? 'en-US' : 'es-ES', isToday
-    ? { hour: '2-digit', minute: '2-digit' }
-    : { day: 'numeric', month: 'short' }).format(date);
+  return new Intl.DateTimeFormat(
+    locale === 'en' ? 'en-US' : 'es-ES',
+    isToday ? { hour: '2-digit', minute: '2-digit' } : { day: 'numeric', month: 'short' },
+  ).format(date);
 }

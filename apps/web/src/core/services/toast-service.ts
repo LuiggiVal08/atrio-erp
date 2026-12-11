@@ -20,7 +20,12 @@ export interface ConfirmToastConfig {
 }
 
 export const toastService = {
-  confirm: ({ title, description, confirmLabel = 'Confirmar', onConfirm }: ConfirmToastConfig): string => {
+  confirm: ({
+    title,
+    description,
+    confirmLabel = 'Confirmar',
+    onConfirm,
+  }: ConfirmToastConfig): string => {
     let id = '';
     const cleanup = () => document.removeEventListener('keydown', handleKeyDown);
     const handleKeyDown = (event: KeyboardEvent) => {
@@ -75,19 +80,16 @@ export const toastService = {
       error: (err: unknown) => ToastResult;
     },
   ): Promise<T> => {
-    return sileo.promise(
-      () => promise,
-      {
-        loading: { title: config.loading.title, description: config.loading.description },
-        success: (data: T) => {
-          const res = config.success(data);
-          return { title: res.title, description: res.description };
-        },
-        error: (err: unknown) => {
-          const res = config.error(err);
-          return { title: res.title, description: res.description };
-        },
+    return sileo.promise(() => promise, {
+      loading: { title: config.loading.title, description: config.loading.description },
+      success: (data: T) => {
+        const res = config.success(data);
+        return { title: res.title, description: res.description };
       },
-    );
+      error: (err: unknown) => {
+        const res = config.error(err);
+        return { title: res.title, description: res.description };
+      },
+    });
   },
 };

@@ -46,14 +46,40 @@ function mapItems(data: any): { items: InventoryProduct[]; total: number } {
 }
 
 export function useInventoryList(options?: { categoryId?: string }) {
-  const { page, pageSize, filter, categoryFilter, brandFilter, statusFilter, sortColumn, sortDirection } = useInventoryStore();
+  const {
+    page,
+    pageSize,
+    filter,
+    categoryFilter,
+    brandFilter,
+    statusFilter,
+    sortColumn,
+    sortDirection,
+  } = useInventoryStore();
   const deferredFilter = useDeferredValue(filter);
   const tenantId = useTenantStore((state) => state.activeTenantId);
-  const supportedSort = sortColumn === 'averageCost' ? 'costPrice' :
-    ['sku', 'name', 'unitPrice'].includes(sortColumn ?? '') ? sortColumn : null;
+  const supportedSort =
+    sortColumn === 'averageCost'
+      ? 'costPrice'
+      : ['sku', 'name', 'unitPrice'].includes(sortColumn ?? '')
+        ? sortColumn
+        : null;
 
   const query = useQuery({
-    queryKey: ['inventory', 'list', tenantId, page, pageSize, deferredFilter, categoryFilter, brandFilter, statusFilter, supportedSort, sortDirection, options?.categoryId ?? null],
+    queryKey: [
+      'inventory',
+      'list',
+      tenantId,
+      page,
+      pageSize,
+      deferredFilter,
+      categoryFilter,
+      brandFilter,
+      statusFilter,
+      supportedSort,
+      sortDirection,
+      options?.categoryId ?? null,
+    ],
     queryFn: async () => {
       const params = new URLSearchParams({
         page: String(page),

@@ -52,7 +52,11 @@ export function findLatestRate(
   let latestTimestamp = -Infinity;
 
   for (const rate of rates) {
-    if (normalizeRateCurrency(rate.fromCurrency) !== from || normalizeRateCurrency(rate.toCurrency) !== to) continue;
+    if (
+      normalizeRateCurrency(rate.fromCurrency) !== from ||
+      normalizeRateCurrency(rate.toCurrency) !== to
+    )
+      continue;
     if (!isPositiveRate(rate)) continue;
     const timestamp = getRateTimestamp(rate.date);
     if (!latest || timestamp > latestTimestamp) {
@@ -111,7 +115,9 @@ export function resolveConversionRateDetails(
   if (source === destination) return { rate: 1, asOf: null, kind: 'identity' };
 
   const graph = buildConversionGraph(rates);
-  const queue: Array<{ currency: string; path: ConversionEdge[] }> = [{ currency: source, path: [] }];
+  const queue: Array<{ currency: string; path: ConversionEdge[] }> = [
+    { currency: source, path: [] },
+  ];
   const visited = new Set<string>([source]);
 
   while (queue.length > 0) {
@@ -124,10 +130,11 @@ export function resolveConversionRateDetails(
       if (edge.to === destination) {
         const rate = path.reduce((product, step) => product * step.multiplier, 1);
         if (!Number.isFinite(rate) || rate <= 0) return null;
-        const dates = path.map((step) => step.asOf).filter((date): date is string => Boolean(date)).sort();
-        const kind = path.length === 1
-          ? edge.inverse ? 'inverse' : 'direct'
-          : 'pivot';
+        const dates = path
+          .map((step) => step.asOf)
+          .filter((date): date is string => Boolean(date))
+          .sort();
+        const kind = path.length === 1 ? (edge.inverse ? 'inverse' : 'direct') : 'pivot';
         return { rate, asOf: dates[0] ?? null, kind };
       }
       visited.add(edge.to);

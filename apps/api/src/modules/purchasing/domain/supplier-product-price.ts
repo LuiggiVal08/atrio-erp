@@ -33,15 +33,20 @@ export function resolveSuggestedSupplierPrice(
   now: Date = new Date(),
 ): number {
   const valid = prices
-    .filter((price) => price.isActive
-      && price.validFrom.getTime() <= now.getTime()
-      && (!price.validTo || price.validTo.getTime() >= now.getTime()))
+    .filter(
+      (price) =>
+        price.isActive &&
+        price.validFrom.getTime() <= now.getTime() &&
+        (!price.validTo || price.validTo.getTime() >= now.getTime()),
+    )
     .map((price) => Number(price.unitCost))
     .filter((cost) => Number.isFinite(cost) && cost >= 0);
   return valid.length ? Math.min(...valid) : Number(productCost ?? 0);
 }
 
-export function toInvoiceSupplierPriceInput(input: InvoiceSupplierPriceInput): SupplierProductPriceRecordInput {
+export function toInvoiceSupplierPriceInput(
+  input: InvoiceSupplierPriceInput,
+): SupplierProductPriceRecordInput {
   if (!input.supplierId || !input.productId) {
     throw new BadRequestException('Invoice price propagation requires a supplier and a product');
   }

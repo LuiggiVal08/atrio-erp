@@ -1,4 +1,14 @@
-import { Body, Controller, Delete, Get, Param, Patch, Post, UseGuards, BadRequestException } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Delete,
+  Get,
+  Param,
+  Patch,
+  Post,
+  UseGuards,
+  BadRequestException,
+} from '@nestjs/common';
 import { ApiOperation, ApiTags } from '@nestjs/swagger';
 import { JwtAuthGuard } from '@/common/auth/jwt-auth.guard';
 import { RbacGuard } from '@/common/auth/rbac.guard';
@@ -31,7 +41,11 @@ export class ProductSupplierController {
   @Post()
   @RequirePermission('inventory:product:update')
   @ApiOperation({ summary: 'Associate a supplier to a product' })
-  async create(@Param('productId') productId: string, @Body() dto: CreateProductSupplierDto, @CurrentUser() user: any) {
+  async create(
+    @Param('productId') productId: string,
+    @Body() dto: CreateProductSupplierDto,
+    @CurrentUser() user: any,
+  ) {
     return this.service.create(this.tenantId(user), productId, dto);
   }
 

@@ -51,7 +51,12 @@ describe('Tabs', () => {
         <Tabs
           items={[
             { id: 'taxes', to: '/localization/taxes', end: true, label: 'Impuestos' },
-            { id: 'currency-rates', to: '/localization/currency-rates', end: true, label: 'Tasas de cambio' },
+            {
+              id: 'currency-rates',
+              to: '/localization/currency-rates',
+              end: true,
+              label: 'Tasas de cambio',
+            },
           ]}
           size="sm"
         />

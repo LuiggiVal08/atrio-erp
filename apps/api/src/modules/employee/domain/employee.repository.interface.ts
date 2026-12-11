@@ -55,12 +55,24 @@ export interface EmployeeRepository {
   ): Promise<EmployeePaymentDetails | null>;
   clearPaymentDetails(employeeId: string, tenantId: string): Promise<boolean>;
 
-  createDepartment(data: { tenantId: string; name: string; description?: string }): Promise<import('./department.entity').Department>;
+  createDepartment(data: {
+    tenantId: string;
+    name: string;
+    description?: string;
+  }): Promise<import('./department.entity').Department>;
   findAllDepartments(tenantId: string): Promise<import('./department.entity').Department[]>;
   findDepartmentById(id: string): Promise<import('./department.entity').Department | null>;
-  updateDepartment(id: string, data: Partial<{ name: string; description: string; isActive: boolean }>): Promise<import('./department.entity').Department>;
+  updateDepartment(
+    id: string,
+    data: Partial<{ name: string; description: string; isActive: boolean }>,
+  ): Promise<import('./department.entity').Department>;
   deleteDepartment(id: string): Promise<void>;
 
-  createSalaryEntry(data: { employeeId: string; salary: number; effectiveDate: string; reason?: string }): Promise<import('./salary-history.entity').SalaryHistory>;
+  createSalaryEntry(data: {
+    employeeId: string;
+    salary: number;
+    effectiveDate: string;
+    reason?: string;
+  }): Promise<import('./salary-history.entity').SalaryHistory>;
   findSalaryHistory(employeeId: string): Promise<import('./salary-history.entity').SalaryHistory[]>;
 }

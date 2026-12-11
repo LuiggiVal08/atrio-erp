@@ -27,8 +27,16 @@ describe('LoginUseCase audit instrumentation', () => {
   it('records a successful login with request metadata', async () => {
     const passwordHash = await bcrypt.hash('Pass123!', 10);
     (authRepository.findUserByEmail as jest.Mock).mockResolvedValue({
-      id: 'user-1', email: 'admin@acme.com', passwordHash, name: 'Admin', status: 'active',
-      tenantId, locale: 'es', failedLoginAttempts: 0, lockedUntil: null, deletedAt: null,
+      id: 'user-1',
+      email: 'admin@acme.com',
+      passwordHash,
+      name: 'Admin',
+      status: 'active',
+      tenantId,
+      locale: 'es',
+      failedLoginAttempts: 0,
+      lockedUntil: null,
+      deletedAt: null,
     });
 
     await useCase.execute({
@@ -39,40 +47,55 @@ describe('LoginUseCase audit instrumentation', () => {
       userAgent: 'test-agent',
     });
 
-    expect(loginHistory.record).toHaveBeenCalledWith(expect.objectContaining({
-      tenantId,
-      email: 'admin@acme.com',
-      status: 'SUCCESS',
-      ipAddress: '10.0.0.1',
-      userAgent: 'test-agent',
-    }));
+    expect(loginHistory.record).toHaveBeenCalledWith(
+      expect.objectContaining({
+        tenantId,
+        email: 'admin@acme.com',
+        status: 'SUCCESS',
+        ipAddress: '10.0.0.1',
+        userAgent: 'test-agent',
+      }),
+    );
   });
 
   it('records failed credentials without blocking the unauthorized response', async () => {
     (authRepository.findUserByEmail as jest.Mock).mockResolvedValue(null);
 
-    await expect(useCase.execute({ email: 'nobody@acme.com', password: 'bad', tenantId }))
-      .rejects.toThrow('Invalid credentials');
+    await expect(
+      useCase.execute({ email: 'nobody@acme.com', password: 'bad', tenantId }),
+    ).rejects.toThrow('Invalid credentials');
 
-    expect(loginHistory.record).toHaveBeenCalledWith(expect.objectContaining({
-      status: 'FAILED',
-      failureReason: 'INVALID_CREDENTIALS',
-    }));
+    expect(loginHistory.record).toHaveBeenCalledWith(
+      expect.objectContaining({
+        status: 'FAILED',
+        failureReason: 'INVALID_CREDENTIALS',
+      }),
+    );
   });
 
   it('emits a system event when the account reaches the lock threshold', async () => {
     const passwordHash = await bcrypt.hash('Wrong', 10);
     (authRepository.findUserByEmail as jest.Mock).mockResolvedValue({
-      id: 'user-1', email: 'admin@acme.com', passwordHash, status: 'active',
-      tenantId, locale: 'es', failedLoginAttempts: 4, lockedUntil: null, deletedAt: null,
+      id: 'user-1',
+      email: 'admin@acme.com',
+      passwordHash,
+      status: 'active',
+      tenantId,
+      locale: 'es',
+      failedLoginAttempts: 4,
+      lockedUntil: null,
+      deletedAt: null,
     });
 
-    await expect(useCase.execute({ email: 'admin@acme.com', password: 'Wrong!', tenantId }))
-      .rejects.toThrow('Invalid credentials');
+    await expect(
+      useCase.execute({ email: 'admin@acme.com', password: 'Wrong!', tenantId }),
+    ).rejects.toThrow('Invalid credentials');
 
-    expect(systemEvents.record).toHaveBeenCalledWith(expect.objectContaining({
-      severity: 'WARN',
-      type: 'ACCOUNT_LOCKED',
-    }));
+    expect(systemEvents.record).toHaveBeenCalledWith(
+      expect.objectContaining({
+        severity: 'WARN',
+        type: 'ACCOUNT_LOCKED',
+      }),
+    );
   });
 });

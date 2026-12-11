@@ -1,11 +1,4 @@
-import {
-  useCallback,
-  useEffect,
-  useRef,
-  useState,
-  type FormEvent,
-  type ReactNode,
-} from 'react';
+import { useCallback, useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
 
 import { Link } from 'react-router-dom';
 import { Moon, Send, Sun, X } from 'lucide-react';
@@ -21,7 +14,9 @@ const COOKIE_CONSENT_KEY = 'atrio-cookie-consent';
 
 function hasCookieConsent() {
   try {
-    return typeof window !== 'undefined' && window.localStorage.getItem(COOKIE_CONSENT_KEY) !== null;
+    return (
+      typeof window !== 'undefined' && window.localStorage.getItem(COOKIE_CONSENT_KEY) !== null
+    );
   } catch {
     return false;
   }
@@ -45,7 +40,8 @@ const PAINS = [
   {
     es: 'Productos y servicios van por separado',
     en: 'Products and services are handled separately',
-    detailEs: 'Puedes cobrar productos, servicios y artículos elaborados en un solo flujo de mostrador.',
+    detailEs:
+      'Puedes cobrar productos, servicios y artículos elaborados en un solo flujo de mostrador.',
     detailEn: 'You can charge products, services, and made items in one counter flow.',
   },
   {
@@ -63,8 +59,16 @@ const INDUSTRIES = [
     image: '/img/cafe.jpg',
     detailEs: 'Panaderías, cafeterías y restaurantes con operación ágil de mostrador.',
     detailEn: 'Bakeries, cafés, and restaurants with fast counter operations.',
-    bulletsEs: ['Compra de insumos y control de inventario', 'Elaboración ligera y salida por tanda', 'Venta rápida con caja y comprobante'],
-    bulletsEn: ['Input purchasing and inventory control', 'Light production and batch output', 'Fast sales with cash and receipt'],
+    bulletsEs: [
+      'Compra de insumos y control de inventario',
+      'Elaboración ligera y salida por tanda',
+      'Venta rápida con caja y comprobante',
+    ],
+    bulletsEn: [
+      'Input purchasing and inventory control',
+      'Light production and batch output',
+      'Fast sales with cash and receipt',
+    ],
   },
   {
     es: 'Sublimación y personalizados',
@@ -72,8 +76,14 @@ const INDUSTRIES = [
     image: '/img/sublimation.jpg',
     detailEs: 'Compra materia prima, transforma y cobra el trabajo realizado.',
     detailEn: 'Buy materials, transform them, and charge for the work done.',
-    bulletsEs: ['Materia prima, producto final y servicio en el mismo cobro', 'Trazabilidad de lo vendido y lo consumido'],
-    bulletsEn: ['Materials, finished product, and service in one charge', 'Traceability of what was sold and consumed'],
+    bulletsEs: [
+      'Materia prima, producto final y servicio en el mismo cobro',
+      'Trazabilidad de lo vendido y lo consumido',
+    ],
+    bulletsEn: [
+      'Materials, finished product, and service in one charge',
+      'Traceability of what was sold and consumed',
+    ],
   },
   {
     es: 'Talleres y servicios técnicos',
@@ -81,8 +91,14 @@ const INDUSTRIES = [
     image: '/img/workshop.jpg',
     detailEs: 'Cobra mano de obra y repuestos sin separar la operación.',
     detailEn: 'Charge labor and parts without splitting the operation.',
-    bulletsEs: ['Servicios sin stock y repuestos con stock', 'Comprobante y pagos en el mismo flujo'],
-    bulletsEn: ['Services without stock and parts with stock', 'Receipt and payments in the same flow'],
+    bulletsEs: [
+      'Servicios sin stock y repuestos con stock',
+      'Comprobante y pagos en el mismo flujo',
+    ],
+    bulletsEn: [
+      'Services without stock and parts with stock',
+      'Receipt and payments in the same flow',
+    ],
   },
   {
     es: 'Ferreterías y repuestos',
@@ -108,8 +124,14 @@ const INDUSTRIES = [
     image: '/img/wholesale.jpg',
     detailEs: 'Gestiona compras, stock por almacén y ventas con mayor volumen.',
     detailEn: 'Manage purchasing, warehouse stock, and higher-volume sales.',
-    bulletsEs: ['Compras, proveedores y recepción de mercancía', 'Inventario multi-almacén y documentos comerciales'],
-    bulletsEn: ['Purchasing, suppliers, and goods receiving', 'Multi-warehouse inventory and commercial documents'],
+    bulletsEs: [
+      'Compras, proveedores y recepción de mercancía',
+      'Inventario multi-almacén y documentos comerciales',
+    ],
+    bulletsEn: [
+      'Purchasing, suppliers, and goods receiving',
+      'Multi-warehouse inventory and commercial documents',
+    ],
   },
 ];
 
@@ -119,48 +141,60 @@ const MODULE_BLOCKS = [
     es: 'Inventario',
     en: 'Inventory',
     manualImage: '/img/manual-inventory.jpg',
-    painEs: 'Cuando el stock se lleva de memoria o en hojas sueltas, vender se vuelve una apuesta: faltan productos, sobran otros y nadie sabe dónde está el quiebre.',
-    painEn: 'When stock lives in memory or loose sheets, selling becomes a gamble: products run out, others pile up, and no one knows where the break happened.',
+    painEs:
+      'Cuando el stock se lleva de memoria o en hojas sueltas, vender se vuelve una apuesta: faltan productos, sobran otros y nadie sabe dónde está el quiebre.',
+    painEn:
+      'When stock lives in memory or loose sheets, selling becomes a gamble: products run out, others pile up, and no one knows where the break happened.',
   },
   {
     id: 'pos',
     es: 'Ventas y POS',
     en: 'Sales and POS',
     manualImage: '/img/manual-pos.jpg',
-    painEs: 'Cobrar lento, anotar mal o separar productos de servicios hace que cada venta tome más tiempo y deje errores que aparecen al cierre.',
-    painEn: 'Slow checkout, bad notes, or splitting products from services makes every sale take longer and leaves errors that show up at close.',
+    painEs:
+      'Cobrar lento, anotar mal o separar productos de servicios hace que cada venta tome más tiempo y deje errores que aparecen al cierre.',
+    painEn:
+      'Slow checkout, bad notes, or splitting products from services makes every sale take longer and leaves errors that show up at close.',
   },
   {
     id: 'cash',
     es: 'Caja y pagos',
     en: 'Cash and payments',
     manualImage: '/img/manual-cash.jpg',
-    painEs: 'Si la caja se cuadra al final del día "más o menos", el negocio pierde visibilidad: no sabes qué entró, qué salió ni dónde se fue la diferencia.',
-    painEn: 'If the register is balanced "more or less" at day end, the business loses visibility: you don’t know what came in, what went out, or where the difference went.',
+    painEs:
+      'Si la caja se cuadra al final del día "más o menos", el negocio pierde visibilidad: no sabes qué entró, qué salió ni dónde se fue la diferencia.',
+    painEn:
+      'If the register is balanced "more or less" at day end, the business loses visibility: you don’t know what came in, what went out, or where the difference went.',
   },
   {
     id: 'purchasing',
     es: 'Compras',
     en: 'Purchasing',
     manualImage: '/img/manual-purchasing.jpg',
-    painEs: 'Comprar sin comparar costos, proveedores y recepciones convierte el reabastecimiento en gasto ciego y erosiona el margen sin que lo notes.',
-    painEn: 'Buying without comparing costs, suppliers, and receipts turns restocking into blind spending and erodes margin before you notice.',
+    painEs:
+      'Comprar sin comparar costos, proveedores y recepciones convierte el reabastecimiento en gasto ciego y erosiona el margen sin que lo notes.',
+    painEn:
+      'Buying without comparing costs, suppliers, and receipts turns restocking into blind spending and erodes margin before you notice.',
   },
   {
     id: 'production',
     es: 'Producción ligera',
     en: 'Light production',
     manualImage: '/img/manual-production.jpg',
-    painEs: 'Cuando transformas insumos sin registrar consumo y salida, no sabes cuánto te cuesta producir ni si la venta realmente dejó ganancia.',
-    painEn: 'When you transform inputs without recording consumption and output, you don’t know what production costs or whether the sale actually made profit.',
+    painEs:
+      'Cuando transformas insumos sin registrar consumo y salida, no sabes cuánto te cuesta producir ni si la venta realmente dejó ganancia.',
+    painEn:
+      'When you transform inputs without recording consumption and output, you don’t know what production costs or whether the sale actually made profit.',
   },
   {
     id: 'hr',
     es: 'RRHH y nómina',
     en: 'HR and payroll',
     manualImage: '/img/manual-hr.jpg',
-    painEs: 'Llevar personas, pagos y registros por mensajes o planillas dispersas genera errores, reclamos y tiempo perdido en tareas que deberían ser simples.',
-    painEn: 'Managing people, payments, and records through messages or scattered spreadsheets creates errors, claims, and wasted time on tasks that should be simple.',
+    painEs:
+      'Llevar personas, pagos y registros por mensajes o planillas dispersas genera errores, reclamos y tiempo perdido en tareas que deberían ser simples.',
+    painEn:
+      'Managing people, payments, and records through messages or scattered spreadsheets creates errors, claims, and wasted time on tasks that should be simple.',
   },
 ];
 
@@ -359,8 +393,6 @@ function Reveal({
     </div>
   );
 }
-
-
 
 function TopBar({
   locale,
@@ -748,9 +780,7 @@ function OperationPreview({
             <span className="tabular-nums text-text-primary">{formatMoney(change, locale)}</span>
           </div>
           <div className="flex items-baseline justify-between gap-4">
-            <span className="text-text-secondary">
-              {es ? 'Caja abierta' : 'Register opened'}
-            </span>
+            <span className="text-text-secondary">{es ? 'Caja abierta' : 'Register opened'}</span>
             <span className="text-text-primary">08:00</span>
           </div>
         </div>
@@ -878,7 +908,6 @@ function WorkflowSection({ locale, amount }: { locale: Locale; amount: string })
   );
 }
 
-
 function OperationBenefitsSection({
   locale,
   amount,
@@ -959,9 +988,7 @@ function OperationBenefitsSection({
                     <p className="font-brand text-[20px] font-bold text-text-primary">
                       {benefit.label}
                     </p>
-                    <span className="text-[14px] text-accent">
-                      {index + 1}
-                    </span>
+                    <span className="text-[14px] text-accent">{index + 1}</span>
                   </div>
                   <p className="mt-3 max-w-[46ch] text-[16px] leading-normal text-text-primary">
                     {es ? benefit.textEs : benefit.textEn}
@@ -981,7 +1008,6 @@ function OperationBenefitsSection({
   );
 }
 
-
 function ModulesSection({ locale, onNav }: { locale: Locale; onNav: (href: string) => void }) {
   const es = locale === 'es';
   const [activeId, setActiveId] = useState(MODULE_BLOCKS[0]?.id ?? '');
@@ -993,7 +1019,9 @@ function ModulesSection({ locale, onNav }: { locale: Locale; onNav: (href: strin
         <div className="grid gap-12 md:grid-cols-12 md:gap-6">
           <div className="md:col-span-4">
             <span aria-hidden="true" className="mb-6 block h-1 w-10 bg-accent" />
-            <p className="text-[14px] font-medium text-text-secondary">{es ? 'Módulos' : 'Modules'}</p>
+            <p className="text-[14px] font-medium text-text-secondary">
+              {es ? 'Módulos' : 'Modules'}
+            </p>
             <h2 className="mt-3 font-brand text-[28px] font-bold leading-[1.15] tracking-tight text-text-primary md:text-[32px]">
               {es ? 'Del proceso manual al control real' : 'From manual process to real control'}
             </h2>
@@ -1019,8 +1047,15 @@ function ModulesSection({ locale, onNav }: { locale: Locale; onNav: (href: strin
                         : 'bg-transparent text-text-secondary hover:bg-surface/60 hover:text-text-primary'
                     }`}
                   >
-                    <span className="font-brand text-[17px] font-bold">{es ? block.es : block.en}</span>
-                    <span aria-hidden="true" className={`text-[18px] ${selected ? 'text-accent' : 'text-text-muted'}`}>→</span>
+                    <span className="font-brand text-[17px] font-bold">
+                      {es ? block.es : block.en}
+                    </span>
+                    <span
+                      aria-hidden="true"
+                      className={`text-[18px] ${selected ? 'text-accent' : 'text-text-muted'}`}
+                    >
+                      →
+                    </span>
                   </button>
                 );
               })}
@@ -1032,7 +1067,11 @@ function ModulesSection({ locale, onNav }: { locale: Locale; onNav: (href: strin
               <div className="relative aspect-[16/10] overflow-hidden bg-canvas">
                 <img
                   src={active.manualImage}
-                  alt={es ? `Proceso manual de ${active.es.toLowerCase()}` : `Manual ${active.en.toLowerCase()} process`}
+                  alt={
+                    es
+                      ? `Proceso manual de ${active.es.toLowerCase()}`
+                      : `Manual ${active.en.toLowerCase()} process`
+                  }
                   className="absolute inset-0 h-full w-full object-cover"
                   loading="lazy"
                   decoding="async"
@@ -1044,8 +1083,12 @@ function ModulesSection({ locale, onNav }: { locale: Locale; onNav: (href: strin
                 <div className="absolute inset-x-0 bottom-0 top-[18%] md:left-[18%]">
                   <div className="relative h-full border-l border-t border-border-light bg-canvas shadow-[0_20px_60px_rgba(0,0,0,0.18)]">
                     <div className="flex items-center justify-between border-b border-border-light bg-surface/95 px-4 py-3">
-                      <p className="font-brand text-[14px] font-bold text-text-primary">Atrio ERP</p>
-                      <span className="text-[12px] text-text-muted">{es ? 'Vista previa' : 'Preview'}</span>
+                      <p className="font-brand text-[14px] font-bold text-text-primary">
+                        Atrio ERP
+                      </p>
+                      <span className="text-[12px] text-text-muted">
+                        {es ? 'Vista previa' : 'Preview'}
+                      </span>
                     </div>
                     <div className="relative h-[calc(100%-45px)]">
                       <img
@@ -1061,8 +1104,10 @@ function ModulesSection({ locale, onNav }: { locale: Locale; onNav: (href: strin
                         alt={es ? `Vista de ${active.es} en Atrio` : `${active.en} view in Atrio`}
                         className="absolute inset-0 h-full w-full object-contain object-top"
                         style={{
-                          maskImage: 'linear-gradient(to top, black 40%, rgba(0,0,0,0.7) 70%, transparent 100%)',
-                          WebkitMaskImage: 'linear-gradient(to top, black 40%, rgba(0,0,0,0.7) 70%, transparent 100%)',
+                          maskImage:
+                            'linear-gradient(to top, black 40%, rgba(0,0,0,0.7) 70%, transparent 100%)',
+                          WebkitMaskImage:
+                            'linear-gradient(to top, black 40%, rgba(0,0,0,0.7) 70%, transparent 100%)',
                         }}
                         loading="lazy"
                         decoding="async"
@@ -1089,7 +1134,9 @@ function ModulesSection({ locale, onNav }: { locale: Locale; onNav: (href: strin
             </div>
 
             <div className="mt-6 bg-surface px-6 py-6">
-              <p className="text-[14px] font-medium text-accent">{es ? 'Dolor que resuelve' : 'Pain it solves'}</p>
+              <p className="text-[14px] font-medium text-accent">
+                {es ? 'Dolor que resuelve' : 'Pain it solves'}
+              </p>
               <p className="mt-3 max-w-[62ch] font-brand text-[22px] font-bold leading-[1.3] text-text-primary md:text-[28px]">
                 {es ? active.painEs : active.painEn}
               </p>
@@ -1122,9 +1169,13 @@ function IndustriesSection({ locale, onNav }: { locale: Locale; onNav: (href: st
         <div className="grid gap-12 md:grid-cols-12 md:gap-6">
           <div className="md:col-span-4">
             <span aria-hidden="true" className="mb-6 block h-1 w-10 bg-accent" />
-            <p className="text-[14px] font-medium text-text-secondary">{es ? 'Industrias' : 'Industries'}</p>
+            <p className="text-[14px] font-medium text-text-secondary">
+              {es ? 'Industrias' : 'Industries'}
+            </p>
             <h2 className="mt-3 font-brand text-[28px] font-bold leading-[1.15] tracking-tight text-text-primary md:text-[32px]">
-              {es ? 'Hecho para negocios que venden, elaboran o prestan servicios' : 'Built for businesses that sell, make, or provide services'}
+              {es
+                ? 'Hecho para negocios que venden, elaboran o prestan servicios'
+                : 'Built for businesses that sell, make, or provide services'}
             </h2>
             <p className="mt-5 max-w-[40ch] text-[16px] leading-normal text-text-secondary">
               {es
@@ -1151,8 +1202,14 @@ function IndustriesSection({ locale, onNav }: { locale: Locale; onNav: (href: st
                   </p>
                   <ul className="mt-4 space-y-2">
                     {(es ? industry.bulletsEs : industry.bulletsEn).map((bullet) => (
-                      <li key={bullet} className="flex items-start gap-2 text-[14px] leading-normal text-text-primary">
-                        <span aria-hidden="true" className="mt-2 size-1 shrink-0 rounded-full bg-accent" />
+                      <li
+                        key={bullet}
+                        className="flex items-start gap-2 text-[14px] leading-normal text-text-primary"
+                      >
+                        <span
+                          aria-hidden="true"
+                          className="mt-2 size-1 shrink-0 rounded-full bg-accent"
+                        />
                         {bullet}
                       </li>
                     ))}
@@ -1202,12 +1259,21 @@ function ExampleDashboardSection({ locale }: { locale: Locale }) {
             </p>
             <ul className="mt-8 space-y-3 text-[15px] text-text-primary">
               {[
-                es ? 'Tendencia de ventas y productos con movimiento' : 'Sales trend and moving products',
-                es ? 'Alertas de stock bajo y actividad reciente' : 'Low-stock alerts and recent activity',
-                es ? 'Indicadores conectados a la operación real' : 'Indicators connected to real operations',
+                es
+                  ? 'Tendencia de ventas y productos con movimiento'
+                  : 'Sales trend and moving products',
+                es
+                  ? 'Alertas de stock bajo y actividad reciente'
+                  : 'Low-stock alerts and recent activity',
+                es
+                  ? 'Indicadores conectados a la operación real'
+                  : 'Indicators connected to real operations',
               ].map((item) => (
                 <li key={item} className="flex items-start gap-2">
-                  <span aria-hidden="true" className="mt-2 size-1 shrink-0 rounded-full bg-accent" />
+                  <span
+                    aria-hidden="true"
+                    className="mt-2 size-1 shrink-0 rounded-full bg-accent"
+                  />
                   {item}
                 </li>
               ))}
@@ -1220,8 +1286,10 @@ function ExampleDashboardSection({ locale }: { locale: Locale }) {
                 alt={es ? 'Vista del dashboard de Atrio ERP' : 'Atrio ERP dashboard view'}
                 className="block aspect-[16/10] w-full object-contain object-top"
                 style={{
-                  maskImage: 'linear-gradient(to bottom, black 55%, rgba(0,0,0,0.4) 82%, transparent 100%)',
-                  WebkitMaskImage: 'linear-gradient(to bottom, black 55%, rgba(0,0,0,0.4) 82%, transparent 100%)',
+                  maskImage:
+                    'linear-gradient(to bottom, black 55%, rgba(0,0,0,0.4) 82%, transparent 100%)',
+                  WebkitMaskImage:
+                    'linear-gradient(to bottom, black 55%, rgba(0,0,0,0.4) 82%, transparent 100%)',
                 }}
                 loading="lazy"
                 decoding="async"
@@ -1264,7 +1332,9 @@ function AccessSection({ locale, onNav }: { locale: Locale; onNav: (href: string
           <div className="md:col-span-4">
             <span aria-hidden="true" className="mb-6 block h-1 w-10 bg-accent" />
             <h2 className="font-brand text-[28px] font-bold leading-[1.15] tracking-tight text-text-primary md:text-[32px]">
-              {es ? 'Un modelo que se adapta a tu operación' : 'A model that adapts to your operation'}
+              {es
+                ? 'Un modelo que se adapta a tu operación'
+                : 'A model that adapts to your operation'}
             </h2>
             <p className="mt-5 max-w-[40ch] text-[16px] leading-normal text-text-secondary">
               {es
@@ -1286,7 +1356,9 @@ function AccessSection({ locale, onNav }: { locale: Locale; onNav: (href: string
             {items.map((item, index) => (
               <Reveal key={item.title} delay={index * 60} className="bg-canvas px-6 py-6">
                 <p className="font-brand text-[20px] font-bold text-text-primary">{item.title}</p>
-                <p className="mt-3 max-w-[56ch] text-[15px] leading-normal text-text-secondary">{item.detail}</p>
+                <p className="mt-3 max-w-[56ch] text-[15px] leading-normal text-text-secondary">
+                  {item.detail}
+                </p>
               </Reveal>
             ))}
             <p className="pt-2 text-[14px] leading-normal text-text-muted">
@@ -1325,7 +1397,12 @@ function FaqSection({ locale }: { locale: Locale }) {
                   <details className="group bg-canvas px-5 py-4">
                     <summary className="flex min-h-[44px] cursor-pointer list-none items-center justify-between gap-4 text-left font-brand text-[17px] font-bold text-text-primary focus-visible:ring-2 focus-visible:ring-focus">
                       <span>{es ? faq.qEs : faq.qEn}</span>
-                      <span aria-hidden="true" className="shrink-0 text-[20px] leading-none text-text-secondary transition-transform duration-150 group-open:rotate-45">+</span>
+                      <span
+                        aria-hidden="true"
+                        className="shrink-0 text-[20px] leading-none text-text-secondary transition-transform duration-150 group-open:rotate-45"
+                      >
+                        +
+                      </span>
                     </summary>
                     <p className="pb-2 pr-8 text-[15px] leading-normal text-text-secondary">
                       {es ? faq.aEs : faq.aEn}
@@ -1731,7 +1808,9 @@ function CookieBanner({
               className={actionClass}
             >
               <span className="md:hidden">{es ? 'Rechazar' : 'Reject'}</span>
-              <span className="hidden md:inline">{es ? 'Rechazar opcionales' : 'Reject optional'}</span>
+              <span className="hidden md:inline">
+                {es ? 'Rechazar opcionales' : 'Reject optional'}
+              </span>
             </button>
             <button
               type="button"
@@ -1739,7 +1818,9 @@ function CookieBanner({
               className={actionClass}
             >
               <span className="md:hidden">{es ? 'Guardar' : 'Save'}</span>
-              <span className="hidden md:inline">{es ? 'Guardar selección' : 'Save selection'}</span>
+              <span className="hidden md:inline">
+                {es ? 'Guardar selección' : 'Save selection'}
+              </span>
             </button>
           </div>
         </div>
@@ -1849,10 +1930,7 @@ function Footer({
                 : 'Counter ERP: till, inventory, products, and services in one operation.'}
             </p>
           </div>
-          <nav
-            aria-label={es ? 'Explorar' : 'Explore'}
-            className="md:col-span-3 md:col-start-7"
-          >
+          <nav aria-label={es ? 'Explorar' : 'Explore'} className="md:col-span-3 md:col-start-7">
             <p className="font-brand text-[16px] font-bold text-text-primary">
               {es ? 'Explorar' : 'Explore'}
             </p>
@@ -1873,10 +1951,7 @@ function Footer({
               ))}
             </ul>
           </nav>
-          <nav
-            aria-label={es ? 'Acceso' : 'Access'}
-            className="md:col-span-3 md:col-start-10"
-          >
+          <nav aria-label={es ? 'Acceso' : 'Access'} className="md:col-span-3 md:col-start-10">
             <p className="font-brand text-[16px] font-bold text-text-primary">
               {es ? 'Acceso' : 'Access'}
             </p>
@@ -2047,7 +2122,9 @@ export function LandingPage() {
         <ContactSection locale={locale} />
       </main>
       <Footer locale={locale} onNav={onNav} onLegal={setLegal} />
-      {cookiesVisible && <CookieBanner locale={locale} onLegal={setLegal} onDismiss={dismissCookies} />}
+      {cookiesVisible && (
+        <CookieBanner locale={locale} onLegal={setLegal} onDismiss={dismissCookies} />
+      )}
       {legal && <LegalDialog kind={legal} locale={locale} onClose={closeLegal} />}
     </div>
   );

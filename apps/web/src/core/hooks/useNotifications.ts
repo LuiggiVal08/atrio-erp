@@ -6,7 +6,9 @@ import type { NotificationCategory, NotificationListResponse } from '@/core/noti
 
 const NOTIFICATIONS_KEY = ['notifications'];
 
-export function useNotifications(options: { category?: NotificationCategory; limit?: number } = {}) {
+export function useNotifications(
+  options: { category?: NotificationCategory; limit?: number } = {},
+) {
   const tenantId = useTenantStore((state) => state.activeTenantId);
   const limit = options.limit ?? 50;
   const category = options.category ?? 'ALL';

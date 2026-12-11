@@ -1,10 +1,21 @@
 import {
-  Controller, Get, Post, Body, Param, Query, UseGuards,
-  NotFoundException, BadRequestException,
+  Controller,
+  Get,
+  Post,
+  Body,
+  Param,
+  Query,
+  UseGuards,
+  NotFoundException,
+  BadRequestException,
 } from '@nestjs/common';
 import { ApiTags, ApiBearerAuth, ApiOperation } from '@nestjs/swagger';
 import { ManageEmploymentUseCase } from '../application/manage-employment.use-case';
-import { CreateEmploymentDto, TerminateEmploymentDto, EmploymentActionDto } from './dto/create-employment.dto';
+import {
+  CreateEmploymentDto,
+  TerminateEmploymentDto,
+  EmploymentActionDto,
+} from './dto/create-employment.dto';
 import { JwtAuthGuard } from '@/common/auth/jwt-auth.guard';
 import { CurrentUser } from '@/common/decorators/current-user.decorator';
 import { EmployeeTenantGuard } from '../../employee/infrastructure/employee-tenant.guard';
@@ -14,9 +25,7 @@ import { EmployeeTenantGuard } from '../../employee/infrastructure/employee-tena
 @ApiBearerAuth()
 @Controller()
 export class EmploymentController {
-  constructor(
-    private readonly manageEmploymentUseCase: ManageEmploymentUseCase,
-  ) {}
+  constructor(private readonly manageEmploymentUseCase: ManageEmploymentUseCase) {}
 
   @Post('tenants/:tenantId/employment-relationships')
   @ApiOperation({ summary: 'Start an employment relationship' })
@@ -27,7 +36,9 @@ export class EmploymentController {
   ) {
     try {
       return await this.manageEmploymentUseCase.create({
-        ...dto, tenantId, changedBy: user?.id || 'system',
+        ...dto,
+        tenantId,
+        changedBy: user?.id || 'system',
       });
     } catch (error: any) {
       throw new BadRequestException(error.message);
@@ -36,10 +47,7 @@ export class EmploymentController {
 
   @Get('tenants/:tenantId/employment-relationships')
   @ApiOperation({ summary: 'List employment relationships' })
-  findAll(
-    @Param('tenantId') tenantId: string,
-    @Query('status') status?: string,
-  ) {
+  findAll(@Param('tenantId') tenantId: string, @Query('status') status?: string) {
     return this.manageEmploymentUseCase.findByTenant(tenantId, status);
   }
 
@@ -67,7 +75,12 @@ export class EmploymentController {
     @CurrentUser() user: any,
   ) {
     try {
-      return await this.manageEmploymentUseCase.terminate(id, dto.endDate, dto.reason, user?.id || 'system');
+      return await this.manageEmploymentUseCase.terminate(
+        id,
+        dto.endDate,
+        dto.reason,
+        user?.id || 'system',
+      );
     } catch (error: any) {
       throw new BadRequestException(error.message);
     }

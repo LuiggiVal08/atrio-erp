@@ -23,14 +23,18 @@ export function TotalsPanel() {
         <div className="flex items-center justify-between text-sm text-text-secondary">
           <span>Subtotal</span>
           <span className="flex flex-col items-end">
-            <span className="tabular-nums text-text-primary">{formatMoney(subtotal, currency)}</span>
+            <span className="tabular-nums text-text-primary">
+              {formatMoney(subtotal, currency)}
+            </span>
             <BaseAmount amount={baseSubtotal} />
           </span>
         </div>
         <div className="flex items-center justify-between text-sm text-text-secondary">
           <span>{ivaLabel(cart)}</span>
           <span className="flex flex-col items-end">
-            <span className="tabular-nums text-text-primary">{formatMoney(taxTotal, currency)}</span>
+            <span className="tabular-nums text-text-primary">
+              {formatMoney(taxTotal, currency)}
+            </span>
             <BaseAmount amount={baseTaxTotal} />
           </span>
         </div>

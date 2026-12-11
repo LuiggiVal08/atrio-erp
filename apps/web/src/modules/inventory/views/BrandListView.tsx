@@ -8,7 +8,13 @@ import { usePagination } from '@/shared/hooks/usePagination';
 import { usePermission } from '@/core/auth/usePermission';
 import { useTranslation } from '@/shared/hooks/useTranslation';
 import { toastService } from '@/core/services/toast-service';
-import { applyServerErrors, clearServerErrors, extractServerMessage, FormInput, resolveServerErrorMessage } from '@/shared/form';
+import {
+  applyServerErrors,
+  clearServerErrors,
+  extractServerMessage,
+  FormInput,
+  resolveServerErrorMessage,
+} from '@/shared/form';
 import { brandFormSchema } from '@/shared/validation/brand';
 import { BrandLogo } from '../components/BrandLogo';
 import {
@@ -331,33 +337,37 @@ export function BrandListView() {
                     </button>
                   ) : null}
                 </div>
-                {canUpdate && <div className="mt-4 flex items-center justify-between border-t border-border pt-3">
-                  <button
-                    onClick={() => chooseLogo(brand.id)}
-                    className="text-xs font-medium text-accent hover:underline"
-                  >
-                    {brand.logoFile
-                      ? t('inventory.brandView.changeLogo')
-                      : t('inventory.brandView.addLogo')}
-                  </button>
-                  <button
-                    onClick={() => {
-                      setError(null);
-                      updateBrand.mutate(
-                        { id: brand.id, isActive: !brand.isActive },
-                        {
-                          onError: (err: any) =>
-                            setError(extractServerMessage(err, t('inventory.brandView.updateError'))),
-                        },
-                      );
-                    }}
-                    className="text-xs font-medium text-text-secondary hover:text-text-primary"
-                  >
-                    {brand.isActive
-                      ? t('inventory.brandView.deactivate')
-                      : t('inventory.brandView.activate')}
-                  </button>
-                </div>}
+                {canUpdate && (
+                  <div className="mt-4 flex items-center justify-between border-t border-border pt-3">
+                    <button
+                      onClick={() => chooseLogo(brand.id)}
+                      className="text-xs font-medium text-accent hover:underline"
+                    >
+                      {brand.logoFile
+                        ? t('inventory.brandView.changeLogo')
+                        : t('inventory.brandView.addLogo')}
+                    </button>
+                    <button
+                      onClick={() => {
+                        setError(null);
+                        updateBrand.mutate(
+                          { id: brand.id, isActive: !brand.isActive },
+                          {
+                            onError: (err: any) =>
+                              setError(
+                                extractServerMessage(err, t('inventory.brandView.updateError')),
+                              ),
+                          },
+                        );
+                      }}
+                      className="text-xs font-medium text-text-secondary hover:text-text-primary"
+                    >
+                      {brand.isActive
+                        ? t('inventory.brandView.deactivate')
+                        : t('inventory.brandView.activate')}
+                    </button>
+                  </div>
+                )}
               </article>
             ))}
           </div>
@@ -366,7 +376,9 @@ export function BrandListView() {
           <EmptyState
             message={t('inventory.brandView.empty')}
             actionLabel={canCreate ? t('common.create') : undefined}
-            onAction={canCreate ? () => document.getElementById('brand-create-name')?.focus() : undefined}
+            onAction={
+              canCreate ? () => document.getElementById('brand-create-name')?.focus() : undefined
+            }
           />
         )}
       </div>

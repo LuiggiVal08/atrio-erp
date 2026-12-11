@@ -24,7 +24,14 @@ import { usePagination } from '@/shared/hooks/usePagination';
 import { compareSortValues } from '@/shared/hooks/useTableSort';
 import { Modal } from '@/core/components/Modal';
 import { toastService } from '@/core/services/toast-service';
-import { applyServerErrors, clearServerErrors, FormCombobox, FormInput, FormSelect, resolveServerErrorMessage } from '@/shared/form';
+import {
+  applyServerErrors,
+  clearServerErrors,
+  FormCombobox,
+  FormInput,
+  FormSelect,
+  resolveServerErrorMessage,
+} from '@/shared/form';
 import { controlClass } from '@/shared/form/styles';
 import { transferFormSchema, type TransferFormValues } from '@/shared/validation/transfer';
 
@@ -79,7 +86,10 @@ function TransferCreateForm({ preselection, onClose }: TransferCreateFormProps) 
         const result = applyServerErrors(form, error);
         const message = resolveServerErrorMessage(result, t('inventory.transfer.createErrorBody'));
         setServerError(message);
-        toastService.error(t('inventory.transfer.createErrorTitle'), message || t('inventory.transfer.createErrorBody'));
+        toastService.error(
+          t('inventory.transfer.createErrorTitle'),
+          message || t('inventory.transfer.createErrorBody'),
+        );
       }
     },
   });
@@ -106,7 +116,9 @@ function TransferCreateForm({ preselection, onClose }: TransferCreateFormProps) 
             })}
           >
             {({ productId, fromWarehouseId, toWarehouseId, quantity }) => {
-              const balancesForProduct = stockBalances.filter((balance) => balance.productId === productId);
+              const balancesForProduct = stockBalances.filter(
+                (balance) => balance.productId === productId,
+              );
               const stockByWarehouse = new Map(
                 balancesForProduct.map((balance) => [
                   balance.warehouseId,
@@ -127,12 +139,18 @@ function TransferCreateForm({ preselection, onClose }: TransferCreateFormProps) 
                 .filter((warehouse) => warehouse.id !== fromWarehouseId)
                 .map((warehouse) => ({ value: warehouse.id, label: warehouse.name }));
 
-              const destinationStock = toWarehouseId ? (stockByWarehouse.get(toWarehouseId) ?? 0) : 0;
+              const destinationStock = toWarehouseId
+                ? (stockByWarehouse.get(toWarehouseId) ?? 0)
+                : 0;
               const maxQuantity =
                 reorderPoints.find(
-                  (point) => point.productId === productId && point.warehouseId === toWarehouseId && point.isActive !== false,
+                  (point) =>
+                    point.productId === productId &&
+                    point.warehouseId === toWarehouseId &&
+                    point.isActive !== false,
                 )?.maxQuantity ??
-                balancesForProduct.find((balance) => balance.warehouseId === toWarehouseId)?.product.maxStock ??
+                balancesForProduct.find((balance) => balance.warehouseId === toWarehouseId)?.product
+                  .maxStock ??
                 null;
               const parsedQuantity = Number(quantity);
               const exceedsMax =
@@ -215,7 +233,10 @@ function TransferCreateForm({ preselection, onClose }: TransferCreateFormProps) 
                       required
                     />
                     {exceedsMax && (
-                      <p role="status" className="rounded-lg bg-warning/10 px-3 py-2 text-xs text-warning">
+                      <p
+                        role="status"
+                        className="rounded-lg bg-warning/10 px-3 py-2 text-xs text-warning"
+                      >
                         {`Excede el stock máximo configurado: ${destinationStock} + ${parsedQuantity} > ${maxQuantity} uds.`}
                       </p>
                     )}
@@ -309,7 +330,9 @@ export function TransferListView() {
   const [confirmError, setConfirmError] = useState('');
 
   const pendingQuantity = (transfer: StockTransfer) =>
-    Number(transfer.quantity) - Number(transfer.receivedQuantity ?? 0) - Number(transfer.shortageQuantity ?? 0);
+    Number(transfer.quantity) -
+    Number(transfer.receivedQuantity ?? 0) -
+    Number(transfer.shortageQuantity ?? 0);
 
   const openForm = () => setShowForm(true);
 
@@ -386,7 +409,8 @@ export function TransferListView() {
   };
 
   const warehouseName = (warehouseId: unknown) =>
-    warehouses?.find((warehouse) => warehouse.id === warehouseId)?.name ?? String(warehouseId ?? '');
+    warehouses?.find((warehouse) => warehouse.id === warehouseId)?.name ??
+    String(warehouseId ?? '');
   const productName = (productId: unknown) =>
     products.find((product) => product.id === productId)?.name ?? String(productId ?? '');
 
@@ -405,15 +429,16 @@ export function TransferListView() {
     }
   };
 
-  
   const [sortColumn, setSortColumn] = useState<string | null>(null);
   const [sortDirection, setSortDirection] = useState<'asc' | 'desc'>('asc');
   const sortedRows = useMemo(() => {
     if (!sortColumn) return transfers ?? [];
     const dir = sortDirection === 'asc' ? 1 : -1;
-    return [...transfers ?? []].sort((a: any, b: any) => dir * compareSortValues(a?.[sortColumn], b?.[sortColumn]));
+    return [...(transfers ?? [])].sort(
+      (a: any, b: any) => dir * compareSortValues(a?.[sortColumn], b?.[sortColumn]),
+    );
   }, [transfers ?? [], sortColumn, sortDirection]);
-const pagination = usePagination(sortedRows, { resetKey: `${sortColumn}|${sortDirection}` });
+  const pagination = usePagination(sortedRows, { resetKey: `${sortColumn}|${sortDirection}` });
 
   const columns: GridColumn<StockTransfer>[] = [
     {
@@ -437,14 +462,18 @@ const pagination = usePagination(sortedRows, { resetKey: `${sortColumn}|${sortDi
       label: t('inventory.transfer.quantity'),
       width: 90,
       align: 'right',
-      render: (value) => <span className="font-mono tabular-nums">{Number(value).toLocaleString(locale)}</span>,
+      render: (value) => (
+        <span className="font-mono tabular-nums">{Number(value).toLocaleString(locale)}</span>
+      ),
     },
     {
       key: 'receivedQuantity',
       label: t('inventory.transfer.received'),
       width: 90,
       align: 'right',
-      render: (value) => <span className="font-mono tabular-nums">{Number(value ?? 0).toLocaleString(locale)}</span>,
+      render: (value) => (
+        <span className="font-mono tabular-nums">{Number(value ?? 0).toLocaleString(locale)}</span>
+      ),
     },
     {
       key: 'shortageQuantity',
@@ -452,7 +481,9 @@ const pagination = usePagination(sortedRows, { resetKey: `${sortColumn}|${sortDi
       width: 90,
       align: 'right',
       render: (value) => (
-        <span className="font-mono tabular-nums text-warning">{Number(value ?? 0).toLocaleString(locale)}</span>
+        <span className="font-mono tabular-nums text-warning">
+          {Number(value ?? 0).toLocaleString(locale)}
+        </span>
       ),
     },
     {
@@ -563,10 +594,23 @@ const pagination = usePagination(sortedRows, { resetKey: `${sortColumn}|${sortDi
         </button>
       }
     >
-      {isError && <ReadErrorAlert error={error} onRetry={() => void refetch()} retrying={isFetching} className="mb-3" />}
+      {isError && (
+        <ReadErrorAlert
+          error={error}
+          onRetry={() => void refetch()}
+          retrying={isFetching}
+          className="mb-3"
+        />
+      )}
       {!(isError && (transfers?.length ?? 0) === 0) && (
         <VirtualGrid
-          data={pagination.pageItems} onSort={(col, dir) => { setSortColumn(String(col)); setSortDirection(dir); }} sortColumn={sortColumn ?? undefined} sortDirection={sortDirection}
+          data={pagination.pageItems}
+          onSort={(col, dir) => {
+            setSortColumn(String(col));
+            setSortDirection(dir);
+          }}
+          sortColumn={sortColumn ?? undefined}
+          sortDirection={sortDirection}
           columns={columns}
           loading={isLoading}
           emptyMessage={t('inventory.transfer.empty')}
@@ -646,7 +690,9 @@ const pagination = usePagination(sortedRows, { resetKey: `${sortColumn}|${sortDi
           <button
             type="button"
             onClick={() => void handleConfirm()}
-            disabled={dispatchMutation.isPending || receiveMutation.isPending || cancelMutation.isPending}
+            disabled={
+              dispatchMutation.isPending || receiveMutation.isPending || cancelMutation.isPending
+            }
             className={`rounded-lg px-3 py-2 text-xs font-semibold text-white disabled:opacity-50 ${
               confirm?.action === 'cancel' ? 'bg-error' : 'bg-accent hover:bg-accent-hover'
             }`}

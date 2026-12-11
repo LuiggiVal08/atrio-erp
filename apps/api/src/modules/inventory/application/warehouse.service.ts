@@ -30,7 +30,11 @@ export class WarehouseService {
   ) {
     const warehouse = await this.findById(tenantId, id);
     if (data.isActive === false) await this.assertCanDeactivate(tenantId, id);
-    if (data.branchId !== undefined || data.isActive === true) await this.assertBranch(tenantId, data.branchId !== undefined ? data.branchId : warehouse.branchId);
+    if (data.branchId !== undefined || data.isActive === true)
+      await this.assertBranch(
+        tenantId,
+        data.branchId !== undefined ? data.branchId : warehouse.branchId,
+      );
     return this.repo.updateWarehouse(id, data);
   }
 
@@ -58,12 +62,16 @@ export class WarehouseService {
     if (!tenantId) throw new BadRequestException('Tenant context is required');
     if (!branchId) return;
     const branch = await this.repo.findBranchById(branchId);
-    if (!branch || branch.tenantId !== tenantId || !branch.isActive) throw new BadRequestException('Branch must be active and belong to tenant');
+    if (!branch || branch.tenantId !== tenantId || !branch.isActive)
+      throw new BadRequestException('Branch must be active and belong to tenant');
   }
 
   private async assertCanDeactivate(tenantId: string, id: string) {
     const current = await this.repo.getDefaultWarehouse(tenantId);
-    if (current?.id === id) throw new BadRequestException('Choose another default warehouse before deactivating this one');
+    if (current?.id === id)
+      throw new BadRequestException(
+        'Choose another default warehouse before deactivating this one',
+      );
   }
 
   async getSummary(tenantId: string, id: string): Promise<WarehouseSummary> {

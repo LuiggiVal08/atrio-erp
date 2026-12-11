@@ -272,7 +272,11 @@ export function useReceivePurchaseOrder() {
 
   return useMutation({
     mutationFn: async ({ id, operationId, dispatchGuide, lines }: ReceivePurchaseOrderInput) => {
-      const res = await api.patch(`/purchasing/orders/${id}/receive`, { operationId, ...(dispatchGuide ? { dispatchGuide } : {}), lines });
+      const res = await api.patch(`/purchasing/orders/${id}/receive`, {
+        operationId,
+        ...(dispatchGuide ? { dispatchGuide } : {}),
+        lines,
+      });
       return res.data;
     },
     onSuccess: (_data, variables) => {

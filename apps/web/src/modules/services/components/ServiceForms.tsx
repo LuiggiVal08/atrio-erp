@@ -44,7 +44,8 @@ export function ServiceForms({
   const billRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    const target = focus === 'service' ? serviceRef.current : focus === 'bill' ? billRef.current : null;
+    const target =
+      focus === 'service' ? serviceRef.current : focus === 'bill' ? billRef.current : null;
     if (!target) return;
     target.scrollIntoView({ block: 'center', behavior: 'smooth' });
     target.querySelector<HTMLInputElement | HTMLSelectElement>('input, select')?.focus();
@@ -53,7 +54,7 @@ export function ServiceForms({
   return (
     <div className="grid shrink-0 gap-4 lg:grid-cols-2">
       <section ref={serviceRef} className="rounded-xl border border-border bg-surface p-4">
-          <h2 className="text-[11px] font-semibold text-text-secondary">
+        <h2 className="text-[11px] font-semibold text-text-secondary">
           {t('services.newService')}
         </h2>
         <form
@@ -114,9 +115,7 @@ export function ServiceForms({
       </section>
 
       <section ref={billRef} className="rounded-xl border border-border bg-surface p-4">
-          <h2 className="text-[11px] font-semibold text-text-secondary">
-          {t('services.newBill')}
-        </h2>
+        <h2 className="text-[11px] font-semibold text-text-secondary">{t('services.newBill')}</h2>
         <form
           onSubmit={(event) => {
             event.preventDefault();

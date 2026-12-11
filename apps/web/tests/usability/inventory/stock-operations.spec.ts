@@ -3,7 +3,18 @@ import { expect, test, type Page, type Route } from '@playwright/test';
 const productId = '550e8400-e29b-41d4-a716-446655440001';
 const warehouseId = '550e8400-e29b-41d4-a716-446655440002';
 const branchId = '550e8400-e29b-41d4-a716-446655440003';
-const product = { id: productId, sku: 'TUB-01', name: 'Tubo flexible', isActive: true, isService: false, baseUnit: 'metro', minStock: 0, maxStock: null, costPrice: 2, unitPrice: 4 };
+const product = {
+  id: productId,
+  sku: 'TUB-01',
+  name: 'Tubo flexible',
+  isActive: true,
+  isService: false,
+  baseUnit: 'metro',
+  minStock: 0,
+  maxStock: null,
+  costPrice: 2,
+  unitPrice: 4,
+};
 const warehouse = { id: warehouseId, name: 'Principal', code: 'PRI', branchId, isActive: true };
 
 async function setup(page: Page, initial: number | null = null) {
@@ -11,28 +22,87 @@ async function setup(page: Page, initial: number | null = null) {
   const adjustments: Record<string, any>[] = [];
   const queries: URLSearchParams[] = [];
   await page.addInitScript(() => {
-    localStorage.setItem('atrio-auth', JSON.stringify({ state: { token: 'test-token', user: { id: 'u1', name: 'QA', email: 'qa@atrio.test', locale: 'es', tenantId: 't1', permissions: ['inventory:stock:read', 'inventory:stock:adjust'], enabledModules: [] } }, version: 0 }));
-    localStorage.setItem('atrio-tenant', JSON.stringify({ state: { activeTenantId: 't1' }, version: 0 }));
+    localStorage.setItem(
+      'atrio-auth',
+      JSON.stringify({
+        state: {
+          token: 'test-token',
+          user: {
+            id: 'u1',
+            name: 'QA',
+            email: 'qa@atrio.test',
+            locale: 'es',
+            tenantId: 't1',
+            permissions: ['inventory:stock:read', 'inventory:stock:adjust'],
+            enabledModules: [],
+          },
+        },
+        version: 0,
+      }),
+    );
+    localStorage.setItem(
+      'atrio-tenant',
+      JSON.stringify({ state: { activeTenantId: 't1' }, version: 0 }),
+    );
     localStorage.setItem('x-tenant-id', 't1');
   });
-  await page.route('**/api/v1/**', async route => {
+  await page.route('**/api/v1/**', async (route) => {
     const url = new URL(route.request().url());
     const path = url.pathname.replace('/api/v1', '');
-    if (path === '/inventory/stock') return route.fulfill({ json: quantity === null ? [] : [{ id: 's1', productId, warehouseId, quantity, product, warehouse, updatedAt: '2026-11-14T12:00:00Z' }] });
+    if (path === '/inventory/stock')
+      return route.fulfill({
+        json:
+          quantity === null
+            ? []
+            : [
+                {
+                  id: 's1',
+                  productId,
+                  warehouseId,
+                  quantity,
+                  product,
+                  warehouse,
+                  updatedAt: '2026-11-14T12:00:00Z',
+                },
+              ],
+      });
     if (path === `/inventory/stock/${productId}/${warehouseId}/adjust`) {
-      const body = route.request().postDataJSON(); adjustments.push(body);
+      const body = route.request().postDataJSON();
+      adjustments.push(body);
       quantity = (quantity ?? 0) + (body.type === 'in' ? body.quantity : -body.quantity);
       return route.fulfill({ json: { data: { quantity } } });
     }
     if (path === '/inventory/stock/movements') {
       queries.push(url.searchParams);
       const currentPage = Number(url.searchParams.get('page') ?? 1);
-      return route.fulfill({ json: { items: [{ id: `m-${currentPage}`, productId, warehouseId, product, warehouse, type: 'in', quantity: 0.125, referenceId: `Movimiento página ${currentPage}`, createdAt: '2026-11-14T12:00:00Z' }], total: 650, page: currentPage, pageSize: 25 } });
+      return route.fulfill({
+        json: {
+          items: [
+            {
+              id: `m-${currentPage}`,
+              productId,
+              warehouseId,
+              product,
+              warehouse,
+              type: 'in',
+              quantity: 0.125,
+              referenceId: `Movimiento página ${currentPage}`,
+              createdAt: '2026-11-14T12:00:00Z',
+            },
+          ],
+          total: 650,
+          page: currentPage,
+          pageSize: 25,
+        },
+      });
     }
-    if (path === '/inventory/products') return route.fulfill({ json: { items: [product], total: 1 } });
+    if (path === '/inventory/products')
+      return route.fulfill({ json: { items: [product], total: 1 } });
     if (path === '/inventory/warehouses') return route.fulfill({ json: { data: [warehouse] } });
-    if (path === '/inventory/branches') return route.fulfill({ json: { data: [{ id: branchId, name: 'Centro', isActive: true }] } });
-    if (path === '/tenants/t1') return route.fulfill({ json: { data: { id: 't1', baseCurrency: 'USD' } } });
+    if (path === '/inventory/branches')
+      return route.fulfill({ json: { data: [{ id: branchId, name: 'Centro', isActive: true }] } });
+    if (path === '/tenants/t1')
+      return route.fulfill({ json: { data: { id: 't1', baseCurrency: 'USD' } } });
     return route.fulfill({ json: [] });
   });
   return { adjustments, queries };
@@ -55,16 +125,25 @@ test('registers the first fractional balance and refreshes its row', async ({ pa
   await dialog.getByRole('button', { name: 'Registrar ajuste' }).click();
   await expect(dialog).toBeHidden();
   expect(adjustments).toHaveLength(1);
-  expect(adjustments[0]).toMatchObject({ quantity: 0.125, type: 'in', reason: 'Saldo inicial', operationId: expect.any(String) });
+  expect(adjustments[0]).toMatchObject({
+    quantity: 0.125,
+    type: 'in',
+    reason: 'Saldo inicial',
+    operationId: expect.any(String),
+  });
   await expect(page.getByRole('cell', { name: '0,125 metro' })).toBeVisible();
 });
 
 test('retains values and the operation ID when retrying an unconfirmed save', async ({ page }) => {
   await setup(page);
   const attempts: Record<string, any>[] = [];
-  await page.route('**/adjust', route => {
+  await page.route('**/adjust', (route) => {
     attempts.push(route.request().postDataJSON());
-    return route.fulfill(attempts.length === 1 ? { status: 503, json: { message: 'No confirmado' } } : { json: { data: { quantity: 0.125 } } });
+    return route.fulfill(
+      attempts.length === 1
+        ? { status: 503, json: { message: 'No confirmado' } }
+        : { json: { data: { quantity: 0.125 } } },
+    );
   });
   const dialog = await openInitial(page);
   await dialog.getByRole('button', { name: 'Registrar ajuste' }).click();
@@ -93,7 +172,9 @@ test('sends only the physical-count difference with its original balance', async
 
 test('keeps a stale physical count open instead of reporting success', async ({ page }) => {
   await setup(page, 5);
-  await page.route('**/adjust', route => route.fulfill({ status: 409, json: { message: 'El stock cambió; vuelve a contar.' } }));
+  await page.route('**/adjust', (route) =>
+    route.fulfill({ status: 409, json: { message: 'El stock cambió; vuelve a contar.' } }),
+  );
   await page.goto('/inventory/stock');
   await page.getByRole('button', { name: 'Ajustar', exact: true }).click();
   const dialog = page.getByRole('dialog');
@@ -126,7 +207,9 @@ test('uses server date and branch filters and resets the page when filtering', a
 
 test('does not display an empty success after a failed stock read', async ({ page }) => {
   await setup(page);
-  await page.route('**/api/v1/inventory/stock', route => route.fulfill({ status: 403, json: { message: 'Sin permiso' } }));
+  await page.route('**/api/v1/inventory/stock', (route) =>
+    route.fulfill({ status: 403, json: { message: 'Sin permiso' } }),
+  );
   await page.goto('/inventory/stock');
   await expect(page.getByRole('alert')).toBeVisible();
   await expect(page.getByText('No hay existencias registradas')).toBeHidden();
@@ -166,7 +249,9 @@ test('retains known balances after a failed refresh and recovers on retry', asyn
   await setup(page, 5);
   await page.goto('/inventory/stock');
   await expect(page.getByRole('cell', { name: '5 metro' })).toBeVisible();
-  await page.route('**/api/v1/inventory/stock', route => route.fulfill({ status: 403, json: { message: 'Sin permiso' } }));
+  await page.route('**/api/v1/inventory/stock', (route) =>
+    route.fulfill({ status: 403, json: { message: 'Sin permiso' } }),
+  );
   await page.getByRole('button', { name: 'Recargar', exact: true }).click();
   await expect(page.getByRole('alert')).toBeVisible();
   await expect(page.getByRole('cell', { name: '5 metro' })).toBeVisible();
@@ -178,7 +263,7 @@ test('retains known balances after a failed refresh and recovers on retry', asyn
 
 test('keeps mobile entry usable and contains keyboard focus', async ({ page }, testInfo) => {
   const errors: string[] = [];
-  page.on('pageerror', error => errors.push(error.message));
+  page.on('pageerror', (error) => errors.push(error.message));
   await setup(page);
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto('/inventory/stock');
@@ -187,14 +272,20 @@ test('keeps mobile entry usable and contains keyboard focus', async ({ page }, t
   await page.keyboard.press('Enter');
   const dialog = page.getByRole('dialog');
   await expect(dialog).toBeVisible();
-  await expect.poll(() => dialog.evaluate(element => element.contains(document.activeElement))).toBe(true);
+  await expect
+    .poll(() => dialog.evaluate((element) => element.contains(document.activeElement)))
+    .toBe(true);
   await dialog.getByRole('button', { name: 'Registrar ajuste' }).focus();
   await page.keyboard.press('Tab');
   await expect(dialog.getByRole('button', { name: 'Cerrar', exact: true })).toBeFocused();
   await page.keyboard.press('Shift+Tab');
   await expect(dialog.getByRole('button', { name: 'Registrar ajuste' })).toBeFocused();
-  expect(await page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth)).toBe(false);
-  expect(await dialog.evaluate(element => element.scrollWidth > element.clientWidth)).toBe(false);
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth > document.documentElement.clientWidth,
+    ),
+  ).toBe(false);
+  expect(await dialog.evaluate((element) => element.scrollWidth > element.clientWidth)).toBe(false);
   await page.screenshot({ path: testInfo.outputPath('stock-mobile-entry.png'), fullPage: true });
   await page.keyboard.press('Escape');
   await expect(dialog).toBeHidden();
@@ -205,13 +296,18 @@ test('keeps mobile entry usable and contains keyboard focus', async ({ page }, t
 test('prevents dismissal while a stock write is pending', async ({ page }) => {
   await setup(page);
   let pending: Route | undefined;
-  await page.route('**/adjust', route => { pending = route; });
+  await page.route('**/adjust', (route) => {
+    pending = route;
+  });
   const dialog = await openInitial(page);
   await dialog.getByRole('button', { name: 'Registrar ajuste' }).click();
   await expect.poll(() => !!pending).toBe(true);
   await expect(dialog.getByRole('button', { name: 'Cerrar', exact: true })).toBeDisabled();
   await expect(dialog.getByLabel('Cantidad', { exact: true })).toBeDisabled();
-  await expect(dialog.getByRole('button', { name: 'Guardando...' })).toHaveAttribute('aria-busy', 'true');
+  await expect(dialog.getByRole('button', { name: 'Guardando...' })).toHaveAttribute(
+    'aria-busy',
+    'true',
+  );
   await page.mouse.click(5, 5);
   await page.keyboard.press('Escape');
   await expect(dialog).toBeVisible();

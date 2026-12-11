@@ -35,7 +35,14 @@ export class OperationalAlertsService {
     const [documents, reorderPoints, stocks, sessions, outbox, systemEvents] = await Promise.all([
       this.prisma.document.findMany({
         where: { tenantId, status: 'pending_approval', deletedAt: null },
-        select: { id: true, documentType: true, documentNumber: true, currency: true, grandTotal: true, createdAt: true },
+        select: {
+          id: true,
+          documentType: true,
+          documentNumber: true,
+          currency: true,
+          grandTotal: true,
+          createdAt: true,
+        },
         orderBy: { createdAt: 'desc' },
         take: 50,
       }),
@@ -88,7 +95,9 @@ export class OperationalAlertsService {
       });
     }
 
-    const quantities = new Map(stocks.map((stock) => [`${stock.productId}:${stock.warehouseId}`, Number(stock.quantity)]));
+    const quantities = new Map(
+      stocks.map((stock) => [`${stock.productId}:${stock.warehouseId}`, Number(stock.quantity)]),
+    );
     for (const point of reorderPoints) {
       const quantity = quantities.get(`${point.productId}:${point.warehouseId}`) ?? 0;
       if (quantity >= point.minQuantity) continue;

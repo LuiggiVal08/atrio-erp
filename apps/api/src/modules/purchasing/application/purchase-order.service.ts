@@ -1,8 +1,21 @@
-import { Injectable, Inject, NotFoundException, BadRequestException, ConflictException, Optional } from '@nestjs/common';
+import {
+  Injectable,
+  Inject,
+  NotFoundException,
+  BadRequestException,
+  ConflictException,
+  Optional,
+} from '@nestjs/common';
 import { EventEmitter2 } from '@nestjs/event-emitter';
 import { Prisma } from '@prisma/client';
 import { randomUUID } from 'node:crypto';
-import { IPurchasingRepository, PURCHASING_REPOSITORY, ReceiptContext, ReceiptGuide, ReceiptLine } from '../domain/purchasing.repository.interface';
+import {
+  IPurchasingRepository,
+  PURCHASING_REPOSITORY,
+  ReceiptContext,
+  ReceiptGuide,
+  ReceiptLine,
+} from '../domain/purchasing.repository.interface';
 import { CreateDocumentUseCase } from '@/modules/document-engine/application/create-document.use-case';
 import { DocumentType } from '@/modules/document-engine/domain/document.entity';
 import type { PartnerTaxRegime } from '@/core/business-partners/domain/partner.entity';
@@ -10,8 +23,15 @@ import { PrismaService } from '@/infrastructure/database/prisma.service';
 import { AuditService } from '@/common/audit/audit.service';
 import { normalizeCurrency } from '@/common/utils/currency';
 import { PurchasingFxService } from './purchasing-fx.service';
-import { PurchasingFiscalService, type PurchasingFiscalResult, type PurchasingTaxInput } from './purchasing-fiscal.service';
-import { purchaseOrderStateMachine, type PurchaseOrderLifecycleStatus } from '../domain/purchase-order-state-machine';
+import {
+  PurchasingFiscalService,
+  type PurchasingFiscalResult,
+  type PurchasingTaxInput,
+} from './purchasing-fiscal.service';
+import {
+  purchaseOrderStateMachine,
+  type PurchaseOrderLifecycleStatus,
+} from '../domain/purchase-order-state-machine';
 import { OperationIdempotencyService } from '@/common/idempotency/operation-idempotency.service';
 import { PriceListService } from './price-list.service';
 import type { ResolvedSupplierPrice } from '../domain/price-list.repository.interface';
@@ -33,8 +53,16 @@ export interface CreatePurchaseOrderLineInput {
 }
 
 export interface CreatePurchaseOrderInput {
-  tenantId: string; createdById: string; documentId?: string; vendorId: string;
-  subtotal: number; taxAmount: number; total: number; currency: string; notes?: string; expectedDate?: string;
+  tenantId: string;
+  createdById: string;
+  documentId?: string;
+  vendorId: string;
+  subtotal: number;
+  taxAmount: number;
+  total: number;
+  currency: string;
+  notes?: string;
+  expectedDate?: string;
   status?: 'draft' | 'pending' | 'issued';
   lines?: CreatePurchaseOrderLineInput[];
   manualRate?: number;
@@ -76,15 +104,16 @@ export class PurchaseOrderService {
   async create(data: CreatePurchaseOrderInput) {
     const currency = normalizeCurrency(data.currency);
     const rawLines = data.lines?.length ? data.lines : undefined;
-    const pricing = rawLines && this.priceLists
-      ? await this.priceLists.resolvePrices(
-          data.tenantId,
-          data.vendorId,
-          [...new Set(rawLines.map((line) => line.productId))],
-          currency,
-          data.issueDate,
-        )
-      : [];
+    const pricing =
+      rawLines && this.priceLists
+        ? await this.priceLists.resolvePrices(
+            data.tenantId,
+            data.vendorId,
+            [...new Set(rawLines.map((line) => line.productId))],
+            currency,
+            data.issueDate,
+          )
+        : [];
     const pricesByProduct = new Map(pricing.map((price) => [price.productId, price]));
     const productIds = [...new Set(rawLines?.map((line) => line.productId) ?? [])];
     const products = productIds.length
@@ -100,8 +129,13 @@ export class PurchaseOrderService {
       const isListPrice = line.priceSource === 'LIST' || (!line.priceSource && !!listPrice);
 
       if (isListPrice) {
-        if (!listPrice || (listPrice.minQuantity != null && line.quantity < listPrice.minQuantity)) {
-          throw new BadRequestException('No applicable supplier price-list price for this quantity');
+        if (
+          !listPrice ||
+          (listPrice.minQuantity != null && line.quantity < listPrice.minQuantity)
+        ) {
+          throw new BadRequestException(
+            'No applicable supplier price-list price for this quantity',
+          );
         }
         if (line.priceListRevisionId && line.priceListRevisionId !== listPrice.revisionId) {
           throw new ConflictException('Supplier price list changed; refresh the order price');
@@ -110,7 +144,9 @@ export class PurchaseOrderService {
           throw new BadRequestException('Purchase unit does not match the supplier price list');
         }
         if (line.conversionFactor != null && line.conversionFactor !== listPrice.conversionFactor) {
-          throw new BadRequestException('Purchase conversion factor does not match the supplier price list');
+          throw new BadRequestException(
+            'Purchase conversion factor does not match the supplier price list',
+          );
         }
         if (Math.abs(line.unitCost - listPrice.unitPrice) > 0.0001) {
           throw new ConflictException('Supplier price list changed; refresh the order price');
@@ -132,16 +168,24 @@ export class PurchaseOrderService {
         throw new BadRequestException('Enter an explicit positive supplier quote price');
       }
       if (!data.supplierQuoteReference?.trim() && !line.note?.trim()) {
-        throw new BadRequestException('A supplier quote reference or line note is required for a manual price');
+        throw new BadRequestException(
+          'A supplier quote reference or line note is required for a manual price',
+        );
       }
 
       const purchaseUnit = line.unitOfMeasure?.trim() || product?.purchaseUnit || product?.baseUnit;
       if (!purchaseUnit) throw new BadRequestException('Purchase unit is required');
-      const conversionFactor = line.conversionFactor
-        ?? (purchaseUnit === product?.purchaseUnit ? Number(product.conversionFactor ?? 1)
-          : purchaseUnit === product?.baseUnit ? 1 : undefined);
+      const conversionFactor =
+        line.conversionFactor ??
+        (purchaseUnit === product?.purchaseUnit
+          ? Number(product.conversionFactor ?? 1)
+          : purchaseUnit === product?.baseUnit
+            ? 1
+            : undefined);
       if (!Number.isFinite(conversionFactor) || Number(conversionFactor) <= 0) {
-        throw new BadRequestException('A valid conversion factor is required for the quoted purchase unit');
+        throw new BadRequestException(
+          'A valid conversion factor is required for the quoted purchase unit',
+        );
       }
 
       return {
@@ -208,7 +252,8 @@ export class PurchaseOrderService {
           ...totals,
         });
     const documentId = data.documentId ?? document!.id;
-    const expectedDate = data.expectedDate ?? await this.defaultExpectedDate(data.tenantId, data.vendorId);
+    const expectedDate =
+      data.expectedDate ?? (await this.defaultExpectedDate(data.tenantId, data.vendorId));
 
     return this.prisma.$transaction(async (tx) => {
       const order = await this.repo.createOrder({
@@ -269,18 +314,22 @@ export class PurchaseOrderService {
               purchaseConversionFactor: line.conversionFactor,
               purchasePriceSource: line.priceSource,
               purchasePriceRevisionId: line.priceListRevisionId ?? null,
-              priceOverrideReason: line.priceSource === 'MANUAL'
-                ? (line.note?.trim() || data.supplierQuoteReference?.trim() || null)
-                : null,
+              priceOverrideReason:
+                line.priceSource === 'MANUAL'
+                  ? line.note?.trim() || data.supplierQuoteReference?.trim() || null
+                  : null,
             },
           });
         }
         if (documentLines.length) {
           await tx.purchaseOrderLineTax.deleteMany({
-            where: { tenantId: data.tenantId, lineId: { in: documentLines.map(line => line.id) } },
+            where: {
+              tenantId: data.tenantId,
+              lineId: { in: documentLines.map((line) => line.id) },
+            },
           });
           const taxData = documentLines.flatMap((line, index) =>
-            (fiscal.lines[index]?.taxes ?? []).map(tax => ({
+            (fiscal.lines[index]?.taxes ?? []).map((tax) => ({
               tenantId: data.tenantId,
               lineId: line.id,
               taxType: tax.taxType,
@@ -326,20 +375,28 @@ export class PurchaseOrderService {
   }
 
   private async createPurchaseDocument(data: {
-    tenantId: string; createdById: string; subtotal: number; taxAmount: number; currency: string; notes?: string;
-    lines?: CreatePurchaseOrderLineInput[]; fiscal?: PurchasingFiscalResult | null;
+    tenantId: string;
+    createdById: string;
+    subtotal: number;
+    taxAmount: number;
+    currency: string;
+    notes?: string;
+    lines?: CreatePurchaseOrderLineInput[];
+    fiscal?: PurchasingFiscalResult | null;
   }) {
     const taxRate = data.subtotal > 0 ? (data.taxAmount / data.subtotal) * 100 : 0;
     const lines = data.lines?.length
       ? data.lines.map((line, index) => {
           const lineTaxes = line.taxes?.length ? line.taxes : data.fiscal?.lines[index]?.taxes;
-          const vatTax = lineTaxes?.find(tax => tax.taxType === 'IVA_DEBIT' && !tax.isWithholding);
+          const vatTax = lineTaxes?.find(
+            (tax) => tax.taxType === 'IVA_DEBIT' && !tax.isWithholding,
+          );
           return {
             description: line.description ?? 'Purchase order line',
             quantity: line.quantity,
             unitPrice: line.unitCost,
-            taxRate: vatTax ? Number(vatTax.percentage) : line.taxRate ?? 0,
-            taxes: lineTaxes?.map(tax => ({
+            taxRate: vatTax ? Number(vatTax.percentage) : (line.taxRate ?? 0),
+            taxes: lineTaxes?.map((tax) => ({
               taxType: tax.taxType,
               percentage: Number(tax.percentage),
               isWithholding: Boolean(tax.isWithholding),
@@ -363,7 +420,10 @@ export class PurchaseOrderService {
     );
   }
 
-  private async defaultExpectedDate(tenantId: string, vendorId: string): Promise<string | undefined> {
+  private async defaultExpectedDate(
+    tenantId: string,
+    vendorId: string,
+  ): Promise<string | undefined> {
     const deliveryDays = await this.repo.findVendorDeliveryDays(tenantId, vendorId);
     if (deliveryDays == null) return undefined;
 
@@ -381,16 +441,47 @@ export class PurchaseOrderService {
 
   async findById(id: string, tenantId?: string) {
     const order = await this.repo.findOrderById(id);
-    if (!order || (tenantId && order.tenantId !== tenantId)) throw new NotFoundException('Purchase order not found');
+    if (!order || (tenantId && order.tenantId !== tenantId))
+      throw new NotFoundException('Purchase order not found');
     return { ...order, lines: await this.repo.findOrderLines(id, order.tenantId) };
   }
 
-  async update(id: string, data: Partial<{ vendorId: string; subtotal: number; taxAmount: number; total: number; currency: string; notes: string; expectedDate: string; status: string; supplierTaxIdValue: string; supplierTaxIdCountry: string; supplierTaxIdType: string; supplierFiscalCondition: string; paymentTerms: string; issueDate: string; supplierQuoteReference: string; baseCurrency: string; baseTotal: number; globalDiscountRate: number; globalDiscountAmount: number; withholdingAmount: number; supplierNotes: string; internalNotes: string }>, tenantId?: string, updatedById?: string) {
+  async update(
+    id: string,
+    data: Partial<{
+      vendorId: string;
+      subtotal: number;
+      taxAmount: number;
+      total: number;
+      currency: string;
+      notes: string;
+      expectedDate: string;
+      status: string;
+      supplierTaxIdValue: string;
+      supplierTaxIdCountry: string;
+      supplierTaxIdType: string;
+      supplierFiscalCondition: string;
+      paymentTerms: string;
+      issueDate: string;
+      supplierQuoteReference: string;
+      baseCurrency: string;
+      baseTotal: number;
+      globalDiscountRate: number;
+      globalDiscountAmount: number;
+      withholdingAmount: number;
+      supplierNotes: string;
+      internalNotes: string;
+    }>,
+    tenantId?: string,
+    updatedById?: string,
+  ) {
     const order = await this.repo.findOrderById(id);
     if (!order) throw new NotFoundException('Purchase order not found');
 
-    if (tenantId && order.tenantId !== tenantId) throw new NotFoundException('Purchase order not found');
-    if (data.status && data.status !== order.status) throw new BadRequestException('Use purchase order lifecycle actions to change status');
+    if (tenantId && order.tenantId !== tenantId)
+      throw new NotFoundException('Purchase order not found');
+    if (data.status && data.status !== order.status)
+      throw new BadRequestException('Use purchase order lifecycle actions to change status');
     const updateData: any = { ...data };
     if (data.currency) updateData.currency = normalizeCurrency(data.currency);
     if (data.baseCurrency) updateData.baseCurrency = normalizeCurrency(data.baseCurrency);
@@ -402,25 +493,41 @@ export class PurchaseOrderService {
 
   async transitionStatus(id: string, status: string, tenantId?: string, userId?: string) {
     const order = await this.repo.findOrderById(id);
-    if (!order || (tenantId && order.tenantId !== tenantId)) throw new NotFoundException('Purchase order not found');
+    if (!order || (tenantId && order.tenantId !== tenantId))
+      throw new NotFoundException('Purchase order not found');
     if (!['issued', 'cancelled'].includes(status)) {
-      throw new BadRequestException('Use the dedicated purchase order lifecycle action for this status');
+      throw new BadRequestException(
+        'Use the dedicated purchase order lifecycle action for this status',
+      );
     }
-    if (!purchaseOrderStateMachine.canTransition(order.status as PurchaseOrderLifecycleStatus, status as PurchaseOrderLifecycleStatus)) {
-      throw new BadRequestException(`Cannot transition purchase order from ${order.status} to ${status}`);
+    if (
+      !purchaseOrderStateMachine.canTransition(
+        order.status as PurchaseOrderLifecycleStatus,
+        status as PurchaseOrderLifecycleStatus,
+      )
+    ) {
+      throw new BadRequestException(
+        `Cannot transition purchase order from ${order.status} to ${status}`,
+      );
     }
     if (status === 'cancelled') {
-      if (['partial', 'received', 'invoiced', 'closed'].includes(order.status) ||
-        await this.repo.hasOpenInvoicesForOrder(order.tenantId, id) ||
-        await this.repo.hasOpenReturnsForOrder(order.tenantId, id)) {
-        throw new BadRequestException('Purchase orders with receipts, invoices, or returns cannot be cancelled');
+      if (
+        ['partial', 'received', 'invoiced', 'closed'].includes(order.status) ||
+        (await this.repo.hasOpenInvoicesForOrder(order.tenantId, id)) ||
+        (await this.repo.hasOpenReturnsForOrder(order.tenantId, id))
+      ) {
+        throw new BadRequestException(
+          'Purchase orders with receipts, invoices, or returns cannot be cancelled',
+        );
       }
       const receivedLines = await this.prisma.documentLine.findMany({
         where: { documentId: order.documentId },
         select: { receivedQuantity: true },
       });
       if (receivedLines.some((line) => Number(line.receivedQuantity ?? 0) > 0)) {
-        throw new BadRequestException('A purchase order with received quantities cannot be cancelled');
+        throw new BadRequestException(
+          'A purchase order with received quantities cannot be cancelled',
+        );
       }
     }
     const updated = await this.repo.transitionOrderStatus(id, order.tenantId, order.status, status);
@@ -430,43 +537,74 @@ export class PurchaseOrderService {
 
   async delete(id: string, tenantId?: string) {
     const order = await this.repo.findOrderById(id);
-    if (!order || (tenantId && order.tenantId !== tenantId)) throw new NotFoundException('Purchase order not found');
-    if (['partial', 'received'].includes(order.status)) throw new BadRequestException('Received orders cannot be deleted');
+    if (!order || (tenantId && order.tenantId !== tenantId))
+      throw new NotFoundException('Purchase order not found');
+    if (['partial', 'received'].includes(order.status))
+      throw new BadRequestException('Received orders cannot be deleted');
     await this.repo.deleteOrder(id);
   }
 
   async approve(id: string, tenantId?: string, userId?: string) {
     const order = await this.repo.findOrderById(id);
-    if (!order || (tenantId && order.tenantId !== tenantId)) throw new NotFoundException('Purchase order not found');
+    if (!order || (tenantId && order.tenantId !== tenantId))
+      throw new NotFoundException('Purchase order not found');
     if (!['pending', 'issued'].includes(order.status)) {
       throw new BadRequestException('Only issued purchase orders can be approved');
     }
-    const updated = await this.repo.transitionOrderStatus(id, order.tenantId, order.status, 'approved');
+    const updated = await this.repo.transitionOrderStatus(
+      id,
+      order.tenantId,
+      order.status,
+      'approved',
+    );
     if (!updated) throw new ConflictException('Purchase order status changed; reload and retry');
     return updated;
   }
 
   async markInTransit(id: string, tenantId?: string) {
     const order = await this.repo.findOrderById(id);
-    if (!order || (tenantId && order.tenantId !== tenantId)) throw new NotFoundException('Purchase order not found');
-    const updated = await this.repo.transitionOrderStatus(id, order.tenantId, 'approved', 'in_transit');
-    if (!updated) throw new BadRequestException('Only approved purchase orders can be marked in transit');
+    if (!order || (tenantId && order.tenantId !== tenantId))
+      throw new NotFoundException('Purchase order not found');
+    const updated = await this.repo.transitionOrderStatus(
+      id,
+      order.tenantId,
+      'approved',
+      'in_transit',
+    );
+    if (!updated)
+      throw new BadRequestException('Only approved purchase orders can be marked in transit');
     return updated;
   }
 
-  async returnOrder(id: string, data: {
-    reason: string; reasonCode?: string; resolution?: string; supplierCreditNo?: string; warehouseId?: string;
-    subtotal: number; taxAmount: number; total: number;
-    lines: Array<{
-      purchaseOrderLineId: string; productId?: string; warehouseId?: string;
-      quantity: number; unitPrice: number;
-    }>;
-    userId?: string;
-  }, tenantId?: string) {
+  async returnOrder(
+    id: string,
+    data: {
+      reason: string;
+      reasonCode?: string;
+      resolution?: string;
+      supplierCreditNo?: string;
+      warehouseId?: string;
+      subtotal: number;
+      taxAmount: number;
+      total: number;
+      lines: Array<{
+        purchaseOrderLineId: string;
+        productId?: string;
+        warehouseId?: string;
+        quantity: number;
+        unitPrice: number;
+      }>;
+      userId?: string;
+    },
+    tenantId?: string,
+  ) {
     const order = await this.repo.findOrderById(id);
-    if (!order || (tenantId && order.tenantId !== tenantId)) throw new NotFoundException('Purchase order not found');
+    if (!order || (tenantId && order.tenantId !== tenantId))
+      throw new NotFoundException('Purchase order not found');
     if (!['partial', 'received', 'invoiced'].includes(order.status)) {
-      throw new BadRequestException('Only partially or fully received purchase orders can be returned');
+      throw new BadRequestException(
+        'Only partially or fully received purchase orders can be returned',
+      );
     }
     const ret = await this.repo.createReturn({
       tenantId: order.tenantId,
@@ -488,16 +626,40 @@ export class PurchaseOrderService {
     return ret;
   }
 
-  async receive(id: string, dto?: { operationId?: string; lines: ReceiptLine[]; dispatchGuide?: ReceiptGuide }, context?: ReceiptContext) {
-    if (!dto?.lines?.length) throw new BadRequestException('At least one received line is required');
+  async receive(
+    id: string,
+    dto?: { operationId?: string; lines: ReceiptLine[]; dispatchGuide?: ReceiptGuide },
+    context?: ReceiptContext,
+  ) {
+    if (!dto?.lines?.length)
+      throw new BadRequestException('At least one received line is required');
     const seen = new Set<string>();
     for (const line of dto.lines) {
-      const validQuantity = Number.isFinite(line.quantity) && line.quantity > 0 && Math.abs(line.quantity * 10000 - Math.round(line.quantity * 10000)) <= 1e-7;
+      const validQuantity =
+        Number.isFinite(line.quantity) &&
+        line.quantity > 0 &&
+        Math.abs(line.quantity * 10000 - Math.round(line.quantity * 10000)) <= 1e-7;
       const damaged = line.damagedQuantity ?? 0;
-      const validDamaged = Number.isFinite(damaged) && damaged >= 0 && damaged <= line.quantity && Math.abs(damaged * 10000 - Math.round(damaged * 10000)) <= 1e-7;
-      const validUnitCost = line.unitCost === undefined || (Number.isFinite(line.unitCost) && line.unitCost > 0 && Math.abs(line.unitCost * 10000 - Math.round(line.unitCost * 10000)) <= 1e-7);
-      if (!line.lineId || seen.has(line.lineId) || !validQuantity || !validDamaged || !validUnitCost) {
-        throw new BadRequestException('Receipt lines require unique lines, valid quantities, damage and unit cost');
+      const validDamaged =
+        Number.isFinite(damaged) &&
+        damaged >= 0 &&
+        damaged <= line.quantity &&
+        Math.abs(damaged * 10000 - Math.round(damaged * 10000)) <= 1e-7;
+      const validUnitCost =
+        line.unitCost === undefined ||
+        (Number.isFinite(line.unitCost) &&
+          line.unitCost > 0 &&
+          Math.abs(line.unitCost * 10000 - Math.round(line.unitCost * 10000)) <= 1e-7);
+      if (
+        !line.lineId ||
+        seen.has(line.lineId) ||
+        !validQuantity ||
+        !validDamaged ||
+        !validUnitCost
+      ) {
+        throw new BadRequestException(
+          'Receipt lines require unique lines, valid quantities, damage and unit cost',
+        );
       }
       seen.add(line.lineId);
     }
@@ -510,7 +672,11 @@ export class PurchaseOrderService {
           tenantId: context.tenantId,
           operationType: 'purchasing.receipt',
           operationId,
-          payloadHash: OperationIdempotencyService.hashPayload({ id, lines: receivedLines, dispatchGuide }),
+          payloadHash: OperationIdempotencyService.hashPayload({
+            id,
+            lines: receivedLines,
+            dispatchGuide,
+          }),
         }
       : null;
     if (claim) {
@@ -525,22 +691,34 @@ export class PurchaseOrderService {
       }
     }
 
-    const result = await this.repo.receiveOrder(id, {
-      operationId,
-      lines: dto.lines,
-      dispatchGuide: dto.dispatchGuide,
-    }, context);
+    const result = await this.repo.receiveOrder(
+      id,
+      {
+        operationId,
+        lines: dto.lines,
+        dispatchGuide: dto.dispatchGuide,
+      },
+      context,
+    );
     if (claim) await this.idempotency!.complete(claim, result.order.id);
     return result.order;
   }
 
-  async completeReceive(id: string, dto: { operationId?: string; dispatchGuide?: ReceiptGuide } = {}, context?: ReceiptContext) {
+  async completeReceive(
+    id: string,
+    dto: { operationId?: string; dispatchGuide?: ReceiptGuide } = {},
+    context?: ReceiptContext,
+  ) {
     if (!context) throw new BadRequestException('Receipt tenant and actor are required');
-    const result = await this.repo.receiveOrder(id, {
-      operationId: dto.operationId ?? randomUUID(),
-      complete: true,
-      dispatchGuide: dto.dispatchGuide,
-    }, context);
+    const result = await this.repo.receiveOrder(
+      id,
+      {
+        operationId: dto.operationId ?? randomUUID(),
+        complete: true,
+        dispatchGuide: dto.dispatchGuide,
+      },
+      context,
+    );
     return result.order;
   }
 }

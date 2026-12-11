@@ -1,5 +1,9 @@
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
-import { SUPPORTED_CURRENCY_CODES, isKnownCurrency, normalizeCurrency } from '@/common/utils/currency';
+import {
+  SUPPORTED_CURRENCY_CODES,
+  isKnownCurrency,
+  normalizeCurrency,
+} from '@/common/utils/currency';
 import { PrismaService } from '@/infrastructure/database/prisma.service';
 
 const DENOMINATION_SEEDS: Record<string, number[]> = {
@@ -59,7 +63,7 @@ export class CurrencyConfigService {
           currency,
           isBase,
           isEnabled: isBase || row?.isEnabled === true,
-          displayOrder: isBase ? 0 : row?.displayOrder ?? 10 + index,
+          displayOrder: isBase ? 0 : (row?.displayOrder ?? 10 + index),
         };
       })
       .sort(
@@ -70,7 +74,10 @@ export class CurrencyConfigService {
       );
   }
 
-  async listEffectiveCurrencies(tenantId: string, branchId?: string | null): Promise<EffectiveCurrency[]> {
+  async listEffectiveCurrencies(
+    tenantId: string,
+    branchId?: string | null,
+  ): Promise<EffectiveCurrency[]> {
     const rows = await this.listTenantCurrencies(tenantId);
     const byCurrency = new Map<string, EffectiveCurrency>(
       rows.map((row) => [
@@ -111,7 +118,10 @@ export class CurrencyConfigService {
     );
   }
 
-  async resolveReferenceCurrency(tenantId: string, branchId?: string | null): Promise<PricingCurrency> {
+  async resolveReferenceCurrency(
+    tenantId: string,
+    branchId?: string | null,
+  ): Promise<PricingCurrency> {
     const tenant = await this.getTenant(tenantId);
     const baseCurrency = normalizeCurrency(tenant.baseCurrency);
     const tenantReference = tenant.referenceCurrency

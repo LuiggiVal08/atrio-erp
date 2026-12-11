@@ -9,11 +9,7 @@ import {
   payrollLoanFormSchema,
   type PayrollLoanFormValues,
 } from '@/shared/validation/payroll-loan';
-import {
-  useCreateEmployeeLoan,
-  useEmployeeLoans,
-  usePayrollEmployees,
-} from '../hooks/usePayrolls';
+import { useCreateEmployeeLoan, useEmployeeLoans, usePayrollEmployees } from '../hooks/usePayrolls';
 
 const defaultValuesFor = (baseCurrency: string): PayrollLoanFormValues => ({
   relationshipId: '',
@@ -32,7 +28,9 @@ export function PayrollLoansView() {
   const [serverError, setServerError] = useState('');
   const employees = employeesQuery.data ?? [];
   const loans = loansQuery.data ?? [];
-  const employeeNames = new Map(employees.map((employee) => [employee.relationshipId, employee.employeeName]));
+  const employeeNames = new Map(
+    employees.map((employee) => [employee.relationshipId, employee.employeeName]),
+  );
 
   const form = useForm({
     defaultValues: defaultValuesFor(baseCurrency),
@@ -69,7 +67,11 @@ export function PayrollLoansView() {
   }
 
   if (employeesQuery.isError || loansQuery.isError) {
-    return <p role="alert" className="p-6 text-sm text-error">{t('payroll.loadError')}</p>;
+    return (
+      <p role="alert" className="p-6 text-sm text-error">
+        {t('payroll.loadError')}
+      </p>
+    );
   }
 
   return (
@@ -80,7 +82,9 @@ export function PayrollLoansView() {
             <HandCoins size={18} className="text-accent" aria-hidden="true" />
             {t('payroll.loansTitle')}
           </h2>
-          <p className="mt-1 max-w-3xl text-xs leading-5 text-text-secondary">{t('payroll.loansDescription')}</p>
+          <p className="mt-1 max-w-3xl text-xs leading-5 text-text-secondary">
+            {t('payroll.loansDescription')}
+          </p>
         </div>
 
         <form
@@ -158,22 +162,45 @@ export function PayrollLoansView() {
             </thead>
             <tbody>
               {loans.length === 0 ? (
-                <tr><td colSpan={7} className="px-4 py-8 text-center text-text-secondary">{t('payroll.noLoans')}</td></tr>
-              ) : loans.map((loan) => (
-                <tr key={loan.id} className="border-b border-border last:border-0">
-                  <td className="px-4 py-3 text-text-primary">{employeeNames.get(loan.relationshipId) ?? loan.relationshipId}</td>
-                  <td className="px-4 py-3 text-right font-mono text-text-primary">{formatMoney(loan.principal, loan.currency)}</td>
-                  <td className="px-4 py-3 text-right font-mono text-text-secondary">{formatMoney(loan.installmentAmount, loan.currency)}</td>
-                  <td className="px-4 py-3 text-text-secondary">{loan.paidInstallments} / {loan.installmentCount}</td>
-                  <td className="px-4 py-3 text-right font-mono text-text-primary">{formatMoney(loan.outstandingBalance, loan.currency)}</td>
-                  <td className="max-w-64 truncate px-4 py-3 text-text-secondary" title={loan.reason}>{loan.reason}</td>
-                  <td className="px-4 py-3">
-                    <span className={`rounded px-2 py-1 text-[10px] ${loan.isActive ? 'bg-warning/10 text-warning' : 'bg-success/10 text-success'}`}>
-                      {loan.isActive ? t('payroll.active') : t('payroll.settled')}
-                    </span>
+                <tr>
+                  <td colSpan={7} className="px-4 py-8 text-center text-text-secondary">
+                    {t('payroll.noLoans')}
                   </td>
                 </tr>
-              ))}
+              ) : (
+                loans.map((loan) => (
+                  <tr key={loan.id} className="border-b border-border last:border-0">
+                    <td className="px-4 py-3 text-text-primary">
+                      {employeeNames.get(loan.relationshipId) ?? loan.relationshipId}
+                    </td>
+                    <td className="px-4 py-3 text-right font-mono text-text-primary">
+                      {formatMoney(loan.principal, loan.currency)}
+                    </td>
+                    <td className="px-4 py-3 text-right font-mono text-text-secondary">
+                      {formatMoney(loan.installmentAmount, loan.currency)}
+                    </td>
+                    <td className="px-4 py-3 text-text-secondary">
+                      {loan.paidInstallments} / {loan.installmentCount}
+                    </td>
+                    <td className="px-4 py-3 text-right font-mono text-text-primary">
+                      {formatMoney(loan.outstandingBalance, loan.currency)}
+                    </td>
+                    <td
+                      className="max-w-64 truncate px-4 py-3 text-text-secondary"
+                      title={loan.reason}
+                    >
+                      {loan.reason}
+                    </td>
+                    <td className="px-4 py-3">
+                      <span
+                        className={`rounded px-2 py-1 text-[10px] ${loan.isActive ? 'bg-warning/10 text-warning' : 'bg-success/10 text-success'}`}
+                      >
+                        {loan.isActive ? t('payroll.active') : t('payroll.settled')}
+                      </span>
+                    </td>
+                  </tr>
+                ))
+              )}
             </tbody>
           </table>
         </div>

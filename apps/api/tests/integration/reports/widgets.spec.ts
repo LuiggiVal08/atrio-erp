@@ -34,7 +34,14 @@ describe('Reports Widgets (integration)', () => {
     const createRes = await request(app.getHttpServer())
       .post('/api/v1/reports/widgets')
       .set('Authorization', `Bearer ${seed.token}`)
-      .send({ type: 'kpi', config: { metric: 'today_sales' }, positionX: 0, positionY: 0, width: 2, height: 1 })
+      .send({
+        type: 'kpi',
+        config: { metric: 'today_sales' },
+        positionX: 0,
+        positionY: 0,
+        width: 2,
+        height: 1,
+      })
       .expect(201);
 
     expect(createRes.body).toHaveProperty('id');
@@ -55,7 +62,14 @@ describe('Reports Widgets (integration)', () => {
     const createRes = await request(app.getHttpServer())
       .post('/api/v1/reports/widgets')
       .set('Authorization', `Bearer ${seed.token}`)
-      .send({ type: 'chart', config: { metric: 'sales_trend' }, positionX: 0, positionY: 0, width: 4, height: 2 })
+      .send({
+        type: 'chart',
+        config: { metric: 'sales_trend' },
+        positionX: 0,
+        positionY: 0,
+        width: 4,
+        height: 2,
+      })
       .expect(201);
 
     const { id } = createRes.body;
@@ -75,7 +89,14 @@ describe('Reports Widgets (integration)', () => {
     const createRes = await request(app.getHttpServer())
       .post('/api/v1/reports/widgets')
       .set('Authorization', `Bearer ${seed.token}`)
-      .send({ type: 'table', config: { metric: 'top_products' }, positionX: 0, positionY: 0, width: 4, height: 3 })
+      .send({
+        type: 'table',
+        config: { metric: 'top_products' },
+        positionX: 0,
+        positionY: 0,
+        width: 4,
+        height: 3,
+      })
       .expect(201);
 
     const { id } = createRes.body;

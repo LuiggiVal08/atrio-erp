@@ -3,24 +3,31 @@ import { PosRepository } from '../domain/pos.repository.interface';
 
 @Injectable()
 export class PosSessionService {
-  constructor(
-    @Inject('PosRepository') private readonly repo: PosRepository,
-  ) {}
+  constructor(@Inject('PosRepository') private readonly repo: PosRepository) {}
 
-  async open(data: { tenantId: string; cashRegisterId: string; userId: string; openingBalance: number; openingDenominations?: unknown }) {
+  async open(data: {
+    tenantId: string;
+    cashRegisterId: string;
+    userId: string;
+    openingBalance: number;
+    openingDenominations?: unknown;
+  }) {
     const existing = await this.repo.findOpenSession(data.tenantId, data.cashRegisterId);
     if (existing) throw new BadRequestException('A session is already open for this register');
     const sessions = await this.repo.findSessionsByTenant(data.tenantId);
-    const openForUser = sessions.find((session) => session.status === 'open' && session.userId === data.userId);
+    const openForUser = sessions.find(
+      (session) => session.status === 'open' && session.userId === data.userId,
+    );
     if (openForUser) throw new BadRequestException('Ya tiene una caja abierta');
     let openingDenominations = data.openingDenominations;
     if (!openingDenominations) {
       const previous = sessions
-        .filter((session) =>
-          session.cashRegisterId === data.cashRegisterId &&
-          session.status === 'closed' &&
-          session.closedAt &&
-          session.closingDenominations,
+        .filter(
+          (session) =>
+            session.cashRegisterId === data.cashRegisterId &&
+            session.status === 'closed' &&
+            session.closedAt &&
+            session.closingDenominations,
         )
         .sort((a, b) => b.closedAt!.getTime() - a.closedAt!.getTime())[0];
       openingDenominations = previous?.closingDenominations;
@@ -28,11 +35,16 @@ export class PosSessionService {
     return this.repo.createSession({ ...data, openingDenominations });
   }
 
-  async close(id: string, closingBalance: number, details?: {
-    closingDifference?: number;
-    closingNote?: string;
-    closingDenominations?: unknown;
-  }, tenantId?: string) {
+  async close(
+    id: string,
+    closingBalance: number,
+    details?: {
+      closingDifference?: number;
+      closingNote?: string;
+      closingDenominations?: unknown;
+    },
+    tenantId?: string,
+  ) {
     const session = tenantId
       ? await this.repo.findSessionByTenant(id, tenantId)
       : await this.repo.findSessionById(id);
@@ -41,7 +53,9 @@ export class PosSessionService {
     const difference = details?.closingDifference;
     const note = details?.closingNote?.trim();
     if (difference !== undefined && difference !== 0 && !note) {
-      throw new BadRequestException('La observación es obligatoria cuando existe un sobrante o faltante');
+      throw new BadRequestException(
+        'La observación es obligatoria cuando existe un sobrante o faltante',
+      );
     }
     return this.repo.closeSession(id, closingBalance, details);
   }

@@ -4,8 +4,17 @@ import { useForm } from '@tanstack/react-form';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useSearchParams } from 'react-router-dom';
 import {
-  User, Camera, Mail, Globe, Building2, Shield, Phone,
-  LockKeyhole, Briefcase, ShieldCheck, LogOut,
+  User,
+  Camera,
+  Mail,
+  Globe,
+  Building2,
+  Shield,
+  Phone,
+  LockKeyhole,
+  Briefcase,
+  ShieldCheck,
+  LogOut,
   type LucideIcon,
 } from 'lucide-react';
 import { useTranslation } from '@/shared/hooks/useTranslation';
@@ -122,35 +131,38 @@ export function ProfileView() {
     [securityQuery.data],
   );
 
-  const profileInitialValues = useMemo<ProfileInfoValues>(() => ({
-    name: profileQuery.data?.name ?? user?.name ?? '',
-    locale: profileQuery.data?.locale ?? user?.locale ?? 'es',
-    phone: profileQuery.data?.phone ?? user?.phone ?? '',
-    employeeId: profileQuery.data?.employeeId ?? null,
-  }), [
-    profileQuery.data?.name,
-    profileQuery.data?.locale,
-    profileQuery.data?.phone,
-    profileQuery.data?.employeeId,
-    user?.name,
-    user?.locale,
-    user?.phone,
-  ]);
-
-  const securityInitialValues = useMemo<SecurityQuestionsValues>(() => ({
-    currentPassword: verifiedPassword,
-    answers: defaultSecurityAnswers.map((item) => {
-      const match = configuredQuestions.find((entry) => entry.position === item.position);
-      return { ...item, question: match?.question ?? '', answer: '' };
+  const profileInitialValues = useMemo<ProfileInfoValues>(
+    () => ({
+      name: profileQuery.data?.name ?? user?.name ?? '',
+      locale: profileQuery.data?.locale ?? user?.locale ?? 'es',
+      phone: profileQuery.data?.phone ?? user?.phone ?? '',
+      employeeId: profileQuery.data?.employeeId ?? null,
     }),
-  }), [configuredQuestions, verifiedPassword]);
+    [
+      profileQuery.data?.name,
+      profileQuery.data?.locale,
+      profileQuery.data?.phone,
+      profileQuery.data?.employeeId,
+      user?.name,
+      user?.locale,
+      user?.phone,
+    ],
+  );
+
+  const securityInitialValues = useMemo<SecurityQuestionsValues>(
+    () => ({
+      currentPassword: verifiedPassword,
+      answers: defaultSecurityAnswers.map((item) => {
+        const match = configuredQuestions.find((entry) => entry.position === item.position);
+        return { ...item, question: match?.question ?? '', answer: '' };
+      }),
+    }),
+    [configuredQuestions, verifiedPassword],
+  );
 
   const reportError = (form: AnyReactForm, error: unknown, fallback: string) => {
     const result = applyServerErrors(form, error);
-    toastService.error(
-      t('common.error'),
-      resolveServerErrorMessage(result, fallback) || fallback,
-    );
+    toastService.error(t('common.error'), resolveServerErrorMessage(result, fallback) || fallback);
   };
 
   const profileForm = useForm({
@@ -300,14 +312,16 @@ export function ProfileView() {
     }
   };
 
-
   return (
     <div className="flex h-full flex-col">
       <div className="flex items-center justify-between border-b border-border px-6 py-3">
         <h1 className="text-lg font-bold text-text-primary">{t('sidebar.profile.label')}</h1>
         <button
           type="button"
-          onClick={() => { useAuthStore.getState().logout(); window.location.href = '/login'; }}
+          onClick={() => {
+            useAuthStore.getState().logout();
+            window.location.href = '/login';
+          }}
           className="flex items-center gap-1.5 rounded-lg border border-border min-h-10 px-5 py-2.5 text-sm font-semibold text-text-secondary transition-colors hover:bg-surface-hover hover:text-text-primary"
           title={t('profile.logoutHint')}
         >
@@ -352,14 +366,26 @@ export function ProfileView() {
             </div>
           ) : tab === 'profile' ? (
             <>
-              <SectionCard icon={Camera} title={t('profile.photo.title')} description={t('profile.photo.description')}>
+              <SectionCard
+                icon={Camera}
+                title={t('profile.photo.title')}
+                description={t('profile.photo.description')}
+              >
                 <div className="flex flex-col items-center gap-3">
                   <div className="group relative">
                     <div className="flex h-28 w-28 items-center justify-center overflow-hidden rounded-full bg-accent/10 text-accent ring-4 ring-accent/20">
                       {displayUrl ? (
-                        <img src={displayUrl} alt={user?.name ?? ''} className="h-full w-full object-cover" />
+                        <img
+                          src={displayUrl}
+                          alt={user?.name ?? ''}
+                          className="h-full w-full object-cover"
+                        />
                       ) : (
-                        <Avatar name={user?.name || user?.email || 'user'} size={112} alt={user?.name ?? 'Profile'} />
+                        <Avatar
+                          name={user?.name || user?.email || 'user'}
+                          size={112}
+                          alt={user?.name ?? 'Profile'}
+                        />
                       )}
                     </div>
                     <button
@@ -380,7 +406,9 @@ export function ProfileView() {
                     />
                   </div>
                   {uploading && (
-                    <span className="text-xs text-text-secondary">{t('profile.photo.uploading')}</span>
+                    <span className="text-xs text-text-secondary">
+                      {t('profile.photo.uploading')}
+                    </span>
                   )}
                   {displayUrl && !uploading && (
                     <button
@@ -414,7 +442,10 @@ export function ProfileView() {
                   description={t('profile.info.description')}
                   footer={
                     <profileForm.Subscribe
-                      selector={(state) => ({ submitting: state.isSubmitting, name: state.values.name })}
+                      selector={(state) => ({
+                        submitting: state.isSubmitting,
+                        name: state.values.name,
+                      })}
                     >
                       {({ submitting, name }) => (
                         <button
@@ -434,7 +465,12 @@ export function ProfileView() {
                         <User size={13} />
                         {t('auth.name')}
                       </div>
-                      <FormInput form={profileForm} name="name" ariaLabel={t('auth.name')} required />
+                      <FormInput
+                        form={profileForm}
+                        name="name"
+                        ariaLabel={t('auth.name')}
+                        required
+                      />
                     </div>
                     <div>
                       <label className="mb-1.5 flex items-center gap-1.5 text-xs font-medium text-text-secondary">
@@ -599,7 +635,10 @@ export function ProfileView() {
                     description={t('profile.security.verifyDescription')}
                     footer={
                       <verifyForm.Subscribe
-                        selector={(state) => ({ submitting: state.isSubmitting, password: state.values.password })}
+                        selector={(state) => ({
+                          submitting: state.isSubmitting,
+                          password: state.values.password,
+                        })}
                       >
                         {({ submitting, password }) => (
                           <button
@@ -641,74 +680,76 @@ export function ProfileView() {
                   <SectionCard
                     icon={ShieldCheck}
                     title={t('profile.security.questionsTitle')}
-                  description={t('profile.security.questionsDescription')}
-                  footer={
-                    <securityForm.Subscribe selector={(state) => state.isSubmitting}>
-                      {(submitting) => (
+                    description={t('profile.security.questionsDescription')}
+                    footer={
+                      <securityForm.Subscribe selector={(state) => state.isSubmitting}>
+                        {(submitting) => (
+                          <button
+                            type="submit"
+                            disabled={submitting}
+                            className="rounded-lg bg-accent min-h-10 px-5 py-2.5 text-sm font-semibold text-on-accent hover:bg-accent-hover disabled:opacity-50"
+                          >
+                            {submitting ? t('common.loading') : t('profile.security.saveQuestions')}
+                          </button>
+                        )}
+                      </securityForm.Subscribe>
+                    }
+                  >
+                    <div className="mb-4 flex items-center justify-between gap-4">
+                      <div className="flex items-center gap-4">
+                        <span className="text-xs text-text-secondary">
+                          {t('profile.security.verifiedHint')}
+                        </span>
                         <button
-                          type="submit"
-                          disabled={submitting}
-                          className="rounded-lg bg-accent min-h-10 px-5 py-2.5 text-sm font-semibold text-on-accent hover:bg-accent-hover disabled:opacity-50"
+                          type="button"
+                          onClick={() => {
+                            setVerifiedPassword('');
+                            setSecurityUnlocked(false);
+                            setShowAnswers(false);
+                          }}
+                          className="text-xs font-semibold text-accent hover:underline"
                         >
-                          {submitting ? t('common.loading') : t('profile.security.saveQuestions')}
+                          {t('profile.security.changePassword')}
                         </button>
-                      )}
-                    </securityForm.Subscribe>
-                  }
-                >
-                  <div className="mb-4 flex items-center justify-between gap-4">
-                    <div className="flex items-center gap-4">
-                      <span className="text-xs text-text-secondary">{t('profile.security.verifiedHint')}</span>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setVerifiedPassword('');
-                          setSecurityUnlocked(false);
-                          setShowAnswers(false);
-                        }}
-                        className="text-xs font-semibold text-accent hover:underline"
-                      >
-                        {t('profile.security.changePassword')}
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => setShowAnswers((current) => !current)}
-                        className="text-xs font-semibold text-accent hover:underline"
-                      >
-                        {showAnswers
-                          ? t('profile.security.hideAnswers')
-                          : t('profile.security.showAnswers')}
-                      </button>
-                    </div>
-                    {configuredQuestions.length === 3 && (
-                      <span className="rounded-full bg-success/10 px-2 py-0.5 text-[10px] font-semibold text-success">
-                        {t('profile.security.configured')}
-                      </span>
-                    )}
-                  </div>
-                  <div className="space-y-4">
-                    {defaultSecurityAnswers.map((item, index) => (
-                      <div key={item.position} className="grid grid-cols-1 gap-3 md:grid-cols-2">
-                        <FormSelect
-                          form={securityForm}
-                          name={`answers[${index}].question`}
-                          ariaLabel={`${t('profile.security.questionLabel')} ${item.position}`}
-                          placeholder={t('profile.security.selectQuestion')}
-                          options={securityQuestionOptions}
-                        />
-                        <FormInput
-                          form={securityForm}
-                          name={`answers[${index}].answer`}
-                          type={showAnswers ? 'text' : 'password'}
-                          ariaLabel={`${t('profile.security.answerLabel')} ${item.position}`}
-                          placeholder={t('profile.security.answerPlaceholder')}
-                          autoComplete="off"
-                        />
+                        <button
+                          type="button"
+                          onClick={() => setShowAnswers((current) => !current)}
+                          className="text-xs font-semibold text-accent hover:underline"
+                        >
+                          {showAnswers
+                            ? t('profile.security.hideAnswers')
+                            : t('profile.security.showAnswers')}
+                        </button>
                       </div>
-                    ))}
-                  </div>
-                </SectionCard>
-              </form>
+                      {configuredQuestions.length === 3 && (
+                        <span className="rounded-full bg-success/10 px-2 py-0.5 text-[10px] font-semibold text-success">
+                          {t('profile.security.configured')}
+                        </span>
+                      )}
+                    </div>
+                    <div className="space-y-4">
+                      {defaultSecurityAnswers.map((item, index) => (
+                        <div key={item.position} className="grid grid-cols-1 gap-3 md:grid-cols-2">
+                          <FormSelect
+                            form={securityForm}
+                            name={`answers[${index}].question`}
+                            ariaLabel={`${t('profile.security.questionLabel')} ${item.position}`}
+                            placeholder={t('profile.security.selectQuestion')}
+                            options={securityQuestionOptions}
+                          />
+                          <FormInput
+                            form={securityForm}
+                            name={`answers[${index}].answer`}
+                            type={showAnswers ? 'text' : 'password'}
+                            ariaLabel={`${t('profile.security.answerLabel')} ${item.position}`}
+                            placeholder={t('profile.security.answerPlaceholder')}
+                            autoComplete="off"
+                          />
+                        </div>
+                      ))}
+                    </div>
+                  </SectionCard>
+                </form>
               )}
             </>
           )}
@@ -718,7 +759,13 @@ export function ProfileView() {
   );
 }
 
-function SectionCard({ icon: Icon, title, description, children, footer }: {
+function SectionCard({
+  icon: Icon,
+  title,
+  description,
+  children,
+  footer,
+}: {
   icon: LucideIcon;
   title: string;
   description?: string;
@@ -735,7 +782,9 @@ function SectionCard({ icon: Icon, title, description, children, footer }: {
         </div>
       </div>
       {children}
-      {footer && <div className="mt-5 flex items-center gap-3 border-t border-border pt-4">{footer}</div>}
+      {footer && (
+        <div className="mt-5 flex items-center gap-3 border-t border-border pt-4">{footer}</div>
+      )}
     </section>
   );
 }

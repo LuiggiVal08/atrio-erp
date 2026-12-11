@@ -39,30 +39,74 @@ describe('CashMovementService', () => {
   it('should register an incoming movement', async () => {
     (mockRepo.findRegisterById as jest.Mock).mockResolvedValue({ id: 'reg-1', balance: 0 });
     (mockRepo.updateRegisterBalance as jest.Mock).mockResolvedValue({});
-    (mockRepo.createMovement as jest.Mock).mockResolvedValue({ id: 'mov-1', type: 'in', amount: 500 });
-    const result = await service.register({ tenantId: 'tenant-1', cashRegisterId: 'reg-1', type: 'in', amount: 500, userId: 'user-1' });
+    (mockRepo.createMovement as jest.Mock).mockResolvedValue({
+      id: 'mov-1',
+      type: 'in',
+      amount: 500,
+    });
+    const result = await service.register({
+      tenantId: 'tenant-1',
+      cashRegisterId: 'reg-1',
+      type: 'in',
+      amount: 500,
+      userId: 'user-1',
+    });
     expect(result).toHaveProperty('id', 'mov-1');
   });
 
   it('should reject outgoing movement with insufficient balance', async () => {
     (mockRepo.findRegisterById as jest.Mock).mockResolvedValue({ id: 'reg-1', balance: 100 });
-    await expect(service.register({ tenantId: 'tenant-1', cashRegisterId: 'reg-1', type: 'out', amount: 200, userId: 'user-1' })).rejects.toThrow('Insufficient balance');
+    await expect(
+      service.register({
+        tenantId: 'tenant-1',
+        cashRegisterId: 'reg-1',
+        type: 'out',
+        amount: 200,
+        userId: 'user-1',
+      }),
+    ).rejects.toThrow('Insufficient balance');
   });
 
   it('should reject zero or negative amount', async () => {
-    await expect(service.register({ tenantId: 'tenant-1', cashRegisterId: 'reg-1', type: 'in', amount: 0, userId: 'user-1' })).rejects.toThrow('Amount must be positive');
+    await expect(
+      service.register({
+        tenantId: 'tenant-1',
+        cashRegisterId: 'reg-1',
+        type: 'in',
+        amount: 0,
+        userId: 'user-1',
+      }),
+    ).rejects.toThrow('Amount must be positive');
   });
 
   it('should reject movement for non-existent register', async () => {
     (mockRepo.findRegisterById as jest.Mock).mockResolvedValue(null);
-    await expect(service.register({ tenantId: 'tenant-1', cashRegisterId: 'missing', type: 'out', amount: 50, userId: 'user-1' })).rejects.toThrow('Cash register not found');
+    await expect(
+      service.register({
+        tenantId: 'tenant-1',
+        cashRegisterId: 'missing',
+        type: 'out',
+        amount: 50,
+        userId: 'user-1',
+      }),
+    ).rejects.toThrow('Cash register not found');
   });
 
   it('should register outgoing movement with sufficient balance', async () => {
     (mockRepo.findRegisterById as jest.Mock).mockResolvedValue({ id: 'reg-1', balance: 500 });
     (mockRepo.updateRegisterBalance as jest.Mock).mockResolvedValue({});
-    (mockRepo.createMovement as jest.Mock).mockResolvedValue({ id: 'mov-2', type: 'out', amount: 300 });
-    const result = await service.register({ tenantId: 'tenant-1', cashRegisterId: 'reg-1', type: 'out', amount: 300, userId: 'user-1' });
+    (mockRepo.createMovement as jest.Mock).mockResolvedValue({
+      id: 'mov-2',
+      type: 'out',
+      amount: 300,
+    });
+    const result = await service.register({
+      tenantId: 'tenant-1',
+      cashRegisterId: 'reg-1',
+      type: 'out',
+      amount: 300,
+      userId: 'user-1',
+    });
     expect(result).toHaveProperty('id', 'mov-2');
   });
 
@@ -82,25 +126,30 @@ describe('CashMovementService', () => {
       },
       currencyRate: { findFirst: jest.fn() },
     };
-    const transactionRunner = jest.fn(async (callback: (transaction: typeof tx) => Promise<unknown>) =>
-      callback(tx),
+    const transactionRunner = jest.fn(
+      async (callback: (transaction: typeof tx) => Promise<unknown>) => callback(tx),
     );
     const prisma = { $transaction: transactionRunner } as unknown as PrismaService;
     const bankService = new CashMovementService(mockRepo, prisma);
     const finalize = jest.fn().mockResolvedValue(undefined);
 
-    await bankService.registerPayrollBankOutflow({
-      tenantId: 'tenant-1',
-      bankAccountId: 'bank-1',
-      payrollPeriodId: 'period-1',
-      userId: 'user-1',
-      payments: [{ currency: 'USD', amount: 125 }],
-    }, finalize);
+    await bankService.registerPayrollBankOutflow(
+      {
+        tenantId: 'tenant-1',
+        bankAccountId: 'bank-1',
+        payrollPeriodId: 'period-1',
+        userId: 'user-1',
+        payments: [{ currency: 'USD', amount: 125 }],
+      },
+      finalize,
+    );
 
-    expect(tx.bankAccount.updateMany).toHaveBeenCalledWith(expect.objectContaining({
-      where: expect.objectContaining({ balance: { gte: 125 } }),
-      data: { balance: { decrement: 125 } },
-    }));
+    expect(tx.bankAccount.updateMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: expect.objectContaining({ balance: { gte: 125 } }),
+        data: { balance: { decrement: 125 } },
+      }),
+    );
     expect(tx.bankMovement.create).toHaveBeenCalledWith({
       data: expect.objectContaining({
         bankAccountId: 'bank-1',
@@ -131,27 +180,34 @@ describe('CashMovementService', () => {
       tenant: { findUnique: jest.fn().mockResolvedValue({ baseCurrency: 'VES' }) },
       currencyRate: { findFirst: jest.fn() },
     };
-    const transactionRunner = jest.fn(async (callback: (transaction: typeof tx) => Promise<unknown>) =>
-      callback(tx),
+    const transactionRunner = jest.fn(
+      async (callback: (transaction: typeof tx) => Promise<unknown>) => callback(tx),
     );
-    const bankService = new CashMovementService(mockRepo, { $transaction: transactionRunner } as unknown as PrismaService);
+    const bankService = new CashMovementService(mockRepo, {
+      $transaction: transactionRunner,
+    } as unknown as PrismaService);
     const finalize = jest.fn().mockResolvedValue(undefined);
 
-    await bankService.registerPurchaseInvoiceBankOutflow({
-      tenantId: 'tenant-1',
-      bankAccountId: 'bank-1',
-      invoiceId: 'invoice-1',
-      userId: 'user-1',
-      currency: 'USD',
-      amount: 125,
-      paymentReference: 'PAY-BANK-1',
-      paymentMethod: 'transfer',
-    }, finalize);
+    await bankService.registerPurchaseInvoiceBankOutflow(
+      {
+        tenantId: 'tenant-1',
+        bankAccountId: 'bank-1',
+        invoiceId: 'invoice-1',
+        userId: 'user-1',
+        currency: 'USD',
+        amount: 125,
+        paymentReference: 'PAY-BANK-1',
+        paymentMethod: 'transfer',
+      },
+      finalize,
+    );
 
-    expect(tx.bankAccount.updateMany).toHaveBeenCalledWith(expect.objectContaining({
-      where: expect.objectContaining({ balance: { gte: 125 } }),
-      data: { balance: { decrement: 125 } },
-    }));
+    expect(tx.bankAccount.updateMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: expect.objectContaining({ balance: { gte: 125 } }),
+        data: { balance: { decrement: 125 } },
+      }),
+    );
     expect(tx.bankMovement.create).toHaveBeenCalledWith({
       data: expect.objectContaining({
         tenantId: 'tenant-1',

@@ -49,7 +49,8 @@ export function PosKeyboardProvider({
   useEffect(() => {
     const handler = (e: KeyboardEvent) => {
       const target = e.target as HTMLElement;
-      const isInput = target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.isContentEditable;
+      const isInput =
+        target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.isContentEditable;
       const ctrl = e.ctrlKey || e.metaKey;
 
       if (e.key === 'F1') return;
@@ -77,7 +78,10 @@ export function PosKeyboardProvider({
       if (e.key === 'Escape') {
         e.preventDefault();
         const state = usePosStore.getState();
-        if (state.ui.helpOpen) { state.setHelpOpen(false); return; }
+        if (state.ui.helpOpen) {
+          state.setHelpOpen(false);
+          return;
+        }
         if (state.payment.status === 'PROCESSING') return;
         if (state.ui.customerSearchOpen) {
           state.setCustomerSearchOpen(false);

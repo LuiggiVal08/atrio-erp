@@ -16,16 +16,16 @@ export const bankAccountFormSchema = z
     reference: z.string().trim().optional(),
   })
   .refine(
-    (value) => value.kind !== 'BANK'
-      || (!!value.accountNumber && !!value.bankName && !!value.accountType),
+    (value) =>
+      value.kind !== 'BANK' || (!!value.accountNumber && !!value.bankName && !!value.accountType),
     {
       message: 'Completa banco, número de cuenta y tipo',
       path: ['bankName'],
     },
   )
-  .refine(
-    (value) => value.kind !== 'WALLET' || !!value.provider,
-    { message: 'Selecciona el proveedor', path: ['provider'] },
-  );
+  .refine((value) => value.kind !== 'WALLET' || !!value.provider, {
+    message: 'Selecciona el proveedor',
+    path: ['provider'],
+  });
 
 export type BankAccountFormValues = z.infer<typeof bankAccountFormSchema>;

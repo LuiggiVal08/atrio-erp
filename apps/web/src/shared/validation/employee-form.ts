@@ -26,7 +26,10 @@ export interface EmployeeFormSchemaOptions {
   originalSalary?: number;
 }
 
-export function createEmployeeFormSchema({ isEdit, originalSalary = 0 }: EmployeeFormSchemaOptions) {
+export function createEmployeeFormSchema({
+  isEdit,
+  originalSalary = 0,
+}: EmployeeFormSchemaOptions) {
   return z
     .object({
       firstName: z.string().trim().min(1, 'El primer nombre es obligatorio'),
@@ -114,11 +117,19 @@ export const employeePaymentFormSchema = z
         ctx.addIssue({ code: 'custom', path: ['bankName'], message: 'El banco es obligatorio.' });
       }
       if (!value.accountNumber.trim()) {
-        ctx.addIssue({ code: 'custom', path: ['accountNumber'], message: 'El número de cuenta es obligatorio.' });
+        ctx.addIssue({
+          code: 'custom',
+          path: ['accountNumber'],
+          message: 'El número de cuenta es obligatorio.',
+        });
       }
     }
     if (value.method === 'MOBILE_PAYMENT' && !value.mobilePaymentPhone.trim()) {
-      ctx.addIssue({ code: 'custom', path: ['mobilePaymentPhone'], message: 'El teléfono es obligatorio.' });
+      ctx.addIssue({
+        code: 'custom',
+        path: ['mobilePaymentPhone'],
+        message: 'El teléfono es obligatorio.',
+      });
     }
   });
 

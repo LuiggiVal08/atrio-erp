@@ -31,9 +31,7 @@ export class FiscalDriverResolver {
     if (configuredKey) {
       const driverKey = configuredKey as FiscalDriverKey;
       if (!Object.prototype.hasOwnProperty.call(DRIVER_COUNTRY, driverKey)) {
-        throw new UnsupportedFiscalDriverError(
-          `Fiscal driver "${configuredKey}" is not supported`,
-        );
+        throw new UnsupportedFiscalDriverError(`Fiscal driver "${configuredKey}" is not supported`);
       }
       if (DRIVER_COUNTRY[driverKey] !== countryCode) {
         throw new UnsupportedFiscalDriverError(

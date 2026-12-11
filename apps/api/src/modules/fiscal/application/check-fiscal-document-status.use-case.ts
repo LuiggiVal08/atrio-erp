@@ -42,9 +42,15 @@ export class CheckFiscalDocumentStatusUseCase {
         expectedStatus: FiscalStatus.SUBMITTED,
         nextStatus: FiscalStatus.FAILED,
         attempt: record.attempt,
-        result: { lastError: classified.message, metadata: { ...(record.metadata ?? {}), errorKind: classified.kind } },
+        result: {
+          lastError: classified.message,
+          metadata: { ...(record.metadata ?? {}), errorKind: classified.kind },
+        },
         artifacts: [],
-        eventType: classified.kind === 'TRANSIENT' ? 'fiscal.document.retryable_failed' : 'fiscal.document.failed',
+        eventType:
+          classified.kind === 'TRANSIENT'
+            ? 'fiscal.document.retryable_failed'
+            : 'fiscal.document.failed',
         actorId: input.actorId,
       });
     }
@@ -65,7 +71,10 @@ export class CheckFiscalDocumentStatusUseCase {
         metadata: { ...(record.metadata ?? {}), ...(outcome.metadata ?? {}) },
       },
       artifacts: outcome.artifacts ?? [],
-      eventType: outcome.status === FiscalStatus.AUTHORIZED ? 'fiscal.document.authorized' : 'fiscal.document.failed',
+      eventType:
+        outcome.status === FiscalStatus.AUTHORIZED
+          ? 'fiscal.document.authorized'
+          : 'fiscal.document.failed',
       actorId: input.actorId,
     });
   }

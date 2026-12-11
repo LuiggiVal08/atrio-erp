@@ -1,17 +1,89 @@
 import { expect, type Page } from '@playwright/test';
 
 const MOCK_PRODUCTS = [
-  { id: 'prod-1', name: 'Clavo 2" x 1/4', sku: 'CLV-001', barcode: '7791234567890', price: 150.00, stock: 100, taxRate: 16, inventoryBehavior: 'RESALE', blockOnNoStock: true },
-  { id: 'prod-2', name: 'Tornillo Allen M8', sku: 'TRN-001', barcode: '7791234567891', price: 320.50, stock: 100, taxRate: 16, inventoryBehavior: 'RESALE', blockOnNoStock: true },
-  { id: 'prod-3', name: 'Cable THHN #12', sku: 'CBL-001', barcode: '7791234567892', price: 9800.00, stock: 100, taxRate: 16, inventoryBehavior: 'RESALE', blockOnNoStock: true },
-  { id: 'prod-4', name: 'Pintura Latex Blanco 4L', sku: 'PNT-001', barcode: '7791234567893', price: 12500.00, stock: 100, taxRate: 16, inventoryBehavior: 'RESALE', blockOnNoStock: true },
-  { id: 'prod-5', name: 'Disco Corte 7"', sku: 'DSC-001', barcode: '7791234567894', price: 2250.00, stock: 100, taxRate: 16, inventoryBehavior: 'RESALE', blockOnNoStock: true },
-  { id: 'prod-6', name: 'Cinta de enmascarar', sku: 'CTA-001', barcode: '7791234567895', price: 46.50, stock: 100, taxRate: 0, inventoryBehavior: 'RESALE', blockOnNoStock: true },
+  {
+    id: 'prod-1',
+    name: 'Clavo 2" x 1/4',
+    sku: 'CLV-001',
+    barcode: '7791234567890',
+    price: 150.0,
+    stock: 100,
+    taxRate: 16,
+    inventoryBehavior: 'RESALE',
+    blockOnNoStock: true,
+  },
+  {
+    id: 'prod-2',
+    name: 'Tornillo Allen M8',
+    sku: 'TRN-001',
+    barcode: '7791234567891',
+    price: 320.5,
+    stock: 100,
+    taxRate: 16,
+    inventoryBehavior: 'RESALE',
+    blockOnNoStock: true,
+  },
+  {
+    id: 'prod-3',
+    name: 'Cable THHN #12',
+    sku: 'CBL-001',
+    barcode: '7791234567892',
+    price: 9800.0,
+    stock: 100,
+    taxRate: 16,
+    inventoryBehavior: 'RESALE',
+    blockOnNoStock: true,
+  },
+  {
+    id: 'prod-4',
+    name: 'Pintura Latex Blanco 4L',
+    sku: 'PNT-001',
+    barcode: '7791234567893',
+    price: 12500.0,
+    stock: 100,
+    taxRate: 16,
+    inventoryBehavior: 'RESALE',
+    blockOnNoStock: true,
+  },
+  {
+    id: 'prod-5',
+    name: 'Disco Corte 7"',
+    sku: 'DSC-001',
+    barcode: '7791234567894',
+    price: 2250.0,
+    stock: 100,
+    taxRate: 16,
+    inventoryBehavior: 'RESALE',
+    blockOnNoStock: true,
+  },
+  {
+    id: 'prod-6',
+    name: 'Cinta de enmascarar',
+    sku: 'CTA-001',
+    barcode: '7791234567895',
+    price: 46.5,
+    stock: 100,
+    taxRate: 0,
+    inventoryBehavior: 'RESALE',
+    blockOnNoStock: true,
+  },
 ];
 
 const MOCK_CLIENTS = [
-  { id: 'cli-1', name: 'Ferretería El Tornillo', taxId: 'J-12345678-9', documentId: 'V-12345678', email: 'ventas@tornillo.test' },
-  { id: 'cli-2', name: 'Constructora Delta CA', taxId: 'J-98765432-1', documentId: 'V-98765432', email: 'contacto@delta.test' },
+  {
+    id: 'cli-1',
+    name: 'Ferretería El Tornillo',
+    taxId: 'J-12345678-9',
+    documentId: 'V-12345678',
+    email: 'ventas@tornillo.test',
+  },
+  {
+    id: 'cli-2',
+    name: 'Constructora Delta CA',
+    taxId: 'J-98765432-1',
+    documentId: 'V-98765432',
+    email: 'contacto@delta.test',
+  },
 ];
 
 export async function setupMocks(page: Page) {
@@ -58,9 +130,32 @@ export async function setupMocks(page: Page) {
     if (url.pathname.includes('/cash-payments/payment-methods')) {
       return route.fulfill({
         json: [
-          { id: 'pm-cash', name: 'Efectivo', type: 'CASH', destinationType: 'CASH_DRAWER', commissionRate: null, isActive: true },
-          { id: 'pm-debit', name: 'Débito', type: 'CARD_POS', destinationType: 'BANK_ACCOUNT', defaultAccountId: 'bank-1', commissionRate: 0, isActive: true },
-          { id: 'pm-credit', name: 'Crédito Visa', type: 'CARD_POS', destinationType: 'BANK_ACCOUNT', defaultAccountId: 'bank-1', commissionRate: 0.03, isActive: true },
+          {
+            id: 'pm-cash',
+            name: 'Efectivo',
+            type: 'CASH',
+            destinationType: 'CASH_DRAWER',
+            commissionRate: null,
+            isActive: true,
+          },
+          {
+            id: 'pm-debit',
+            name: 'Débito',
+            type: 'CARD_POS',
+            destinationType: 'BANK_ACCOUNT',
+            defaultAccountId: 'bank-1',
+            commissionRate: 0,
+            isActive: true,
+          },
+          {
+            id: 'pm-credit',
+            name: 'Crédito Visa',
+            type: 'CARD_POS',
+            destinationType: 'BANK_ACCOUNT',
+            defaultAccountId: 'bank-1',
+            commissionRate: 0.03,
+            isActive: true,
+          },
         ],
       });
     }
@@ -68,7 +163,13 @@ export async function setupMocks(page: Page) {
     if (url.pathname.includes('/cash-payments/bank-accounts')) {
       return route.fulfill({
         json: [
-          { id: 'bank-1', bankName: 'Banco Test', accountNumber: '****1234', currency: 'VED', isActive: true },
+          {
+            id: 'bank-1',
+            bankName: 'Banco Test',
+            accountNumber: '****1234',
+            currency: 'VED',
+            isActive: true,
+          },
         ],
       });
     }
@@ -156,9 +257,7 @@ export async function setupMocks(page: Page) {
       const results = MOCK_CLIENTS.filter((c) => {
         const search = url.searchParams.get('search')?.toLowerCase() ?? '';
         return (
-          !search ||
-          c.name.toLowerCase().includes(search) ||
-          c.taxId.toLowerCase().includes(search)
+          !search || c.name.toLowerCase().includes(search) || c.taxId.toLowerCase().includes(search)
         );
       });
       return route.fulfill({ json: { data: results } });
@@ -174,7 +273,9 @@ export async function setupMocks(page: Page) {
         paymentAllocations?: Array<{ paymentMethodId?: string }>;
       };
       const base = Number(body?.total) || 0;
-      const hasSurcharge = body?.paymentAllocations?.some((item) => item.paymentMethodId === 'pm-credit');
+      const hasSurcharge = body?.paymentAllocations?.some(
+        (item) => item.paymentMethodId === 'pm-credit',
+      );
       const surchargeTotal = hasSurcharge ? Math.round(base * 0.03 * 100) / 100 : 0;
       const grandTotal = base + surchargeTotal;
       return route.fulfill({

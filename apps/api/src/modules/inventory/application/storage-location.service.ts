@@ -1,4 +1,10 @@
-import { BadRequestException, ConflictException, Injectable, Inject, NotFoundException } from '@nestjs/common';
+import {
+  BadRequestException,
+  ConflictException,
+  Injectable,
+  Inject,
+  NotFoundException,
+} from '@nestjs/common';
 import { InventoryRepository } from '../domain/inventory.repository.interface';
 import { StorageLocation, StorageLocationType } from '../domain/storage-location.entity';
 
@@ -30,7 +36,12 @@ export class StorageLocationService {
     let parent: StorageLocation | null = null;
     if (data.parentId) {
       parent = await this.repo.findStorageLocationById(data.parentId);
-      if (!parent || parent.tenantId !== tenantId || parent.warehouseId !== warehouseId || !parent.isActive) {
+      if (
+        !parent ||
+        parent.tenantId !== tenantId ||
+        parent.warehouseId !== warehouseId ||
+        !parent.isActive
+      ) {
         throw new BadRequestException('La ubicación padre no pertenece a este almacén');
       }
     }
@@ -74,10 +85,14 @@ export class StorageLocationService {
     if (!tenantId) throw new BadRequestException('Tenant context is required');
     if (data.isActive === false) {
       const children = await this.repo.findStorageLocationChildren(id);
-      if (children.some(child => child.isActive)) throw new BadRequestException('No se puede desactivar una ubicación con hijos activos');
+      if (children.some((child) => child.isActive))
+        throw new BadRequestException('No se puede desactivar una ubicación con hijos activos');
     }
-    try { return await this.repo.rewriteStorageLocation(id, tenantId, data); } catch (error: any) {
-      if (error?.code === 'P2002') throw new ConflictException('Ya existe una ubicación con ese código en esta rama');
+    try {
+      return await this.repo.rewriteStorageLocation(id, tenantId, data);
+    } catch (error: any) {
+      if (error?.code === 'P2002')
+        throw new ConflictException('Ya existe una ubicación con ese código en esta rama');
       throw error;
     }
   }
@@ -120,7 +135,10 @@ export class StorageLocationService {
     type: StorageLocationType,
   ): Promise<string> {
     const siblings = await this.repo.findStorageLocationSiblings(warehouseId, parentId);
-    return StorageLocation.nextCode(type, siblings.map((sibling) => sibling.code));
+    return StorageLocation.nextCode(
+      type,
+      siblings.map((sibling) => sibling.code),
+    );
   }
 
   private async ensureWarehouse(tenantId: string, warehouseId: string): Promise<void> {

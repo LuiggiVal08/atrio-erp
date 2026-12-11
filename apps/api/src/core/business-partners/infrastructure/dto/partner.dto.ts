@@ -1,4 +1,18 @@
-import { IsString, IsNotEmpty, IsOptional, IsIn, IsArray, IsBoolean, IsNumber, Min, Max, IsObject, ValidateNested, ArrayMinSize, IsUUID } from 'class-validator';
+import {
+  IsString,
+  IsNotEmpty,
+  IsOptional,
+  IsIn,
+  IsArray,
+  IsBoolean,
+  IsNumber,
+  Min,
+  Max,
+  IsObject,
+  ValidateNested,
+  ArrayMinSize,
+  IsUUID,
+} from 'class-validator';
 import { Type } from 'class-transformer';
 import { PARTNER_TAX_REGIMES } from '@/core/business-partners/domain/partner.entity';
 
@@ -34,7 +48,10 @@ export class CreatePartnerDto {
   @IsIn(['PERSON', 'COMPANY']) @IsNotEmpty() type!: string;
   @IsString() @IsNotEmpty() legalName!: string;
 
-  @IsOptional() @IsObject() @ValidateNested() @Type(() => TaxIdDto)
+  @IsOptional()
+  @IsObject()
+  @ValidateNested()
+  @Type(() => TaxIdDto)
   taxId?: TaxIdDto;
 
   @IsOptional() @IsString() commercialName?: string;
@@ -45,17 +62,26 @@ export class CreatePartnerDto {
   @IsOptional() @Type(() => Number) @IsNumber() @Min(0) deliveryDays?: number;
   @IsOptional() @IsArray() @IsString({ each: true }) tags?: string[];
 
-  @IsOptional() @IsArray() @ValidateNested({ each: true }) @Type(() => ContactDto)
+  @IsOptional()
+  @IsArray()
+  @ValidateNested({ each: true })
+  @Type(() => ContactDto)
   contacts?: ContactDto[];
 
-  @IsOptional() @IsArray() @ValidateNested({ each: true }) @Type(() => AddressDto)
+  @IsOptional()
+  @IsArray()
+  @ValidateNested({ each: true })
+  @Type(() => AddressDto)
   addresses?: AddressDto[];
 }
 
 export class UpdatePartnerDto {
   @IsOptional() @IsIn(['PERSON', 'COMPANY']) type?: string;
   @IsOptional() @IsString() legalName?: string;
-  @IsOptional() @IsObject() @ValidateNested() @Type(() => TaxIdDto)
+  @IsOptional()
+  @IsObject()
+  @ValidateNested()
+  @Type(() => TaxIdDto)
   taxId?: TaxIdDto;
   @IsOptional() @IsString() commercialName?: string;
   @IsOptional() @IsString() website?: string;
@@ -78,7 +104,9 @@ export class PartnerFiltersDto {
 }
 
 export class AssignRoleDto {
-  @IsIn(['CUSTOMER', 'SUPPLIER', 'PROSPECT', 'DISTRIBUTOR', 'CARRIER', 'MANUFACTURER', 'CREDITOR']) @IsNotEmpty() role!: string;
+  @IsIn(['CUSTOMER', 'SUPPLIER', 'PROSPECT', 'DISTRIBUTOR', 'CARRIER', 'MANUFACTURER', 'CREDITOR'])
+  @IsNotEmpty()
+  role!: string;
 }
 
 export class CreateContactDto {
@@ -100,7 +128,9 @@ export class UpdateContactDto {
 }
 
 export class CreateAddressDto {
-  @IsIn(['FISCAL', 'BILLING', 'SHIPPING', 'BRANCH', 'PRIMARY', 'OTHER']) @IsNotEmpty() type!: string;
+  @IsIn(['FISCAL', 'BILLING', 'SHIPPING', 'BRANCH', 'PRIMARY', 'OTHER'])
+  @IsNotEmpty()
+  type!: string;
   @IsString() @IsNotEmpty() line1!: string;
   @IsOptional() @IsString() line2?: string;
   @IsString() @IsNotEmpty() city!: string;
@@ -113,7 +143,9 @@ export class CreateAddressDto {
 }
 
 export class UpdateAddressDto {
-  @IsOptional() @IsIn(['FISCAL', 'BILLING', 'SHIPPING', 'BRANCH', 'PRIMARY', 'OTHER']) type?: string;
+  @IsOptional()
+  @IsIn(['FISCAL', 'BILLING', 'SHIPPING', 'BRANCH', 'PRIMARY', 'OTHER'])
+  type?: string;
   @IsOptional() @IsString() line1?: string;
   @IsOptional() @IsString() line2?: string;
   @IsOptional() @IsString() city?: string;

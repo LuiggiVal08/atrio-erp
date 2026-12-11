@@ -85,18 +85,29 @@ interface DeliveryAccumulator {
 export class PurchasingMetricsService {
   constructor(private readonly prisma: PrismaService) {}
 
-  async getDeliveryMetrics(tenantId: string, from?: string, to?: string): Promise<DeliveryMetricRow[]> {
-    const createdAt = from || to
-      ? {
-          ...(from ? { gte: new Date(from) } : {}),
-          ...(to ? { lte: new Date(to) } : {}),
-        }
-      : undefined;
+  async getDeliveryMetrics(
+    tenantId: string,
+    from?: string,
+    to?: string,
+  ): Promise<DeliveryMetricRow[]> {
+    const createdAt =
+      from || to
+        ? {
+            ...(from ? { gte: new Date(from) } : {}),
+            ...(to ? { lte: new Date(to) } : {}),
+          }
+        : undefined;
 
     const [receivedOrders, openOrders] = await Promise.all([
       this.prisma.purchaseOrder.findMany({
         where: { tenantId, receivedAt: { not: null }, ...(createdAt ? { createdAt } : {}) },
-        select: { vendorId: true, createdAt: true, expectedDate: true, receivedAt: true, total: true },
+        select: {
+          vendorId: true,
+          createdAt: true,
+          expectedDate: true,
+          receivedAt: true,
+          total: true,
+        },
       }),
       this.prisma.purchaseOrder.findMany({
         where: {
@@ -110,7 +121,9 @@ export class PurchasingMetricsService {
     ]);
     if (!receivedOrders.length && !openOrders.length) return [];
 
-    const vendorIds = Array.from(new Set([...receivedOrders, ...openOrders].map((o) => o.vendorId)));
+    const vendorIds = Array.from(
+      new Set([...receivedOrders, ...openOrders].map((o) => o.vendorId)),
+    );
     const partners = await this.prisma.partner.findMany({
       where: { id: { in: vendorIds } },
       select: { id: true, legalName: true, deliveryDays: true },
@@ -149,7 +162,9 @@ export class PurchasingMetricsService {
       const entry = getEntry(order.vendorId);
       const receivedAt = order.receivedAt!;
       const actualDays = daysBetween(order.createdAt, receivedAt);
-      const reference = order.expectedDate ?? (entry.promisedDays != null ? addDays(order.createdAt, entry.promisedDays) : null);
+      const reference =
+        order.expectedDate ??
+        (entry.promisedDays != null ? addDays(order.createdAt, entry.promisedDays) : null);
       const { timing, delayDays } = classifyDelivery(reference, receivedAt);
 
       entry.orders += 1;
@@ -179,7 +194,9 @@ export class PurchasingMetricsService {
 
     for (const order of openOrders) {
       const entry = getEntry(order.vendorId);
-      const reference = order.expectedDate ?? (entry.promisedDays != null ? addDays(order.createdAt, entry.promisedDays) : null);
+      const reference =
+        order.expectedDate ??
+        (entry.promisedDays != null ? addDays(order.createdAt, entry.promisedDays) : null);
       entry.pendingOrders += 1;
       if (reference && startOfUtcDay(reference) < today) entry.overdueOrders += 1;
       acc.set(order.vendorId, entry);
@@ -243,8 +260,9 @@ export class PurchasingMetricsService {
     });
 
     return orders.map((order) => {
-      const reference = order.expectedDate
-        ?? (partner?.deliveryDays != null ? addDays(order.createdAt, partner.deliveryDays) : null);
+      const reference =
+        order.expectedDate ??
+        (partner?.deliveryDays != null ? addDays(order.createdAt, partner.deliveryDays) : null);
       const { timing, delayDays } = classifyDelivery(reference, order.receivedAt);
       return {
         id: order.id,
@@ -261,7 +279,11 @@ export class PurchasingMetricsService {
     });
   }
 
-  async getPendingDeliveries(tenantId: string, from?: string, to?: string): Promise<PendingDeliveryRow[]> {
+  async getPendingDeliveries(
+    tenantId: string,
+    from?: string,
+    to?: string,
+  ): Promise<PendingDeliveryRow[]> {
     const where: any = {
       tenantId,
       receivedAt: null,
@@ -302,8 +324,9 @@ export class PurchasingMetricsService {
     return orders
       .map((order) => {
         const partner = partnerMap.get(order.vendorId);
-        const reference = order.expectedDate
-          ?? (partner?.deliveryDays != null ? addDays(order.createdAt, partner.deliveryDays) : null);
+        const reference =
+          order.expectedDate ??
+          (partner?.deliveryDays != null ? addDays(order.createdAt, partner.deliveryDays) : null);
         const daysUntilDue = reference
           ? Math.round((startOfUtcDay(reference) - today) / MS_PER_DAY)
           : null;
@@ -327,7 +350,11 @@ export class PurchasingMetricsService {
       });
   }
 
-  async getSpendByCategory(tenantId: string, from?: string, to?: string): Promise<SpendByCategoryRow[]> {
+  async getSpendByCategory(
+    tenantId: string,
+    from?: string,
+    to?: string,
+  ): Promise<SpendByCategoryRow[]> {
     const where: any = { tenantId };
     if (from || to) {
       where.createdAt = {

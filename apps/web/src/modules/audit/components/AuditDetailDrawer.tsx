@@ -2,14 +2,28 @@ import { X } from 'lucide-react';
 import { Drawer } from '@heroui/react';
 import { useTranslation } from '@/shared/hooks/useTranslation';
 import { ActionBadge, KindBadge, SeverityBadge, StatusBadge } from './AuditBadges';
-import type { ActivityItem, AuditLogItem, DetailItem, LoginHistoryItem, SystemEventItem } from '../types';
+import type {
+  ActivityItem,
+  AuditLogItem,
+  DetailItem,
+  LoginHistoryItem,
+  SystemEventItem,
+} from '../types';
 
 interface AuditDetailDrawerProps {
   item: DetailItem | null;
   onClose: () => void;
 }
 
-function Field({ label, value, mono = false }: { label: string; value: React.ReactNode; mono?: boolean }) {
+function Field({
+  label,
+  value,
+  mono = false,
+}: {
+  label: string;
+  value: React.ReactNode;
+  mono?: boolean;
+}) {
   return (
     <div className="border-b border-border py-2">
       <dt className="text-xs text-text-secondary">{label}</dt>
@@ -35,7 +49,10 @@ function AuditFields({ item }: { item: AuditLogItem }) {
   const { t, locale } = useTranslation();
   return (
     <>
-      <Field label={t('audit.detail.timestamp')} value={new Date(item.createdAt).toLocaleString(locale)} />
+      <Field
+        label={t('audit.detail.timestamp')}
+        value={new Date(item.createdAt).toLocaleString(locale)}
+      />
       <Field label={t('audit.detail.action')} value={<ActionBadge action={item.action} />} />
       <Field label={t('audit.detail.entity')} value={item.entityType} />
       <Field label={t('audit.detail.entityId')} value={item.entityId} mono />
@@ -53,7 +70,10 @@ function LoginFields({ item }: { item: LoginHistoryItem }) {
   const { t, locale } = useTranslation();
   return (
     <>
-      <Field label={t('audit.detail.timestamp')} value={new Date(item.createdAt).toLocaleString(locale)} />
+      <Field
+        label={t('audit.detail.timestamp')}
+        value={new Date(item.createdAt).toLocaleString(locale)}
+      />
       <Field label={t('audit.detail.email')} value={item.email} />
       <Field label={t('audit.detail.status')} value={<StatusBadge status={item.status} />} />
       <Field label={t('audit.detail.reason')} value={item.failureReason} mono />
@@ -68,8 +88,14 @@ function EventFields({ item }: { item: SystemEventItem }) {
   const { t, locale } = useTranslation();
   return (
     <>
-      <Field label={t('audit.detail.timestamp')} value={new Date(item.createdAt).toLocaleString(locale)} />
-      <Field label={t('audit.detail.severity')} value={<SeverityBadge severity={item.severity} />} />
+      <Field
+        label={t('audit.detail.timestamp')}
+        value={new Date(item.createdAt).toLocaleString(locale)}
+      />
+      <Field
+        label={t('audit.detail.severity')}
+        value={<SeverityBadge severity={item.severity} />}
+      />
       <Field label={t('audit.detail.source')} value={item.source} mono />
       <Field label={t('audit.detail.type')} value={item.type} mono />
       <Field label={t('audit.detail.message')} value={item.message} />
@@ -82,7 +108,10 @@ function ActivityFields({ item }: { item: ActivityItem }) {
   const { t, locale } = useTranslation();
   return (
     <>
-      <Field label={t('audit.detail.timestamp')} value={new Date(item.createdAt).toLocaleString(locale)} />
+      <Field
+        label={t('audit.detail.timestamp')}
+        value={new Date(item.createdAt).toLocaleString(locale)}
+      />
       <Field label={t('audit.table.kind')} value={<KindBadge kind={item.kind} />} />
       <Field label={t('audit.detail.type')} value={item.type} mono />
       <Field label={t('audit.detail.description')} value={item.description} />
@@ -107,7 +136,12 @@ export function AuditDetailDrawer({ item, onClose }: AuditDetailDrawerProps) {
   const { t } = useTranslation();
 
   return (
-    <Drawer.Root isOpen={Boolean(item)} onOpenChange={(open) => { if (!open) onClose(); }}>
+    <Drawer.Root
+      isOpen={Boolean(item)}
+      onOpenChange={(open) => {
+        if (!open) onClose();
+      }}
+    >
       <Drawer.Backdrop className="bg-black/60">
         <Drawer.Content placement="right">
           <Drawer.Dialog
@@ -126,7 +160,11 @@ export function AuditDetailDrawer({ item, onClose }: AuditDetailDrawerProps) {
               </Drawer.CloseTrigger>
             </Drawer.Header>
             <Drawer.Body className="min-h-0 flex-1 overflow-y-auto px-6 py-4 text-sm text-text-secondary">
-              {item && <dl><DrawerFields item={item} /></dl>}
+              {item && (
+                <dl>
+                  <DrawerFields item={item} />
+                </dl>
+              )}
             </Drawer.Body>
           </Drawer.Dialog>
         </Drawer.Content>

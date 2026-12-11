@@ -74,8 +74,6 @@ describe('validationExceptionFactory', () => {
       errors: { field: string; message: string }[];
     };
 
-    expect(response.errors).toEqual([
-      { field: 'name', message: 'name must be a string' },
-    ]);
+    expect(response.errors).toEqual([{ field: 'name', message: 'name must be a string' }]);
   });
 });

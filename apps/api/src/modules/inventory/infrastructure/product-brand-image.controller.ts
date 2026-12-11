@@ -1,4 +1,15 @@
-import { BadRequestException, Controller, Get, Param, Post, Res, UploadedFile, UseGuards, UseInterceptors, NotFoundException } from '@nestjs/common';
+import {
+  BadRequestException,
+  Controller,
+  Get,
+  Param,
+  Post,
+  Res,
+  UploadedFile,
+  UseGuards,
+  UseInterceptors,
+  NotFoundException,
+} from '@nestjs/common';
 import { ApiConsumes, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { FileInterceptor } from '@nestjs/platform-express';
 import { memoryStorage } from 'multer';
@@ -35,19 +46,29 @@ export class ProductBrandImageController {
   @RequirePermission('inventory:brand:update')
   @ApiOperation({ summary: 'Upload brand logo' })
   @ApiConsumes('multipart/form-data')
-  @UseInterceptors(FileInterceptor('logo', {
-    storage: memoryStorage(),
-    fileFilter: (_req, file, callback) => callback(null, file.mimetype.startsWith('image/')),
-    limits: { fileSize: 5 * 1024 * 1024 },
-  }))
-  async uploadLogo(@Param('id') id: string, @UploadedFile() file: Express.Multer.File, @CurrentUser() user: { id: string; tenantId: string }) {
+  @UseInterceptors(
+    FileInterceptor('logo', {
+      storage: memoryStorage(),
+      fileFilter: (_req, file, callback) => callback(null, file.mimetype.startsWith('image/')),
+      limits: { fileSize: 5 * 1024 * 1024 },
+    }),
+  )
+  async uploadLogo(
+    @Param('id') id: string,
+    @UploadedFile() file: Express.Multer.File,
+    @CurrentUser() user: { id: string; tenantId: string },
+  ) {
     if (!file) throw new BadRequestException('No logo provided');
-    const brand = await this.prisma.productBrand.findFirst({ where: { id, tenantId: user.tenantId } });
+    const brand = await this.prisma.productBrand.findFirst({
+      where: { id, tenantId: user.tenantId },
+    });
     if (!brand) throw new NotFoundException('Brand not found');
 
     const filename = `${uuid()}${extname(file.originalname)}`;
     const storageKey = `brands/${filename}`;
-    await this.storage.uploadAsset(user.tenantId, storageKey, file.buffer, { 'Content-Type': file.mimetype });
+    await this.storage.uploadAsset(user.tenantId, storageKey, file.buffer, {
+      'Content-Type': file.mimetype,
+    });
     const record = await this.prisma.file.create({
       data: {
         tenantId: user.tenantId,

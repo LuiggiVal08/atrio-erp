@@ -32,7 +32,10 @@ describe('Migration Rollback', () => {
   const replayMigration = async () => {
     const path = require('path');
     await executeMigrationFile(
-      path.resolve(__dirname, '../../prisma/migrations/20260707000001_add_business_partners/migration.sql'),
+      path.resolve(
+        __dirname,
+        '../../prisma/migrations/20260707000001_add_business_partners/migration.sql',
+      ),
     );
   };
 
@@ -46,7 +49,9 @@ describe('Migration Rollback', () => {
         const sqlPath = path.join(migrationsRoot, name, 'migration.sql');
         if (!fs.existsSync(sqlPath)) return false;
         const sql = fs.readFileSync(sqlPath, 'utf-8');
-        return sql.includes('"partners"') || sql.includes('"partner_') || sql.includes('"contacts"');
+        return (
+          sql.includes('"partners"') || sql.includes('"partner_') || sql.includes('"contacts"')
+        );
       })
       .sort();
 

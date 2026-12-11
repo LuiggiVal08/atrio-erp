@@ -73,14 +73,22 @@ export class ManagePayrollUseCase {
       tenantId: period.tenantId,
     };
 
-    const claimed = await this.payrollRepository.transitionPeriodStatus(periodId, 'OPEN', 'CALCULATING');
+    const claimed = await this.payrollRepository.transitionPeriodStatus(
+      periodId,
+      'OPEN',
+      'CALCULATING',
+    );
     if (!claimed) throw new Error('Payroll period is no longer open');
 
     let payslips: Payslip[];
     try {
-      const activeRelationships = await this.employmentRepository.findByTenant(period.tenantId, 'ACTIVE');
-      const concepts = (await this.payrollRepository.findPayrollConcepts(period.tenantId))
-        .filter((concept) => concept.isActive);
+      const activeRelationships = await this.employmentRepository.findByTenant(
+        period.tenantId,
+        'ACTIVE',
+      );
+      const concepts = (await this.payrollRepository.findPayrollConcepts(period.tenantId)).filter(
+        (concept) => concept.isActive,
+      );
       const inputs = await this.payrollRepository.findPayrollInputsByPeriod(period.id);
       const payslipData = [];
 
@@ -119,11 +127,14 @@ export class ManagePayrollUseCase {
 
         for (const concept of concepts.filter((item) => item.recurring)) {
           if (concept.calculationMode === 'FIXED' && concept.currency !== snapshot.currency) {
-            throw new Error(`Recurring concept ${concept.code} currency does not match the employee salary`);
+            throw new Error(
+              `Recurring concept ${concept.code} currency does not match the employee salary`,
+            );
           }
-          const amount = concept.calculationMode === 'BASE_PERCENTAGE'
-            ? Number((baseEarnings * concept.amount / 100).toFixed(2))
-            : concept.amount;
+          const amount =
+            concept.calculationMode === 'BASE_PERCENTAGE'
+              ? Number(((baseEarnings * concept.amount) / 100).toFixed(2))
+              : concept.amount;
           lines.push({
             type: concept.type,
             source: 'CONCEPT',
@@ -141,7 +152,9 @@ export class ManagePayrollUseCase {
             throw new Error('A payroll input references an inactive concept');
           }
           if (concept.currency !== snapshot.currency) {
-            throw new Error(`Payroll input ${concept.code} currency does not match the employee salary`);
+            throw new Error(
+              `Payroll input ${concept.code} currency does not match the employee salary`,
+            );
           }
           lines.push({
             type: concept.type,
@@ -163,7 +176,9 @@ export class ManagePayrollUseCase {
         );
         for (const commission of commissions) {
           if (commission.currency !== snapshot.currency) {
-            throw new Error(`Commission ${commission.id} currency does not match the employee salary`);
+            throw new Error(
+              `Commission ${commission.id} currency does not match the employee salary`,
+            );
           }
           lines.push({
             type: 'EARNING',
@@ -175,14 +190,18 @@ export class ManagePayrollUseCase {
           });
         }
 
-        const loans = await this.payrollRepository.findActiveEmployeeLoans(period.tenantId, relationship.id);
+        const loans = await this.payrollRepository.findActiveEmployeeLoans(
+          period.tenantId,
+          relationship.id,
+        );
         for (const loan of loans) {
           if (loan.currency !== snapshot.currency) {
             throw new Error(`Loan ${loan.id} currency does not match the employee salary`);
           }
-          const amount = loan.paidInstallments + 1 >= loan.installmentCount
-            ? loan.outstandingBalance
-            : Math.min(loan.installmentAmount, loan.outstandingBalance);
+          const amount =
+            loan.paidInstallments + 1 >= loan.installmentCount
+              ? loan.outstandingBalance
+              : Math.min(loan.installmentAmount, loan.outstandingBalance);
           lines.push({
             type: 'DEDUCTION',
             source: 'LOAN',
@@ -288,14 +307,16 @@ export class ManagePayrollUseCase {
     const payments = this.aggregatePayslipPayments(payslips);
     if (payments.length === 0) throw new Error('Payroll period has no positive net amounts to pay');
 
-    await this.cashMovementService.registerPayrollOutflow({
-      tenantId,
-      cashRegisterId,
-      payrollPeriodId: periodId,
-      userId,
-      payments,
-    }, (tx: Prisma.TransactionClient) =>
-      this.payrollRepository.markPeriodPaidInTransaction(tx, periodId, tenantId),
+    await this.cashMovementService.registerPayrollOutflow(
+      {
+        tenantId,
+        cashRegisterId,
+        payrollPeriodId: periodId,
+        userId,
+        payments,
+      },
+      (tx: Prisma.TransactionClient) =>
+        this.payrollRepository.markPeriodPaidInTransaction(tx, periodId, tenantId),
     );
     const updated = await this.payrollRepository.findPeriodById(periodId);
     if (!updated) throw new Error('Payroll period not found');
@@ -318,14 +339,16 @@ export class ManagePayrollUseCase {
     const payments = this.aggregatePayslipPayments(payslips);
     if (payments.length === 0) throw new Error('Payroll period has no positive net amounts to pay');
 
-    await this.cashMovementService.registerPayrollBankOutflow({
-      tenantId,
-      bankAccountId,
-      payrollPeriodId: periodId,
-      userId,
-      payments,
-    }, (tx: Prisma.TransactionClient) =>
-      this.payrollRepository.markPeriodPaidInTransaction(tx, periodId, tenantId),
+    await this.cashMovementService.registerPayrollBankOutflow(
+      {
+        tenantId,
+        bankAccountId,
+        payrollPeriodId: periodId,
+        userId,
+        payments,
+      },
+      (tx: Prisma.TransactionClient) =>
+        this.payrollRepository.markPeriodPaidInTransaction(tx, periodId, tenantId),
     );
     const updated = await this.payrollRepository.findPeriodById(periodId);
     if (!updated) throw new Error('Payroll period not found');
@@ -360,13 +383,15 @@ export class ManagePayrollUseCase {
 
   async listPayrollEmployees(tenantId: string) {
     const relationships = await this.employmentRepository.findByTenant(tenantId, 'ACTIVE');
-    const snapshots = await Promise.all(relationships.map((relationship) =>
-      this.snapshotResolver.resolve({
-        relationshipId: relationship.id,
-        employeeId: relationship.employeeId,
-        effectiveDate: new Date(),
-      }),
-    ));
+    const snapshots = await Promise.all(
+      relationships.map((relationship) =>
+        this.snapshotResolver.resolve({
+          relationshipId: relationship.id,
+          employeeId: relationship.employeeId,
+          effectiveDate: new Date(),
+        }),
+      ),
+    );
     return snapshots.filter((snapshot) => snapshot !== null);
   }
 
@@ -387,11 +412,7 @@ export class ManagePayrollUseCase {
     return this.payrollRepository.createPayrollConcept(data);
   }
 
-  async updateConcept(
-    id: string,
-    tenantId: string,
-    data: UpdatePayrollConceptData,
-  ) {
+  async updateConcept(id: string, tenantId: string, data: UpdatePayrollConceptData) {
     if (data.amount !== undefined && (!Number.isFinite(data.amount) || data.amount < 0)) {
       throw new Error('Concept amount must be a non-negative number');
     }
@@ -412,8 +433,13 @@ export class ManagePayrollUseCase {
       this.payrollRepository.findPayrollConceptById(data.conceptId, data.tenantId),
     ]);
     if (!period || period.tenantId !== data.tenantId) throw new Error('Payroll period not found');
-    if (period.status !== 'OPEN') throw new Error('Payroll inputs can only be added to an open period');
-    if (!relationship || relationship.tenantId !== data.tenantId || relationship.status !== 'ACTIVE') {
+    if (period.status !== 'OPEN')
+      throw new Error('Payroll inputs can only be added to an open period');
+    if (
+      !relationship ||
+      relationship.tenantId !== data.tenantId ||
+      relationship.status !== 'ACTIVE'
+    ) {
       throw new Error('Active employment relationship not found');
     }
     if (!concept || !concept.isActive) throw new Error('Active payroll concept not found');
@@ -443,7 +469,8 @@ export class ManagePayrollUseCase {
   ) {
     const period = await this.payrollRepository.findPeriodById(data.periodId);
     if (!period || period.tenantId !== data.tenantId) throw new Error('Payroll period not found');
-    if (period.status !== 'OPEN') throw new Error('Payroll inputs can only be updated in an open period');
+    if (period.status !== 'OPEN')
+      throw new Error('Payroll inputs can only be updated in an open period');
     if (!Number.isFinite(data.amount) || data.amount <= 0) {
       throw new Error('Payroll input amount must be positive');
     }
@@ -463,7 +490,11 @@ export class ManagePayrollUseCase {
 
   async createLoan(data: CreateEmployeeLoanData) {
     const relationship = await this.employmentRepository.findById(data.relationshipId);
-    if (!relationship || relationship.tenantId !== data.tenantId || relationship.status !== 'ACTIVE') {
+    if (
+      !relationship ||
+      relationship.tenantId !== data.tenantId ||
+      relationship.status !== 'ACTIVE'
+    ) {
       throw new Error('Active employment relationship not found');
     }
     const snapshot = await this.snapshotResolver.resolve({
@@ -486,7 +517,8 @@ export class ManagePayrollUseCase {
     ) {
       throw new Error('Loan amount, installment count, currency, and reason are required');
     }
-    const installmentAmount = Math.round((data.principal / data.installmentCount + Number.EPSILON) * 100) / 100;
+    const installmentAmount =
+      Math.round((data.principal / data.installmentCount + Number.EPSILON) * 100) / 100;
     return this.payrollRepository.createEmployeeLoan({ ...data, installmentAmount });
   }
 
@@ -495,9 +527,12 @@ export class ManagePayrollUseCase {
   }
 
   private validateConcept(data: CreatePayrollConceptData) {
-    if (!/^[A-Z0-9_-]{2,30}$/.test(data.code)) throw new Error('Concept code must use 2-30 uppercase letters, digits, _ or -');
-    if (!data.name.trim() || !data.currency.trim()) throw new Error('Concept name and currency are required');
-    if (!Number.isFinite(data.amount) || data.amount < 0) throw new Error('Concept amount must be non-negative');
+    if (!/^[A-Z0-9_-]{2,30}$/.test(data.code))
+      throw new Error('Concept code must use 2-30 uppercase letters, digits, _ or -');
+    if (!data.name.trim() || !data.currency.trim())
+      throw new Error('Concept name and currency are required');
+    if (!Number.isFinite(data.amount) || data.amount < 0)
+      throw new Error('Concept amount must be non-negative');
     if (data.calculationMode === 'BASE_PERCENTAGE' && data.amount > 1000) {
       throw new Error('Percentage concepts cannot exceed 1000%');
     }

@@ -1,11 +1,16 @@
 import { SalesOrder } from '../../../src/modules/sales/domain/sales-order.entity';
-import { SalesOrderStatus, salesOrderStateMachine } from '../../../src/modules/sales/domain/sales-order-status';
+import {
+  SalesOrderStatus,
+  salesOrderStateMachine,
+} from '../../../src/modules/sales/domain/sales-order-status';
 import { CustomerSnapshot } from '../../../src/modules/sales/domain/customer-snapshot.vo';
 import { CurrencySnapshot } from '../../../src/modules/sales/domain/currency-snapshot.vo';
 import { Money } from '../../../src/modules/sales/domain/money.vo';
 import { OrderLine } from '../../../src/modules/sales/domain/order-line.entity';
 
-function makeSale(overrides?: Partial<{ id: string; status: SalesOrderStatus; lines: OrderLine[] }>): SalesOrder {
+function makeSale(
+  overrides?: Partial<{ id: string; status: SalesOrderStatus; lines: OrderLine[] }>,
+): SalesOrder {
   const customer = new CustomerSnapshot('p1', 'Test', null, null, null, null);
   const currency = new CurrencySnapshot('VED', null);
   const lines = overrides?.lines ?? [];
@@ -71,24 +76,42 @@ describe('INV-SALE-004: No modification after PENDING_PAYMENT', () => {
 
 describe('INV-030: Sale cannot go back to DRAFT after being confirmed', () => {
   it('DRAFT → PENDING_PAYMENT is valid', () => {
-    expect(salesOrderStateMachine.canTransition(SalesOrderStatus.DRAFT, SalesOrderStatus.PENDING_PAYMENT)).toBe(true);
+    expect(
+      salesOrderStateMachine.canTransition(
+        SalesOrderStatus.DRAFT,
+        SalesOrderStatus.PENDING_PAYMENT,
+      ),
+    ).toBe(true);
   });
 
   it('PENDING_PAYMENT → DRAFT is NOT valid', () => {
-    expect(salesOrderStateMachine.canTransition(SalesOrderStatus.PENDING_PAYMENT, SalesOrderStatus.DRAFT)).toBe(false);
+    expect(
+      salesOrderStateMachine.canTransition(
+        SalesOrderStatus.PENDING_PAYMENT,
+        SalesOrderStatus.DRAFT,
+      ),
+    ).toBe(false);
   });
 
   it('PAID → DRAFT is NOT valid', () => {
-    expect(salesOrderStateMachine.canTransition(SalesOrderStatus.PAID, SalesOrderStatus.DRAFT)).toBe(false);
+    expect(
+      salesOrderStateMachine.canTransition(SalesOrderStatus.PAID, SalesOrderStatus.DRAFT),
+    ).toBe(false);
   });
 
   it('assertValidTransition throws for invalid transitions', () => {
-    expect(() => salesOrderStateMachine.assertValidTransition(SalesOrderStatus.PAID, SalesOrderStatus.DRAFT)).toThrow();
+    expect(() =>
+      salesOrderStateMachine.assertValidTransition(SalesOrderStatus.PAID, SalesOrderStatus.DRAFT),
+    ).toThrow();
   });
 
   it('All irreversible transitions are correctly defined', () => {
     // A sale should never go backward: DRAFT → PENDING_PAYMENT → PAID → COMPLETED
-    for (const later of [SalesOrderStatus.PENDING_PAYMENT, SalesOrderStatus.PAID, SalesOrderStatus.COMPLETED]) {
+    for (const later of [
+      SalesOrderStatus.PENDING_PAYMENT,
+      SalesOrderStatus.PAID,
+      SalesOrderStatus.COMPLETED,
+    ]) {
       expect(salesOrderStateMachine.canTransition(later, SalesOrderStatus.DRAFT)).toBe(false);
     }
   });
@@ -119,15 +142,21 @@ describe('INV-SALE-003: Line quantity must be positive', () => {
 
 describe('INV-052: Cannot pay same sale twice', () => {
   it('PENDING_PAYMENT → PAID is valid (first payment)', () => {
-    expect(salesOrderStateMachine.canTransition(SalesOrderStatus.PENDING_PAYMENT, SalesOrderStatus.PAID)).toBe(true);
+    expect(
+      salesOrderStateMachine.canTransition(SalesOrderStatus.PENDING_PAYMENT, SalesOrderStatus.PAID),
+    ).toBe(true);
   });
 
   it('PAID → PAID is NOT valid (second payment)', () => {
-    expect(salesOrderStateMachine.canTransition(SalesOrderStatus.PAID, SalesOrderStatus.PAID)).toBe(false);
+    expect(salesOrderStateMachine.canTransition(SalesOrderStatus.PAID, SalesOrderStatus.PAID)).toBe(
+      false,
+    );
   });
 
   it('COMPLETED → PAID is NOT valid', () => {
-    expect(salesOrderStateMachine.canTransition(SalesOrderStatus.COMPLETED, SalesOrderStatus.PAID)).toBe(false);
+    expect(
+      salesOrderStateMachine.canTransition(SalesOrderStatus.COMPLETED, SalesOrderStatus.PAID),
+    ).toBe(false);
   });
 });
 
@@ -141,12 +170,20 @@ describe('INV-SALE-001: Tenant ownership', () => {
 
 describe('SalesOrderStatus: order consistency', () => {
   it('DRAFT is the initial state', () => {
-    const sale = SalesOrder.draft({ tenantId: 't1', customerSnapshot: new CustomerSnapshot('p1', 'T', null, null, null, null), lines: [], notes: null, type: 'pos' });
+    const sale = SalesOrder.draft({
+      tenantId: 't1',
+      customerSnapshot: new CustomerSnapshot('p1', 'T', null, null, null, null),
+      lines: [],
+      notes: null,
+      type: 'pos',
+    });
     expect(sale.status).toBe(SalesOrderStatus.DRAFT);
   });
 
   it('PAID → COMPLETED is valid', () => {
-    expect(salesOrderStateMachine.canTransition(SalesOrderStatus.PAID, SalesOrderStatus.COMPLETED)).toBe(true);
+    expect(
+      salesOrderStateMachine.canTransition(SalesOrderStatus.PAID, SalesOrderStatus.COMPLETED),
+    ).toBe(true);
   });
 
   it('COMPLETED cannot transition anywhere', () => {

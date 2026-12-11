@@ -12,10 +12,7 @@ import { PrismaService } from '@/infrastructure/database/prisma.service';
 export const AUTH_REPOSITORY = 'AUTH_REPOSITORY';
 
 @Module({
-  imports: [
-    AuthFoundationModule,
-    AuditModule,
-  ],
+  imports: [AuthFoundationModule, AuditModule],
   controllers: [AuthController],
   providers: [
     JwtAuthAdapter,

@@ -7,7 +7,12 @@ const refetchLowStock = vi.fn();
 
 vi.mock('@/modules/inventory/hooks/useReorderPoints', () => ({
   useReorderPoints: () => ({ data: [], isLoading: false, isFetching: false, refetch: vi.fn() }),
-  useLowStock: () => ({ data: undefined, isLoading: false, isError: true, refetch: refetchLowStock }),
+  useLowStock: () => ({
+    data: undefined,
+    isLoading: false,
+    isError: true,
+    refetch: refetchLowStock,
+  }),
   useReplenishmentAdvice: () => ({ data: [], refetch: vi.fn() }),
   useSetReorderPoint: () => ({ mutateAsync: vi.fn(), isPending: false }),
   useDeleteReorderPoint: () => ({ mutate: vi.fn(), isPending: false }),
@@ -15,7 +20,9 @@ vi.mock('@/modules/inventory/hooks/useReorderPoints', () => ({
 vi.mock('@/modules/inventory/hooks/useTransfers', () => ({
   useCreateTransfer: () => ({ mutateAsync: vi.fn(), isPending: false }),
 }));
-vi.mock('@/modules/inventory/hooks/useInventoryList', () => ({ useInventoryProducts: () => ({ data: [] }) }));
+vi.mock('@/modules/inventory/hooks/useInventoryList', () => ({
+  useInventoryProducts: () => ({ data: [] }),
+}));
 vi.mock('@/modules/inventory/hooks/useWarehouses', () => ({ useWarehouses: () => ({ data: [] }) }));
 
 afterEach(() => {

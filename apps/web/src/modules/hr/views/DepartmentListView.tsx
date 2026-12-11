@@ -3,10 +3,7 @@ import { useForm } from '@tanstack/react-form';
 import { useTranslation } from '@/shared/hooks/useTranslation';
 import { useDepartments, useCreateDepartment } from '@/modules/hr/hooks/useDepartments';
 import { applyServerErrors, resolveServerErrorMessage, FormInput } from '@/shared/form';
-import {
-  departmentFormSchema,
-  type DepartmentFormValues,
-} from '@/shared/validation/department';
+import { departmentFormSchema, type DepartmentFormValues } from '@/shared/validation/department';
 import { VirtualGrid, type GridColumn } from '@/core/components/VirtualGrid';
 import { ListPagination } from '@/core/components/ListPagination';
 import { ModuleSkeleton } from '@/core/components/ModuleSkeleton';
@@ -20,7 +17,14 @@ const defaultValues: DepartmentFormValues = { name: '' };
 
 export function DepartmentListView() {
   const { t } = useTranslation();
-  const { data: departments = [], isLoading, isError, error, refetch, isFetching } = useDepartments();
+  const {
+    data: departments = [],
+    isLoading,
+    isError,
+    error,
+    refetch,
+    isFetching,
+  } = useDepartments();
   const createDept = useCreateDepartment();
   const [serverError, setServerError] = useState('');
 
@@ -39,15 +43,16 @@ export function DepartmentListView() {
     },
   });
 
-  
   const [sortColumn, setSortColumn] = useState<string | null>(null);
   const [sortDirection, setSortDirection] = useState<'asc' | 'desc'>('asc');
   const sortedRows = useMemo(() => {
     if (!sortColumn) return departments;
     const dir = sortDirection === 'asc' ? 1 : -1;
-    return [...departments].sort((a: any, b: any) => dir * compareSortValues(a?.[sortColumn], b?.[sortColumn]));
+    return [...departments].sort(
+      (a: any, b: any) => dir * compareSortValues(a?.[sortColumn], b?.[sortColumn]),
+    );
   }, [departments, sortColumn, sortDirection]);
-const pagination = usePagination(sortedRows, { resetKey: `${sortColumn}|${sortDirection}` });
+  const pagination = usePagination(sortedRows, { resetKey: `${sortColumn}|${sortDirection}` });
 
   const columns: GridColumn<Department>[] = [
     { key: 'name', label: t('hr.department.name'), sortable: true },
@@ -63,7 +68,11 @@ const pagination = usePagination(sortedRows, { resetKey: `${sortColumn}|${sortDi
     return <ModuleSkeleton moduleName={t('hr.departments')} />;
   }
   if (isError && departments.length === 0) {
-    return <div className="p-6"><ReadErrorAlert error={error} onRetry={() => void refetch()} retrying={isFetching} /></div>;
+    return (
+      <div className="p-6">
+        <ReadErrorAlert error={error} onRetry={() => void refetch()} retrying={isFetching} />
+      </div>
+    );
   }
 
   return (
@@ -115,7 +124,13 @@ const pagination = usePagination(sortedRows, { resetKey: `${sortColumn}|${sortDi
 
         <VirtualGrid
           columns={columns}
-          data={pagination.pageItems} onSort={(col, dir) => { setSortColumn(String(col)); setSortDirection(dir); }} sortColumn={sortColumn ?? undefined} sortDirection={sortDirection}
+          data={pagination.pageItems}
+          onSort={(col, dir) => {
+            setSortColumn(String(col));
+            setSortDirection(dir);
+          }}
+          sortColumn={sortColumn ?? undefined}
+          sortDirection={sortDirection}
           loading={isLoading}
           emptyMessage={t('common.noResults')}
         />

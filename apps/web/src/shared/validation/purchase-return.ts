@@ -16,9 +16,27 @@ export const purchaseReturnSchema = z.object({
       message: 'El valor devuelto no puede ser negativo.',
     }),
   supplierCreditNo: z.string(),
-  lotNumber: z.string().trim().regex(/^[A-Za-z0-9\-/.]*$/, 'Lote inválido').optional(),
-  serialNumber: z.string().trim().regex(/^[A-Za-z0-9\-/.]*$/, 'Serial inválido').optional(),
-  expirationDate: z.union([z.string().refine((value) => !Number.isNaN(new Date(value).getTime()), 'Fecha de vencimiento inválida'), z.literal('')]).optional(),
+  lotNumber: z
+    .string()
+    .trim()
+    .regex(/^[A-Za-z0-9\-/.]*$/, 'Lote inválido')
+    .optional(),
+  serialNumber: z
+    .string()
+    .trim()
+    .regex(/^[A-Za-z0-9\-/.]*$/, 'Serial inválido')
+    .optional(),
+  expirationDate: z
+    .union([
+      z
+        .string()
+        .refine(
+          (value) => !Number.isNaN(new Date(value).getTime()),
+          'Fecha de vencimiento inválida',
+        ),
+      z.literal(''),
+    ])
+    .optional(),
 });
 
 export type PurchaseReturnValues = z.infer<typeof purchaseReturnSchema>;

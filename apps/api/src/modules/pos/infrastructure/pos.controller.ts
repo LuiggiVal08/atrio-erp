@@ -35,17 +35,29 @@ export class PosController {
 
   @Patch('sessions/:id/close')
   @ApiOperation({ summary: 'Close a POS session' })
-  async closeSession(@Param('id') id: string, @Body() dto: CloseSessionDto, @CurrentUser() user: any) {
-    return this.sessionService.close(id, dto.closingBalance, {
-      closingDifference: dto.closingDifference,
-      closingNote: dto.closingNote,
-      closingDenominations: dto.closingDenominations,
-    }, user.effectiveTenantId);
+  async closeSession(
+    @Param('id') id: string,
+    @Body() dto: CloseSessionDto,
+    @CurrentUser() user: any,
+  ) {
+    return this.sessionService.close(
+      id,
+      dto.closingBalance,
+      {
+        closingDifference: dto.closingDifference,
+        closingNote: dto.closingNote,
+        closingDenominations: dto.closingDenominations,
+      },
+      user.effectiveTenantId,
+    );
   }
 
   @Get('sessions/current')
   @ApiOperation({ summary: 'Get current open session for a register' })
-  async getCurrentSession(@CurrentUser() user: any, @Query('cashRegisterId') cashRegisterId?: string) {
+  async getCurrentSession(
+    @CurrentUser() user: any,
+    @Query('cashRegisterId') cashRegisterId?: string,
+  ) {
     if (!cashRegisterId) return null;
     return this.sessionService.getCurrent(user.effectiveTenantId, cashRegisterId);
   }
@@ -77,7 +89,9 @@ export class PosController {
       currency: normalizeCurrency(dto.currency),
       changeCurrency: dto.changeCurrency,
       changeLines: dto.changeLines,
-      changeRoundingMode: dto.changeRoundingMode as 'FLOOR_TO_MIN_AVAILABLE_DENOMINATION' | undefined,
+      changeRoundingMode: dto.changeRoundingMode as
+        | 'FLOOR_TO_MIN_AVAILABLE_DENOMINATION'
+        | undefined,
       changeAvailabilityConfirmed: dto.changeAvailabilityConfirmed,
       notes: dto.notes,
       paymentMethod: dto.paymentMethod,

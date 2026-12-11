@@ -17,10 +17,7 @@ const parseBoundary = (value: string | undefined, endOfDay: boolean): Date | und
   return date;
 };
 
-export function parseMovementDateRange(
-  from?: string,
-  to?: string,
-): MovementDateRange | undefined {
+export function parseMovementDateRange(from?: string, to?: string): MovementDateRange | undefined {
   const parsedFrom = parseBoundary(from, false);
   const parsedTo = parseBoundary(to, true);
   if (parsedFrom && parsedTo && parsedFrom > parsedTo) {

@@ -6,10 +6,22 @@ import api from '@/shared/lib/api/client';
 import { PurchaseOrderFormView } from '@/modules/purchases/views/PurchaseOrderFormView';
 
 const vendors = vi.hoisted(() => [
-  { id: 'v1', legalName: 'Distribuidor Andino', taxId: 'J-111', deliveryDays: 5, fiscalCondition: 'Contribuyente especial' },
+  {
+    id: 'v1',
+    legalName: 'Distribuidor Andino',
+    taxId: 'J-111',
+    deliveryDays: 5,
+    fiscalCondition: 'Contribuyente especial',
+  },
   { id: 'v2', legalName: 'Importadora Caribe', taxId: 'J-222', deliveryDays: null },
   { id: 'v3', legalName: 'Insumos Rios', taxId: 'J-333', deliveryDays: 3 },
-  { id: 'v4', legalName: 'Proveedor COP', taxId: 'J-444', deliveryDays: null, defaultCurrency: 'COP' },
+  {
+    id: 'v4',
+    legalName: 'Proveedor COP',
+    taxId: 'J-444',
+    deliveryDays: null,
+    defaultCurrency: 'COP',
+  },
 ]);
 const tenantCurrencies = vi.hoisted(() => [] as any[]);
 const products = vi.hoisted(() => [] as any[]);
@@ -24,14 +36,18 @@ vi.mock('@/shared/lib/api/client', () => ({
       if (url === '/client-vendor/vendors') return Promise.resolve({ data: vendors });
       if (url === '/localization/currencies') return Promise.resolve({ data: tenantCurrencies });
       if (url === '/localization/pricing-currency') {
-        return Promise.resolve({ data: { baseCurrency: 'VES', currency: 'USD', source: 'tenant' } });
+        return Promise.resolve({
+          data: { baseCurrency: 'VES', currency: 'USD', source: 'tenant' },
+        });
       }
       return Promise.resolve({ data: [] });
     }),
     post: vi.fn().mockResolvedValue({ data: { id: 'order-1' } }),
   },
 }));
-vi.mock('@/modules/inventory/hooks/useInventoryList', () => ({ useInventoryProducts: () => ({ data: products }) }));
+vi.mock('@/modules/inventory/hooks/useInventoryList', () => ({
+  useInventoryProducts: () => ({ data: products }),
+}));
 vi.mock('@/modules/inventory/hooks/useWarehouses', () => ({
   useWarehouses: () => ({ data: [{ id: 'wh-1', name: 'Central' }] }),
   useDefaultWarehouse: () => ({ data: { id: 'wh-1', name: 'Central' } }),
@@ -44,10 +60,14 @@ function dateIn(days: number) {
 }
 
 function renderForm() {
-  const client = new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } });
+  const client = new QueryClient({
+    defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
+  });
   render(
     <MemoryRouter>
-      <QueryClientProvider client={client}><PurchaseOrderFormView /></QueryClientProvider>
+      <QueryClientProvider client={client}>
+        <PurchaseOrderFormView />
+      </QueryClientProvider>
     </MemoryRouter>,
   );
   return document.querySelector('input[type="date"]') as HTMLInputElement;
@@ -90,14 +110,24 @@ describe('PurchaseOrderFormView expected date prefill from vendor delivery days'
     expect(screen.getByRole('heading', { name: 'Proveedor y fecha esperada' })).toBeTruthy();
     expect(screen.getByPlaceholderText('Buscar proveedor...')).toBeTruthy();
     const orderHeader = screen.getByRole('heading', { name: 'Nueva orden' }).closest('div.sticky');
-    expect(orderHeader?.contains(screen.getByRole('navigation', { name: 'Pasos de la orden de compra' }))).toBe(true);
-    expect(screen.getByRole('button', { name: /Proveedor y condiciones/ }).getAttribute('aria-current')).toBe('step');
+    expect(
+      orderHeader?.contains(
+        screen.getByRole('navigation', { name: 'Pasos de la orden de compra' }),
+      ),
+    ).toBe(true);
+    expect(
+      screen.getByRole('button', { name: /Proveedor y condiciones/ }).getAttribute('aria-current'),
+    ).toBe('step');
     expect(screen.queryByPlaceholderText('Buscar producto (SKU o nombre)...')).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Continuar a productos' }));
     expect(await screen.findByPlaceholderText('Buscar producto (SKU o nombre)...')).toBeTruthy();
-    expect(screen.getByRole('button', { name: /Productos y totales/ }).getAttribute('aria-current')).toBe('step');
+    expect(
+      screen.getByRole('button', { name: /Productos y totales/ }).getAttribute('aria-current'),
+    ).toBe('step');
     expect(screen.getByText('Buscar producto')).toBeTruthy();
-    expect(screen.getByText('Agrega productos, ajusta las líneas y revisa los totales.')).toBeTruthy();
+    expect(
+      screen.getByText('Agrega productos, ajusta las líneas y revisa los totales.'),
+    ).toBeTruthy();
     expect(document.body.textContent).not.toContain('purchasing.');
   });
 
@@ -109,7 +139,9 @@ describe('PurchaseOrderFormView expected date prefill from vendor delivery days'
     const cart = screen.getByRole('region', { name: 'Productos en la orden' });
     const totals = within(cart).getByRole('region', { name: 'Totales de la orden' });
 
-    expect(screen.getByText('El carrito está vacío. Agrega un producto del catálogo para empezar.')).toBeTruthy();
+    expect(
+      screen.getByText('El carrito está vacío. Agrega un producto del catálogo para empezar.'),
+    ).toBeTruthy();
     expect(catalog.compareDocumentPosition(cart) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(totals).toBeTruthy();
     expect(within(cart).getByRole('button', { name: 'Guardar borrador' })).toBeTruthy();
@@ -126,8 +158,12 @@ describe('PurchaseOrderFormView expected date prefill from vendor delivery days'
     expect(screen.getByText('Distribuidor Andino')).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Volver a proveedor' }));
 
-    expect((screen.getByPlaceholderText('Buscar proveedor...') as HTMLInputElement).value).toBe('Distribuidor Andino');
-    expect((document.querySelector('input[type="date"]') as HTMLInputElement).value).toBe(savedDate);
+    expect((screen.getByPlaceholderText('Buscar proveedor...') as HTMLInputElement).value).toBe(
+      'Distribuidor Andino',
+    );
+    expect((document.querySelector('input[type="date"]') as HTMLInputElement).value).toBe(
+      savedDate,
+    );
   });
 
   it('shows the supplier fiscal condition and keeps notes collapsible', () => {
@@ -146,7 +182,9 @@ describe('PurchaseOrderFormView expected date prefill from vendor delivery days'
     renderForm();
     await selectVendor('Distribuidor Andino');
 
-    expect((screen.getByLabelText('Condición fiscal') as HTMLInputElement).value).toBe('Contribuyente especial');
+    expect((screen.getByLabelText('Condición fiscal') as HTMLInputElement).value).toBe(
+      'Contribuyente especial',
+    );
   });
 
   it('offers the accepted supplier payment currencies including the tenant base currency', async () => {
@@ -175,7 +213,9 @@ describe('PurchaseOrderFormView expected date prefill from vendor delivery days'
     });
     renderForm();
     await goToProducts();
-    expect(await screen.findByText(/Costo proveedor US\$ 5\.10 · Precio venta US\$ 8\.50/)).toBeTruthy();
+    expect(
+      await screen.findByText(/Costo proveedor US\$ 5\.10 · Precio venta US\$ 8\.50/),
+    ).toBeTruthy();
   });
 
   it('shows currency symbols in the order totals', async () => {
@@ -299,7 +339,11 @@ describe('PurchaseOrderFormView expected date prefill from vendor delivery days'
 
     expect(screen.queryByLabelText('Notas (opcional)')).toBeNull();
     const dialog = await openCreateModal();
-    expect(within(dialog).getByText('Revisa los datos de la orden antes de confirmar. Puedes agregar una nota opcional.')).toBeTruthy();
+    expect(
+      within(dialog).getByText(
+        'Revisa los datos de la orden antes de confirmar. Puedes agregar una nota opcional.',
+      ),
+    ).toBeTruthy();
 
     fireEvent.change(within(dialog).getByLabelText('Notas (opcional)'), {
       target: { value: 'Entregar en mostrador' },
@@ -342,16 +386,20 @@ describe('PurchaseOrderFormView expected date prefill from vendor delivery days'
     fireEvent.click(screen.getByRole('button', { name: 'Crear' }));
     expect(screen.queryByRole('dialog')).toBeNull();
     const summary = await waitFor(() => {
-      const alert = screen.getAllByRole('alert').find((element) =>
-        element.textContent?.includes('Revisa los campos marcados antes de continuar.'),
-      );
+      const alert = screen
+        .getAllByRole('alert')
+        .find((element) =>
+          element.textContent?.includes('Revisa los campos marcados antes de continuar.'),
+        );
       if (!alert) throw new Error('error summary not rendered');
       return alert;
     });
     expect(document.activeElement).toBe(summary);
     const combo = screen.getByRole('combobox', { name: 'Proveedor' });
     expect(combo.getAttribute('aria-invalid')).toBe('true');
-    expect(screen.getByRole('link', { name: /Proveedor/ }).getAttribute('href')).toBe(`#${combo.id}`);
+    expect(screen.getByRole('link', { name: /Proveedor/ }).getAttribute('href')).toBe(
+      `#${combo.id}`,
+    );
   });
 
   it('saves a draft with draft status', async () => {

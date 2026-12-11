@@ -14,7 +14,10 @@ vi.mock('@/modules/cash/hooks/useCashRegisters', () => ({
 vi.mock('@/modules/pos/store/pos-store', () => ({
   usePosStore: (
     selector: (state: { session: { cashRegisterId: string | null } | null }) => unknown,
-  ) => selector({ session: fixtures.cashRegisterId ? { cashRegisterId: fixtures.cashRegisterId } : null }),
+  ) =>
+    selector({
+      session: fixtures.cashRegisterId ? { cashRegisterId: fixtures.cashRegisterId } : null,
+    }),
 }));
 
 describe('usePosBranchId', () => {

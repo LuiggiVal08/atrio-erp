@@ -50,12 +50,9 @@ describe('ReportsController - dashboard KPI preferences', () => {
       kpis: ['monthSales'],
     });
 
-    expect(repo.upsertWidgetByType).toHaveBeenCalledWith(
-      'tenant-1',
-      'user-1',
-      'kpi-selection',
-      { kpis: ['monthSales'] },
-    );
+    expect(repo.upsertWidgetByType).toHaveBeenCalledWith('tenant-1', 'user-1', 'kpi-selection', {
+      kpis: ['monthSales'],
+    });
     expect(result).toEqual({ kpis: ['monthSales'] });
   });
 });

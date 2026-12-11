@@ -1,7 +1,10 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { LoginUseCase } from '../../src/modules/auth/application/login.use-case';
 import { LogoutUseCase } from '../../src/modules/auth/application/logout.use-case';
-import { AuthRepository, UserCredentials } from '../../src/modules/auth/domain/auth.repository.interface';
+import {
+  AuthRepository,
+  UserCredentials,
+} from '../../src/modules/auth/domain/auth.repository.interface';
 import * as bcrypt from 'bcryptjs';
 
 describe('LoginUseCase', () => {
@@ -34,7 +37,11 @@ describe('LoginUseCase', () => {
   });
 
   describe('login', () => {
-    const dto = { email: 'admin@acme.com', password: 'Pass123!', tenantId: '11111111-1111-4111-8111-111111111111' };
+    const dto = {
+      email: 'admin@acme.com',
+      password: 'Pass123!',
+      tenantId: '11111111-1111-4111-8111-111111111111',
+    };
 
     it('should return user data on valid credentials', async () => {
       const hash = await bcrypt.hash('Pass123!', 10);

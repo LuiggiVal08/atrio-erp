@@ -13,7 +13,8 @@ export const EMPLOYEE_REPOSITORY = 'EMPLOYEE_REPOSITORY';
   imports: [GeoModule],
   controllers: [EmployeeController],
   providers: [
-    EmployeeTenantGuard, EmployeeSetupService,
+    EmployeeTenantGuard,
+    EmployeeSetupService,
     { provide: EMPLOYEE_REPOSITORY, useClass: PrismaEmployeeRepository },
     {
       provide: ManageEmployeeUseCase,

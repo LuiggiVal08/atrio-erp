@@ -1,9 +1,27 @@
-import { Injectable, Inject, NotFoundException, BadRequestException, UnprocessableEntityException } from '@nestjs/common';
+import {
+  Injectable,
+  Inject,
+  NotFoundException,
+  BadRequestException,
+  UnprocessableEntityException,
+} from '@nestjs/common';
 import { PrismaService } from '@/infrastructure/database/prisma.service';
 import { PartnerService } from '@/core/business-partners/application/partner.service';
 import { PARTNER_REPOSITORY } from '@/core/business-partners/domain/partner.repository.interface';
-import type { PartnerRepository, CreatePartnerData } from '@/core/business-partners/domain/partner.repository.interface';
-import type { ClientVendorRepository, CreateClientData, CreateVendorData, CreateVendorContactData, UpdateVendorData, UpdateClientData, UpdateVendorContactData, PartnerListFilter } from '../domain/client-vendor.repository.interface';
+import type {
+  PartnerRepository,
+  CreatePartnerData,
+} from '@/core/business-partners/domain/partner.repository.interface';
+import type {
+  ClientVendorRepository,
+  CreateClientData,
+  CreateVendorData,
+  CreateVendorContactData,
+  UpdateVendorData,
+  UpdateClientData,
+  UpdateVendorContactData,
+  PartnerListFilter,
+} from '../domain/client-vendor.repository.interface';
 import { Client } from '../domain/client.entity';
 import { Vendor } from '../domain/vendor.entity';
 import { PartnerToClientMapper } from './partner-to-client.mapper';
@@ -19,11 +37,12 @@ export class PartnerCompatibilityAdapter implements ClientVendorRepository {
     @Inject(PARTNER_REPOSITORY) private readonly partnerRepository: PartnerRepository,
     private readonly clientMapper: PartnerToClientMapper,
     private readonly vendorMapper: PartnerToVendorMapper,
-    @Inject(COMPATIBILITY_METRICS_REPOSITORY) private readonly metrics: CompatibilityMetricsRepository,
+    @Inject(COMPATIBILITY_METRICS_REPOSITORY)
+    private readonly metrics: CompatibilityMetricsRepository,
   ) {}
 
   async createClient(data: CreateClientData): Promise<Client> {
-    const actorId = data.createdById ?? await this.getSystemUserId(data.tenantId);
+    const actorId = data.createdById ?? (await this.getSystemUserId(data.tenantId));
     const createData: CreatePartnerData = {
       tenantId: data.tenantId,
       type: this.vendorMapper.determineType(data),
@@ -38,22 +57,43 @@ export class PartnerCompatibilityAdapter implements ClientVendorRepository {
       updatedById: actorId,
       roles: ['CUSTOMER'],
       clientIdentity: {
-        firstName: data.firstName ?? null, middleName: data.middleName ?? null,
-        lastName: data.lastName ?? null, secondLastName: data.secondLastName ?? null,
+        firstName: data.firstName ?? null,
+        middleName: data.middleName ?? null,
+        lastName: data.lastName ?? null,
+        secondLastName: data.secondLastName ?? null,
         contributorType: data.contributorType ?? null,
       },
-      contacts: [{
-        fullName: [data.firstName, data.middleName, data.lastName, data.secondLastName].filter(Boolean).join(' ') || data.legalName,
-        email: data.email ?? null, phone: data.phone ?? null, isPrimary: true,
-        createdById: actorId, updatedById: actorId,
-      }],
-      addresses: data.address?.addressLine.trim() ? [{
-        type: 'FISCAL', line1: data.address.addressLine.trim(), line2: data.address.reference?.trim() || null,
-        city: data.address.city, state: data.address.state, country: data.address.country,
-        stateCode: data.address.stateCode ?? null, cityId: data.address.cityId ?? null,
-        postalCode: data.address.postalCode ?? null,
-        isPrimary: true, createdById: actorId, updatedById: actorId,
-      }] : undefined,
+      contacts: [
+        {
+          fullName:
+            [data.firstName, data.middleName, data.lastName, data.secondLastName]
+              .filter(Boolean)
+              .join(' ') || data.legalName,
+          email: data.email ?? null,
+          phone: data.phone ?? null,
+          isPrimary: true,
+          createdById: actorId,
+          updatedById: actorId,
+        },
+      ],
+      addresses: data.address?.addressLine.trim()
+        ? [
+            {
+              type: 'FISCAL',
+              line1: data.address.addressLine.trim(),
+              line2: data.address.reference?.trim() || null,
+              city: data.address.city,
+              state: data.address.state,
+              country: data.address.country,
+              stateCode: data.address.stateCode ?? null,
+              cityId: data.address.cityId ?? null,
+              postalCode: data.address.postalCode ?? null,
+              isPrimary: true,
+              createdById: actorId,
+              updatedById: actorId,
+            },
+          ]
+        : undefined,
     };
 
     const partner = await this.partnerService.createPartner(createData);
@@ -63,37 +103,75 @@ export class PartnerCompatibilityAdapter implements ClientVendorRepository {
   }
 
   async findClientsPage(tenantId: string, filter: PartnerListFilter) {
-    const result = await this.partnerRepository.findMany({ tenantId, roles: ['CUSTOMER'], ...filter });
-    const partners = await Promise.all(result.data.map((s) => this.partnerRepository.findById(s.id)));
+    const result = await this.partnerRepository.findMany({
+      tenantId,
+      roles: ['CUSTOMER'],
+      ...filter,
+    });
+    const partners = await Promise.all(
+      result.data.map((s) => this.partnerRepository.findById(s.id)),
+    );
     this.metrics.trackClientRead();
-    return { ...result, data: partners.filter((p) => p && p.tenantId === tenantId && !p.deletedAt).map((p) => this.clientMapper.toClient(p!)) };
+    return {
+      ...result,
+      data: partners
+        .filter((p) => p && p.tenantId === tenantId && !p.deletedAt)
+        .map((p) => this.clientMapper.toClient(p!)),
+    };
   }
 
   async findVendorsPage(tenantId: string, filter: PartnerListFilter) {
-    const result = await this.partnerRepository.findMany({ tenantId, roles: ['SUPPLIER'], ...filter });
-    const partners = await Promise.all(result.data.map((s) => this.partnerRepository.findById(s.id)));
+    const result = await this.partnerRepository.findMany({
+      tenantId,
+      roles: ['SUPPLIER'],
+      ...filter,
+    });
+    const partners = await Promise.all(
+      result.data.map((s) => this.partnerRepository.findById(s.id)),
+    );
     this.metrics.trackVendorRead();
-    return { ...result, data: partners.filter((p) => p && p.tenantId === tenantId && !p.deletedAt).map((p) => this.vendorMapper.toVendor(p!)) };
+    return {
+      ...result,
+      data: partners
+        .filter((p) => p && p.tenantId === tenantId && !p.deletedAt)
+        .map((p) => this.vendorMapper.toVendor(p!)),
+    };
   }
 
-  private async findRoleReferences(tenantId: string, role: 'CUSTOMER' | 'SUPPLIER', search?: string) {
+  private async findRoleReferences(
+    tenantId: string,
+    role: 'CUSTOMER' | 'SUPPLIER',
+    search?: string,
+  ) {
     const summaries = [];
     for (let page = 1; ; page++) {
-      const result = await this.partnerService.findPartnersByRole(tenantId, role, { search, page, pageSize: 100 });
+      const result = await this.partnerService.findPartnersByRole(tenantId, role, {
+        search,
+        page,
+        pageSize: 100,
+      });
       summaries.push(...result.data);
       if (!result.data.length || summaries.length >= result.total) break;
     }
     return summaries;
   }
 
-  async findAllClients(tenantId: string, filter?: { isActive?: boolean; search?: string }): Promise<Client[]> {
+  async findAllClients(
+    tenantId: string,
+    filter?: { isActive?: boolean; search?: string },
+  ): Promise<Client[]> {
     const summaries = await this.findRoleReferences(tenantId, 'CUSTOMER', filter?.search);
     this.metrics.trackClientRead();
     const clients: Client[] = [];
 
     for (const s of summaries) {
       const partner = await this.partnerRepository.findById(s.id);
-      if (partner && partner.tenantId === tenantId && !partner.deletedAt && this.clientMapper.matchesActiveFilter(partner, filter?.isActive)) {
+      if (
+        partner &&
+        partner.tenantId === tenantId &&
+        !partner.deletedAt &&
+        this.clientMapper.matchesActiveFilter(partner, filter?.isActive)
+      ) {
         clients.push(this.clientMapper.toClient(partner));
       }
     }
@@ -112,33 +190,82 @@ export class PartnerCompatibilityAdapter implements ClientVendorRepository {
     const partnerId = await this.partnerService.resolvePartnerId('client', id);
     const result = await this.partnerRepository.withTransaction(async (repo) => {
       const partner = await repo.findById(partnerId);
-      if (!partner || partner.deletedAt || (data.tenantId !== undefined && partner.tenantId !== data.tenantId)) throw new NotFoundException('Client not found');
-      const actorId = data.updatedById ?? await this.getSystemUserId(partner.tenantId);
+      if (
+        !partner ||
+        partner.deletedAt ||
+        (data.tenantId !== undefined && partner.tenantId !== data.tenantId)
+      )
+        throw new NotFoundException('Client not found');
+      const actorId = data.updatedById ?? (await this.getSystemUserId(partner.tenantId));
       await repo.update(partnerId, {
-        legalName: data.legalName, externalId: data.documentId,
-        taxId: data.taxId !== undefined || data.identificationType !== undefined ? {
-          value: data.taxId ?? partner.taxId?.value ?? '', country: partner.taxId?.country ?? 'VE', type: data.identificationType ?? partner.taxId?.type ?? '',
-        } : undefined,
+        legalName: data.legalName,
+        externalId: data.documentId,
+        taxId:
+          data.taxId !== undefined || data.identificationType !== undefined
+            ? {
+                value: data.taxId ?? partner.taxId?.value ?? '',
+                country: partner.taxId?.country ?? 'VE',
+                type: data.identificationType ?? partner.taxId?.type ?? '',
+              }
+            : undefined,
         updatedById: actorId,
       });
       const nameFields = ['firstName', 'middleName', 'lastName', 'secondLastName'] as const;
       const identity = { ...partner.clientIdentity };
-      for (const field of [...nameFields, 'contributorType'] as const) if (data[field] !== undefined) identity[field] = data[field] ?? null;
+      for (const field of [...nameFields, 'contributorType'] as const)
+        if (data[field] !== undefined) identity[field] = data[field] ?? null;
       const namesChanged = nameFields.some((field) => data[field] !== undefined);
-      if (namesChanged || data.contributorType !== undefined) await repo.addEvent(partnerId, 'compatibility.client.identity', identity, actorId);
+      if (namesChanged || data.contributorType !== undefined)
+        await repo.addEvent(partnerId, 'compatibility.client.identity', identity, actorId);
       if (data.email !== undefined || data.phone !== undefined || namesChanged) {
         const contact = partner.contacts?.find((c) => c.isPrimary) ?? partner.contacts?.[0];
-        const fullName = namesChanged ? nameFields.map((field) => identity[field]).filter(Boolean).join(' ') || data.legalName || partner.legalName : undefined;
-        if (contact) await repo.updateContact(contact.id, { fullName, email: data.email, phone: data.phone, updatedById: actorId });
-        else await repo.addContact({ partnerId, fullName: fullName || data.legalName || partner.legalName, email: data.email, phone: data.phone, isPrimary: true, createdById: actorId, updatedById: actorId });
+        const fullName = namesChanged
+          ? nameFields
+              .map((field) => identity[field])
+              .filter(Boolean)
+              .join(' ') ||
+            data.legalName ||
+            partner.legalName
+          : undefined;
+        if (contact)
+          await repo.updateContact(contact.id, {
+            fullName,
+            email: data.email,
+            phone: data.phone,
+            updatedById: actorId,
+          });
+        else
+          await repo.addContact({
+            partnerId,
+            fullName: fullName || data.legalName || partner.legalName,
+            email: data.email,
+            phone: data.phone,
+            isPrimary: true,
+            createdById: actorId,
+            updatedById: actorId,
+          });
       }
       if (data.address !== undefined) {
         const existing = partner.addresses.find((a) => a.type === 'FISCAL' && !a.deletedAt);
-        if (data.address === null) { if (existing) await repo.softDeleteAddress(existing.id); }
-        else {
+        if (data.address === null) {
+          if (existing) await repo.softDeleteAddress(existing.id);
+        } else {
           const address = data.address;
-          if (!address.addressLine.trim()) throw new BadRequestException('Address line is required');
-          const fields = { type: 'FISCAL' as const, line1: address.addressLine.trim(), line2: address.reference?.trim() || null, city: address.city, state: address.state, country: address.country, stateCode: address.stateCode ?? null, cityId: address.cityId ?? null, postalCode: address.postalCode ?? null, isPrimary: true, updatedById: actorId };
+          if (!address.addressLine.trim())
+            throw new BadRequestException('Address line is required');
+          const fields = {
+            type: 'FISCAL' as const,
+            line1: address.addressLine.trim(),
+            line2: address.reference?.trim() || null,
+            city: address.city,
+            state: address.state,
+            country: address.country,
+            stateCode: address.stateCode ?? null,
+            cityId: address.cityId ?? null,
+            postalCode: address.postalCode ?? null,
+            isPrimary: true,
+            updatedById: actorId,
+          };
           if (existing) await repo.updateAddress(existing.id, fields);
           else await repo.addAddress({ ...fields, partnerId, createdById: actorId });
         }
@@ -153,13 +280,13 @@ export class PartnerCompatibilityAdapter implements ClientVendorRepository {
     const partnerId = await this.partnerService.resolvePartnerId('client', id);
     const partner = await this.partnerService.findPartnerById(partnerId);
     if (!partner) throw new NotFoundException('Client not found');
-    const actorId = deletedById ?? await this.getSystemUserId(partner.tenantId);
+    const actorId = deletedById ?? (await this.getSystemUserId(partner.tenantId));
     this.metrics.trackClientDelete();
     await this.partnerService.softDeletePartner(partnerId, actorId);
   }
 
   async createVendor(data: CreateVendorData): Promise<Vendor> {
-    const actorId = data.createdById ?? await this.getSystemUserId(data.tenantId);
+    const actorId = data.createdById ?? (await this.getSystemUserId(data.tenantId));
     const createData: CreatePartnerData = {
       tenantId: data.tenantId,
       type: this.vendorMapper.determineType(data),
@@ -180,14 +307,29 @@ export class PartnerCompatibilityAdapter implements ClientVendorRepository {
       categoryIds: data.categoryIds,
       brandIds: data.brandIds,
       defaultCurrency: data.defaultCurrency ?? null,
-      contacts: this.buildVendorContacts(data).map((contact) => ({ ...contact, createdById: actorId, updatedById: actorId })),
-      addresses: data.address?.addressLine.trim() ? [{
-        type: 'FISCAL', line1: data.address.addressLine.trim(), line2: data.address.reference?.trim() || null,
-        city: data.address.city, state: data.address.state, country: data.address.country,
-        stateCode: data.address.stateCode ?? null, cityId: data.address.cityId ?? null,
-        postalCode: data.address.postalCode ?? null,
-        isPrimary: true, createdById: actorId, updatedById: actorId,
-      }] : undefined,
+      contacts: this.buildVendorContacts(data).map((contact) => ({
+        ...contact,
+        createdById: actorId,
+        updatedById: actorId,
+      })),
+      addresses: data.address?.addressLine.trim()
+        ? [
+            {
+              type: 'FISCAL',
+              line1: data.address.addressLine.trim(),
+              line2: data.address.reference?.trim() || null,
+              city: data.address.city,
+              state: data.address.state,
+              country: data.address.country,
+              stateCode: data.address.stateCode ?? null,
+              cityId: data.address.cityId ?? null,
+              postalCode: data.address.postalCode ?? null,
+              isPrimary: true,
+              createdById: actorId,
+              updatedById: actorId,
+            },
+          ]
+        : undefined,
     };
 
     const partner = await this.partnerService.createPartner(createData);
@@ -218,9 +360,19 @@ export class PartnerCompatibilityAdapter implements ClientVendorRepository {
 
     if (data.contacts?.length) {
       contacts.push(...data.contacts);
-    } else if (!contacts.length && (data.contactFirstName || data.contactEmail || data.contactPhone)) {
-      const contactName = [data.contactFirstName, data.contactMiddleName, data.contactLastName, data.contactSecondLastName]
-        .filter(Boolean).join(' ') || data.legalName;
+    } else if (
+      !contacts.length &&
+      (data.contactFirstName || data.contactEmail || data.contactPhone)
+    ) {
+      const contactName =
+        [
+          data.contactFirstName,
+          data.contactMiddleName,
+          data.contactLastName,
+          data.contactSecondLastName,
+        ]
+          .filter(Boolean)
+          .join(' ') || data.legalName;
       contacts.push({
         fullName: contactName,
         email: data.contactEmail || undefined,
@@ -242,14 +394,22 @@ export class PartnerCompatibilityAdapter implements ClientVendorRepository {
     return contacts;
   }
 
-  async findAllVendors(tenantId: string, filter?: { isActive?: boolean; search?: string }): Promise<Vendor[]> {
+  async findAllVendors(
+    tenantId: string,
+    filter?: { isActive?: boolean; search?: string },
+  ): Promise<Vendor[]> {
     const summaries = await this.findRoleReferences(tenantId, 'SUPPLIER', filter?.search);
     this.metrics.trackVendorRead();
     const vendors: Vendor[] = [];
 
     for (const s of summaries) {
       const partner = await this.partnerRepository.findById(s.id);
-      if (partner && partner.tenantId === tenantId && !partner.deletedAt && this.vendorMapper.matchesActiveFilter(partner, filter?.isActive)) {
+      if (
+        partner &&
+        partner.tenantId === tenantId &&
+        !partner.deletedAt &&
+        this.vendorMapper.matchesActiveFilter(partner, filter?.isActive)
+      ) {
         vendors.push(this.vendorMapper.toVendor(partner));
       }
     }
@@ -286,22 +446,38 @@ export class PartnerCompatibilityAdapter implements ClientVendorRepository {
   async updateVendor(id: string, data: UpdateVendorData): Promise<Vendor> {
     const partnerId = await this.partnerService.resolvePartnerId('vendor', id);
     return this.partnerRepository.withTransaction((repo) =>
-      new PartnerCompatibilityAdapter(this.prisma, new PartnerService(this.prisma, repo), repo, this.clientMapper, this.vendorMapper, this.metrics)
-        .updateVendorInTransaction(partnerId, data));
+      new PartnerCompatibilityAdapter(
+        this.prisma,
+        new PartnerService(this.prisma, repo),
+        repo,
+        this.clientMapper,
+        this.vendorMapper,
+        this.metrics,
+      ).updateVendorInTransaction(partnerId, data),
+    );
   }
 
-  private async updateVendorInTransaction(partnerId: string, data: UpdateVendorData): Promise<Vendor> {
+  private async updateVendorInTransaction(
+    partnerId: string,
+    data: UpdateVendorData,
+  ): Promise<Vendor> {
     const partner = await this.partnerRepository.findById(partnerId);
-    if (!partner || partner.deletedAt || (data.tenantId !== undefined && partner.tenantId !== data.tenantId)) throw new NotFoundException('Vendor not found');
-    const actorId = data.updatedById ?? await this.getSystemUserId(partner.tenantId);
+    if (
+      !partner ||
+      partner.deletedAt ||
+      (data.tenantId !== undefined && partner.tenantId !== data.tenantId)
+    )
+      throw new NotFoundException('Vendor not found');
+    const actorId = data.updatedById ?? (await this.getSystemUserId(partner.tenantId));
 
-    const taxId = data.taxId !== undefined || data.identificationType !== undefined
-      ? {
-          value: data.taxId ?? partner.taxId?.value ?? '',
-          country: partner.taxId?.country ?? 'VE',
-          type: data.identificationType ?? partner.taxId?.type ?? '',
-        }
-      : undefined;
+    const taxId =
+      data.taxId !== undefined || data.identificationType !== undefined
+        ? {
+            value: data.taxId ?? partner.taxId?.value ?? '',
+            country: partner.taxId?.country ?? 'VE',
+            type: data.identificationType ?? partner.taxId?.type ?? '',
+          }
+        : undefined;
 
     await this.partnerService.updatePartner(partnerId, {
       legalName: data.legalName,
@@ -322,15 +498,24 @@ export class PartnerCompatibilityAdapter implements ClientVendorRepository {
 
     if (data.contacts !== undefined) {
       const desired = data.contacts.map((c) => ({ ...c }));
-      const general = partner.contacts?.find((c) => c.position === 'Dueño' && !c.deletedAt)
-        ?? partner.contacts?.find((c) => c.isPrimary && !c.deletedAt) ?? partner.contacts?.[0];
+      const general =
+        partner.contacts?.find((c) => c.position === 'Dueño' && !c.deletedAt) ??
+        partner.contacts?.find((c) => c.isPrimary && !c.deletedAt) ??
+        partner.contacts?.[0];
       const target = desired.find((c) => c.id === general?.id);
       if (target) {
         if (data.email !== undefined) target.email = data.email;
         if (data.phone !== undefined) target.phone = data.phone;
       } else if (data.email || data.phone) {
-        if (general) throw new BadRequestException('General contact is not in the desired contact set');
-        desired.push({ fullName: data.legalName || partner.legalName, position: 'Dueño', email: data.email, phone: data.phone, isPrimary: !desired.length });
+        if (general)
+          throw new BadRequestException('General contact is not in the desired contact set');
+        desired.push({
+          fullName: data.legalName || partner.legalName,
+          position: 'Dueño',
+          email: data.email,
+          phone: data.phone,
+          isPrimary: !desired.length,
+        });
       }
       await this.syncVendorContacts(partnerId, partner.contacts ?? [], desired, actorId);
     } else {
@@ -338,9 +523,17 @@ export class PartnerCompatibilityAdapter implements ClientVendorRepository {
         .filter(Boolean)
         .join(' ')
         .trim();
-      if (ownerName || data.email !== undefined || data.phone !== undefined || data.contactIdentificationNumber !== undefined || data.ownerIsPrimary !== undefined) {
-        const owner = partner.contacts?.find((c) => c.position === 'Dueño' && !c.deletedAt)
-          ?? partner.contacts?.find((c) => c.isPrimary && !c.deletedAt) ?? partner.contacts?.[0];
+      if (
+        ownerName ||
+        data.email !== undefined ||
+        data.phone !== undefined ||
+        data.contactIdentificationNumber !== undefined ||
+        data.ownerIsPrimary !== undefined
+      ) {
+        const owner =
+          partner.contacts?.find((c) => c.position === 'Dueño' && !c.deletedAt) ??
+          partner.contacts?.find((c) => c.isPrimary && !c.deletedAt) ??
+          partner.contacts?.[0];
         if (owner) {
           await this.partnerRepository.updateContact(owner.id, {
             fullName: ownerName || undefined,
@@ -353,7 +546,11 @@ export class PartnerCompatibilityAdapter implements ClientVendorRepository {
           });
           if (data.ownerIsPrimary) {
             for (const contact of partner.contacts ?? []) {
-              if (contact.id !== owner.id) await this.partnerRepository.updateContact(contact.id, { isPrimary: false, updatedById: actorId });
+              if (contact.id !== owner.id)
+                await this.partnerRepository.updateContact(contact.id, {
+                  isPrimary: false,
+                  updatedById: actorId,
+                });
             }
           }
         } else {
@@ -378,8 +575,9 @@ export class PartnerCompatibilityAdapter implements ClientVendorRepository {
       if (fiscal) await this.partnerRepository.softDeleteAddress(fiscal.id);
     }
     if (data.address?.addressLine?.trim()) {
-      const existing = partner.addresses?.find((a) => !a.deletedAt && a.type === 'FISCAL')
-        ?? partner.addresses?.find((a) => !a.deletedAt);
+      const existing =
+        partner.addresses?.find((a) => !a.deletedAt && a.type === 'FISCAL') ??
+        partner.addresses?.find((a) => !a.deletedAt);
       const addressData = {
         type: 'FISCAL' as const,
         line1: data.address.addressLine.trim(),
@@ -393,7 +591,10 @@ export class PartnerCompatibilityAdapter implements ClientVendorRepository {
         isPrimary: true,
       };
       if (existing) {
-        await this.partnerRepository.updateAddress(existing.id, { ...addressData, updatedById: actorId });
+        await this.partnerRepository.updateAddress(existing.id, {
+          ...addressData,
+          updatedById: actorId,
+        });
       } else {
         await this.partnerRepository.addAddress({
           ...addressData,
@@ -411,18 +612,24 @@ export class PartnerCompatibilityAdapter implements ClientVendorRepository {
 
   private async syncVendorContacts(
     partnerId: string,
-    existing: Array<{ id: string; isPrimary?: boolean }>, 
+    existing: Array<{ id: string; isPrimary?: boolean }>,
     contacts: UpdateVendorContactData[],
     actorId: string,
   ): Promise<void> {
-    const ids = contacts.flatMap((c) => c.id ? [c.id] : []);
-    if (new Set(ids).size !== ids.length || ids.some((id) => !existing.some((c) => c.id === id))) throw new BadRequestException('Invalid contact id');
-    if (contacts.some((c) => !c.fullName?.trim())) throw new BadRequestException('Contact name is required');
-    if (contacts.filter((c) => c.isPrimary === true).length > 1) throw new BadRequestException('Only one primary contact is allowed');
+    const ids = contacts.flatMap((c) => (c.id ? [c.id] : []));
+    if (new Set(ids).size !== ids.length || ids.some((id) => !existing.some((c) => c.id === id)))
+      throw new BadRequestException('Invalid contact id');
+    if (contacts.some((c) => !c.fullName?.trim()))
+      throw new BadRequestException('Contact name is required');
+    if (contacts.filter((c) => c.isPrimary === true).length > 1)
+      throw new BadRequestException('Only one primary contact is allowed');
     const incomingIds = new Set(ids);
     const explicitPrimary = contacts.findIndex((c) => c.isPrimary === true);
-    const preservedPrimary = contacts.findIndex((c) => c.isPrimary === undefined && existing.some((e) => e.id === c.id && e.isPrimary));
-    const primaryIndex = explicitPrimary >= 0 ? explicitPrimary : preservedPrimary >= 0 ? preservedPrimary : 0;
+    const preservedPrimary = contacts.findIndex(
+      (c) => c.isPrimary === undefined && existing.some((e) => e.id === c.id && e.isPrimary),
+    );
+    const primaryIndex =
+      explicitPrimary >= 0 ? explicitPrimary : preservedPrimary >= 0 ? preservedPrimary : 0;
     for (const contact of existing) {
       if (!incomingIds.has(contact.id)) await this.partnerRepository.softDeleteContact(contact.id);
     }
@@ -451,7 +658,7 @@ export class PartnerCompatibilityAdapter implements ClientVendorRepository {
     const partnerId = await this.partnerService.resolvePartnerId('vendor', id);
     const partner = await this.partnerService.findPartnerById(partnerId);
     if (!partner) throw new NotFoundException('Vendor not found');
-    const actorId = deletedById ?? await this.getSystemUserId(partner.tenantId);
+    const actorId = deletedById ?? (await this.getSystemUserId(partner.tenantId));
     this.metrics.trackVendorDelete();
     await this.partnerService.softDeletePartner(partnerId, actorId);
   }
@@ -473,6 +680,8 @@ export class PartnerCompatibilityAdapter implements ClientVendorRepository {
     });
     if (fallback) return fallback.id;
 
-    throw new UnprocessableEntityException(`No user available to attribute the operation in tenant ${tenantId}`);
+    throw new UnprocessableEntityException(
+      `No user available to attribute the operation in tenant ${tenantId}`,
+    );
   }
 }

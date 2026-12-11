@@ -1,12 +1,38 @@
 import { Transform, Type } from 'class-transformer';
-import { IsString, IsNumber, IsBoolean, IsOptional, IsUUID, Min, Max, IsInt, IsIn, MaxLength, Matches, IsPositive, IsDateString, ValidateIf, ValidateNested } from 'class-validator';
+import {
+  IsString,
+  IsNumber,
+  IsBoolean,
+  IsOptional,
+  IsUUID,
+  Min,
+  Max,
+  IsInt,
+  IsIn,
+  MaxLength,
+  Matches,
+  IsPositive,
+  IsDateString,
+  ValidateIf,
+  ValidateNested,
+} from 'class-validator';
 import { ProductInventoryBehavior } from '../../domain/product.entity';
 import { AddressInputDto } from '@/modules/geo/infrastructure/dto/address-input.dto';
 
-export const PRODUCT_INVENTORY_BEHAVIORS: ProductInventoryBehavior[] = ['RESALE', 'INPUT', 'ELABORATED', 'SERVICE'];
+export const PRODUCT_INVENTORY_BEHAVIORS: ProductInventoryBehavior[] = [
+  'RESALE',
+  'INPUT',
+  'ELABORATED',
+  'SERVICE',
+];
 export const PRODUCT_PRICING_MODES = ['FIJO', 'POR_HORA', 'POR_UNIDAD'] as const;
 export const PRODUCT_INPUT_BEHAVIORS = ['SOLO_CONSUMO', 'SOLO_VENTA', 'AMBOS'] as const;
-export const STOCK_LOT_EXPIRATION_STATUSES = ['ACTIVE', 'EXPIRING', 'EXPIRED', 'NO_EXPIRATION'] as const;
+export const STOCK_LOT_EXPIRATION_STATUSES = [
+  'ACTIVE',
+  'EXPIRING',
+  'EXPIRED',
+  'NO_EXPIRATION',
+] as const;
 
 export class CreateProductCategoryDto {
   @IsString() name!: string;
@@ -37,7 +63,10 @@ export class UpdateProductBrandDto {
 
 export class CreateProductDto {
   @IsString() sku!: string;
-  @IsOptional() @IsString() @Matches(/^[\x20-\x7E]*$/, { message: 'Barcode must contain printable ASCII characters only' }) barcode?: string;
+  @IsOptional()
+  @IsString()
+  @Matches(/^[\x20-\x7E]*$/, { message: 'Barcode must contain printable ASCII characters only' })
+  barcode?: string;
   @IsString() name!: string;
   @IsOptional() @IsString() description?: string;
   @IsOptional() @IsString() categoryId?: string;
@@ -46,7 +75,9 @@ export class CreateProductDto {
   @IsOptional() @IsString() taxId?: string;
   @IsOptional() @IsBoolean() isService?: boolean;
   @IsOptional() @IsIn(PRODUCT_INVENTORY_BEHAVIORS) inventoryBehavior?: ProductInventoryBehavior;
-  @IsOptional() @IsIn(PRODUCT_INPUT_BEHAVIORS) inputBehavior?: (typeof PRODUCT_INPUT_BEHAVIORS)[number];
+  @IsOptional()
+  @IsIn(PRODUCT_INPUT_BEHAVIORS)
+  inputBehavior?: (typeof PRODUCT_INPUT_BEHAVIORS)[number];
   @IsOptional() @IsBoolean() blockOnNoStock?: boolean;
   @IsOptional() @IsString() brandId?: string;
   @IsOptional() @IsString() baseUnit?: string;
@@ -64,7 +95,10 @@ export class CreateProductDto {
 
 export class UpdateProductDto {
   @IsOptional() @IsString() sku?: string;
-  @IsOptional() @IsString() @Matches(/^[\x20-\x7E]*$/, { message: 'Barcode must contain printable ASCII characters only' }) barcode?: string | null;
+  @IsOptional()
+  @IsString()
+  @Matches(/^[\x20-\x7E]*$/, { message: 'Barcode must contain printable ASCII characters only' })
+  barcode?: string | null;
   @IsOptional() @IsString() name?: string;
   @IsOptional() @IsString() description?: string;
   @IsOptional() @IsString() categoryId?: string;
@@ -73,7 +107,9 @@ export class UpdateProductDto {
   @IsOptional() @IsString() taxId?: string;
   @IsOptional() @IsBoolean() isService?: boolean;
   @IsOptional() @IsIn(PRODUCT_INVENTORY_BEHAVIORS) inventoryBehavior?: ProductInventoryBehavior;
-  @IsOptional() @IsIn(PRODUCT_INPUT_BEHAVIORS) inputBehavior?: (typeof PRODUCT_INPUT_BEHAVIORS)[number];
+  @IsOptional()
+  @IsIn(PRODUCT_INPUT_BEHAVIORS)
+  inputBehavior?: (typeof PRODUCT_INPUT_BEHAVIORS)[number];
   @IsOptional() @IsBoolean() blockOnNoStock?: boolean;
   @IsOptional() @IsString() imageUrl?: string;
   @IsOptional() @IsBoolean() isActive?: boolean;
@@ -137,7 +173,11 @@ export class CreateBranchDto {
   @IsOptional() @ValidateNested() @Type(() => AddressInputDto) addressInput?: AddressInputDto;
   @IsOptional() @IsUUID() managerEmployeeId?: string;
   @IsOptional() @IsUUID() taxRegimeId?: string;
-  @IsOptional() @Matches(/^(UTC|(America|Europe|Asia|Africa|Australia|Pacific|Atlantic|Indian|Antarctica|Arctic|Etc)\/[A-Za-z_+\-]+(?:\/[A-Za-z_+\-]+)?)$/) timezone?: string;
+  @IsOptional()
+  @Matches(
+    /^(UTC|(America|Europe|Asia|Africa|Australia|Pacific|Atlantic|Indian|Antarctica|Arctic|Etc)\/[A-Za-z_+\-]+(?:\/[A-Za-z_+\-]+)?)$/,
+  )
+  timezone?: string;
   @IsOptional() @Matches(/^([01]\d|2[0-3]):[0-5]\d$/) fiscalCutoffTime?: string;
 }
 
@@ -151,7 +191,11 @@ export class UpdateBranchDto {
   @IsOptional() @ValidateNested() @Type(() => AddressInputDto) addressInput?: AddressInputDto;
   @IsOptional() @IsUUID() managerEmployeeId?: string | null;
   @IsOptional() @IsUUID() taxRegimeId?: string | null;
-  @IsOptional() @Matches(/^(UTC|(America|Europe|Asia|Africa|Australia|Pacific|Atlantic|Indian|Antarctica|Arctic|Etc)\/[A-Za-z_+\-]+(?:\/[A-Za-z_+\-]+)?)$/) timezone?: string | null;
+  @IsOptional()
+  @Matches(
+    /^(UTC|(America|Europe|Asia|Africa|Australia|Pacific|Atlantic|Indian|Antarctica|Arctic|Etc)\/[A-Za-z_+\-]+(?:\/[A-Za-z_+\-]+)?)$/,
+  )
+  timezone?: string | null;
   @IsOptional() @Matches(/^([01]\d|2[0-3]):[0-5]\d$/) fiscalCutoffTime?: string | null;
   @IsOptional() @IsBoolean() isActive?: boolean;
 }
@@ -177,7 +221,9 @@ export class StockLotQueryDto {
   @IsOptional() @IsUUID() purchaseOrderId?: string;
   @IsOptional() @IsString() lotNumber?: string;
   @IsOptional() @IsString() serialNumber?: string;
-  @IsOptional() @IsIn(STOCK_LOT_EXPIRATION_STATUSES) expirationStatus?: (typeof STOCK_LOT_EXPIRATION_STATUSES)[number];
+  @IsOptional()
+  @IsIn(STOCK_LOT_EXPIRATION_STATUSES)
+  expirationStatus?: (typeof STOCK_LOT_EXPIRATION_STATUSES)[number];
   @IsOptional() @Type(() => Number) @IsInt() @Min(1) @Max(365) expiringWithinDays?: number;
   @IsOptional() @Type(() => Number) @IsInt() @Min(1) page?: number;
   @IsOptional() @Type(() => Number) @IsInt() @Min(1) @Max(500) pageSize?: number;

@@ -54,13 +54,21 @@ export interface BillPaymentPatch {
 export interface ServicesRepository {
   createService(data: CreateServiceInput, tx?: Prisma.TransactionClient): Promise<ServiceData>;
   listServices(tenantId: string, branchId?: string): Promise<ServiceData[]>;
-  findService(id: string, tenantId: string, tx?: Prisma.TransactionClient): Promise<ServiceData | null>;
+  findService(
+    id: string,
+    tenantId: string,
+    tx?: Prisma.TransactionClient,
+  ): Promise<ServiceData | null>;
   updateService(id: string, tenantId: string, data: UpdateServiceInput): Promise<ServiceData>;
   softDeleteService(id: string, tenantId: string): Promise<ServiceData>;
 
   createBill(data: CreateBillInput, tx?: Prisma.TransactionClient): Promise<ServiceBillData>;
   listBills(tenantId: string, filters?: ListBillsFilter): Promise<ServiceBillData[]>;
-  findBill(id: string, tenantId: string, tx?: Prisma.TransactionClient): Promise<ServiceBillData | null>;
+  findBill(
+    id: string,
+    tenantId: string,
+    tx?: Prisma.TransactionClient,
+  ): Promise<ServiceBillData | null>;
   updateBill(
     id: string,
     tenantId: string,

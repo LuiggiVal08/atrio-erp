@@ -8,7 +8,13 @@ interface Props {
   paymentBar: ReactNode;
 }
 
-export function PosLayout({ searchPanel, cartPanel, customerPanel, totalsPanel, paymentBar }: Props) {
+export function PosLayout({
+  searchPanel,
+  cartPanel,
+  customerPanel,
+  totalsPanel,
+  paymentBar,
+}: Props) {
   return (
     <div className="flex h-full min-h-0 flex-col bg-canvas">
       <div className="flex min-h-0 flex-1 gap-4 overflow-hidden p-4">

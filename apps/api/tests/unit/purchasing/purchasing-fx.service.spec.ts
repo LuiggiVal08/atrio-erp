@@ -65,21 +65,28 @@ describe('PurchasingFxService', () => {
   });
 
   it('requires a reason for manual rates', async () => {
-    await expect(service.resolve({ tenantId: 't1', currency: 'USD', manualRate: 41 }))
-      .rejects.toThrow('rateReason is required');
+    await expect(
+      service.resolve({ tenantId: 't1', currency: 'USD', manualRate: 41 }),
+    ).rejects.toThrow('rateReason is required');
   });
 
   it('requires an approving user for manual rates', async () => {
-    await expect(service.resolve({
-      tenantId: 't1', currency: 'USD', manualRate: 41, rateReason: 'Contrato',
-    })).rejects.toThrow('approvedByUserId is required');
+    await expect(
+      service.resolve({
+        tenantId: 't1',
+        currency: 'USD',
+        manualRate: 41,
+        rateReason: 'Contrato',
+      }),
+    ).rejects.toThrow('approvedByUserId is required');
   });
 
   it('rejects foreign currency orders without official or manual rate', async () => {
     localization.findRateAtDate.mockResolvedValue(null);
 
-    await expect(service.resolve({ tenantId: 't1', currency: 'USD' }))
-      .rejects.toThrow('No official exchange rate');
+    await expect(service.resolve({ tenantId: 't1', currency: 'USD' })).rejects.toThrow(
+      'No official exchange rate',
+    );
   });
 
   it('accepts a documented manual rate when the official rate is unavailable', async () => {

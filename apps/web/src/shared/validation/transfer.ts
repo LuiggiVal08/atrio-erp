@@ -14,10 +14,7 @@ export const transferFormSchema = z
       }),
   })
   .superRefine((value, ctx) => {
-    if (
-      value.fromWarehouseId &&
-      value.fromWarehouseId === value.toWarehouseId
-    ) {
+    if (value.fromWarehouseId && value.fromWarehouseId === value.toWarehouseId) {
       ctx.addIssue({
         code: 'custom',
         path: ['toWarehouseId'],

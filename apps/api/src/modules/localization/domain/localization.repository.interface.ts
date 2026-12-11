@@ -1,4 +1,9 @@
-import { LocalizationTax, TaxCalculationBaseValue, TaxLiabilityValue, TaxTypeValue } from './localization-tax.entity';
+import {
+  LocalizationTax,
+  TaxCalculationBaseValue,
+  TaxLiabilityValue,
+  TaxTypeValue,
+} from './localization-tax.entity';
 import { TaxRegime } from './tax-regime.entity';
 import { CurrencyRate } from './currency-rate.entity';
 
@@ -44,8 +49,34 @@ export interface LocalizationRepository {
   updateTax(id: string, data: UpdateTaxData): Promise<LocalizationTax>;
   deleteTax(id: string): Promise<void>;
 
-  createCurrencyRate(data: { tenantId: string; fromCurrency: string; toCurrency: string; rate: number; date: Date; source?: string; provider?: string | null }): Promise<CurrencyRate>;
-  upsertCurrencyRate(data: { tenantId: string; fromCurrency: string; toCurrency: string; rate: number; date: Date; source?: string; provider?: string | null }): Promise<CurrencyRate>;
-  findRates(tenantId: string, fromCurrency?: string, toCurrency?: string, date?: Date): Promise<CurrencyRate[]>;
-  findRateAtDate(tenantId: string, fromCurrency: string, toCurrency: string, date: Date): Promise<CurrencyRate | null>;
+  createCurrencyRate(data: {
+    tenantId: string;
+    fromCurrency: string;
+    toCurrency: string;
+    rate: number;
+    date: Date;
+    source?: string;
+    provider?: string | null;
+  }): Promise<CurrencyRate>;
+  upsertCurrencyRate(data: {
+    tenantId: string;
+    fromCurrency: string;
+    toCurrency: string;
+    rate: number;
+    date: Date;
+    source?: string;
+    provider?: string | null;
+  }): Promise<CurrencyRate>;
+  findRates(
+    tenantId: string,
+    fromCurrency?: string,
+    toCurrency?: string,
+    date?: Date,
+  ): Promise<CurrencyRate[]>;
+  findRateAtDate(
+    tenantId: string,
+    fromCurrency: string,
+    toCurrency: string,
+    date: Date,
+  ): Promise<CurrencyRate | null>;
 }

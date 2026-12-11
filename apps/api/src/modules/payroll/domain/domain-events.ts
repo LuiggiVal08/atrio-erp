@@ -7,7 +7,9 @@ export interface PayrollDomainEvent {
 }
 
 export function payrollPeriodGenerated(
-  periodId: string, tenantId: string, payslipCount: number,
+  periodId: string,
+  tenantId: string,
+  payslipCount: number,
 ): PayrollDomainEvent {
   return {
     eventType: 'payroll.period.generated',
@@ -19,7 +21,9 @@ export function payrollPeriodGenerated(
 }
 
 export function payrollPeriodLocked(
-  periodId: string, tenantId: string, payslipCount: number,
+  periodId: string,
+  tenantId: string,
+  payslipCount: number,
 ): PayrollDomainEvent {
   return {
     eventType: 'payroll.period.locked',
@@ -30,9 +34,7 @@ export function payrollPeriodLocked(
   };
 }
 
-export function payrollPeriodPaid(
-  periodId: string, tenantId: string,
-): PayrollDomainEvent {
+export function payrollPeriodPaid(periodId: string, tenantId: string): PayrollDomainEvent {
   return {
     eventType: 'payroll.period.paid',
     periodId,
@@ -41,9 +43,7 @@ export function payrollPeriodPaid(
   };
 }
 
-export function payrollPeriodClosed(
-  periodId: string, tenantId: string,
-): PayrollDomainEvent {
+export function payrollPeriodClosed(periodId: string, tenantId: string): PayrollDomainEvent {
   return {
     eventType: 'payroll.period.closed',
     periodId,

@@ -90,7 +90,8 @@ describe('M-002.5 Migration Dry Run', () => {
       where: { batchId: { contains: 'dry-run' } },
     });
     await prisma.partnerMigrationMap.deleteMany({
-      where: { partner: { tenantId } } });
+      where: { partner: { tenantId } },
+    });
     await prisma.partnerEvent.deleteMany({ where: { partner: { tenantId } } });
     await prisma.partnerAddress.deleteMany({ where: { partner: { tenantId } } });
     await prisma.contact.deleteMany({ where: { partner: { tenantId } } });
@@ -301,15 +302,19 @@ describe('M-002.5 Migration Dry Run', () => {
   // ── Migration Map Integrity ───────────────────────────────────
 
   it('should have a complete migration map for every legacy record', async () => {
-    const clientIds = (await prisma.client.findMany({
-      where: { tenantId, deletedAt: null },
-      select: { id: true },
-    })).map((c) => c.id);
+    const clientIds = (
+      await prisma.client.findMany({
+        where: { tenantId, deletedAt: null },
+        select: { id: true },
+      })
+    ).map((c) => c.id);
 
-    const vendorIds = (await prisma.vendor.findMany({
-      where: { tenantId, deletedAt: null },
-      select: { id: true },
-    })).map((v) => v.id);
+    const vendorIds = (
+      await prisma.vendor.findMany({
+        where: { tenantId, deletedAt: null },
+        select: { id: true },
+      })
+    ).map((v) => v.id);
 
     for (const id of clientIds) {
       const mapEntry = await prisma.partnerMigrationMap.findUnique({

@@ -1,6 +1,19 @@
 import {
-  Controller, Get, Post, Patch, Delete, Body, Param, Query, UseGuards,
-  NotFoundException, BadRequestException, ForbiddenException, HttpCode, HttpStatus, Inject,
+  Controller,
+  Get,
+  Post,
+  Patch,
+  Delete,
+  Body,
+  Param,
+  Query,
+  UseGuards,
+  NotFoundException,
+  BadRequestException,
+  ForbiddenException,
+  HttpCode,
+  HttpStatus,
+  Inject,
 } from '@nestjs/common';
 import { ApiTags, ApiBearerAuth, ApiOperation } from '@nestjs/swagger';
 import { JwtAuthGuard } from '@/common/auth/jwt-auth.guard';
@@ -9,9 +22,15 @@ import { PartnerService } from '../application/partner.service';
 import { PARTNER_REPOSITORY } from '../domain/partner.repository.interface';
 import type { PartnerRepository } from '../domain/partner.repository.interface';
 import {
-  CreatePartnerDto, UpdatePartnerDto, PartnerFiltersDto,
-  AssignRoleDto, CreateContactDto, UpdateContactDto,
-  CreateAddressDto, UpdateAddressDto, TagsDto,
+  CreatePartnerDto,
+  UpdatePartnerDto,
+  PartnerFiltersDto,
+  AssignRoleDto,
+  CreateContactDto,
+  UpdateContactDto,
+  CreateAddressDto,
+  UpdateAddressDto,
+  TagsDto,
 } from './dto/partner.dto';
 @ApiTags('Business Partners')
 @UseGuards(JwtAuthGuard)
@@ -24,13 +43,15 @@ export class PartnerController {
   ) {}
 
   private assertTenant(tenantId: string, user: any) {
-    if (!user?.effectiveTenantId || tenantId !== user.effectiveTenantId) throw new ForbiddenException('Tenant does not match effective context');
+    if (!user?.effectiveTenantId || tenantId !== user.effectiveTenantId)
+      throw new ForbiddenException('Tenant does not match effective context');
   }
 
   private async requirePartner(id: string, tenantId: string, user: any) {
     this.assertTenant(tenantId, user);
     const partner = await this.partnerService.findPartnerById(id);
-    if (!partner || partner.deletedAt || partner.tenantId !== tenantId) throw new NotFoundException('Partner not found');
+    if (!partner || partner.deletedAt || partner.tenantId !== tenantId)
+      throw new NotFoundException('Partner not found');
     return partner;
   }
 
@@ -125,7 +146,11 @@ export class PartnerController {
 
   @Get('tenants/:tenantId/partners/:id')
   @ApiOperation({ summary: 'Get partner detail with relations' })
-  async findOne(@Param('id') id: string, @Param('tenantId') tenantId: string, @CurrentUser() user: any) {
+  async findOne(
+    @Param('id') id: string,
+    @Param('tenantId') tenantId: string,
+    @CurrentUser() user: any,
+  ) {
     return this.requirePartner(id, tenantId, user);
   }
 
@@ -179,7 +204,12 @@ export class PartnerController {
   ) {
     const partner = await this.requirePartner(id, tenantId, user);
     await this.partnerService.assignRole(id, dto.role as any);
-    await this.partnerRepository.addEvent(id, 'role.assigned', { role: dto.role }, user?.id ?? 'system');
+    await this.partnerRepository.addEvent(
+      id,
+      'role.assigned',
+      { role: dto.role },
+      user?.id ?? 'system',
+    );
     return { role: dto.role, assignedAt: new Date().toISOString() };
   }
 
@@ -229,7 +259,8 @@ export class PartnerController {
     @Param('tenantId') tenantId: string,
   ) {
     const partner = await this.requirePartner(id, tenantId, user);
-    if (!partner.contacts.some((c) => c.id === contactId && !c.deletedAt)) throw new NotFoundException('Contact not found');
+    if (!partner.contacts.some((c) => c.id === contactId && !c.deletedAt))
+      throw new NotFoundException('Contact not found');
     await this.partnerRepository.updateContact(contactId, {
       fullName: dto.fullName,
       position: dto.position ?? null,
@@ -251,7 +282,8 @@ export class PartnerController {
     @CurrentUser() user: any,
   ) {
     const partner = await this.requirePartner(id, tenantId, user);
-    if (!partner.contacts.some((c) => c.id === contactId && !c.deletedAt)) throw new NotFoundException('Contact not found');
+    if (!partner.contacts.some((c) => c.id === contactId && !c.deletedAt))
+      throw new NotFoundException('Contact not found');
     await this.partnerRepository.softDeleteContact(contactId);
   }
 
@@ -289,7 +321,8 @@ export class PartnerController {
     @Param('tenantId') tenantId: string,
   ) {
     const partner = await this.requirePartner(id, tenantId, user);
-    if (!partner.addresses.some((a) => a.id === addressId && !a.deletedAt)) throw new NotFoundException('Address not found');
+    if (!partner.addresses.some((a) => a.id === addressId && !a.deletedAt))
+      throw new NotFoundException('Address not found');
     await this.partnerRepository.updateAddress(addressId, {
       type: dto.type as any,
       line1: dto.line1,
@@ -326,7 +359,12 @@ export class PartnerController {
   ) {
     const partner = await this.requirePartner(id, tenantId, user);
     await this.partnerRepository.addTags(id, dto.tags);
-    await this.partnerRepository.addEvent(id, 'tags.updated', { added: dto.tags }, user?.id ?? 'system');
+    await this.partnerRepository.addEvent(
+      id,
+      'tags.updated',
+      { added: dto.tags },
+      user?.id ?? 'system',
+    );
     return { tags: dto.tags };
   }
 
@@ -341,24 +379,46 @@ export class PartnerController {
   ) {
     const partner = await this.requirePartner(id, tenantId, user);
     await this.partnerRepository.removeTags(id, dto.tags);
-    await this.partnerRepository.addEvent(id, 'tags.updated', { removed: dto.tags }, user?.id ?? 'system');
+    await this.partnerRepository.addEvent(
+      id,
+      'tags.updated',
+      { removed: dto.tags },
+      user?.id ?? 'system',
+    );
     return { tags: dto.tags };
   }
 
   @Get('tenants/:tenantId/partners/:id/commercial-history')
   @ApiOperation({ summary: 'Get commercial history (delegated to Sales/Purchasing)' })
-  async getCommercialHistory(@Param('id') id: string, @Param('tenantId') tenantId: string, @CurrentUser() user: any) {
+  async getCommercialHistory(
+    @Param('id') id: string,
+    @Param('tenantId') tenantId: string,
+    @CurrentUser() user: any,
+  ) {
     const partner = await this.requirePartner(id, tenantId, user);
     return {
-      sales: { lastInvoices: [], pendingInvoices: [], totalPaid: { amount: 0, currency: 'USD' }, totalPending: { amount: 0, currency: 'USD' } },
+      sales: {
+        lastInvoices: [],
+        pendingInvoices: [],
+        totalPaid: { amount: 0, currency: 'USD' },
+        totalPending: { amount: 0, currency: 'USD' },
+      },
       purchases: { lastOrders: [], totalSpent: { amount: 0, currency: 'USD' } },
-      credit: { limit: { amount: 0, currency: 'USD' }, currentBalance: { amount: 0, currency: 'USD' }, available: { amount: 0, currency: 'USD' } },
+      credit: {
+        limit: { amount: 0, currency: 'USD' },
+        currentBalance: { amount: 0, currency: 'USD' },
+        available: { amount: 0, currency: 'USD' },
+      },
     };
   }
 
   @Get('tenants/:tenantId/partners/:id/events')
   @ApiOperation({ summary: 'Get partner event timeline' })
-  async getEvents(@Param('id') id: string, @Param('tenantId') tenantId: string, @CurrentUser() user: any) {
+  async getEvents(
+    @Param('id') id: string,
+    @Param('tenantId') tenantId: string,
+    @CurrentUser() user: any,
+  ) {
     const partner = await this.requirePartner(id, tenantId, user);
     return this.partnerRepository.findEvents(id);
   }

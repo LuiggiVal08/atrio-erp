@@ -7,8 +7,13 @@ import api from '@/shared/lib/api/client';
 vi.mock('@/shared/lib/api/client', () => ({ default: { post: vi.fn(), get: vi.fn() } }));
 
 const user: AuthUser = {
-  id: 'user-1', email: 'user@example.test', name: 'User', locale: 'es',
-  tenantId: 'tenant-1', enabledModules: [], permissions: [],
+  id: 'user-1',
+  email: 'user@example.test',
+  name: 'User',
+  locale: 'es',
+  tenantId: 'tenant-1',
+  enabledModules: [],
+  permissions: [],
 };
 
 describe('authentication tenant context', () => {
@@ -32,7 +37,9 @@ describe('authentication tenant context', () => {
   it('switches tenant only after the API confirms and removes cached previous tenant data', async () => {
     useAuthStore.getState().setAuth('token-1', user);
     queryClient.setQueryData(['inventory', 'tenant-1'], ['private']);
-    vi.mocked(api.post).mockResolvedValue({ data: { accessToken: 'token-2', user: { ...user, tenantId: 'tenant-2' } } });
+    vi.mocked(api.post).mockResolvedValue({
+      data: { accessToken: 'token-2', user: { ...user, tenantId: 'tenant-2' } },
+    });
     await useAuthStore.getState().switchTenant('tenant-2');
     expect(useAuthStore.getState().token).toBe('token-2');
     expect(useTenantStore.getState().activeTenantId).toBe('tenant-2');
@@ -63,7 +70,11 @@ describe('authentication tenant context', () => {
   it('does not restore a session when an old switch response arrives after logout', async () => {
     useAuthStore.getState().setAuth('token-1', user);
     let resolve!: (value: { data: { accessToken: string; user: AuthUser } }) => void;
-    vi.mocked(api.post).mockReturnValue(new Promise((done) => { resolve = done; }));
+    vi.mocked(api.post).mockReturnValue(
+      new Promise((done) => {
+        resolve = done;
+      }),
+    );
     const switching = useAuthStore.getState().switchTenant('tenant-2');
     useAuthStore.getState().logout(false);
     resolve({ data: { accessToken: 'token-2', user: { ...user, tenantId: 'tenant-2' } } });

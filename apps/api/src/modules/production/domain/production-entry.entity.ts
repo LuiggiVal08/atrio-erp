@@ -1,5 +1,8 @@
 import { BadRequestException } from '@nestjs/common';
-import { productionEntryStateMachine, ProductionEntryStatus } from './production-entry-state-machine';
+import {
+  productionEntryStateMachine,
+  ProductionEntryStatus,
+} from './production-entry-state-machine';
 
 export enum ProductionEntryKind {
   CONSUMPTION = 'CONSUMPTION',
@@ -7,7 +10,10 @@ export enum ProductionEntryKind {
   SHRINKAGE = 'SHRINKAGE',
 }
 
-export type ProductionCostEstimateSource = 'CONSUMPTION_WEIGHTED' | 'PRODUCT_COST' | 'MANUAL_ESTIMATE';
+export type ProductionCostEstimateSource =
+  | 'CONSUMPTION_WEIGHTED'
+  | 'PRODUCT_COST'
+  | 'MANUAL_ESTIMATE';
 
 export interface ProductionEntryLineData {
   id: string;
@@ -55,11 +61,21 @@ export class ProductionEntry {
     return new ProductionEntry(props);
   }
 
-  get id() { return this.props.id; }
-  get tenantId() { return this.props.tenantId; }
-  get status() { return this.props.status; }
-  get kind() { return this.props.kind; }
-  get lines() { return this.props.lines; }
+  get id() {
+    return this.props.id;
+  }
+  get tenantId() {
+    return this.props.tenantId;
+  }
+  get status() {
+    return this.props.status;
+  }
+  get kind() {
+    return this.props.kind;
+  }
+  get lines() {
+    return this.props.lines;
+  }
 
   assertCanPost() {
     productionEntryStateMachine.assertValidTransition(this.status, 'POSTED');
@@ -70,7 +86,8 @@ export class ProductionEntry {
   }
 
   private assertValidLines() {
-    if (!this.props.lines.length) throw new BadRequestException('Production entry requires at least one line');
+    if (!this.props.lines.length)
+      throw new BadRequestException('Production entry requires at least one line');
     for (const line of this.props.lines) {
       if (!Number.isFinite(line.quantity) || line.quantity <= 0) {
         throw new BadRequestException('Production entry quantities must be positive and finite');

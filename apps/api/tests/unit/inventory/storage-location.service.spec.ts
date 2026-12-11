@@ -38,7 +38,10 @@ describe('StorageLocationService', () => {
   beforeEach(() => {
     service = new StorageLocationService(mockRepo);
     jest.clearAllMocks();
-    (mockRepo.findWarehouseById as jest.Mock).mockResolvedValue({ id: 'wh-1', tenantId: 'tenant-1' });
+    (mockRepo.findWarehouseById as jest.Mock).mockResolvedValue({
+      id: 'wh-1',
+      tenantId: 'tenant-1',
+    });
   });
 
   it('lists locations after verifying the warehouse tenant', async () => {
@@ -49,7 +52,10 @@ describe('StorageLocationService', () => {
   });
 
   it('rejects listing for a warehouse of another tenant', async () => {
-    (mockRepo.findWarehouseById as jest.Mock).mockResolvedValue({ id: 'wh-1', tenantId: 'tenant-2' });
+    (mockRepo.findWarehouseById as jest.Mock).mockResolvedValue({
+      id: 'wh-1',
+      tenantId: 'tenant-2',
+    });
     await expect(service.list('tenant-1', 'wh-1')).rejects.toBeInstanceOf(NotFoundException);
   });
 
@@ -58,7 +64,13 @@ describe('StorageLocationService', () => {
     (mockRepo.createStorageLocation as jest.Mock).mockResolvedValue(makeLocation());
     await service.create('tenant-1', 'wh-1', { type: 'AISLE', code: ' A ' });
     expect(mockRepo.createStorageLocation).toHaveBeenCalledWith(
-      expect.objectContaining({ tenantId: 'tenant-1', warehouseId: 'wh-1', type: 'AISLE', code: 'A', path: 'A' }),
+      expect.objectContaining({
+        tenantId: 'tenant-1',
+        warehouseId: 'wh-1',
+        type: 'AISLE',
+        code: 'A',
+        path: 'A',
+      }),
     );
   });
 
@@ -68,7 +80,10 @@ describe('StorageLocationService', () => {
       makeLocation({ id: 'loc-2', code: 'B', path: 'B' }),
     ]);
     (mockRepo.findStorageLocationByPath as jest.Mock).mockResolvedValue(null);
-    (mockRepo.createStorageLocation as jest.Mock).mockImplementation((data) => ({ ...makeLocation(), ...data }));
+    (mockRepo.createStorageLocation as jest.Mock).mockImplementation((data) => ({
+      ...makeLocation(),
+      ...data,
+    }));
 
     await service.create('tenant-1', 'wh-1', { type: 'AISLE' });
 
@@ -86,7 +101,10 @@ describe('StorageLocationService', () => {
       makeLocation({ id: 'loc-3', parentId: 'loc-1', type: 'SHELF', code: '2', path: 'A/2' }),
     ]);
     (mockRepo.findStorageLocationByPath as jest.Mock).mockResolvedValue(null);
-    (mockRepo.createStorageLocation as jest.Mock).mockImplementation((data) => ({ ...makeLocation(), ...data }));
+    (mockRepo.createStorageLocation as jest.Mock).mockImplementation((data) => ({
+      ...makeLocation(),
+      ...data,
+    }));
 
     await service.create('tenant-1', 'wh-1', { type: 'SHELF', parentId: 'loc-1' });
 
@@ -106,26 +124,34 @@ describe('StorageLocationService', () => {
 
   it('rejects a duplicate path in the same branch', async () => {
     (mockRepo.findStorageLocationByPath as jest.Mock).mockResolvedValue(makeLocation());
-    await expect(service.create('tenant-1', 'wh-1', { type: 'AISLE', code: 'A' })).rejects.toBeInstanceOf(
-      ConflictException,
-    );
+    await expect(
+      service.create('tenant-1', 'wh-1', { type: 'AISLE', code: 'A' }),
+    ).rejects.toBeInstanceOf(ConflictException);
   });
 
   it('delegates renaming and descendant paths to one scoped atomic operation', async () => {
     (mockRepo.findStorageLocationById as jest.Mock).mockResolvedValue(makeLocation());
-    (mockRepo.rewriteStorageLocation as jest.Mock).mockResolvedValue(makeLocation({ code: 'B', path: 'B' }));
+    (mockRepo.rewriteStorageLocation as jest.Mock).mockResolvedValue(
+      makeLocation({ code: 'B', path: 'B' }),
+    );
 
     const result = await service.update('tenant-1', 'loc-1', { code: 'B' });
 
     expect(result.path).toBe('B');
-    expect(mockRepo.rewriteStorageLocation).toHaveBeenCalledWith('loc-1', 'tenant-1', { code: 'B' });
+    expect(mockRepo.rewriteStorageLocation).toHaveBeenCalledWith('loc-1', 'tenant-1', {
+      code: 'B',
+    });
     expect(mockRepo.updateStorageLocation).not.toHaveBeenCalled();
   });
 
   it('blocks deactivation when active children exist', async () => {
     (mockRepo.findStorageLocationById as jest.Mock).mockResolvedValue(makeLocation());
-    (mockRepo.findStorageLocationChildren as jest.Mock).mockResolvedValue([makeLocation({ id: 'loc-2', isActive: true })]);
-    await expect(service.softDelete('tenant-1', 'loc-1')).rejects.toBeInstanceOf(BadRequestException);
+    (mockRepo.findStorageLocationChildren as jest.Mock).mockResolvedValue([
+      makeLocation({ id: 'loc-2', isActive: true }),
+    ]);
+    await expect(service.softDelete('tenant-1', 'loc-1')).rejects.toBeInstanceOf(
+      BadRequestException,
+    );
     expect(mockRepo.softDeleteStorageLocation).not.toHaveBeenCalled();
   });
 

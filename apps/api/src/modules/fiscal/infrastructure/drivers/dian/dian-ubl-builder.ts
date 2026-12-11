@@ -14,11 +14,22 @@ export interface DianUblBuildOptions {
 }
 
 function xmlEscape(value: string): string {
-  return value.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&apos;');
+  return value
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&apos;');
 }
-function money(value: number): string { return value.toFixed(2); }
-function formatQty(value: number): string { return value.toFixed(3); }
-function issueDate(iso: string): string { return iso.slice(0, 10); }
+function money(value: number): string {
+  return value.toFixed(2);
+}
+function formatQty(value: number): string {
+  return value.toFixed(3);
+}
+function issueDate(iso: string): string {
+  return iso.slice(0, 10);
+}
 function issueTime(iso: string): string {
   const d = new Date(iso);
   return `${String(d.getUTCHours()).padStart(2, '0')}:${String(d.getUTCMinutes()).padStart(2, '0')}:${String(d.getUTCSeconds()).padStart(2, '0')}-00:00`;
@@ -40,34 +51,57 @@ function taxScheme(taxType: string): { id: string; name: string } {
   const normalized = taxType.toUpperCase();
   if (normalized.includes('INC') || normalized === '04') return { id: '04', name: 'INC' };
   if (normalized.includes('ICA') || normalized === '03') return { id: '03', name: 'ICA' };
-  if (normalized.includes('RET') && normalized.includes('IVA')) return { id: '05', name: 'ReteIVA' };
-  if (normalized.includes('RET') && normalized.includes('FUENTE')) return { id: '06', name: 'ReteFuente' };
-  if (normalized.includes('RET') && normalized.includes('ICA')) return { id: '07', name: 'ReteICA' };
+  if (normalized.includes('RET') && normalized.includes('IVA'))
+    return { id: '05', name: 'ReteIVA' };
+  if (normalized.includes('RET') && normalized.includes('FUENTE'))
+    return { id: '06', name: 'ReteFuente' };
+  if (normalized.includes('RET') && normalized.includes('ICA'))
+    return { id: '07', name: 'ReteICA' };
   if (normalized.includes('IVA') || normalized === '01') return { id: '01', name: 'IVA' };
   return { id: '01', name: normalized || 'IVA' };
 }
 
 function buildTaxSubtotals(payload: CanonicalFiscalPayload, currency: string): string {
-  const groups = new Map<string, { base: number; amount: number; rate: number; isWithholding: boolean; id: string; name: string }>();
+  const groups = new Map<
+    string,
+    { base: number; amount: number; rate: number; isWithholding: boolean; id: string; name: string }
+  >();
   for (const tax of payload.taxes) {
     const scheme = taxScheme(tax.taxType);
     const key = `${scheme.id}:${tax.rate}:${tax.isWithholding}`;
-    const prev = groups.get(key) ?? { base: 0, amount: 0, rate: tax.rate, isWithholding: tax.isWithholding, ...scheme };
+    const prev = groups.get(key) ?? {
+      base: 0,
+      amount: 0,
+      rate: tax.rate,
+      isWithholding: tax.isWithholding,
+      ...scheme,
+    };
     prev.base += tax.baseAmount;
     prev.amount += tax.amount;
     groups.set(key, prev);
   }
   if (groups.size === 0) {
-    groups.set('01:0:false', { base: payload.totals.subtotal, amount: payload.totals.taxTotal, rate: 0, isWithholding: false, id: '01', name: 'IVA' });
+    groups.set('01:0:false', {
+      base: payload.totals.subtotal,
+      amount: payload.totals.taxTotal,
+      rate: 0,
+      isWithholding: false,
+      id: '01',
+      name: 'IVA',
+    });
   }
-  return Array.from(groups.values()).map((g) => `    <cac:TaxSubtotal>
+  return Array.from(groups.values())
+    .map(
+      (g) => `    <cac:TaxSubtotal>
       <cbc:TaxableAmount currencyID="${currency}">${money(g.base)}</cbc:TaxableAmount>
       <cbc:TaxAmount currencyID="${currency}">${money(g.amount)}</cbc:TaxAmount>
       <cac:TaxCategory>
         <cbc:Percent>${money(g.rate)}</cbc:Percent>
         <cac:TaxScheme><cbc:ID>${g.id}</cbc:ID><cbc:Name>${xmlEscape(g.name)}</cbc:Name></cac:TaxScheme>
       </cac:TaxCategory>
-    </cac:TaxSubtotal>`).join('\n');
+    </cac:TaxSubtotal>`,
+    )
+    .join('\n');
 }
 
 function lineTag(type: DianUblDocumentType): 'InvoiceLine' | 'CreditNoteLine' | 'DebitNoteLine' {
@@ -75,19 +109,26 @@ function lineTag(type: DianUblDocumentType): 'InvoiceLine' | 'CreditNoteLine' | 
   if (type === 'DebitNote') return 'DebitNoteLine';
   return 'InvoiceLine';
 }
-function qtyTag(type: DianUblDocumentType): 'InvoicedQuantity' | 'CreditedQuantity' | 'DebitedQuantity' {
+function qtyTag(
+  type: DianUblDocumentType,
+): 'InvoicedQuantity' | 'CreditedQuantity' | 'DebitedQuantity' {
   if (type === 'CreditNote') return 'CreditedQuantity';
   if (type === 'DebitNote') return 'DebitedQuantity';
   return 'InvoicedQuantity';
 }
 
-function buildLines(payload: CanonicalFiscalPayload, currency: string, type: DianUblDocumentType): string {
+function buildLines(
+  payload: CanonicalFiscalPayload,
+  currency: string,
+  type: DianUblDocumentType,
+): string {
   const lt = lineTag(type);
   const qt = qtyTag(type);
-  return payload.lines.map((line, index) => {
-    const lineBase = line.quantity * line.unitPrice - line.discountAmount;
-    const scheme = taxScheme(line.taxLiability ?? (line.taxRate > 0 ? 'IVA' : '01'));
-    return `    <cac:${lt}>
+  return payload.lines
+    .map((line, index) => {
+      const lineBase = line.quantity * line.unitPrice - line.discountAmount;
+      const scheme = taxScheme(line.taxLiability ?? (line.taxRate > 0 ? 'IVA' : '01'));
+      return `    <cac:${lt}>
       <cbc:ID>${index + 1}</cbc:ID>
       <cbc:${qt} unitCode="EA">${formatQty(line.quantity)}</cbc:${qt}>
       <cbc:LineExtensionAmount currencyID="${currency}">${money(lineBase)}</cbc:LineExtensionAmount>
@@ -105,7 +146,8 @@ function buildLines(payload: CanonicalFiscalPayload, currency: string, type: Dia
       <cac:Item><cbc:Description>${xmlEscape(line.description)}</cbc:Description></cac:Item>
       <cac:Price><cbc:PriceAmount currencyID="${currency}">${money(line.unitPrice)}</cbc:PriceAmount></cac:Price>
     </cac:${lt}>`;
-  }).join('\n');
+    })
+    .join('\n');
 }
 
 function buildBillingReference(payload: CanonicalFiscalPayload): string {
@@ -123,7 +165,9 @@ function buildBillingReference(payload: CanonicalFiscalPayload): string {
 function buildPaymentMeans(payload: CanonicalFiscalPayload): string {
   const pm = payload.paymentMeans;
   const code = pm?.code ?? '1';
-  const due = pm?.dueDate ? `\n    <cbc:PaymentDueDate>${xmlEscape(pm.dueDate)}</cbc:PaymentDueDate>` : '';
+  const due = pm?.dueDate
+    ? `\n    <cbc:PaymentDueDate>${xmlEscape(pm.dueDate)}</cbc:PaymentDueDate>`
+    : '';
   const id = pm?.paymentId ? `\n    <cbc:PaymentID>${xmlEscape(pm.paymentId)}</cbc:PaymentID>` : '';
   return `  <cac:PaymentMeans>
     <cbc:ID>1</cbc:ID>
@@ -141,7 +185,10 @@ function buildExchangeRate(payload: CanonicalFiscalPayload): string {
   </cac:PaymentExchangeRate>`;
 }
 
-export function buildDianInvoiceXml(payload: CanonicalFiscalPayload, options: DianUblBuildOptions): string {
+export function buildDianInvoiceXml(
+  payload: CanonicalFiscalPayload,
+  options: DianUblBuildOptions,
+): string {
   const type = docType(payload);
   const currency = payload.currency || 'COP';
   const supplierNit = payload.issuer.taxId.replace(/\D/g, '');
@@ -158,17 +205,24 @@ export function buildDianInvoiceXml(payload: CanonicalFiscalPayload, options: Di
     throw new Error(`DIAN ${type} requires previousDocument/BillingReference`);
   }
 
-  const softwareSecurity = options.softwareId && options.softwarePin
-    ? `  <cac:SoftwareSecurityCode>${createHash('sha384').update(`${options.softwareId}${options.softwarePin}${payload.documentNumber}`).digest('hex')}</cac:SoftwareSecurityCode>`
-    : '';
+  const softwareSecurity =
+    options.softwareId && options.softwarePin
+      ? `  <cac:SoftwareSecurityCode>${createHash('sha384').update(`${options.softwareId}${options.softwarePin}${payload.documentNumber}`).digest('hex')}</cac:SoftwareSecurityCode>`
+      : '';
 
-  const rootAttrs = type === 'Invoice'
-    ? `xmlns="urn:oasis:names:specification:ubl:schema:xsd:Invoice-2"`
-    : type === 'CreditNote'
-      ? `xmlns="urn:oasis:names:specification:ubl:schema:xsd:CreditNote-2"`
-      : `xmlns="urn:oasis:names:specification:ubl:schema:xsd:DebitNote-2"`;
+  const rootAttrs =
+    type === 'Invoice'
+      ? `xmlns="urn:oasis:names:specification:ubl:schema:xsd:Invoice-2"`
+      : type === 'CreditNote'
+        ? `xmlns="urn:oasis:names:specification:ubl:schema:xsd:CreditNote-2"`
+        : `xmlns="urn:oasis:names:specification:ubl:schema:xsd:DebitNote-2"`;
 
-  const profileId = type === 'Invoice' ? 'DIAN 2.1: Factura Electrónica de Venta' : type === 'CreditNote' ? 'DIAN 2.1: Nota Crédito de Factura Electrónica de Venta' : 'DIAN 2.1: Nota Débito de Factura Electrónica de Venta';
+  const profileId =
+    type === 'Invoice'
+      ? 'DIAN 2.1: Factura Electrónica de Venta'
+      : type === 'CreditNote'
+        ? 'DIAN 2.1: Nota Crédito de Factura Electrónica de Venta'
+        : 'DIAN 2.1: Nota Débito de Factura Electrónica de Venta';
 
   return `<?xml version="1.0" encoding="UTF-8"?>
 <${type} ${rootAttrs}

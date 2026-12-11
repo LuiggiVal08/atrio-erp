@@ -15,8 +15,8 @@ describe('TenantModuleService', () => {
       enabledModules: ['reports', 'audit'],
     });
 
-    await expect(
-      service.setEnabledModules('tenant-1', ['reports', 'audit']),
-    ).resolves.toEqual({ enabledModules: ['reports', 'audit'] });
+    await expect(service.setEnabledModules('tenant-1', ['reports', 'audit'])).resolves.toEqual({
+      enabledModules: ['reports', 'audit'],
+    });
   });
 });

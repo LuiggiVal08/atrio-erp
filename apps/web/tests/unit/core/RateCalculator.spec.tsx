@@ -9,8 +9,24 @@ vi.mock('@/modules/localization/hooks/useCurrencyConfig', () => ({
 }));
 
 const rates = [
-  { id: '1', fromCurrency: 'USD', toCurrency: 'VES', rate: 936.96, date: '2026-12-09', source: 'manual', provider: null },
-  { id: '2', fromCurrency: 'USD', toCurrency: 'COP', rate: 4100, date: '2026-12-09', source: 'manual', provider: null },
+  {
+    id: '1',
+    fromCurrency: 'USD',
+    toCurrency: 'VES',
+    rate: 936.96,
+    date: '2026-12-09',
+    source: 'manual',
+    provider: null,
+  },
+  {
+    id: '2',
+    fromCurrency: 'USD',
+    toCurrency: 'COP',
+    rate: 4100,
+    date: '2026-12-09',
+    source: 'manual',
+    provider: null,
+  },
 ];
 
 // Mock Date so 'Vigente hoy' matches the rate date (2026-12-09)

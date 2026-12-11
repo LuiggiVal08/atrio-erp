@@ -13,7 +13,9 @@ export class FiscalService {
     const co = new CoFiscalStrategy();
     this.registry.register(ve);
     this.registry.register(co);
-    this.logger.log(`Estrategias fiscales registradas: ${this.registry.getAllCountries().join(', ')}`);
+    this.logger.log(
+      `Estrategias fiscales registradas: ${this.registry.getAllCountries().join(', ')}`,
+    );
   }
 
   getStrategy(countryCode: string): FiscalStrategy {

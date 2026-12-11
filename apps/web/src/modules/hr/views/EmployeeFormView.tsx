@@ -123,17 +123,20 @@ export function EmployeeFormView() {
   const { data: departments = [] } = useDepartments();
   const { data: positions = [] } = usePositions();
   const { data: relationships = [], isLoading: relationshipsLoading } =
-    useEmployeeEmploymentRelationships(isEdit ? id ?? '' : '');
-  const activeRelationship = relationships.find((item) => item.status === 'ACTIVE') ?? relationships[0];
-  const {
-    data: currentCompensation,
-    isLoading: compensationLoading,
-  } = useCurrentCompensation(activeRelationship?.id);
+    useEmployeeEmploymentRelationships(isEdit ? (id ?? '') : '');
+  const activeRelationship =
+    relationships.find((item) => item.status === 'ACTIVE') ?? relationships[0];
+  const { data: currentCompensation, isLoading: compensationLoading } = useCurrentCompensation(
+    activeRelationship?.id,
+  );
   const adjustCompensation = useAdjustCompensation(activeRelationship?.id);
   const setupEmp = useSetupEmployee();
   const updateEmp = useUpdateEmployee();
-  const { data: paymentDetails, isLoading: paymentDetailsLoading, isError: paymentDetailsLoadError } =
-    useEmployeePaymentDetails(isEdit ? id ?? '' : '');
+  const {
+    data: paymentDetails,
+    isLoading: paymentDetailsLoading,
+    isError: paymentDetailsLoadError,
+  } = useEmployeePaymentDetails(isEdit ? (id ?? '') : '');
   const savePaymentDetails = useSaveEmployeePaymentDetails(id ?? '');
   const clearPaymentDetails = useClearEmployeePaymentDetails(id ?? '');
 
@@ -171,7 +174,7 @@ export function EmployeeFormView() {
           taxIdentifier: value.taxIdentifier.trim() || undefined,
           phone: value.phone || undefined,
           email: value.email.trim() || undefined,
-            ...employeeAddressPayload(value),
+          ...employeeAddressPayload(value),
           emergencyContactName: value.emergencyContactName.trim() || undefined,
           emergencyContactPhone: value.emergencyContactPhone || undefined,
           hireDate: value.hireDate,
@@ -180,9 +183,10 @@ export function EmployeeFormView() {
         const originalComponent = currentCompensation?.components?.find(
           (component) => component.type === 'SALARY',
         )?.amount;
-        const salaryChanged = originalComponent !== undefined
-          ? Number(originalComponent) !== salaryAmount
-          : Number(employee?.baseSalary ?? 0) !== salaryAmount;
+        const salaryChanged =
+          originalComponent !== undefined
+            ? Number(originalComponent) !== salaryAmount
+            : Number(employee?.baseSalary ?? 0) !== salaryAmount;
 
         try {
           if (salaryChanged) {
@@ -213,7 +217,12 @@ export function EmployeeFormView() {
             ? { department: { name: value.newDeptName.trim() } }
             : { departmentId: value.selectedDeptId }),
           ...(showNewPos
-            ? { position: { name: value.newPosName.trim(), code: value.newPosName.trim().toUpperCase().replace(/\s+/g, '-') } }
+            ? {
+                position: {
+                  name: value.newPosName.trim(),
+                  code: value.newPosName.trim().toUpperCase().replace(/\s+/g, '-'),
+                },
+              }
             : { positionId: value.selectedPosId }),
           employee: {
             id: setupId,
@@ -226,7 +235,7 @@ export function EmployeeFormView() {
             taxIdentifier: value.taxIdentifier.trim() || undefined,
             phone: value.phone || undefined,
             email: value.email.trim() || undefined,
-          ...employeeAddressPayload(value),
+            ...employeeAddressPayload(value),
             emergencyContactName: value.emergencyContactName.trim() || undefined,
             emergencyContactPhone: value.emergencyContactPhone || undefined,
             hireDate: value.hireDate,
@@ -377,13 +386,21 @@ export function EmployeeFormView() {
           {isEdit && (
             <section className="space-y-4 rounded-lg border border-border bg-surface p-6">
               <div>
-                <h2 className="text-sm font-bold text-text-primary">{t('hr.employee.paymentDetails')}</h2>
-                <p className="mt-1 text-xs text-text-secondary">{t('hr.employee.paymentDetailsHistoryHelp')}</p>
+                <h2 className="text-sm font-bold text-text-primary">
+                  {t('hr.employee.paymentDetails')}
+                </h2>
+                <p className="mt-1 text-xs text-text-secondary">
+                  {t('hr.employee.paymentDetailsHistoryHelp')}
+                </p>
               </div>
               {paymentDetailsLoading ? (
-                <p role="status" className="text-xs text-text-secondary">{t('common.loading')}</p>
+                <p role="status" className="text-xs text-text-secondary">
+                  {t('common.loading')}
+                </p>
               ) : paymentDetailsLoadError ? (
-                <p role="alert" className="text-xs text-error">{t('hr.employee.paymentDetailsError')}</p>
+                <p role="alert" className="text-xs text-error">
+                  {t('hr.employee.paymentDetailsError')}
+                </p>
               ) : (
                 <form
                   onSubmit={(event) => {
@@ -399,7 +416,10 @@ export function EmployeeFormView() {
                     className="sm:col-span-2"
                     options={[
                       { value: 'BANK', label: t('hr.employee.paymentMethods.BANK') },
-                      { value: 'MOBILE_PAYMENT', label: t('hr.employee.paymentMethods.MOBILE_PAYMENT') },
+                      {
+                        value: 'MOBILE_PAYMENT',
+                        label: t('hr.employee.paymentMethods.MOBILE_PAYMENT'),
+                      },
                     ]}
                   />
                   {paymentMethod === 'BANK' && (
@@ -447,23 +467,36 @@ export function EmployeeFormView() {
                     />
                   )}
                   <div className="flex flex-wrap items-center gap-3 sm:col-span-2">
-                    <button type="submit"
+                    <button
+                      type="submit"
                       disabled={savePaymentDetails.isPending}
-                      className="rounded-lg bg-accent min-h-10 px-5 py-2.5 text-sm font-medium text-on-accent hover:bg-accent/90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:opacity-50">
-                      {savePaymentDetails.isPending ? t('common.loading') : t('hr.employee.savePaymentDetails')}
+                      className="rounded-lg bg-accent min-h-10 px-5 py-2.5 text-sm font-medium text-on-accent hover:bg-accent/90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:opacity-50"
+                    >
+                      {savePaymentDetails.isPending
+                        ? t('common.loading')
+                        : t('hr.employee.savePaymentDetails')}
                     </button>
                     {paymentDetails && (
-                      <button type="button" onClick={handleClearPaymentDetails}
+                      <button
+                        type="button"
+                        onClick={handleClearPaymentDetails}
                         disabled={clearPaymentDetails.isPending}
-                        className="rounded-lg border border-border px-4 py-2 text-xs text-text-secondary hover:bg-surface-hover focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent disabled:opacity-50">
-                        {clearPaymentDetails.isPending ? t('common.loading') : t('hr.employee.clearPaymentDetails')}
+                        className="rounded-lg border border-border px-4 py-2 text-xs text-text-secondary hover:bg-surface-hover focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent disabled:opacity-50"
+                      >
+                        {clearPaymentDetails.isPending
+                          ? t('common.loading')
+                          : t('hr.employee.clearPaymentDetails')}
                       </button>
                     )}
                     {savePaymentDetails.isSuccess && (
-                      <p role="status" className="text-xs text-success">{t('hr.employee.paymentDetailsSaved')}</p>
+                      <p role="status" className="text-xs text-success">
+                        {t('hr.employee.paymentDetailsSaved')}
+                      </p>
                     )}
                     {clearPaymentDetails.isSuccess && (
-                      <p role="status" className="text-xs text-success">{t('hr.employee.paymentDetailsCleared')}</p>
+                      <p role="status" className="text-xs text-success">
+                        {t('hr.employee.paymentDetailsCleared')}
+                      </p>
                     )}
                   </div>
                   {(savePaymentDetails.isError || clearPaymentDetails.isError) && (
@@ -486,8 +519,19 @@ export function EmployeeFormView() {
 
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <FormInput form={form} name="taxIdentifier" label={t('hr.employee.taxIdentifier')} />
-            <FormPhoneInput form={form} name="phone" label={t('hr.employee.phone')} defaultCountry="VE" />
-            <FormInput form={form} name="email" label={t('hr.employee.email')} type="email" autoComplete="email" />
+            <FormPhoneInput
+              form={form}
+              name="phone"
+              label={t('hr.employee.phone')}
+              defaultCountry="VE"
+            />
+            <FormInput
+              form={form}
+              name="email"
+              label={t('hr.employee.email')}
+              type="email"
+              autoComplete="email"
+            />
             <FormAddressInput
               form={form}
               name="addressInput"
@@ -500,7 +544,12 @@ export function EmployeeFormView() {
             <legend className="px-1 text-xs font-semibold text-text-secondary">
               {t('hr.employee.emergencyContact')}
             </legend>
-            <FormInput form={form} name="emergencyContactName" label={t('hr.employee.emergencyContactName')} autoComplete="off" />
+            <FormInput
+              form={form}
+              name="emergencyContactName"
+              label={t('hr.employee.emergencyContactName')}
+              autoComplete="off"
+            />
             <FormPhoneInput
               form={form}
               name="emergencyContactPhone"
@@ -510,12 +559,28 @@ export function EmployeeFormView() {
           </fieldset>
 
           <div className="grid grid-cols-2 gap-4">
-            <FormInput form={form} name="hireDate" label={t('hr.employee.hireDate')} type="date" required />
+            <FormInput
+              form={form}
+              name="hireDate"
+              label={t('hr.employee.hireDate')}
+              type="date"
+              required
+            />
             <div>
               {isEdit && (relationshipsLoading || compensationLoading) ? (
-                <p role="status" className="text-xs text-text-secondary">{t('common.loading')}</p>
+                <p role="status" className="text-xs text-text-secondary">
+                  {t('common.loading')}
+                </p>
               ) : (
-                <FormInput form={form} name="baseSalary" label={t('hr.employee.baseSalary')} type="number" min={0} step={0.01} required />
+                <FormInput
+                  form={form}
+                  name="baseSalary"
+                  label={t('hr.employee.baseSalary')}
+                  type="number"
+                  min={0}
+                  step={0.01}
+                  required
+                />
               )}
             </div>
           </div>
@@ -563,8 +628,14 @@ export function EmployeeFormView() {
                     autoFocus
                     className="flex-1"
                   />
-                  <button type="button" onClick={() => { setShowNewDept(false); form.setFieldValue('newDeptName', ''); }}
-                    className="mb-0.5 rounded-lg border border-border px-3 py-2 text-xs text-text-secondary hover:bg-surface-hover">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setShowNewDept(false);
+                      form.setFieldValue('newDeptName', '');
+                    }}
+                    className="mb-0.5 rounded-lg border border-border px-3 py-2 text-xs text-text-secondary hover:bg-surface-hover"
+                  >
                     Cancelar
                   </button>
                 </div>
@@ -577,11 +648,20 @@ export function EmployeeFormView() {
                     required
                     placeholder="Seleccionar departamento..."
                     onValueChange={() => form.setFieldValue('selectedPosId', '')}
-                    options={departments.map((department) => ({ value: department.id, label: department.name }))}
+                    options={departments.map((department) => ({
+                      value: department.id,
+                      label: department.name,
+                    }))}
                     className="flex-1"
                   />
-                  <button type="button" onClick={() => { setShowNewDept(true); if (!form.state.values.selectedPosId) setShowNewPos(true); }}
-                    className="mb-0.5 rounded-lg border border-border px-3 py-2 text-xs text-text-secondary hover:bg-surface-hover whitespace-nowrap">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setShowNewDept(true);
+                      if (!form.state.values.selectedPosId) setShowNewPos(true);
+                    }}
+                    className="mb-0.5 rounded-lg border border-border px-3 py-2 text-xs text-text-secondary hover:bg-surface-hover whitespace-nowrap"
+                  >
                     + Nuevo
                   </button>
                 </div>
@@ -597,8 +677,14 @@ export function EmployeeFormView() {
                     placeholder="Nombre del nuevo cargo"
                     className="flex-1"
                   />
-                  <button type="button" onClick={() => { setShowNewPos(false); form.setFieldValue('newPosName', ''); }}
-                    className="mb-0.5 rounded-lg border border-border px-3 py-2 text-xs text-text-secondary hover:bg-surface-hover">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setShowNewPos(false);
+                      form.setFieldValue('newPosName', '');
+                    }}
+                    className="mb-0.5 rounded-lg border border-border px-3 py-2 text-xs text-text-secondary hover:bg-surface-hover"
+                  >
                     Cancelar
                   </button>
                 </div>
@@ -611,11 +697,17 @@ export function EmployeeFormView() {
                     required
                     placeholder="Seleccionar cargo..."
                     disabled={!selectedDeptId && !showNewDept}
-                    options={filteredPositions.map((position) => ({ value: position.id, label: position.name }))}
+                    options={filteredPositions.map((position) => ({
+                      value: position.id,
+                      label: position.name,
+                    }))}
                     className="flex-1"
                   />
-                  <button type="button" onClick={() => setShowNewPos(true)}
-                    className="mb-0.5 rounded-lg border border-border px-3 py-2 text-xs text-text-secondary hover:bg-surface-hover whitespace-nowrap">
+                  <button
+                    type="button"
+                    onClick={() => setShowNewPos(true)}
+                    className="mb-0.5 rounded-lg border border-border px-3 py-2 text-xs text-text-secondary hover:bg-surface-hover whitespace-nowrap"
+                  >
                     + Nuevo
                   </button>
                 </div>
@@ -634,7 +726,13 @@ export function EmployeeFormView() {
                   options={contractTypes}
                 />
                 {contractType === 'FIXED_TERM' && (
-                  <FormInput form={form} name="contractEndDate" label={t('hr.employee.contractEndDate')} type="date" required />
+                  <FormInput
+                    form={form}
+                    name="contractEndDate"
+                    label={t('hr.employee.contractEndDate')}
+                    type="date"
+                    required
+                  />
                 )}
                 <FormSelect
                   form={form}
@@ -653,7 +751,12 @@ export function EmployeeFormView() {
             <div className="space-y-4 rounded-lg border border-border bg-surface p-6">
               <h2 className="text-sm font-bold text-text-primary">Compensación</h2>
               <div className="grid grid-cols-2 gap-4">
-                <FormSelect form={form} name="currency" label={t('hr.salary.currency')} options={currencies} />
+                <FormSelect
+                  form={form}
+                  name="currency"
+                  label={t('hr.salary.currency')}
+                  options={currencies}
+                />
               </div>
             </div>
           </>

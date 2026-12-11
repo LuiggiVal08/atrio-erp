@@ -15,10 +15,7 @@ describe('ReportDefinitionService', () => {
 
   beforeAll(async () => {
     const module: TestingModule = await Test.createTestingModule({
-      providers: [
-        ReportDefinitionService,
-        { provide: REPORTS_REPOSITORY, useValue: mockRepo },
-      ],
+      providers: [ReportDefinitionService, { provide: REPORTS_REPOSITORY, useValue: mockRepo }],
     }).compile();
     service = module.get<ReportDefinitionService>(ReportDefinitionService);
   });
@@ -29,7 +26,12 @@ describe('ReportDefinitionService', () => {
   });
 
   it('should create a definition', async () => {
-    const result = await service.create({ tenantId: 't-1', name: 'Test', type: 'SALES', createdById: 'u-1' });
+    const result = await service.create({
+      tenantId: 't-1',
+      name: 'Test',
+      type: 'SALES',
+      createdById: 'u-1',
+    });
     expect(result).toHaveProperty('id');
     expect(result.name).toBe('Test');
   });

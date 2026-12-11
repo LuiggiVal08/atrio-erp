@@ -12,11 +12,7 @@ export class SubmitFiscalDocumentUseCase {
     private readonly drivers: FiscalDriverRegistry,
   ) {}
 
-  async execute(input: {
-    fiscalDocumentId: string;
-    tenantId: string;
-    actorId?: string;
-  }) {
+  async execute(input: { fiscalDocumentId: string; tenantId: string; actorId?: string }) {
     const record = await this.repository.findById(input.fiscalDocumentId);
     if (!record || record.tenantId !== input.tenantId) {
       throw new NotFoundException('Fiscal document not found');
@@ -50,14 +46,18 @@ export class SubmitFiscalDocumentUseCase {
     }
 
     if (failure || !outcome) {
-      const eventType = failureKind === 'TRANSIENT' ? 'fiscal.document.retryable_failed' : 'fiscal.document.failed';
+      const eventType =
+        failureKind === 'TRANSIENT' ? 'fiscal.document.retryable_failed' : 'fiscal.document.failed';
       return this.repository.completeSubmission({
         fiscalDocumentId: record.id,
         tenantId: record.tenantId,
         expectedStatus: FiscalStatus.SIGNING,
         nextStatus: FiscalStatus.FAILED,
         attempt,
-        result: { lastError: failure ?? 'Fiscal driver returned no outcome', metadata: { errorKind: failureKind ?? 'DEFINITIVE' } },
+        result: {
+          lastError: failure ?? 'Fiscal driver returned no outcome',
+          metadata: { errorKind: failureKind ?? 'DEFINITIVE' },
+        },
         artifacts: [],
         eventType,
         actorId: input.actorId,

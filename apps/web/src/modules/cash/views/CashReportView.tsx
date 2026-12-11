@@ -36,7 +36,8 @@ function CashReportDocument({ report }: { report: CashSessionReport }) {
           <div>
             <h1 className="text-xl font-bold">{title}</h1>
             <p className="mt-1 text-xs text-text-secondary">
-              {snapshot.register?.name ?? 'Caja'} · {snapshot.register?.code ?? snapshot.register?.id}
+              {snapshot.register?.name ?? 'Caja'} ·{' '}
+              {snapshot.register?.code ?? snapshot.register?.id}
             </p>
           </div>
           <div className="text-right">
@@ -75,7 +76,8 @@ function CashReportDocument({ report }: { report: CashSessionReport }) {
 
       {!snapshot.expectedRevealed && (
         <p className="mt-4 rounded-lg border border-warning/40 bg-warning/10 p-3 text-xs text-warning">
-          Corte ciego: el efectivo esperado y la diferencia se revelan al registrar el conteo del turno.
+          Corte ciego: el efectivo esperado y la diferencia se revelan al registrar el conteo del
+          turno.
         </p>
       )}
 
@@ -108,7 +110,9 @@ function CashReportDocument({ report }: { report: CashSessionReport }) {
                   <td className="py-1.5 text-right tabular-nums">
                     {snapshot.expectedRevealed ? formatMoney(expected, currency) : '••••'}
                   </td>
-                  <td className="py-1.5 text-right tabular-nums">{formatMoney(counted, currency)}</td>
+                  <td className="py-1.5 text-right tabular-nums">
+                    {formatMoney(counted, currency)}
+                  </td>
                   <td
                     className={`py-1.5 text-right tabular-nums ${
                       snapshot.expectedRevealed && Math.abs(difference) > snapshot.tolerance
@@ -158,18 +162,30 @@ function CashReportDocument({ report }: { report: CashSessionReport }) {
       <section className="border-t border-border pt-4">
         <div className="grid gap-2 sm:grid-cols-3">
           <div>
-            <p className="text-[11px] uppercase tracking-wide text-text-secondary">Esperado (base)</p>
-            <p className="font-semibold tabular-nums">{formatMoney(snapshot.expectedBase, report.baseCurrency)}</p>
+            <p className="text-[11px] uppercase tracking-wide text-text-secondary">
+              Esperado (base)
+            </p>
+            <p className="font-semibold tabular-nums">
+              {formatMoney(snapshot.expectedBase, report.baseCurrency)}
+            </p>
           </div>
           <div>
-            <p className="text-[11px] uppercase tracking-wide text-text-secondary">Contado (base)</p>
-            <p className="font-semibold tabular-nums">{formatMoney(snapshot.countedBase, report.baseCurrency)}</p>
+            <p className="text-[11px] uppercase tracking-wide text-text-secondary">
+              Contado (base)
+            </p>
+            <p className="font-semibold tabular-nums">
+              {formatMoney(snapshot.countedBase, report.baseCurrency)}
+            </p>
           </div>
           <div>
-            <p className="text-[11px] uppercase tracking-wide text-text-secondary">Diferencia (base)</p>
+            <p className="text-[11px] uppercase tracking-wide text-text-secondary">
+              Diferencia (base)
+            </p>
             <p
               className={`font-semibold tabular-nums ${
-                Math.abs(snapshot.differenceBase) > snapshot.tolerance ? 'text-error' : 'text-success'
+                Math.abs(snapshot.differenceBase) > snapshot.tolerance
+                  ? 'text-error'
+                  : 'text-success'
               }`}
             >
               {formatMoney(snapshot.differenceBase, report.baseCurrency)}

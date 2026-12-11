@@ -117,10 +117,7 @@ export class PrismaDocumentRepository implements DocumentRepository {
     };
   }
 
-  async findAll(
-    tenantId: string,
-    filters: DocumentFilters,
-  ): Promise<PaginatedResult<Document>> {
+  async findAll(tenantId: string, filters: DocumentFilters): Promise<PaginatedResult<Document>> {
     const where: any = { tenantId, deletedAt: null };
     if (filters.status) where.status = filters.status;
     if (filters.documentType) where.documentType = filters.documentType;
@@ -156,7 +153,12 @@ export class PrismaDocumentRepository implements DocumentRepository {
     id: string,
     tenantId: string,
     status: DocumentStatus,
-    extra?: { approvedById?: string; approvedAt?: Date; rejectionReason?: string; expectedPreviousStatus?: DocumentStatus },
+    extra?: {
+      approvedById?: string;
+      approvedAt?: Date;
+      rejectionReason?: string;
+      expectedPreviousStatus?: DocumentStatus;
+    },
   ): Promise<Document> {
     const updateData: any = { status };
     if (extra?.approvedById) updateData.approvedById = extra.approvedById;

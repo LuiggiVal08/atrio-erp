@@ -4,7 +4,8 @@ export class CurrencySnapshot {
     public readonly exchangeRate: number | null,
   ) {
     if (!code || code.trim().length === 0) throw new Error('Currency code is required');
-    if (exchangeRate !== null && exchangeRate <= 0) throw new Error('Exchange rate must be positive');
+    if (exchangeRate !== null && exchangeRate <= 0)
+      throw new Error('Exchange rate must be positive');
   }
 
   equals(other: CurrencySnapshot): boolean {

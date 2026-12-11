@@ -9,7 +9,16 @@ export interface UpdateClientInput {
   email?: string | null;
   phone?: string | null;
   contributorType?: string;
-  address?: { country: string; state: string; city: string; stateCode?: string; cityId?: string; addressLine: string; reference?: string; postalCode?: string } | null;
+  address?: {
+    country: string;
+    state: string;
+    city: string;
+    stateCode?: string;
+    cityId?: string;
+    addressLine: string;
+    reference?: string;
+    postalCode?: string;
+  } | null;
 }
 
 export function useUpdateClient() {

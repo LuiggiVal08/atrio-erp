@@ -1,6 +1,17 @@
 import {
-  Controller, Get, Post, Patch, Put, Delete, Body, Param, UseGuards,
-  NotFoundException, BadRequestException, UseInterceptors, UploadedFile,
+  Controller,
+  Get,
+  Post,
+  Patch,
+  Put,
+  Delete,
+  Body,
+  Param,
+  UseGuards,
+  NotFoundException,
+  BadRequestException,
+  UseInterceptors,
+  UploadedFile,
 } from '@nestjs/common';
 import { ApiTags, ApiBearerAuth, ApiOperation, ApiConsumes } from '@nestjs/swagger';
 import { FileInterceptor } from '@nestjs/platform-express';
@@ -22,7 +33,11 @@ import * as bcrypt from 'bcryptjs';
 
 const PROFILE_UPLOAD_DIR = join(__dirname, '..', '..', '..', '..', 'uploads', 'profiles');
 
-const imageFileFilter = (_req: any, file: Express.Multer.File, callback: (error: Error | null, acceptFile: boolean) => void) => {
+const imageFileFilter = (
+  _req: any,
+  file: Express.Multer.File,
+  callback: (error: Error | null, acceptFile: boolean) => void,
+) => {
   const allowedExtensions = /\.(jpg|jpeg|png|webp|gif)$/i;
   if (!allowedExtensions.test(extname(file.originalname))) {
     return callback(new Error('Only image files (jpg, png, webp, gif) are allowed'), false);
@@ -143,14 +158,23 @@ export class UserController {
           },
           select: { id: true },
         });
-        if (linkedUser) throw new BadRequestException('This employee is already linked to another user');
+        if (linkedUser)
+          throw new BadRequestException('This employee is already linked to another user');
       }
       data.employeeId = dto.employeeId;
     }
     const updated = await this.prisma.user.update({
       where: { id: user.id },
       data,
-      select: { id: true, email: true, name: true, phone: true, locale: true, imageUrl: true, tenantId: true },
+      select: {
+        id: true,
+        email: true,
+        name: true,
+        phone: true,
+        locale: true,
+        imageUrl: true,
+        tenantId: true,
+      },
     });
     return updated;
   }
@@ -208,7 +232,10 @@ export class UserController {
       '¿Cuál fue el nombre de tu mejor amigo de infancia?',
     ];
     const positions = dto.answers.map((item) => item.position);
-    if (new Set(positions).size !== 3 || positions.some((position) => position < 1 || position > 3)) {
+    if (
+      new Set(positions).size !== 3 ||
+      positions.some((position) => position < 1 || position > 3)
+    ) {
       throw new BadRequestException('Debes configurar exactamente una pregunta en cada posición');
     }
     if (dto.answers.some((item) => !allowedQuestions.includes(item.question))) {
@@ -218,12 +245,14 @@ export class UserController {
       throw new BadRequestException('Las tres preguntas de seguridad deben ser diferentes');
     }
 
-    const records = await Promise.all(dto.answers.map(async (item) => ({
-      userId: user.id,
-      position: item.position,
-      question: item.question,
-      answerHash: await bcrypt.hash(item.answer.trim().toLocaleLowerCase('es'), 10),
-    })));
+    const records = await Promise.all(
+      dto.answers.map(async (item) => ({
+        userId: user.id,
+        position: item.position,
+        question: item.question,
+        answerHash: await bcrypt.hash(item.answer.trim().toLocaleLowerCase('es'), 10),
+      })),
+    );
 
     await this.prisma.$transaction([
       this.prisma.userSecurityQuestion.deleteMany({ where: { userId: user.id } }),
@@ -258,7 +287,15 @@ export class UserController {
     const updated = await this.prisma.user.update({
       where: { id: user.id },
       data: { imageUrl },
-      select: { id: true, email: true, name: true, phone: true, locale: true, imageUrl: true, tenantId: true },
+      select: {
+        id: true,
+        email: true,
+        name: true,
+        phone: true,
+        locale: true,
+        imageUrl: true,
+        tenantId: true,
+      },
     });
     return updated;
   }
@@ -266,7 +303,10 @@ export class UserController {
   @Delete('users/me/photo')
   @ApiOperation({ summary: 'Delete profile photo' })
   async deletePhoto(@CurrentUser() user: any) {
-    const current = await this.prisma.user.findUnique({ where: { id: user.id }, select: { imageUrl: true } });
+    const current = await this.prisma.user.findUnique({
+      where: { id: user.id },
+      select: { imageUrl: true },
+    });
     if (current?.imageUrl) {
       const filePath = join(PROFILE_UPLOAD_DIR, current.imageUrl.replace('/uploads/profiles/', ''));
       if (fs.existsSync(filePath)) fs.unlinkSync(filePath);

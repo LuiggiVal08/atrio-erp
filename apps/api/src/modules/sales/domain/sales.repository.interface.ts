@@ -52,22 +52,45 @@ export interface SalesRepository {
   deleteOrder(id: string): Promise<void>;
   addLine(saleId: string, line: CreateOrderLineData, lineNumber: number): Promise<SalesOrder>;
   removeLine(saleId: string, lineId: string): Promise<SalesOrder>;
-  updateLineQuantity(saleId: string, lineId: string, quantity: number, lineTotal: number): Promise<SalesOrder>;
+  updateLineQuantity(
+    saleId: string,
+    lineId: string,
+    quantity: number,
+    lineTotal: number,
+  ): Promise<SalesOrder>;
 
   createInvoice(data: {
-    tenantId: string; documentId: string; salesOrderId?: string;
-    clientId: string; subtotal: number; taxAmount: number; total: number;
-    currency: string; currencyRate?: number; notes?: string;
-    salespersonId?: string; commissionRate?: number;
-    advanceAppliedTotal?: number; receivableTotal?: number; creditDueDate?: Date | null;
+    tenantId: string;
+    documentId: string;
+    salesOrderId?: string;
+    clientId: string;
+    subtotal: number;
+    taxAmount: number;
+    total: number;
+    currency: string;
+    currencyRate?: number;
+    notes?: string;
+    salespersonId?: string;
+    commissionRate?: number;
+    advanceAppliedTotal?: number;
+    receivableTotal?: number;
+    creditDueDate?: Date | null;
   }): Promise<SalesInvoice>;
   findInvoicesByTenant(tenantId: string): Promise<SalesInvoice[]>;
   findInvoiceById(id: string): Promise<SalesInvoice | null>;
   updateInvoiceStatus(id: string, status: string): Promise<SalesInvoice>;
-  updateInvoice(id: string, data: Partial<{
-    clientId: string; subtotal: number; taxAmount: number; total: number;
-    currency: string; currencyRate: number | null; notes: string | null;
-  }>): Promise<SalesInvoice>;
+  updateInvoice(
+    id: string,
+    data: Partial<{
+      clientId: string;
+      subtotal: number;
+      taxAmount: number;
+      total: number;
+      currency: string;
+      currencyRate: number | null;
+      notes: string | null;
+    }>,
+  ): Promise<SalesInvoice>;
   deleteInvoice(id: string): Promise<void>;
   payInvoice(id: string, paymentMethodId: string): Promise<SalesInvoice>;
 }

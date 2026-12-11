@@ -39,7 +39,13 @@ describe('CreateRoleUseCase', () => {
       };
 
       const mockPermissions = [{ id: 'perm-1', code: 'invoice.read' }];
-      const mockRole = { id: 'role-1', tenantId: 'tenant-1', name: 'Auditor', description: 'Read-only access', isSystem: false };
+      const mockRole = {
+        id: 'role-1',
+        tenantId: 'tenant-1',
+        name: 'Auditor',
+        description: 'Read-only access',
+        isSystem: false,
+      };
 
       (mockRoleRepo.findByName as jest.Mock).mockResolvedValue(null);
       (mockPermRepo.findByIds as jest.Mock).mockResolvedValue(mockPermissions as any);

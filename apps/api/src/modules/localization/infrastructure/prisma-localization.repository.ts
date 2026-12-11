@@ -15,10 +15,23 @@ export class PrismaLocalizationRepository implements LocalizationRepository {
 
   private toTax(r: any): LocalizationTax {
     return new LocalizationTax(
-      r.id, r.tenantId, r.name, Number(r.rate), r.type, r.isActive, r.createdAt, r.updatedAt,
-      r.country, r.liability ?? 'GRAVADO', r.calculationBase ?? 'LINE_NET',
-      r.validFrom ?? r.createdAt, r.validTo ?? null, r.code ?? null,
-      r.taxRegimeId ?? null, r.exemptReason ?? null, r.supersededById ?? null,
+      r.id,
+      r.tenantId,
+      r.name,
+      Number(r.rate),
+      r.type,
+      r.isActive,
+      r.createdAt,
+      r.updatedAt,
+      r.country,
+      r.liability ?? 'GRAVADO',
+      r.calculationBase ?? 'LINE_NET',
+      r.validFrom ?? r.createdAt,
+      r.validTo ?? null,
+      r.code ?? null,
+      r.taxRegimeId ?? null,
+      r.exemptReason ?? null,
+      r.supersededById ?? null,
       r.localCode ?? null,
     );
   }
@@ -113,7 +126,9 @@ export class PrismaLocalizationRepository implements LocalizationRepository {
     const visited = new Set<string>();
     while (currentId && !visited.has(currentId)) {
       visited.add(currentId);
-      const record: any = await this.prisma.localizationTax.findUnique({ where: { id: currentId } });
+      const record: any = await this.prisma.localizationTax.findUnique({
+        where: { id: currentId },
+      });
       if (!record) return null;
       if (record.validFrom <= date && (!record.validTo || record.validTo > date)) {
         return this.toTax(record);
@@ -129,7 +144,14 @@ export class PrismaLocalizationRepository implements LocalizationRepository {
     });
     if (!r) return null;
     return new TaxRegime(
-      r.id, r.tenantId, r.code, r.countryCode, r.name, r.defaultTaxId ?? null, r.isActive, r.createdAt,
+      r.id,
+      r.tenantId,
+      r.code,
+      r.countryCode,
+      r.name,
+      r.defaultTaxId ?? null,
+      r.isActive,
+      r.createdAt,
     );
   }
 
@@ -142,12 +164,41 @@ export class PrismaLocalizationRepository implements LocalizationRepository {
     await this.prisma.localizationTax.delete({ where: { id } });
   }
 
-  async createCurrencyRate(data: { tenantId: string; fromCurrency: string; toCurrency: string; rate: number; date: Date; source?: string; provider?: string | null }): Promise<CurrencyRate> {
-    const r = await this.prisma.currencyRate.create({ data: { ...data, source: data.source ?? 'manual', provider: data.provider ?? null } });
-    return new CurrencyRate(r.id, r.tenantId, r.fromCurrency, r.toCurrency, r.rate, r.date, r.createdAt, r.source, r.provider, r.validTo);
+  async createCurrencyRate(data: {
+    tenantId: string;
+    fromCurrency: string;
+    toCurrency: string;
+    rate: number;
+    date: Date;
+    source?: string;
+    provider?: string | null;
+  }): Promise<CurrencyRate> {
+    const r = await this.prisma.currencyRate.create({
+      data: { ...data, source: data.source ?? 'manual', provider: data.provider ?? null },
+    });
+    return new CurrencyRate(
+      r.id,
+      r.tenantId,
+      r.fromCurrency,
+      r.toCurrency,
+      r.rate,
+      r.date,
+      r.createdAt,
+      r.source,
+      r.provider,
+      r.validTo,
+    );
   }
 
-  async upsertCurrencyRate(data: { tenantId: string; fromCurrency: string; toCurrency: string; rate: number; date: Date; source?: string; provider?: string | null }): Promise<CurrencyRate> {
+  async upsertCurrencyRate(data: {
+    tenantId: string;
+    fromCurrency: string;
+    toCurrency: string;
+    rate: number;
+    date: Date;
+    source?: string;
+    provider?: string | null;
+  }): Promise<CurrencyRate> {
     const r = await this.prisma.currencyRate.upsert({
       where: {
         tenantId_fromCurrency_toCurrency_date: {
@@ -160,10 +211,25 @@ export class PrismaLocalizationRepository implements LocalizationRepository {
       create: { ...data, source: data.source ?? 'manual', provider: data.provider ?? null },
       update: { rate: data.rate, source: data.source ?? 'manual', provider: data.provider ?? null },
     });
-    return new CurrencyRate(r.id, r.tenantId, r.fromCurrency, r.toCurrency, r.rate, r.date, r.createdAt, r.source, r.provider, r.validTo);
+    return new CurrencyRate(
+      r.id,
+      r.tenantId,
+      r.fromCurrency,
+      r.toCurrency,
+      r.rate,
+      r.date,
+      r.createdAt,
+      r.source,
+      r.provider,
+      r.validTo,
+    );
   }
 
-  async findRates(tenantId: string, fromCurrency?: string, toCurrency?: string): Promise<CurrencyRate[]> {
+  async findRates(
+    tenantId: string,
+    fromCurrency?: string,
+    toCurrency?: string,
+  ): Promise<CurrencyRate[]> {
     const records = await this.prisma.currencyRate.findMany({
       where: {
         tenantId,
@@ -172,19 +238,51 @@ export class PrismaLocalizationRepository implements LocalizationRepository {
       },
       orderBy: { date: 'desc' },
     });
-    return records.map((r) => new CurrencyRate(r.id, r.tenantId, r.fromCurrency, r.toCurrency, r.rate, r.date, r.createdAt, r.source, r.provider, r.validTo));
+    return records.map(
+      (r) =>
+        new CurrencyRate(
+          r.id,
+          r.tenantId,
+          r.fromCurrency,
+          r.toCurrency,
+          r.rate,
+          r.date,
+          r.createdAt,
+          r.source,
+          r.provider,
+          r.validTo,
+        ),
+    );
   }
 
-  async findRateAtDate(tenantId: string, fromCurrency: string, toCurrency: string, date: Date): Promise<CurrencyRate | null> {
+  async findRateAtDate(
+    tenantId: string,
+    fromCurrency: string,
+    toCurrency: string,
+    date: Date,
+  ): Promise<CurrencyRate | null> {
     const r = await this.prisma.currencyRate.findFirst({
       where: {
-        tenantId, fromCurrency, toCurrency,
+        tenantId,
+        fromCurrency,
+        toCurrency,
         date: { lte: date },
         OR: [{ validTo: null }, { validTo: { gt: date } }],
       },
       orderBy: { date: 'desc' },
     });
     if (!r) return null;
-    return new CurrencyRate(r.id, r.tenantId, r.fromCurrency, r.toCurrency, r.rate, r.date, r.createdAt, r.source, r.provider, r.validTo);
+    return new CurrencyRate(
+      r.id,
+      r.tenantId,
+      r.fromCurrency,
+      r.toCurrency,
+      r.rate,
+      r.date,
+      r.createdAt,
+      r.source,
+      r.provider,
+      r.validTo,
+    );
   }
 }

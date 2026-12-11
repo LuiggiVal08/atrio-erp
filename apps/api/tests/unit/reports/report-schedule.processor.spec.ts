@@ -8,7 +8,15 @@ describe('ReportScheduleProcessor', () => {
   let processor: ReportScheduleProcessor;
 
   const mockRepo = {
-    findDefinitionById: jest.fn().mockResolvedValue({ id: 'd-1', tenantId: 't-1', createdById: 'u-1', type: 'SALES', format: 'PDF', enabled: true, config: {} }),
+    findDefinitionById: jest.fn().mockResolvedValue({
+      id: 'd-1',
+      tenantId: 't-1',
+      createdById: 'u-1',
+      type: 'SALES',
+      format: 'PDF',
+      enabled: true,
+      config: {},
+    }),
     createExecution: jest.fn().mockResolvedValue({ id: 'exec-1' }),
   };
 
@@ -26,7 +34,15 @@ describe('ReportScheduleProcessor', () => {
   });
 
   it('should process a scheduled report', async () => {
-    mockRepo.findDefinitionById.mockResolvedValue({ id: 'd-1', tenantId: 't-1', createdById: 'u-1', type: 'SALES', format: 'PDF', enabled: true, config: {} });
+    mockRepo.findDefinitionById.mockResolvedValue({
+      id: 'd-1',
+      tenantId: 't-1',
+      createdById: 'u-1',
+      type: 'SALES',
+      format: 'PDF',
+      enabled: true,
+      config: {},
+    });
     await processor.process({ data: { definitionId: 'd-1' } } as any);
     expect(mockRepo.createExecution).toHaveBeenCalled();
     expect(mockExportQueue.add).toHaveBeenCalled();

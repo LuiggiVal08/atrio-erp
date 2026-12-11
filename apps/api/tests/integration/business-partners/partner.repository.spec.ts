@@ -108,12 +108,20 @@ describe('PrismaPartnerRepository', () => {
 
   it('should find Partners by tenant with filters', async () => {
     const p1 = await repository.create({
-      tenantId: testTenantId, type: 'COMPANY', legalName: 'Alpha Corp',
-      roles: ['CUSTOMER'], createdById: testUserId, updatedById: testUserId,
+      tenantId: testTenantId,
+      type: 'COMPANY',
+      legalName: 'Alpha Corp',
+      roles: ['CUSTOMER'],
+      createdById: testUserId,
+      updatedById: testUserId,
     });
     const p2 = await repository.create({
-      tenantId: testTenantId, type: 'COMPANY', legalName: 'Beta Supply',
-      roles: ['SUPPLIER'], createdById: testUserId, updatedById: testUserId,
+      tenantId: testTenantId,
+      type: 'COMPANY',
+      legalName: 'Beta Supply',
+      roles: ['SUPPLIER'],
+      createdById: testUserId,
+      updatedById: testUserId,
     });
 
     const result = await repository.findMany({ tenantId: testTenantId, roles: ['CUSTOMER'] });
@@ -126,8 +134,11 @@ describe('PrismaPartnerRepository', () => {
 
   it('should assign and remove roles', async () => {
     const partner = await repository.create({
-      tenantId: testTenantId, type: 'COMPANY', legalName: 'Role Test',
-      createdById: testUserId, updatedById: testUserId,
+      tenantId: testTenantId,
+      type: 'COMPANY',
+      legalName: 'Role Test',
+      createdById: testUserId,
+      updatedById: testUserId,
     });
 
     await repository.assignRole(partner.id, 'CUSTOMER');
@@ -143,8 +154,11 @@ describe('PrismaPartnerRepository', () => {
 
   it('should manage tags', async () => {
     const partner = await repository.create({
-      tenantId: testTenantId, type: 'COMPANY', legalName: 'Tag Test',
-      createdById: testUserId, updatedById: testUserId,
+      tenantId: testTenantId,
+      type: 'COMPANY',
+      legalName: 'Tag Test',
+      createdById: testUserId,
+      updatedById: testUserId,
     });
 
     await repository.addTags(partner.id, ['VIP', 'Mayorista']);
@@ -160,13 +174,20 @@ describe('PrismaPartnerRepository', () => {
 
   it('should add and manage contacts', async () => {
     const partner = await repository.create({
-      tenantId: testTenantId, type: 'COMPANY', legalName: 'Contact Test',
-      createdById: testUserId, updatedById: testUserId,
+      tenantId: testTenantId,
+      type: 'COMPANY',
+      legalName: 'Contact Test',
+      createdById: testUserId,
+      updatedById: testUserId,
     });
 
     const contact = await repository.addContact({
-      partnerId: partner.id, fullName: 'John Doe', email: 'john@test.com',
-      isPrimary: true, createdById: testUserId, updatedById: testUserId,
+      partnerId: partner.id,
+      fullName: 'John Doe',
+      email: 'john@test.com',
+      isPrimary: true,
+      createdById: testUserId,
+      updatedById: testUserId,
     });
 
     const found = await repository.findById(partner.id);
@@ -183,14 +204,23 @@ describe('PrismaPartnerRepository', () => {
 
   it('should add and manage addresses', async () => {
     const partner = await repository.create({
-      tenantId: testTenantId, type: 'COMPANY', legalName: 'Address Test',
-      createdById: testUserId, updatedById: testUserId,
+      tenantId: testTenantId,
+      type: 'COMPANY',
+      legalName: 'Address Test',
+      createdById: testUserId,
+      updatedById: testUserId,
     });
 
     const address = await repository.addAddress({
-      partnerId: partner.id, type: 'FISCAL', line1: 'Av. Principal 123',
-      city: 'Caracas', state: 'Distrito Capital', country: 'VE',
-      isPrimary: true, createdById: testUserId, updatedById: testUserId,
+      partnerId: partner.id,
+      type: 'FISCAL',
+      line1: 'Av. Principal 123',
+      city: 'Caracas',
+      state: 'Distrito Capital',
+      country: 'VE',
+      isPrimary: true,
+      createdById: testUserId,
+      updatedById: testUserId,
     });
 
     const found = await repository.findById(partner.id);
@@ -206,8 +236,11 @@ describe('PrismaPartnerRepository', () => {
 
   it('should soft delete and restore a Partner', async () => {
     const partner = await repository.create({
-      tenantId: testTenantId, type: 'COMPANY', legalName: 'Delete Test',
-      createdById: testUserId, updatedById: testUserId,
+      tenantId: testTenantId,
+      type: 'COMPANY',
+      legalName: 'Delete Test',
+      createdById: testUserId,
+      updatedById: testUserId,
     });
 
     await repository.softDelete(partner.id, testUserId);
@@ -224,14 +257,30 @@ describe('PrismaPartnerRepository', () => {
 
   it('should record partner events', async () => {
     const partner = await repository.create({
-      tenantId: testTenantId, type: 'COMPANY', legalName: 'Event Test',
-      createdById: testUserId, updatedById: testUserId,
+      tenantId: testTenantId,
+      type: 'COMPANY',
+      legalName: 'Event Test',
+      createdById: testUserId,
+      updatedById: testUserId,
     });
 
-    await repository.addEvent(partner.id, 'partner.created', { legalName: 'Event Test' }, testUserId);
-    await repository.addEvent(partner.id, 'partner.role_assigned', { role: 'CUSTOMER' }, testUserId);
+    await repository.addEvent(
+      partner.id,
+      'partner.created',
+      { legalName: 'Event Test' },
+      testUserId,
+    );
+    await repository.addEvent(
+      partner.id,
+      'partner.role_assigned',
+      { role: 'CUSTOMER' },
+      testUserId,
+    );
 
-    const events = await prisma.partnerEvent.findMany({ where: { partnerId: partner.id }, orderBy: { occurredAt: 'asc' } });
+    const events = await prisma.partnerEvent.findMany({
+      where: { partnerId: partner.id },
+      orderBy: { occurredAt: 'asc' },
+    });
     expect(events).toHaveLength(2);
     expect(events[0].eventType).toBe('partner.created');
     expect(events[1].eventType).toBe('partner.role_assigned');
@@ -241,8 +290,11 @@ describe('PrismaPartnerRepository', () => {
 
   it('should search Partners by legalName', async () => {
     const partner = await repository.create({
-      tenantId: testTenantId, type: 'COMPANY', legalName: 'Searchable Corp',
-      createdById: testUserId, updatedById: testUserId,
+      tenantId: testTenantId,
+      type: 'COMPANY',
+      legalName: 'Searchable Corp',
+      createdById: testUserId,
+      updatedById: testUserId,
     });
 
     const result = await repository.findMany({ tenantId: testTenantId, search: 'Searchable' });

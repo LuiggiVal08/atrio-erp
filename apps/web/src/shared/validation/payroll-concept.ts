@@ -17,10 +17,7 @@ export const payrollConceptFormSchema = z.object({
     .number({ error: 'El monto es obligatorio' })
     .min(0.01, 'El monto debe ser mayor que 0')
     .max(1000000000, 'El monto excede el máximo permitido'),
-  currency: z
-    .string()
-    .trim()
-    .length(3, 'La moneda debe tener 3 caracteres'),
+  currency: z.string().trim().length(3, 'La moneda debe tener 3 caracteres'),
   recurring: z.boolean(),
 });
 

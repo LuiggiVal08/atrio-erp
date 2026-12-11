@@ -1,6 +1,11 @@
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '@/infrastructure/database/prisma.service';
-import { PositionRepository, CreatePositionData, UpdatePositionData, CreateAssignmentData } from '../domain/position.repository.interface';
+import {
+  PositionRepository,
+  CreatePositionData,
+  UpdatePositionData,
+  CreateAssignmentData,
+} from '../domain/position.repository.interface';
 import { Position } from '../domain/position.entity';
 import { PositionAssignment } from '../domain/position-assignment.entity';
 
@@ -20,7 +25,18 @@ export class PrismaPositionRepository implements PositionRepository {
           isLeadership: data.isLeadership ?? false,
         },
       });
-      return new Position(r.id, r.tenantId, r.departmentId, r.name, r.code, r.description, r.isLeadership, r.active, r.createdAt, r.updatedAt);
+      return new Position(
+        r.id,
+        r.tenantId,
+        r.departmentId,
+        r.name,
+        r.code,
+        r.description,
+        r.isLeadership,
+        r.active,
+        r.createdAt,
+        r.updatedAt,
+      );
     } catch (error: any) {
       if (error?.code === 'P2002') {
         throw new Error('Position code already exists in this tenant');
@@ -32,7 +48,18 @@ export class PrismaPositionRepository implements PositionRepository {
   async findById(id: string): Promise<Position | null> {
     const r = await this.prisma.position.findUnique({ where: { id } });
     if (!r) return null;
-    return new Position(r.id, r.tenantId, r.departmentId, r.name, r.code, r.description, r.isLeadership, r.active, r.createdAt, r.updatedAt);
+    return new Position(
+      r.id,
+      r.tenantId,
+      r.departmentId,
+      r.name,
+      r.code,
+      r.description,
+      r.isLeadership,
+      r.active,
+      r.createdAt,
+      r.updatedAt,
+    );
   }
 
   async findByTenant(tenantId: string): Promise<Position[]> {
@@ -40,7 +67,21 @@ export class PrismaPositionRepository implements PositionRepository {
       where: { tenantId, active: true },
       orderBy: { name: 'asc' },
     });
-    return records.map(r => new Position(r.id, r.tenantId, r.departmentId, r.name, r.code, r.description, r.isLeadership, r.active, r.createdAt, r.updatedAt));
+    return records.map(
+      (r) =>
+        new Position(
+          r.id,
+          r.tenantId,
+          r.departmentId,
+          r.name,
+          r.code,
+          r.description,
+          r.isLeadership,
+          r.active,
+          r.createdAt,
+          r.updatedAt,
+        ),
+    );
   }
 
   async findByDepartment(departmentId: string): Promise<Position[]> {
@@ -48,12 +89,37 @@ export class PrismaPositionRepository implements PositionRepository {
       where: { departmentId, active: true },
       orderBy: { name: 'asc' },
     });
-    return records.map(r => new Position(r.id, r.tenantId, r.departmentId, r.name, r.code, r.description, r.isLeadership, r.active, r.createdAt, r.updatedAt));
+    return records.map(
+      (r) =>
+        new Position(
+          r.id,
+          r.tenantId,
+          r.departmentId,
+          r.name,
+          r.code,
+          r.description,
+          r.isLeadership,
+          r.active,
+          r.createdAt,
+          r.updatedAt,
+        ),
+    );
   }
 
   async update(id: string, data: UpdatePositionData): Promise<Position> {
     const r = await this.prisma.position.update({ where: { id }, data: data as any });
-    return new Position(r.id, r.tenantId, r.departmentId, r.name, r.code, r.description, r.isLeadership, r.active, r.createdAt, r.updatedAt);
+    return new Position(
+      r.id,
+      r.tenantId,
+      r.departmentId,
+      r.name,
+      r.code,
+      r.description,
+      r.isLeadership,
+      r.active,
+      r.createdAt,
+      r.updatedAt,
+    );
   }
 
   async createAssignment(data: CreateAssignmentData): Promise<PositionAssignment> {
@@ -66,7 +132,15 @@ export class PrismaPositionRepository implements PositionRepository {
         endDate: data.endDate ? new Date(data.endDate) : null,
       },
     });
-    return new PositionAssignment(r.id, r.tenantId, r.employeeId, r.positionId, r.startDate, r.endDate, r.createdAt);
+    return new PositionAssignment(
+      r.id,
+      r.tenantId,
+      r.employeeId,
+      r.positionId,
+      r.startDate,
+      r.endDate,
+      r.createdAt,
+    );
   }
 
   async findAssignmentsByEmployee(employeeId: string): Promise<PositionAssignment[]> {
@@ -74,7 +148,18 @@ export class PrismaPositionRepository implements PositionRepository {
       where: { employeeId },
       orderBy: { startDate: 'desc' },
     });
-    return records.map(r => new PositionAssignment(r.id, r.tenantId, r.employeeId, r.positionId, r.startDate, r.endDate, r.createdAt));
+    return records.map(
+      (r) =>
+        new PositionAssignment(
+          r.id,
+          r.tenantId,
+          r.employeeId,
+          r.positionId,
+          r.startDate,
+          r.endDate,
+          r.createdAt,
+        ),
+    );
   }
 
   async findCurrentAssignment(employeeId: string): Promise<PositionAssignment | null> {
@@ -83,7 +168,15 @@ export class PrismaPositionRepository implements PositionRepository {
       orderBy: { startDate: 'desc' },
     });
     if (!r) return null;
-    return new PositionAssignment(r.id, r.tenantId, r.employeeId, r.positionId, r.startDate, r.endDate, r.createdAt);
+    return new PositionAssignment(
+      r.id,
+      r.tenantId,
+      r.employeeId,
+      r.positionId,
+      r.startDate,
+      r.endDate,
+      r.createdAt,
+    );
   }
 
   async endAssignment(id: string, endDate: string): Promise<PositionAssignment> {
@@ -91,6 +184,14 @@ export class PrismaPositionRepository implements PositionRepository {
       where: { id },
       data: { endDate: new Date(endDate) },
     });
-    return new PositionAssignment(r.id, r.tenantId, r.employeeId, r.positionId, r.startDate, r.endDate, r.createdAt);
+    return new PositionAssignment(
+      r.id,
+      r.tenantId,
+      r.employeeId,
+      r.positionId,
+      r.startDate,
+      r.endDate,
+      r.createdAt,
+    );
   }
 }

@@ -36,9 +36,11 @@ export class PurchasingFxService {
     if (!tenant) throw new NotFoundException('Tenant not found');
 
     const settings = (tenant.settings ?? {}) as Record<string, any>;
-    const configuredThreshold = settings.purchasing?.rateVarianceThresholdPct ?? settings.rateVarianceThresholdPct ?? 5;
+    const configuredThreshold =
+      settings.purchasing?.rateVarianceThresholdPct ?? settings.rateVarianceThresholdPct ?? 5;
     const thresholdPct = new Prisma.Decimal(configuredThreshold);
-    if (thresholdPct.isNegative()) throw new BadRequestException('FX variance threshold must not be negative');
+    if (thresholdPct.isNegative())
+      throw new BadRequestException('FX variance threshold must not be negative');
 
     const currency = params.currency.toUpperCase();
     const baseCurrency = tenant.baseCurrency.toUpperCase();
@@ -61,7 +63,12 @@ export class PurchasingFxService {
       };
     }
 
-    const official = await this.localization.findRateAtDate(params.tenantId, currency, baseCurrency, rateFrozenAt);
+    const official = await this.localization.findRateAtDate(
+      params.tenantId,
+      currency,
+      baseCurrency,
+      rateFrozenAt,
+    );
     const officialRate = official ? new Prisma.Decimal(official.rate) : null;
 
     if (params.manualRate == null) {
@@ -85,18 +92,21 @@ export class PurchasingFxService {
     }
 
     const reason = params.rateReason?.trim();
-    if (!reason) throw new BadRequestException('rateReason is required when manualRate is provided');
+    if (!reason)
+      throw new BadRequestException('rateReason is required when manualRate is provided');
     const approvedByUserId = params.approvedByUserId?.trim();
-    if (!approvedByUserId) throw new BadRequestException('approvedByUserId is required when manualRate is provided');
+    if (!approvedByUserId)
+      throw new BadRequestException('approvedByUserId is required when manualRate is provided');
 
     const manualRate = new Prisma.Decimal(params.manualRate);
     if (!manualRate.isFinite() || manualRate.isZero() || manualRate.isNegative()) {
       throw new BadRequestException('manualRate must be greater than zero');
     }
 
-    const variance = officialRate && !officialRate.isZero()
-      ? manualRate.minus(officialRate).abs().div(officialRate).times(100)
-      : null;
+    const variance =
+      officialRate && !officialRate.isZero()
+        ? manualRate.minus(officialRate).abs().div(officialRate).times(100)
+        : null;
 
     return {
       baseCurrency,

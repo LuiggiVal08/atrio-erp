@@ -1,4 +1,10 @@
-import { Document, DocumentLine, CreateDocumentData, DocumentStatus, DocumentType } from './document.entity';
+import {
+  Document,
+  DocumentLine,
+  CreateDocumentData,
+  DocumentStatus,
+  DocumentType,
+} from './document.entity';
 
 export interface DocumentFilters {
   status?: DocumentStatus;
@@ -65,7 +71,10 @@ export interface DocumentRepository {
 
   findById(id: string, tenantId: string): Promise<Document | null>;
 
-  findByIdWithLines(id: string, tenantId: string): Promise<{
+  findByIdWithLines(
+    id: string,
+    tenantId: string,
+  ): Promise<{
     document: Document;
     lines: DocumentLine[];
   } | null>;
@@ -76,7 +85,12 @@ export interface DocumentRepository {
     id: string,
     tenantId: string,
     status: DocumentStatus,
-    extra?: { approvedById?: string; approvedAt?: Date; rejectionReason?: string; expectedPreviousStatus?: DocumentStatus },
+    extra?: {
+      approvedById?: string;
+      approvedAt?: Date;
+      rejectionReason?: string;
+      expectedPreviousStatus?: DocumentStatus;
+    },
   ): Promise<Document>;
 
   updateCounterDocument(

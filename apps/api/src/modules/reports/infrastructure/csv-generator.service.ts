@@ -16,9 +16,7 @@ export class CsvGeneratorService {
     };
 
     const headerLine = data.headers.join(',');
-    const rowLines = data.rows.map((row) =>
-      data.headers.map((h) => escape(row[h])).join(','),
-    );
+    const rowLines = data.rows.map((row) => data.headers.map((h) => escape(row[h])).join(','));
     const csv = [headerLine, ...rowLines].join('\n');
 
     return Buffer.from(csv, 'utf-8');

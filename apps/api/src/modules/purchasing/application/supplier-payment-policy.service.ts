@@ -48,11 +48,7 @@ export class SupplierPaymentPolicyService {
     });
   }
 
-  async upsert(
-    tenantId: string,
-    partnerId: string,
-    input: UpsertSupplierPaymentPolicyInput,
-  ) {
+  async upsert(tenantId: string, partnerId: string, input: UpsertSupplierPaymentPolicyInput) {
     await this.assertPartner(tenantId, partnerId);
     const currency = await this.currencies.assertCurrencyEnabled(tenantId, input.currency);
     const baseCurrency = await this.getBaseCurrency(tenantId);
@@ -62,7 +58,12 @@ export class SupplierPaymentPolicyService {
       currency,
       baseCurrency,
     );
-    const settlementMode = this.deriveSettlementMode(settlementCurrency, currency, baseCurrency, input.settlementMode);
+    const settlementMode = this.deriveSettlementMode(
+      settlementCurrency,
+      currency,
+      baseCurrency,
+      input.settlementMode,
+    );
     const rateBasis = input.rateBasis ?? this.defaultRateBasis(settlementMode);
     this.assertCombination(settlementMode, rateBasis);
     const paymentCurrency = settlementCurrency || currency;
@@ -86,7 +87,9 @@ export class SupplierPaymentPolicyService {
         rateBasis,
         ...(input.isEnabled === undefined ? {} : { isEnabled: input.isEnabled }),
         ...(input.appliesIgtf === undefined ? {} : { appliesIgtf: input.appliesIgtf }),
-        ...(input.requiresRateReason === undefined ? {} : { requiresRateReason: input.requiresRateReason }),
+        ...(input.requiresRateReason === undefined
+          ? {}
+          : { requiresRateReason: input.requiresRateReason }),
       },
     });
   }
@@ -100,7 +103,9 @@ export class SupplierPaymentPolicyService {
     await this.assertPartner(tenantId, partnerId);
     const currency = normalizeCurrency(currencyInput);
     if (!settlementCurrencyInput) {
-      return this.prisma.partnerPaymentCurrency.deleteMany({ where: { tenantId, partnerId, currency } });
+      return this.prisma.partnerPaymentCurrency.deleteMany({
+        where: { tenantId, partnerId, currency },
+      });
     }
     const settlementCurrency = normalizeCurrency(settlementCurrencyInput);
     return this.prisma.partnerPaymentCurrency.deleteMany({
@@ -115,7 +120,11 @@ export class SupplierPaymentPolicyService {
     paymentCurrencyInput?: string,
     branchId?: string | null,
   ): Promise<ResolvedSupplierPaymentPolicy> {
-    const currency = await this.currencies.assertCurrencyEnabled(tenantId, referenceCurrencyInput, branchId);
+    const currency = await this.currencies.assertCurrencyEnabled(
+      tenantId,
+      referenceCurrencyInput,
+      branchId,
+    );
     const paymentCurrency = paymentCurrencyInput
       ? await this.currencies.assertCurrencyEnabled(tenantId, paymentCurrencyInput, branchId)
       : currency;
@@ -151,7 +160,10 @@ export class SupplierPaymentPolicyService {
       ? this.deriveSettlementMode(rowSettlementCurrency, currency, baseCurrency)
       : (row.settlementMode as SupplierSettlementMode);
     const rateBasis = row.rateBasis as SupplierRateBasis;
-    if (!SUPPLIER_SETTLEMENT_MODES.includes(settlementMode) || !SUPPLIER_RATE_BASES.includes(rateBasis)) {
+    if (
+      !SUPPLIER_SETTLEMENT_MODES.includes(settlementMode) ||
+      !SUPPLIER_RATE_BASES.includes(rateBasis)
+    ) {
       throw new BadRequestException('Invalid supplier payment policy');
     }
     this.assertCombination(settlementMode, rateBasis);

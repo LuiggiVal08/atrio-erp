@@ -25,7 +25,9 @@ vi.mock('recharts', () => ({
       {children}
     </div>
   ),
-  Line: ({ dataKey }: { dataKey: string }) => <div data-testid="rate-series" data-series={dataKey} />,
+  Line: ({ dataKey }: { dataKey: string }) => (
+    <div data-testid="rate-series" data-series={dataKey} />
+  ),
   XAxis: () => null,
   YAxis: () => null,
   CartesianGrid: () => null,
@@ -112,33 +114,35 @@ describe('currency rate history chart', () => {
       />,
     );
 
-    fireEvent.click(screen.getByRole('button', { name: 'localization.currencyRate.historyRange90Days' }));
+    fireEvent.click(
+      screen.getByRole('button', { name: 'localization.currencyRate.historyRange90Days' }),
+    );
     const chart = screen.getByTestId('rate-chart');
     expect(JSON.parse(chart.getAttribute('data-chart-data') ?? '[]')).toHaveLength(4);
 
-    fireEvent.click(screen.getByRole('button', { name: 'localization.currencyRate.historyRangeCustom' }));
+    fireEvent.click(
+      screen.getByRole('button', { name: 'localization.currencyRate.historyRangeCustom' }),
+    );
     fireEvent.change(screen.getByLabelText('localization.currencyRate.historyStartDate'), {
       target: { value: '2026-11-01' },
     });
     fireEvent.change(screen.getByLabelText('localization.currencyRate.historyEndDate'), {
       target: { value: '2026-11-30' },
     });
-    expect(JSON.parse(chart.getAttribute('data-chart-data') ?? '[]').map((point: { date: string }) => point.date))
-      .toEqual(['2026-11-03']);
+    expect(
+      JSON.parse(chart.getAttribute('data-chart-data') ?? '[]').map(
+        (point: { date: string }) => point.date,
+      ),
+    ).toEqual(['2026-11-03']);
 
     fireEvent.click(screen.getByRole('checkbox', { name: 'USD' }));
-    expect(screen.getAllByTestId('rate-series').map((line) => line.getAttribute('data-series')))
-      .toEqual(['EUR', 'GBP']);
+    expect(
+      screen.getAllByTestId('rate-series').map((line) => line.getAttribute('data-series')),
+    ).toEqual(['EUR', 'GBP']);
   });
 
   it('shows an empty state when the selected period has no saved observations', () => {
-    render(
-      <CurrencyRateHistoryChart
-        rates={[]}
-        baseCurrency="VES"
-        currencies={['USD']}
-      />,
-    );
+    render(<CurrencyRateHistoryChart rates={[]} baseCurrency="VES" currencies={['USD']} />);
 
     expect(screen.getByText('localization.currencyRate.historyNoData')).toBeTruthy();
   });

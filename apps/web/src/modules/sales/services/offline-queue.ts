@@ -33,15 +33,14 @@ export function isReplayableOfflineCheckout(tx: Pick<OfflineTransaction, 'checko
   if (!checkout?.baseCurrency || !input?.operationId || !input.cashRegisterId) return false;
   if (!Array.isArray(input.items) || input.items.length === 0) return false;
   if (!Array.isArray(input.allocations) || input.allocations.length === 0) return false;
-  const itemsAreValid = input.items.every((item) =>
-    Boolean(item.productId)
-    && Number.isFinite(item.quantity)
-    && item.quantity > 0,
+  const itemsAreValid = input.items.every(
+    (item) => Boolean(item.productId) && Number.isFinite(item.quantity) && item.quantity > 0,
   );
-  const allocationsAreValid = input.allocations.every((allocation) =>
-    Boolean(allocation.method && allocation.currency)
-    && Number.isFinite(allocation.amount)
-    && allocation.amount > 0,
+  const allocationsAreValid = input.allocations.every(
+    (allocation) =>
+      Boolean(allocation.method && allocation.currency) &&
+      Number.isFinite(allocation.amount) &&
+      allocation.amount > 0,
   );
   return itemsAreValid && allocationsAreValid;
 }

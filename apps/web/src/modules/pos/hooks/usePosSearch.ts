@@ -5,10 +5,7 @@ import {
   usePricingCurrency,
   type PricingCurrency,
 } from '@/modules/localization/hooks/useCurrencyConfig';
-import {
-  useCurrencyRates,
-  type CurrencyRate,
-} from '@/modules/localization/hooks/useCurrencyRates';
+import { useCurrencyRates, type CurrencyRate } from '@/modules/localization/hooks/useCurrencyRates';
 import { normalizeCurrency } from '@/shared/lib/currency';
 import { useBaseCurrency } from '@/shared/hooks/useBaseCurrency';
 
@@ -130,11 +127,7 @@ export function resolveCatalogRate(
   return null;
 }
 
-export function toProductHit(
-  raw: any,
-  pricing?: PricingCurrency,
-  catalogRate = 1,
-): ProductHit {
+export function toProductHit(raw: any, pricing?: PricingCurrency, catalogRate = 1): ProductHit {
   const referencePrice = Number(raw.unitPrice ?? raw.price ?? 0);
   const currency = normalizeCurrency(pricing?.currency, 'VES');
   const baseCurrency = normalizeCurrency(pricing?.baseCurrency, 'VES');

@@ -43,7 +43,20 @@ export function useTenant(id: string | null) {
 export function useUpdateTenant(id: string | null) {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: async (data: Partial<Pick<Tenant, 'legalName' | 'taxId' | 'country' | 'isSpecialTaxpayer' | 'baseCurrency' | 'timezone' | 'settings'>>) => {
+    mutationFn: async (
+      data: Partial<
+        Pick<
+          Tenant,
+          | 'legalName'
+          | 'taxId'
+          | 'country'
+          | 'isSpecialTaxpayer'
+          | 'baseCurrency'
+          | 'timezone'
+          | 'settings'
+        >
+      >,
+    ) => {
       const res = await api.patch(`/admin/tenants/${id}`, data);
       return res.data;
     },

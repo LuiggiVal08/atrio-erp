@@ -1,5 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { buildServiceDebtSummary, daysUntilDue } from '../../../src/modules/services/lib/service-debts';
+import {
+  buildServiceDebtSummary,
+  daysUntilDue,
+} from '../../../src/modules/services/lib/service-debts';
 import type { ServiceBill, ServiceItem } from '../../../src/modules/services/hooks/useServices';
 
 const now = new Date(2026, 10, 23, 12, 0, 0);
@@ -87,7 +90,13 @@ describe('service debt summary', () => {
           dueDate: '2026-11-18T00:00:00.000Z',
           effectiveStatus: 'OVERDUE',
         }),
-        bill({ id: 'bill-next', serviceId: 'svc-light', serviceName: 'Luz', balance: 30, dueDate: '2026-11-27T00:00:00.000Z' }),
+        bill({
+          id: 'bill-next',
+          serviceId: 'svc-light',
+          serviceName: 'Luz',
+          balance: 30,
+          dueDate: '2026-11-27T00:00:00.000Z',
+        }),
       ],
       [service(), service({ id: 'svc-light', name: 'Luz' })],
       [{ id: 'branch-caracas', name: 'Caracas' }],
@@ -96,7 +105,9 @@ describe('service debt summary', () => {
     );
 
     expect(summary.overdueByCurrency).toEqual([{ currency: 'VES', amount: 60 }]);
-    expect(summary.groups[0].rows.find((row) => row.serviceId === 'svc-rent')?.status).toBe('OVERDUE');
+    expect(summary.groups[0].rows.find((row) => row.serviceId === 'svc-rent')?.status).toBe(
+      'OVERDUE',
+    );
     expect(summary.nextBill?.id).toBe('bill-overdue');
     expect(summary.nextBill?.daysUntilDue).toBe(-5);
   });
@@ -104,7 +115,13 @@ describe('service debt summary', () => {
   it('places company-wide services in their own group and ignores paid bills', () => {
     const summary = buildServiceDebtSummary(
       [
-        bill({ id: 'bill-hosting', serviceId: 'svc-hosting', serviceName: 'Hosting', branchId: null, balance: 90 }),
+        bill({
+          id: 'bill-hosting',
+          serviceId: 'svc-hosting',
+          serviceName: 'Hosting',
+          branchId: null,
+          balance: 90,
+        }),
         bill({ id: 'bill-paid', balance: 0, status: 'PAID', effectiveStatus: 'PAID' }),
       ],
       [service({ id: 'svc-hosting', name: 'Hosting', branchId: null })],

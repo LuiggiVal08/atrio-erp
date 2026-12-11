@@ -84,7 +84,12 @@ export function QuickPaymentForm({
             required
           />
           <FormInput form={form} name="dueDate" label={t('services.dueDate')} type="date" />
-          <FormSelect form={form} name="branchId" label={t('services.branch')} options={branchOptions} />
+          <FormSelect
+            form={form}
+            name="branchId"
+            label={t('services.branch')}
+            options={branchOptions}
+          />
         </div>
         <PaymentFields
           form={form}

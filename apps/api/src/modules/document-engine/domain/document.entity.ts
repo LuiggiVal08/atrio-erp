@@ -45,10 +45,19 @@ export interface DocumentLineData {
   note?: string;
 }
 
-export function canonicalDocumentLineTaxRate(taxRate: number | undefined, taxes?: DocumentTaxInput[]): number {
+export function canonicalDocumentLineTaxRate(
+  taxRate: number | undefined,
+  taxes?: DocumentTaxInput[],
+): number {
   if (taxes?.length) {
-    const iva = taxes.find((tax) =>
-      !tax.isWithholding && tax.taxType.toUpperCase().replace(/[^A-Z]/g, '').includes('IVA'));
+    const iva = taxes.find(
+      (tax) =>
+        !tax.isWithholding &&
+        tax.taxType
+          .toUpperCase()
+          .replace(/[^A-Z]/g, '')
+          .includes('IVA'),
+    );
     if (iva) return Number(iva.percentage);
     const salesTax = taxes.find((tax) => !tax.isWithholding);
     if (salesTax) return Number(salesTax.percentage);
@@ -132,7 +141,14 @@ export function calculateLineTotals(line: {
   isIncludedInPrice?: boolean;
   liability?: 'GRAVADO' | 'EXENTO' | 'NO_SUJETO';
   currency?: string | null;
-}): { subtotal: number; taxAmount: number; discountAmount: number; lineTotal: number; exemptBase: number; nonTaxableBase: number } {
+}): {
+  subtotal: number;
+  taxAmount: number;
+  discountAmount: number;
+  lineTotal: number;
+  exemptBase: number;
+  nonTaxableBase: number;
+} {
   const rawSubtotal = line.quantity * line.unitPrice;
   const discountRate = line.discountRate || 0;
   const discountAmount = rawSubtotal * (discountRate / 100);
@@ -156,7 +172,14 @@ export function calculateLineTotals(line: {
 }
 
 export function calculateDocumentTotals(
-  lines: Array<{ subtotal: number; taxAmount: number; discountAmount: number; lineTotal: number; exemptBase?: number; nonTaxableBase?: number }>,
+  lines: Array<{
+    subtotal: number;
+    taxAmount: number;
+    discountAmount: number;
+    lineTotal: number;
+    exemptBase?: number;
+    nonTaxableBase?: number;
+  }>,
   adjustments: DocumentTotalAdjustments = {},
 ): {
   subtotal: number;
@@ -201,6 +224,8 @@ export function calculateDocumentTotals(
     advanceAppliedTotal,
     receivableTotal,
     roundingAdjustment,
-    grandTotal: Math.round((grandTotal + surchargeTotal + transactionTaxTotal + roundingAdjustment) * 100) / 100,
+    grandTotal:
+      Math.round((grandTotal + surchargeTotal + transactionTaxTotal + roundingAdjustment) * 100) /
+      100,
   };
 }

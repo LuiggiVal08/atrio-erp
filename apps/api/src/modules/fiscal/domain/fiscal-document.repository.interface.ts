@@ -60,16 +60,15 @@ export interface FiscalSubmissionUpdate {
 
 export interface FiscalDocumentRepository {
   findById(id: string, tx?: Prisma.TransactionClient): Promise<FiscalDocumentRecord | null>;
-  findByDocumentId(documentId: string, tx?: Prisma.TransactionClient): Promise<FiscalDocumentRecord | null>;
+  findByDocumentId(
+    documentId: string,
+    tx?: Prisma.TransactionClient,
+  ): Promise<FiscalDocumentRecord | null>;
   loadSource(documentId: string, tenantId: string): Promise<FiscalDocumentSource | null>;
   createFiscalDocument(
     input: CreateFiscalDocumentInput,
     tx?: Prisma.TransactionClient,
   ): Promise<FiscalDocumentRecord>;
-  claimForSigning(
-    id: string,
-    expectedStatus: FiscalStatus,
-    attempt: number,
-  ): Promise<boolean>;
+  claimForSigning(id: string, expectedStatus: FiscalStatus, attempt: number): Promise<boolean>;
   completeSubmission(update: FiscalSubmissionUpdate): Promise<FiscalDocumentRecord>;
 }

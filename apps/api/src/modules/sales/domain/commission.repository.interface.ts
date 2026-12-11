@@ -2,8 +2,12 @@ import { Commission } from './commission.entity';
 
 export interface CommissionRepository {
   create(data: {
-    tenantId: string; invoiceId: string; salespersonId: string;
-    invoiceTotal: number; commissionRate: number; commissionAmount: number;
+    tenantId: string;
+    invoiceId: string;
+    salespersonId: string;
+    invoiceTotal: number;
+    commissionRate: number;
+    commissionAmount: number;
     currency: string;
   }): Promise<Commission>;
   findByTenant(tenantId: string): Promise<Commission[]>;

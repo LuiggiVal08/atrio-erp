@@ -30,14 +30,16 @@ describe('reports store — customizable KPIs', () => {
   });
 
   it('enforces the maximum of 4 KPIs and deduplicates entries', () => {
-    useReportsStore.getState().setDashboardKpis(SCOPE_A, [
-      'todaySales',
-      'todaySales',
-      'activeClients',
-      'pendingOrders',
-      'outOfStockProducts',
-      'periodIncome',
-    ]);
+    useReportsStore
+      .getState()
+      .setDashboardKpis(SCOPE_A, [
+        'todaySales',
+        'todaySales',
+        'activeClients',
+        'pendingOrders',
+        'outOfStockProducts',
+        'periodIncome',
+      ]);
 
     expect(useReportsStore.getState().getDashboardKpis(SCOPE_A)).toEqual([
       'todaySales',
@@ -48,7 +50,9 @@ describe('reports store — customizable KPIs', () => {
   });
 
   it('keeps KPI selections isolated per tenant and user scope', () => {
-    useReportsStore.getState().setDashboardKpis(SCOPE_A, ['todaySales', 'activeClients', 'pendingOrders', 'periodBalance']);
+    useReportsStore
+      .getState()
+      .setDashboardKpis(SCOPE_A, ['todaySales', 'activeClients', 'pendingOrders', 'periodBalance']);
 
     expect(useReportsStore.getState().getDashboardKpis(SCOPE_A)).toEqual([
       'todaySales',

@@ -2,12 +2,7 @@ import { useState } from 'react';
 import { useForm } from '@tanstack/react-form';
 import { useNavigate, useParams } from 'react-router-dom';
 import { ArrowLeft, CalendarDays, FileDown, Pencil, X } from 'lucide-react';
-import {
-  FormInput,
-  FormSelect,
-  applyServerErrors,
-  resolveServerErrorMessage,
-} from '@/shared/form';
+import { FormInput, FormSelect, applyServerErrors, resolveServerErrorMessage } from '@/shared/form';
 import {
   payrollAdjustmentSchema,
   type PayrollAdjustmentValues,
@@ -38,14 +33,19 @@ const STATUS_COLORS: Record<string, string> = {
   CLOSED: 'bg-surface-hover text-text-secondary',
 };
 
-const fieldClass = 'w-full rounded-lg border border-border bg-canvas px-3 py-2 text-xs text-text-primary focus:border-accent focus:outline-none';
+const fieldClass =
+  'w-full rounded-lg border border-border bg-canvas px-3 py-2 text-xs text-text-primary focus:border-accent focus:outline-none';
 
 export function PayrollDetailView() {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const { id = '' } = useParams<{ id: string }>();
   const { data: period, isLoading: loadingPeriod, isError: periodError } = usePayrollPeriod(id);
-  const { data: payslips = [], isLoading: loadingPayslips, isError: payslipsError } = usePayslips(id);
+  const {
+    data: payslips = [],
+    isLoading: loadingPayslips,
+    isError: payslipsError,
+  } = usePayslips(id);
   const { data: employees = [] } = usePayrollEmployees();
   const { data: concepts = [] } = usePayrollConcepts();
   const { data: inputs = [], isError: inputsError } = usePayrollInputs(id);
@@ -100,17 +100,29 @@ export function PayrollDetailView() {
     },
   });
 
-
   if (loadingPeriod) {
-    return <div className="flex h-full items-center justify-center text-text-secondary">{t('common.loading')}</div>;
+    return (
+      <div className="flex h-full items-center justify-center text-text-secondary">
+        {t('common.loading')}
+      </div>
+    );
   }
 
   if (periodError || !period) {
-    return <div role="alert" className="p-6 text-sm text-error">{t('common.notFound')}</div>;
+    return (
+      <div role="alert" className="p-6 text-sm text-error">
+        {t('common.notFound')}
+      </div>
+    );
   }
 
-  const actionFailed = genPayslips.isError || payPeriod.isError || closePeriod.isError ||
-    addInput.isError || updateInput.isError || downloadReceipt.isError;
+  const actionFailed =
+    genPayslips.isError ||
+    payPeriod.isError ||
+    closePeriod.isError ||
+    addInput.isError ||
+    updateInput.isError ||
+    downloadReceipt.isError;
   const currencyTotals = payslips.reduce((totals, payslip) => {
     totals.set(payslip.currency, (totals.get(payslip.currency) ?? 0) + payslip.netPay);
     return totals;
@@ -130,7 +142,9 @@ export function PayrollDetailView() {
             <ArrowLeft size={18} aria-hidden="true" />
           </button>
           <h1 className="text-lg font-bold text-text-primary">{t('payroll.detail')}</h1>
-          <span className={`rounded px-2 py-1 text-[10px] font-medium ${STATUS_COLORS[period.status] || ''}`}>
+          <span
+            className={`rounded px-2 py-1 text-[10px] font-medium ${STATUS_COLORS[period.status] || ''}`}
+          >
             {t(`payroll.statuses.${period.status}`)}
           </span>
         </div>
@@ -149,7 +163,9 @@ export function PayrollDetailView() {
           )}
           {period.status === 'LOCKED' && (
             <>
-              <label className="sr-only" htmlFor="payroll-payment-method">{t('payroll.paymentMethod')}</label>
+              <label className="sr-only" htmlFor="payroll-payment-method">
+                {t('payroll.paymentMethod')}
+              </label>
               <select
                 id="payroll-payment-method"
                 value={paymentMethod}
@@ -161,7 +177,9 @@ export function PayrollDetailView() {
               </select>
               {paymentMethod === 'cash' ? (
                 <>
-                  <label className="sr-only" htmlFor="payroll-cash-register">{t('payroll.cashRegister')}</label>
+                  <label className="sr-only" htmlFor="payroll-cash-register">
+                    {t('payroll.cashRegister')}
+                  </label>
                   <select
                     id="payroll-cash-register"
                     value={cashRegisterId}
@@ -171,13 +189,17 @@ export function PayrollDetailView() {
                   >
                     <option value="">{t('payroll.selectCashRegister')}</option>
                     {registers.map((register) => (
-                      <option key={register.id} value={register.id}>{register.name} · {register.currency}</option>
+                      <option key={register.id} value={register.id}>
+                        {register.name} · {register.currency}
+                      </option>
                     ))}
                   </select>
                 </>
               ) : (
                 <>
-                  <label className="sr-only" htmlFor="payroll-bank-account">{t('payroll.bankAccount')}</label>
+                  <label className="sr-only" htmlFor="payroll-bank-account">
+                    {t('payroll.bankAccount')}
+                  </label>
                   <select
                     id="payroll-bank-account"
                     value={bankAccountId}
@@ -186,18 +208,21 @@ export function PayrollDetailView() {
                     disabled={bankAccountsError}
                   >
                     <option value="">{t('payroll.selectBankAccount')}</option>
-                    {bankAccounts.filter((account) => account.isActive).map((account) => (
-                      <option key={account.id} value={account.id}>
-                        {account.bankName} · {account.accountNumber} · {account.currency}
-                      </option>
-                    ))}
+                    {bankAccounts
+                      .filter((account) => account.isActive)
+                      .map((account) => (
+                        <option key={account.id} value={account.id}>
+                          {account.bankName} · {account.accountNumber} · {account.currency}
+                        </option>
+                      ))}
                   </select>
                 </>
               )}
               <button
                 type="button"
                 onClick={() => {
-                  const destinationSelected = paymentMethod === 'cash' ? cashRegisterId : bankAccountId;
+                  const destinationSelected =
+                    paymentMethod === 'cash' ? cashRegisterId : bankAccountId;
                   if (destinationSelected && confirm(t('payroll.confirmPay'))) {
                     if (paymentMethod === 'cash') {
                       payPeriod.mutate({ id: period.id, method: 'cash', cashRegisterId });
@@ -234,43 +259,64 @@ export function PayrollDetailView() {
 
       <main className="flex-1 space-y-6 overflow-auto p-6">
         {actionFailed && (
-          <p role="alert" className="rounded-lg border border-error/30 bg-error/5 px-4 py-3 text-xs text-error">
+          <p
+            role="alert"
+            className="rounded-lg border border-error/30 bg-error/5 px-4 py-3 text-xs text-error"
+          >
             {t('payroll.actionError')}
           </p>
         )}
         {registersError && period.status === 'LOCKED' && paymentMethod === 'cash' && (
-          <p role="alert" className="text-xs text-error">{t('payroll.cashRegisterLoadError')}</p>
+          <p role="alert" className="text-xs text-error">
+            {t('payroll.cashRegisterLoadError')}
+          </p>
         )}
         {bankAccountsError && period.status === 'LOCKED' && paymentMethod === 'bank' && (
-          <p role="alert" className="text-xs text-error">{t('payroll.bankAccountLoadError')}</p>
+          <p role="alert" className="text-xs text-error">
+            {t('payroll.bankAccountLoadError')}
+          </p>
         )}
-        {!registersError && registers.length === 0 && period.status === 'LOCKED' && paymentMethod === 'cash' && (
-          <p role="status" className="text-xs text-text-secondary">{t('payroll.noCashRegisters')}</p>
-        )}
-        {period.status === 'LOCKED' && registers.length > 0 && (
+        {!registersError &&
+          registers.length === 0 &&
+          period.status === 'LOCKED' &&
           paymentMethod === 'cash' && (
-            <p className="text-xs text-text-secondary">{t('payroll.cashSessionRequired')}</p>
-          )
+            <p role="status" className="text-xs text-text-secondary">
+              {t('payroll.noCashRegisters')}
+            </p>
+          )}
+        {period.status === 'LOCKED' && registers.length > 0 && paymentMethod === 'cash' && (
+          <p className="text-xs text-text-secondary">{t('payroll.cashSessionRequired')}</p>
         )}
-        {!bankAccountsError && bankAccounts.filter((account) => account.isActive).length === 0 &&
-          period.status === 'LOCKED' && paymentMethod === 'bank' && (
-            <p role="status" className="text-xs text-text-secondary">{t('payroll.noBankAccounts')}</p>
-        )}
+        {!bankAccountsError &&
+          bankAccounts.filter((account) => account.isActive).length === 0 &&
+          period.status === 'LOCKED' &&
+          paymentMethod === 'bank' && (
+            <p role="status" className="text-xs text-text-secondary">
+              {t('payroll.noBankAccounts')}
+            </p>
+          )}
 
         <section className="grid gap-4 border-b border-border pb-5 sm:grid-cols-2 lg:grid-cols-4">
           <div>
             <span className="text-xs font-medium text-text-secondary">{t('payroll.period')}</span>
             <p className="mt-1 flex items-center gap-2 text-sm text-text-primary">
               <CalendarDays size={16} className="text-accent" aria-hidden="true" />
-              {new Date(period.startDate).toLocaleDateString()} – {new Date(period.endDate).toLocaleDateString()}
+              {new Date(period.startDate).toLocaleDateString()} –{' '}
+              {new Date(period.endDate).toLocaleDateString()}
             </p>
           </div>
           <div>
-            <span className="text-xs font-medium text-text-secondary">{t('payroll.frequency')}</span>
-            <p className="mt-1 text-sm text-text-primary">{t(`payroll.frequencies.${period.frequency}`)}</p>
+            <span className="text-xs font-medium text-text-secondary">
+              {t('payroll.frequency')}
+            </span>
+            <p className="mt-1 text-sm text-text-primary">
+              {t(`payroll.frequencies.${period.frequency}`)}
+            </p>
           </div>
           <div>
-            <span className="text-xs font-medium text-text-secondary">{t('payroll.payslipCount')}</span>
+            <span className="text-xs font-medium text-text-secondary">
+              {t('payroll.payslipCount')}
+            </span>
             <p className="mt-1 text-sm text-text-primary">{payslips.length}</p>
           </div>
           <div>
@@ -282,7 +328,9 @@ export function PayrollDetailView() {
         {period.status === 'OPEN' && (
           <section className="space-y-4">
             <div>
-              <h2 className="text-base font-bold text-text-primary">{t('payroll.addAdjustments')}</h2>
+              <h2 className="text-base font-bold text-text-primary">
+                {t('payroll.addAdjustments')}
+              </h2>
               <p className="mt-1 text-xs text-text-secondary">{t('payroll.adjustmentsHelp')}</p>
             </div>
             <form
@@ -357,8 +405,16 @@ export function PayrollDetailView() {
               )}
             </form>
 
-            {adjustmentError && <p role="alert" className="text-xs text-error">{adjustmentError}</p>}
-            {inputsError && <p role="alert" className="text-xs text-error">{t('payroll.loadError')}</p>}
+            {adjustmentError && (
+              <p role="alert" className="text-xs text-error">
+                {adjustmentError}
+              </p>
+            )}
+            {inputsError && (
+              <p role="alert" className="text-xs text-error">
+                {t('payroll.loadError')}
+              </p>
+            )}
             <div className="overflow-x-auto rounded-lg border border-border">
               <table className="w-full min-w-[560px] text-left text-xs">
                 <thead>
@@ -372,48 +428,62 @@ export function PayrollDetailView() {
                 </thead>
                 <tbody>
                   {inputs.length === 0 ? (
-                    <tr><td colSpan={5} className="px-4 py-6 text-center text-text-secondary">{t('payroll.noAdjustments')}</td></tr>
-                  ) : inputs.map((input) => (
-                    <tr key={input.id} className="border-b border-border last:border-0">
-                      <td className="px-4 py-3 text-text-primary">
-                        {employees.find((employee) => employee.relationshipId === input.relationshipId)?.employeeName ?? input.relationshipId}
-                      </td>
-                      <td className="px-4 py-3 text-text-secondary">{input.concept?.name ?? input.conceptId}</td>
-                      <td className="px-4 py-3 text-text-secondary">{input.description || '—'}</td>
-                      <td className="px-4 py-3 text-right font-mono text-text-primary">
-                        {currencyLabel(input.concept?.currency ?? '', input.amount)}
-                      </td>
-                      <td className="px-4 py-3 text-right">
-                        <button
-                          type="button"
-                          aria-label={`${t('payroll.editAdjustment')}: ${input.description || input.concept?.name || ''}`}
-                          onClick={() => {
-                            if (editingInputId === input.id) {
-                              adjustmentForm.setFieldValue('amount', undefined);
-                              adjustmentForm.setFieldValue('description', '');
-                              setEditingInputId(null);
-                              return;
-                            }
-                            setEditingInputId(input.id);
-                            adjustmentForm.reset(
-                              {
-                                relationshipId: input.relationshipId,
-                                conceptId: input.conceptId,
-                                amount: input.amount,
-                                description: input.description || '',
-                              },
-                              { keepDefaultValues: true },
-                            );
-                          }}
-                          className="rounded p-1 text-text-secondary hover:bg-surface-hover hover:text-text-primary focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
-                        >
-                          {editingInputId === input.id
-                            ? <X size={14} aria-hidden="true" />
-                            : <Pencil size={14} aria-hidden="true" />}
-                        </button>
+                    <tr>
+                      <td colSpan={5} className="px-4 py-6 text-center text-text-secondary">
+                        {t('payroll.noAdjustments')}
                       </td>
                     </tr>
-                  ))}
+                  ) : (
+                    inputs.map((input) => (
+                      <tr key={input.id} className="border-b border-border last:border-0">
+                        <td className="px-4 py-3 text-text-primary">
+                          {employees.find(
+                            (employee) => employee.relationshipId === input.relationshipId,
+                          )?.employeeName ?? input.relationshipId}
+                        </td>
+                        <td className="px-4 py-3 text-text-secondary">
+                          {input.concept?.name ?? input.conceptId}
+                        </td>
+                        <td className="px-4 py-3 text-text-secondary">
+                          {input.description || '—'}
+                        </td>
+                        <td className="px-4 py-3 text-right font-mono text-text-primary">
+                          {currencyLabel(input.concept?.currency ?? '', input.amount)}
+                        </td>
+                        <td className="px-4 py-3 text-right">
+                          <button
+                            type="button"
+                            aria-label={`${t('payroll.editAdjustment')}: ${input.description || input.concept?.name || ''}`}
+                            onClick={() => {
+                              if (editingInputId === input.id) {
+                                adjustmentForm.setFieldValue('amount', undefined);
+                                adjustmentForm.setFieldValue('description', '');
+                                setEditingInputId(null);
+                                return;
+                              }
+                              setEditingInputId(input.id);
+                              adjustmentForm.reset(
+                                {
+                                  relationshipId: input.relationshipId,
+                                  conceptId: input.conceptId,
+                                  amount: input.amount,
+                                  description: input.description || '',
+                                },
+                                { keepDefaultValues: true },
+                              );
+                            }}
+                            className="rounded p-1 text-text-secondary hover:bg-surface-hover hover:text-text-primary focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
+                          >
+                            {editingInputId === input.id ? (
+                              <X size={14} aria-hidden="true" />
+                            ) : (
+                              <Pencil size={14} aria-hidden="true" />
+                            )}
+                          </button>
+                        </td>
+                      </tr>
+                    ))
+                  )}
                 </tbody>
               </table>
             </div>
@@ -430,7 +500,10 @@ export function PayrollDetailView() {
               <div className="flex flex-wrap gap-3 rounded-xl border border-featured-border bg-featured px-4 py-2">
                 {Array.from(currencyTotals, ([currency, total]) => (
                   <p key={currency} className="text-xs font-medium text-accent-secondary">
-                    {t('payroll.netTotal')}: <span className="font-mono font-semibold text-text-primary">{currencyLabel(currency, total)}</span>
+                    {t('payroll.netTotal')}:{' '}
+                    <span className="font-mono font-semibold text-text-primary">
+                      {currencyLabel(currency, total)}
+                    </span>
                   </p>
                 ))}
               </div>
@@ -440,9 +513,13 @@ export function PayrollDetailView() {
           {loadingPayslips ? (
             <div className="py-8 text-center text-text-secondary">{t('common.loading')}</div>
           ) : payslipsError ? (
-            <p role="alert" className="text-xs text-error">{t('payroll.loadError')}</p>
+            <p role="alert" className="text-xs text-error">
+              {t('payroll.loadError')}
+            </p>
           ) : payslips.length === 0 ? (
-            <div className="py-8 text-center text-sm text-text-secondary">{t('payroll.noPayslips')}</div>
+            <div className="py-8 text-center text-sm text-text-secondary">
+              {t('payroll.noPayslips')}
+            </div>
           ) : (
             <div className="overflow-x-auto rounded-lg border border-border">
               <table className="w-full min-w-[900px] text-left text-xs">
@@ -463,13 +540,25 @@ export function PayrollDetailView() {
                     <tr key={payslip.id} className="border-b border-border last:border-0 align-top">
                       <td className="px-4 py-3 text-text-primary">
                         <div>{payslip.employeeName}</div>
-                        <div className="mt-1 text-[10px] text-text-muted">{payslip.departmentName || '—'}</div>
+                        <div className="mt-1 text-[10px] text-text-muted">
+                          {payslip.departmentName || '—'}
+                        </div>
                       </td>
-                      <td className="px-4 py-3 text-text-secondary">{payslip.positionName || '—'}</td>
-                      <td className="px-4 py-3 text-right font-mono text-text-secondary">{currencyLabel(payslip.currency, payslip.baseEarnings)}</td>
-                      <td className="px-4 py-3 text-right font-mono text-text-secondary">{currencyLabel(payslip.currency, payslip.otherEarnings)}</td>
-                      <td className="px-4 py-3 text-right font-mono text-text-secondary">{currencyLabel(payslip.currency, payslip.totalDeductions)}</td>
-                      <td className="px-4 py-3 text-right font-mono font-medium text-text-primary">{currencyLabel(payslip.currency, payslip.netPay)}</td>
+                      <td className="px-4 py-3 text-text-secondary">
+                        {payslip.positionName || '—'}
+                      </td>
+                      <td className="px-4 py-3 text-right font-mono text-text-secondary">
+                        {currencyLabel(payslip.currency, payslip.baseEarnings)}
+                      </td>
+                      <td className="px-4 py-3 text-right font-mono text-text-secondary">
+                        {currencyLabel(payslip.currency, payslip.otherEarnings)}
+                      </td>
+                      <td className="px-4 py-3 text-right font-mono text-text-secondary">
+                        {currencyLabel(payslip.currency, payslip.totalDeductions)}
+                      </td>
+                      <td className="px-4 py-3 text-right font-mono font-medium text-text-primary">
+                        {currencyLabel(payslip.currency, payslip.netPay)}
+                      </td>
                       <td className="px-4 py-3">
                         <details className="group">
                           <summary className="cursor-pointer text-accent underline underline-offset-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent">
@@ -479,7 +568,10 @@ export function PayrollDetailView() {
                             {(payslip.lines ?? []).map((line) => (
                               <li key={line.id} className="flex justify-between gap-4">
                                 <span>{line.description}</span>
-                                <span className="shrink-0 font-mono">{line.type === 'DEDUCTION' ? '−' : ''}{currencyLabel(line.currency, line.amount)}</span>
+                                <span className="shrink-0 font-mono">
+                                  {line.type === 'DEDUCTION' ? '−' : ''}
+                                  {currencyLabel(line.currency, line.amount)}
+                                </span>
                               </li>
                             ))}
                           </ul>

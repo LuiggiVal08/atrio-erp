@@ -22,15 +22,16 @@ export class StockEventHandler {
     const lines = payload.metadata?.lines || [];
     for (const line of lines) {
       if (!line.productId || !line.warehouseId) continue;
-      await this.withRetry(() =>
-        this.stockService.adjust({
-          tenantId: payload.tenantId,
-          productId: line.productId,
-          warehouseId: line.warehouseId,
-          type: 'out',
-          quantity: line.baseQuantity ?? line.quantity ?? 0,
-          userId: payload.metadata?.triggeredBy,
-        }),
+      await this.withRetry(
+        () =>
+          this.stockService.adjust({
+            tenantId: payload.tenantId,
+            productId: line.productId,
+            warehouseId: line.warehouseId,
+            type: 'out',
+            quantity: line.baseQuantity ?? line.quantity ?? 0,
+            userId: payload.metadata?.triggeredBy,
+          }),
         `Stock deduct for product ${line.productId} (doc ${payload.documentId})`,
       );
     }
@@ -49,15 +50,16 @@ export class StockEventHandler {
     const lines = payload.metadata?.lines || [];
     for (const line of lines) {
       if (!line.productId || !line.warehouseId) continue;
-      await this.withRetry(() =>
-        this.stockService.adjust({
-          tenantId: payload.tenantId,
-          productId: line.productId,
-          warehouseId: line.warehouseId,
-          type: 'in',
-          quantity: line.quantity || 0,
-          userId: payload.metadata?.triggeredBy,
-        }),
+      await this.withRetry(
+        () =>
+          this.stockService.adjust({
+            tenantId: payload.tenantId,
+            productId: line.productId,
+            warehouseId: line.warehouseId,
+            type: 'in',
+            quantity: line.quantity || 0,
+            userId: payload.metadata?.triggeredBy,
+          }),
         `Stock add for product ${line.productId} (doc ${payload.documentId})`,
       );
     }
@@ -76,27 +78,34 @@ export class StockEventHandler {
     if (payload.documentType === 'sales_return') {
       const condition = payload.metadata?.productCondition ?? 'saleable';
       if (condition !== 'saleable') {
-        this.logger.log(`Sales return ${payload.documentId}: product routed to ${payload.metadata?.destination ?? 'quarantine'}`);
+        this.logger.log(
+          `Sales return ${payload.documentId}: product routed to ${payload.metadata?.destination ?? 'quarantine'}`,
+        );
         return;
       }
       for (const [index, line] of lines.entries()) {
         if (!line.productId || !line.warehouseId) continue;
-        await this.withRetry(() =>
-          this.stockService.adjust({
-            tenantId: payload.tenantId,
-            productId: line.productId,
-            warehouseId: line.warehouseId,
-            type: 'in',
-            quantity: line.quantity || 0,
-            reason: `Devolución de cliente ${payload.documentId}`,
-            userId: payload.triggeredBy,
-            lotNumber: line.lotNumber,
-            serialNumber: line.serialNumber,
-            expirationDate: line.expirationDate,
-            operationId: JSON.stringify(['sales-return', payload.documentId, line.lineId ?? String(index)]),
-            referenceType: 'sales_return',
-            referenceId: payload.documentId,
-          }),
+        await this.withRetry(
+          () =>
+            this.stockService.adjust({
+              tenantId: payload.tenantId,
+              productId: line.productId,
+              warehouseId: line.warehouseId,
+              type: 'in',
+              quantity: line.quantity || 0,
+              reason: `Devolución de cliente ${payload.documentId}`,
+              userId: payload.triggeredBy,
+              lotNumber: line.lotNumber,
+              serialNumber: line.serialNumber,
+              expirationDate: line.expirationDate,
+              operationId: JSON.stringify([
+                'sales-return',
+                payload.documentId,
+                line.lineId ?? String(index),
+              ]),
+              referenceType: 'sales_return',
+              referenceId: payload.documentId,
+            }),
           `Stock return for product ${line.productId} (doc ${payload.documentId})`,
         );
       }
@@ -105,24 +114,29 @@ export class StockEventHandler {
     if (payload.documentType !== 'purchase_return') return;
     for (const [index, line] of lines.entries()) {
       if (!line.productId || !line.warehouseId) continue;
-      await this.withRetry(() =>
-        this.stockService.adjust({
-          tenantId: payload.tenantId,
-          productId: line.productId,
-          warehouseId: line.warehouseId,
-          type: 'out',
-          quantity: line.quantity || 0,
-          reason: payload.metadata?.reasonCode
-            ? `Devolución a proveedor: ${payload.metadata.reasonCode}`
-            : `Devolución a proveedor ${payload.documentId}`,
-          userId: payload.triggeredBy ?? payload.metadata?.triggeredBy,
-          lotNumber: line.lotNumber,
-          serialNumber: line.serialNumber,
-          expirationDate: line.expirationDate,
-          operationId: JSON.stringify(['purchase-return', payload.documentId, line.lineId ?? String(index)]),
-          referenceType: 'purchase_return',
-          referenceId: payload.documentId,
-        }),
+      await this.withRetry(
+        () =>
+          this.stockService.adjust({
+            tenantId: payload.tenantId,
+            productId: line.productId,
+            warehouseId: line.warehouseId,
+            type: 'out',
+            quantity: line.quantity || 0,
+            reason: payload.metadata?.reasonCode
+              ? `Devolución a proveedor: ${payload.metadata.reasonCode}`
+              : `Devolución a proveedor ${payload.documentId}`,
+            userId: payload.triggeredBy ?? payload.metadata?.triggeredBy,
+            lotNumber: line.lotNumber,
+            serialNumber: line.serialNumber,
+            expirationDate: line.expirationDate,
+            operationId: JSON.stringify([
+              'purchase-return',
+              payload.documentId,
+              line.lineId ?? String(index),
+            ]),
+            referenceType: 'purchase_return',
+            referenceId: payload.documentId,
+          }),
         `Stock reverse for product ${line.productId} (doc ${payload.documentId})`,
       );
     }
@@ -134,7 +148,9 @@ export class StockEventHandler {
         await fn();
         return;
       } catch (err) {
-        this.logger.warn(`[${label}] attempt ${attempt}/${this.MAX_RETRIES} failed: ${(err as Error).message}`);
+        this.logger.warn(
+          `[${label}] attempt ${attempt}/${this.MAX_RETRIES} failed: ${(err as Error).message}`,
+        );
         if (attempt === this.MAX_RETRIES) {
           this.logger.error(`[${label}] all ${this.MAX_RETRIES} attempts exhausted`);
           throw err;
@@ -145,6 +161,6 @@ export class StockEventHandler {
   }
 
   private sleep(ms: number): Promise<void> {
-    return new Promise(resolve => setTimeout(resolve, ms));
+    return new Promise((resolve) => setTimeout(resolve, ms));
   }
 }

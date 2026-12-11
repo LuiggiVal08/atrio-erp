@@ -21,19 +21,35 @@ describe('OrderLine', () => {
   });
 
   it('should reject quantity <= 0', () => {
-    expect(() => new OrderLine('l1', 1, 'p1', 'Test', null, 0, unitPrice, new Money(0, 'VED'), new Date()))
-      .toThrow('INV-SALE-003: Line quantity must be greater than zero');
-    expect(() => new OrderLine('l1', 1, 'p1', 'Test', null, -1, unitPrice, new Money(0, 'VED'), new Date()))
-      .toThrow('INV-SALE-003: Line quantity must be greater than zero');
+    expect(
+      () =>
+        new OrderLine('l1', 1, 'p1', 'Test', null, 0, unitPrice, new Money(0, 'VED'), new Date()),
+    ).toThrow('INV-SALE-003: Line quantity must be greater than zero');
+    expect(
+      () =>
+        new OrderLine('l1', 1, 'p1', 'Test', null, -1, unitPrice, new Money(0, 'VED'), new Date()),
+    ).toThrow('INV-SALE-003: Line quantity must be greater than zero');
   });
 
   it('should calculate lineTotal on create', () => {
-    const line = OrderLine.create({ productId: 'p1', productName: 'Item', productSku: null, quantity: 3, unitPrice: new Money(50, 'VED') });
+    const line = OrderLine.create({
+      productId: 'p1',
+      productName: 'Item',
+      productSku: null,
+      quantity: 3,
+      unitPrice: new Money(50, 'VED'),
+    });
     expect(line.lineTotal.amount).toBe(150);
   });
 
   it('should update quantity and recalculate lineTotal', () => {
-    const line = OrderLine.create({ productId: 'p1', productName: 'Item', productSku: null, quantity: 2, unitPrice: new Money(100, 'VED') });
+    const line = OrderLine.create({
+      productId: 'p1',
+      productName: 'Item',
+      productSku: null,
+      quantity: 2,
+      unitPrice: new Money(100, 'VED'),
+    });
     const updated = line.withQuantity(5);
     expect(updated.quantity).toBe(5);
     expect(updated.lineTotal.amount).toBe(500);
@@ -41,15 +57,51 @@ describe('OrderLine', () => {
   });
 
   it('should preserve unitPrice on quantity change', () => {
-    const line = OrderLine.create({ productId: 'p1', productName: 'Item', productSku: null, quantity: 1, unitPrice: new Money(100, 'VED') });
+    const line = OrderLine.create({
+      productId: 'p1',
+      productName: 'Item',
+      productSku: null,
+      quantity: 1,
+      unitPrice: new Money(100, 'VED'),
+    });
     const updated = line.withQuantity(3);
     expect(updated.unitPrice.amount).toBe(100);
   });
 
   it('should compare equality by id', () => {
-    const a = new OrderLine('same-id', 1, 'p1', 'A', null, 1, unitPrice, new Money(100, 'VED'), new Date());
-    const b = new OrderLine('same-id', 2, 'p2', 'B', null, 1, unitPrice, new Money(100, 'VED'), new Date());
-    const c = new OrderLine('diff-id', 1, 'p1', 'A', null, 1, unitPrice, new Money(100, 'VED'), new Date());
+    const a = new OrderLine(
+      'same-id',
+      1,
+      'p1',
+      'A',
+      null,
+      1,
+      unitPrice,
+      new Money(100, 'VED'),
+      new Date(),
+    );
+    const b = new OrderLine(
+      'same-id',
+      2,
+      'p2',
+      'B',
+      null,
+      1,
+      unitPrice,
+      new Money(100, 'VED'),
+      new Date(),
+    );
+    const c = new OrderLine(
+      'diff-id',
+      1,
+      'p1',
+      'A',
+      null,
+      1,
+      unitPrice,
+      new Money(100, 'VED'),
+      new Date(),
+    );
     expect(a.equals(b)).toBe(true);
     expect(a.equals(c)).toBe(false);
   });

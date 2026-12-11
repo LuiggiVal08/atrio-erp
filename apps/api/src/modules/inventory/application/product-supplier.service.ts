@@ -18,12 +18,21 @@ export class ProductSupplierService {
     return this.repository.findByProduct(tenantId, productId);
   }
 
-  async create(tenantId: string, productId: string, data: CreateProductSupplierData): Promise<ProductSupplier> {
+  async create(
+    tenantId: string,
+    productId: string,
+    data: CreateProductSupplierData,
+  ): Promise<ProductSupplier> {
     this.assertData(data);
     return this.repository.upsert(tenantId, productId, data);
   }
 
-  async update(tenantId: string, productId: string, supplierId: string, data: UpdateProductSupplierData): Promise<ProductSupplier> {
+  async update(
+    tenantId: string,
+    productId: string,
+    supplierId: string,
+    data: UpdateProductSupplierData,
+  ): Promise<ProductSupplier> {
     this.assertData(data);
     return this.repository.update(tenantId, productId, supplierId, data);
   }

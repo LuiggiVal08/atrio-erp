@@ -1,4 +1,10 @@
-export const SERVICE_PERIODICITIES = ['ONE_TIME', 'MONTHLY', 'QUARTERLY', 'SEMIANNUAL', 'ANNUAL'] as const;
+export const SERVICE_PERIODICITIES = [
+  'ONE_TIME',
+  'MONTHLY',
+  'QUARTERLY',
+  'SEMIANNUAL',
+  'ANNUAL',
+] as const;
 export type ServicePeriodicity = (typeof SERVICE_PERIODICITIES)[number];
 
 export type ServiceBillStatus = 'PENDING' | 'PAID';

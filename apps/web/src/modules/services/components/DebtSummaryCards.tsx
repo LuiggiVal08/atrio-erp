@@ -15,19 +15,28 @@ function SummaryCell({
   children: React.ReactNode;
   featured?: boolean;
   tone?: 'default' | 'warning';
-  icon: React.ComponentType<{ size?: number; className?: string; 'aria-hidden'?: boolean | 'true' | 'false' }>;
+  icon: React.ComponentType<{
+    size?: number;
+    className?: string;
+    'aria-hidden'?: boolean | 'true' | 'false';
+  }>;
 }) {
-  const iconTone = tone === 'warning' ? 'bg-warning/10 text-warning' : featured ? 'bg-accent-secondary-alpha text-accent-secondary' : 'bg-surface-hover text-text-secondary';
+  const iconTone =
+    tone === 'warning'
+      ? 'bg-warning/10 text-warning'
+      : featured
+        ? 'bg-accent-secondary-alpha text-accent-secondary'
+        : 'bg-surface-hover text-text-secondary';
   return (
     <div
       className={`min-w-0 px-4 py-3 ${
-        featured
-          ? 'bg-featured ring-1 ring-inset ring-featured-border'
-          : 'bg-surface'
+        featured ? 'bg-featured ring-1 ring-inset ring-featured-border' : 'bg-surface'
       }`}
     >
       <div className="flex items-center justify-between gap-2">
-        <span className={`min-w-0 truncate text-[11px] font-medium uppercase tracking-wide ${featured ? 'text-accent-secondary' : 'text-text-secondary'}`}>
+        <span
+          className={`min-w-0 truncate text-[11px] font-medium uppercase tracking-wide ${featured ? 'text-accent-secondary' : 'text-text-secondary'}`}
+        >
           {label}
         </span>
         <span className={`shrink-0 rounded-lg p-1.5 ${iconTone}`}>
@@ -36,7 +45,9 @@ function SummaryCell({
       </div>
       <div
         className={`mt-2 min-w-0 truncate tabular-nums ${
-          featured ? 'text-xl font-bold text-text-primary' : 'text-sm font-semibold text-text-primary'
+          featured
+            ? 'text-xl font-bold text-text-primary'
+            : 'text-sm font-semibold text-text-primary'
         }`}
         title={typeof children === 'string' ? children : undefined}
       >
@@ -87,7 +98,10 @@ export function DebtSummaryCards({
               aria-label={`${t('services.overdueAmount')}: ${Math.round(overdueShare)}%`}
               className="h-1.5 min-w-0 flex-1 rounded-full bg-surface-hover"
             >
-              <div className="h-full rounded-full bg-warning" style={{ width: `${overdueShare}%` }} />
+              <div
+                className="h-full rounded-full bg-warning"
+                style={{ width: `${overdueShare}%` }}
+              />
             </div>
             <span className="shrink-0 font-mono text-[10px] tabular-nums text-text-secondary">
               {Math.round(overdueShare)}%
@@ -103,4 +117,3 @@ export function DebtSummaryCards({
     </div>
   );
 }
-

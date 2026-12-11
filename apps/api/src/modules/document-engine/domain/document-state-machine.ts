@@ -35,21 +35,15 @@ export class DocumentStateMachine {
   }
 
   getValidNextStatuses(currentStatus: DocumentStatus): DocumentStatus[] {
-    return this.config.transitions
-      .filter((t) => t.from === currentStatus)
-      .map((t) => t.to);
+    return this.config.transitions.filter((t) => t.from === currentStatus).map((t) => t.to);
   }
 
   canTransition(from: DocumentStatus, to: DocumentStatus): boolean {
-    return this.config.transitions.some(
-      (t) => t.from === from && t.to === to,
-    );
+    return this.config.transitions.some((t) => t.from === from && t.to === to);
   }
 
   getAction(from: DocumentStatus, to: DocumentStatus): string | undefined {
-    return this.config.transitions.find(
-      (t) => t.from === from && t.to === to,
-    )?.action;
+    return this.config.transitions.find((t) => t.from === from && t.to === to)?.action;
   }
 
   transition(from: DocumentStatus, to: DocumentStatus): void {

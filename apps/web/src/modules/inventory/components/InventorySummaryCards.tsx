@@ -12,8 +12,18 @@ import { AnimatedBar } from '@/core/components/AnimatedBar';
 import { CardSkeleton } from '@/core/components/CardSkeleton';
 import { useInventorySummary } from '../hooks/useInventorySummary';
 
-const kpiGridClassName = 'mb-[16px] grid gap-[16px] md:grid-cols-2 lg:grid-cols-[minmax(0,2.1fr)_minmax(0,1fr)_minmax(0,1fr)]';
-const categoryColors = ['#0ea5e9', '#14b8a6', '#3b82f6', '#6366f1', '#f59e0b', '#ef4444', '#10b981', '#a855f7'];
+const kpiGridClassName =
+  'mb-[16px] grid gap-[16px] md:grid-cols-2 lg:grid-cols-[minmax(0,2.1fr)_minmax(0,1fr)_minmax(0,1fr)]';
+const categoryColors = [
+  '#0ea5e9',
+  '#14b8a6',
+  '#3b82f6',
+  '#6366f1',
+  '#f59e0b',
+  '#ef4444',
+  '#10b981',
+  '#a855f7',
+];
 
 export function InventorySummaryCards() {
   const { t, locale } = useTranslation();
@@ -32,7 +42,10 @@ export function InventorySummaryCards() {
 
   if (isError || !data) {
     return (
-      <div role="alert" className="mb-4 flex items-center justify-between gap-4 rounded-xl border border-border bg-surface p-4">
+      <div
+        role="alert"
+        className="mb-4 flex items-center justify-between gap-4 rounded-xl border border-border bg-surface p-4"
+      >
         <p className="text-sm text-text-secondary">{t('inventory.summary.error')}</p>
         <button
           onClick={() => refetch()}
@@ -55,16 +68,33 @@ export function InventorySummaryCards() {
   const totalCategoryValue = categories.reduce((sum, category) => sum + category.value, 0);
 
   const healthSegments = [
-    { key: 'healthy', label: t('inventory.summary.healthy'), count: data.stockHealth.healthy, color: '#10b981' },
-    { key: 'low', label: t('inventory.summary.low'), count: data.stockHealth.low, color: '#f59e0b' },
-    { key: 'out', label: t('inventory.summary.out'), count: data.stockHealth.out, color: '#ef4444' },
+    {
+      key: 'healthy',
+      label: t('inventory.summary.healthy'),
+      count: data.stockHealth.healthy,
+      color: '#10b981',
+    },
+    {
+      key: 'low',
+      label: t('inventory.summary.low'),
+      count: data.stockHealth.low,
+      color: '#f59e0b',
+    },
+    {
+      key: 'out',
+      label: t('inventory.summary.out'),
+      count: data.stockHealth.out,
+      color: '#ef4444',
+    },
   ];
   const healthBarLabel = healthSegments
-    .map((s) => `${s.label}: ${data.totalProducts > 0 ? Math.round((s.count / data.totalProducts) * 100) : 0}%`)
+    .map(
+      (s) =>
+        `${s.label}: ${data.totalProducts > 0 ? Math.round((s.count / data.totalProducts) * 100) : 0}%`,
+    )
     .join(' · ');
-  const healthyPercentage = data.totalProducts > 0
-    ? Math.round((data.stockHealth.healthy / data.totalProducts) * 100)
-    : 0;
+  const healthyPercentage =
+    data.totalProducts > 0 ? Math.round((data.stockHealth.healthy / data.totalProducts) * 100) : 0;
 
   return (
     <div className={kpiGridClassName}>
@@ -76,14 +106,14 @@ export function InventorySummaryCards() {
             : 'inventory.summary.valueSubtitle',
         ).replace('{count}', String(categories.length))}
         icon={Box}
-        headerAside={(
+        headerAside={
           <MoneyValue
             value={data.valuation.totalValue}
             currency={data.valuation.currency}
             valueClassName="text-[22px] font-bold tabular-nums text-white"
             unitClassName="text-sm font-bold text-white"
           />
-        )}
+        }
       >
         {visibleCategories.length === 0 ? (
           <EmptyState text={t('inventory.summary.emptyValuation')} />
@@ -99,13 +129,21 @@ export function InventorySummaryCards() {
             <ul className="grid min-w-0 flex-1 grid-cols-2 gap-[6px]">
               {visibleCategories.map((category, index) => {
                 const name = category.name ?? t('inventory.summary.uncategorized');
-                const pct = totalCategoryValue > 0 ? (category.value / totalCategoryValue) * 100 : 0;
+                const pct =
+                  totalCategoryValue > 0 ? (category.value / totalCategoryValue) * 100 : 0;
                 const color = categoryColors[index % categoryColors.length];
                 return (
-                  <li key={category.categoryId ?? 'uncategorized'} className="min-w-0 text-[10px] leading-tight">
+                  <li
+                    key={category.categoryId ?? 'uncategorized'}
+                    className="min-w-0 text-[10px] leading-tight"
+                  >
                     <div className="flex items-baseline justify-between gap-1">
-                      <span title={name} className="min-w-0 font-medium text-text-secondary">{name}</span>
-                      <span className="shrink-0 font-medium tabular-nums text-text-primary">{formatValuation(category.value)}</span>
+                      <span title={name} className="min-w-0 font-medium text-text-secondary">
+                        {name}
+                      </span>
+                      <span className="shrink-0 font-medium tabular-nums text-text-primary">
+                        {formatValuation(category.value)}
+                      </span>
                     </div>
                     <div className="mt-1 flex items-center gap-2">
                       <div
@@ -146,11 +184,17 @@ export function InventorySummaryCards() {
                 <span className="text-[24px] font-bold tabular-nums tracking-tight text-white">
                   {healthyPercentage}%
                 </span>
-                <span className="truncate text-base font-normal text-white">{t('inventory.summary.healthy')}</span>
+                <span className="truncate text-base font-normal text-white">
+                  {t('inventory.summary.healthy')}
+                </span>
               </p>
             </div>
             <div className="mt-auto flex flex-1 flex-col justify-end space-y-[8px] pt-[8px]">
-              <div role="img" aria-label={healthBarLabel} className="flex h-[6px] w-full gap-0.5 overflow-hidden rounded-full bg-[rgba(255,255,255,0.08)]">
+              <div
+                role="img"
+                aria-label={healthBarLabel}
+                className="flex h-[6px] w-full gap-0.5 overflow-hidden rounded-full bg-[rgba(255,255,255,0.08)]"
+              >
                 {healthSegments.map((s) => (
                   <AnimatedBar
                     key={s.key}
@@ -164,10 +208,18 @@ export function InventorySummaryCards() {
                 {healthSegments.map((s) => (
                   <div key={s.key}>
                     <div className="flex items-center gap-1.5">
-                      <span aria-hidden="true" className="h-2 w-2 shrink-0 rounded-full" style={{ backgroundColor: s.color }} />
-                      <span className="text-sm font-semibold tabular-nums text-text-primary">{numberFmt.format(s.count)}</span>
+                      <span
+                        aria-hidden="true"
+                        className="h-2 w-2 shrink-0 rounded-full"
+                        style={{ backgroundColor: s.color }}
+                      />
+                      <span className="text-sm font-semibold tabular-nums text-text-primary">
+                        {numberFmt.format(s.count)}
+                      </span>
                     </div>
-                    <p className="mt-0.5 truncate text-xs text-text-secondary" title={s.label}>{s.label}</p>
+                    <p className="mt-0.5 truncate text-xs text-text-secondary" title={s.label}>
+                      {s.label}
+                    </p>
                   </div>
                 ))}
               </div>
@@ -186,16 +238,23 @@ export function InventorySummaryCards() {
                 <span className="text-[24px] font-bold tabular-nums tracking-tight text-white">
                   {numberFmt.format(data.coverage.medianDays)}
                 </span>
-                <span className="text-sm font-normal text-text-secondary">{t('inventory.summary.days')}</span>
+                <span className="text-sm font-normal text-text-secondary">
+                  {t('inventory.summary.days')}
+                </span>
               </p>
               <p className="mt-1 text-[11px] text-text-secondary">
-                {t('inventory.summary.medianCaption').replace('{days}', String(data.coverage.periodDays))}
+                {t('inventory.summary.medianCaption').replace(
+                  '{days}',
+                  String(data.coverage.periodDays),
+                )}
               </p>
             </div>
             <div className="mt-auto flex flex-1 flex-col justify-end space-y-1 pt-[8px]">
               <div className="h-1 w-full overflow-hidden rounded-full bg-[rgba(255,255,255,0.08)]">
                 <AnimatedBar
-                  value={data.totalProducts > 0 ? (data.coverage.over30 / data.totalProducts) * 100 : 0}
+                  value={
+                    data.totalProducts > 0 ? (data.coverage.over30 / data.totalProducts) * 100 : 0
+                  }
                   className="h-full rounded-full"
                   style={{ backgroundColor: '#3b82f6' }}
                 />
@@ -203,14 +262,35 @@ export function InventorySummaryCards() {
               <div className="grid grid-cols-2 gap-2 text-xs">
                 <div className="flex items-center gap-2 text-text-secondary">
                   <span aria-hidden="true" className="h-2 w-2 shrink-0 rounded-full bg-info" />
-                  <span className="min-w-0" title={t('inventory.summary.coverOver30').replace('{count}', numberFmt.format(data.coverage.over30))}>
-                    {t('inventory.summary.coverOver30').replace('{count}', numberFmt.format(data.coverage.over30))}
+                  <span
+                    className="min-w-0"
+                    title={t('inventory.summary.coverOver30').replace(
+                      '{count}',
+                      numberFmt.format(data.coverage.over30),
+                    )}
+                  >
+                    {t('inventory.summary.coverOver30').replace(
+                      '{count}',
+                      numberFmt.format(data.coverage.over30),
+                    )}
                   </span>
                 </div>
                 <div className="flex items-center gap-2 text-text-secondary">
-                  <span aria-hidden="true" className="h-2 w-2 shrink-0 rounded-full bg-text-muted/50" />
-                  <span className="min-w-0" title={t('inventory.summary.coverNoSales').replace('{count}', numberFmt.format(data.coverage.noSales))}>
-                    {t('inventory.summary.coverNoSales').replace('{count}', numberFmt.format(data.coverage.noSales))}
+                  <span
+                    aria-hidden="true"
+                    className="h-2 w-2 shrink-0 rounded-full bg-text-muted/50"
+                  />
+                  <span
+                    className="min-w-0"
+                    title={t('inventory.summary.coverNoSales').replace(
+                      '{count}',
+                      numberFmt.format(data.coverage.noSales),
+                    )}
+                  >
+                    {t('inventory.summary.coverNoSales').replace(
+                      '{count}',
+                      numberFmt.format(data.coverage.noSales),
+                    )}
                   </span>
                 </div>
               </div>
@@ -222,7 +302,13 @@ export function InventorySummaryCards() {
   );
 }
 
-function SummaryCard({ title, subtitle, icon: Icon, children, headerAside }: {
+function SummaryCard({
+  title,
+  subtitle,
+  icon: Icon,
+  children,
+  headerAside,
+}: {
   title: string;
   subtitle?: string;
   icon: LucideIcon;
@@ -237,8 +323,15 @@ function SummaryCard({ title, subtitle, icon: Icon, children, headerAside }: {
       <div className="flex shrink-0 items-center gap-[8px]">
         <Icon size={14} aria-hidden="true" className="shrink-0 text-[#a1a1aa]" />
         <div className="min-w-0 flex-1">
-          <h2 className="text-[13px] font-semibold text-[#e4e4e7]" title={title}>{title}</h2>
-          {subtitle && <p className="mt-0.5 text-[11px] font-normal text-[#a1a1aa]" title={subtitle}>{subtitle}</p>}</div>
+          <h2 className="text-[13px] font-semibold text-[#e4e4e7]" title={title}>
+            {title}
+          </h2>
+          {subtitle && (
+            <p className="mt-0.5 text-[11px] font-normal text-[#a1a1aa]" title={subtitle}>
+              {subtitle}
+            </p>
+          )}
+        </div>
         {headerAside && <div className="ml-auto shrink-0">{headerAside}</div>}
       </div>
       <div className="mt-[12px] flex min-h-0 flex-1 flex-col">{children}</div>
@@ -246,7 +339,12 @@ function SummaryCard({ title, subtitle, icon: Icon, children, headerAside }: {
   );
 }
 
-function MoneyValue({ value, currency, valueClassName, unitClassName }: {
+function MoneyValue({
+  value,
+  currency,
+  valueClassName,
+  unitClassName,
+}: {
   value: number;
   currency?: string | null;
   valueClassName?: string;
@@ -262,12 +360,20 @@ function MoneyValue({ value, currency, valueClassName, unitClassName }: {
 
   return (
     <span className="inline-flex items-baseline gap-1">
-      {symbol && <span className={unitClassName}>{symbol}</span>}{symbol && ' '}<span className={valueClassName}>{amount}</span>
+      {symbol && <span className={unitClassName}>{symbol}</span>}
+      {symbol && ' '}
+      <span className={valueClassName}>{amount}</span>
     </span>
   );
 }
 
-function CategoryDonut({ segments, total }: { segments: Array<{ value: number; color: string }>; total: number }) {
+function CategoryDonut({
+  segments,
+  total,
+}: {
+  segments: Array<{ value: number; color: string }>;
+  total: number;
+}) {
   let accumulated = 0;
   const slices = segments.map((segment) => {
     const pct = total > 0 ? (segment.value / total) * 100 : 0;
@@ -277,7 +383,13 @@ function CategoryDonut({ segments, total }: { segments: Array<{ value: number; c
   });
 
   return (
-    <svg aria-hidden="true" width="96" height="96" viewBox="0 0 32 32" className="h-[72px] w-[72px] shrink-0 lg:h-[96px] lg:w-[96px]">
+    <svg
+      aria-hidden="true"
+      width="96"
+      height="96"
+      viewBox="0 0 32 32"
+      className="h-[72px] w-[72px] shrink-0 lg:h-[96px] lg:w-[96px]"
+    >
       <circle cx="16" cy="16" r="10" fill="none" stroke="rgba(255,255,255,0.08)" strokeWidth="4" />
       {slices.map((slice, index) => (
         <circle

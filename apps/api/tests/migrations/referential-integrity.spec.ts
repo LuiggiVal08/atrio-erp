@@ -22,16 +22,24 @@ describe('Migration Referential Integrity', () => {
       where: { id: testTenantId },
       update: {},
       create: {
-        id: testTenantId, slug: 'migration-integrity', legalName: 'Integrity Test',
-        taxId: 'J-000000002', baseCurrency: 'VED', country: 'VE', timezone: 'UTC',
+        id: testTenantId,
+        slug: 'migration-integrity',
+        legalName: 'Integrity Test',
+        taxId: 'J-000000002',
+        baseCurrency: 'VED',
+        country: 'VE',
+        timezone: 'UTC',
       },
     });
     await prisma.user.upsert({
       where: { id: testUserId },
       update: {},
       create: {
-        id: testUserId, tenantId: testTenantId, email: 'integrity@test.com',
-        passwordHash: '$2a$10$test', name: 'Integrity Test',
+        id: testUserId,
+        tenantId: testTenantId,
+        email: 'integrity@test.com',
+        passwordHash: '$2a$10$test',
+        name: 'Integrity Test',
       },
     });
   });
@@ -51,8 +59,12 @@ describe('Migration Referential Integrity', () => {
 
   it('should cascade delete roles when partner is hard-deleted', async () => {
     const partner = await repository.create({
-      tenantId: testTenantId, type: 'COMPANY', legalName: 'Cascade Test',
-      roles: ['CUSTOMER', 'SUPPLIER'], createdById: testUserId, updatedById: testUserId,
+      tenantId: testTenantId,
+      type: 'COMPANY',
+      legalName: 'Cascade Test',
+      roles: ['CUSTOMER', 'SUPPLIER'],
+      createdById: testUserId,
+      updatedById: testUserId,
     });
 
     await prisma.partner.delete({ where: { id: partner.id } });
@@ -63,8 +75,11 @@ describe('Migration Referential Integrity', () => {
 
   it('should cascade delete tags when partner is hard-deleted', async () => {
     const partner = await repository.create({
-      tenantId: testTenantId, type: 'COMPANY', legalName: 'Cascade Tags',
-      createdById: testUserId, updatedById: testUserId,
+      tenantId: testTenantId,
+      type: 'COMPANY',
+      legalName: 'Cascade Tags',
+      createdById: testUserId,
+      updatedById: testUserId,
     });
     await repository.addTags(partner.id, ['test-tag']);
 
@@ -80,8 +95,10 @@ describe('Migration Referential Integrity', () => {
         data: {
           id: '00000000-0000-4000-8000-000000000000',
           tenantId: '00000000-0000-4000-8000-000000000000',
-          type: 'COMPANY', legalName: 'Orphan',
-          createdById: testUserId, updatedById: testUserId,
+          type: 'COMPANY',
+          legalName: 'Orphan',
+          createdById: testUserId,
+          updatedById: testUserId,
         },
       }),
     ).rejects.toThrow(/foreign key/i);
@@ -93,7 +110,8 @@ describe('Migration Referential Integrity', () => {
         data: {
           id: '00000000-0000-4000-8000-000000000001',
           tenantId: testTenantId,
-          type: 'COMPANY', legalName: 'Orphan User',
+          type: 'COMPANY',
+          legalName: 'Orphan User',
           createdById: '00000000-0000-4000-8000-000000000000',
           updatedById: testUserId,
         },
@@ -103,13 +121,19 @@ describe('Migration Referential Integrity', () => {
 
   it('should cascade delete contacts when partner is hard-deleted', async () => {
     const partner = await repository.create({
-      tenantId: testTenantId, type: 'COMPANY', legalName: 'Cascade Contact',
-      createdById: testUserId, updatedById: testUserId,
+      tenantId: testTenantId,
+      type: 'COMPANY',
+      legalName: 'Cascade Contact',
+      createdById: testUserId,
+      updatedById: testUserId,
     });
     await repository.addContact({
-      partnerId: partner.id, fullName: 'Contact',
-      email: 'cascade@test.com', isPrimary: true,
-      createdById: testUserId, updatedById: testUserId,
+      partnerId: partner.id,
+      fullName: 'Contact',
+      email: 'cascade@test.com',
+      isPrimary: true,
+      createdById: testUserId,
+      updatedById: testUserId,
     });
     await prisma.partner.delete({ where: { id: partner.id } });
 
@@ -119,13 +143,22 @@ describe('Migration Referential Integrity', () => {
 
   it('should cascade delete addresses when partner is hard-deleted', async () => {
     const partner = await repository.create({
-      tenantId: testTenantId, type: 'COMPANY', legalName: 'Cascade Address',
-      createdById: testUserId, updatedById: testUserId,
+      tenantId: testTenantId,
+      type: 'COMPANY',
+      legalName: 'Cascade Address',
+      createdById: testUserId,
+      updatedById: testUserId,
     });
     await repository.addAddress({
-      partnerId: partner.id, type: 'FISCAL', line1: 'Cascade St',
-      city: 'Test', state: 'Test', country: 'VE', isPrimary: true,
-      createdById: testUserId, updatedById: testUserId,
+      partnerId: partner.id,
+      type: 'FISCAL',
+      line1: 'Cascade St',
+      city: 'Test',
+      state: 'Test',
+      country: 'VE',
+      isPrimary: true,
+      createdById: testUserId,
+      updatedById: testUserId,
     });
     await prisma.partner.delete({ where: { id: partner.id } });
 
@@ -135,8 +168,11 @@ describe('Migration Referential Integrity', () => {
 
   it('should cascade delete events when partner is hard-deleted', async () => {
     const partner = await repository.create({
-      tenantId: testTenantId, type: 'COMPANY', legalName: 'Cascade Event',
-      createdById: testUserId, updatedById: testUserId,
+      tenantId: testTenantId,
+      type: 'COMPANY',
+      legalName: 'Cascade Event',
+      createdById: testUserId,
+      updatedById: testUserId,
     });
     await repository.addEvent(partner.id, 'partner.created', { test: true }, testUserId);
     await prisma.partner.delete({ where: { id: partner.id } });

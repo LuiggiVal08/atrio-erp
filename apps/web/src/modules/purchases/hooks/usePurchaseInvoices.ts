@@ -133,7 +133,9 @@ export const PURCHASE_INVOICES_QUERY_KEY = ['purchase-invoices'] as const;
 
 function unwrap<T>(payload: unknown, fallback: T): T {
   const response = payload as { data?: { data?: T; items?: T }; items?: T } | undefined;
-  return response?.data?.data ?? response?.data?.items ?? response?.items ?? (payload as T) ?? fallback;
+  return (
+    response?.data?.data ?? response?.data?.items ?? response?.items ?? (payload as T) ?? fallback
+  );
 }
 
 export function usePurchaseInvoices() {
@@ -238,6 +240,12 @@ export function useCancelPurchaseInvoice() {
   });
 }
 
-export function invoiceBalance(invoice: Pick<PurchaseInvoice, 'total' | 'paidAmount' | 'creditedAmount'>): number {
-  return Math.round((invoice.total - invoice.paidAmount - invoice.creditedAmount + Number.EPSILON) * 100) / 100;
+export function invoiceBalance(
+  invoice: Pick<PurchaseInvoice, 'total' | 'paidAmount' | 'creditedAmount'>,
+): number {
+  return (
+    Math.round(
+      (invoice.total - invoice.paidAmount - invoice.creditedAmount + Number.EPSILON) * 100,
+    ) / 100
+  );
 }

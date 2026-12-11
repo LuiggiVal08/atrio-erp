@@ -79,7 +79,8 @@ export function AppRoutes() {
       .get(`/admin/tenants/${user.tenantId}/modules`)
       .then((res) => {
         const enabledModules: unknown = res.data?.enabledModules;
-        if (!cancelled && Array.isArray(enabledModules)) setUser({ enabledModules: enabledModules as string[] });
+        if (!cancelled && Array.isArray(enabledModules))
+          setUser({ enabledModules: enabledModules as string[] });
       })
       .catch(() => {});
     return () => {

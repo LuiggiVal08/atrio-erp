@@ -2,11 +2,13 @@ import { PosSessionService } from '../../../src/modules/pos/application/pos-sess
 import { PosSession } from '../../../src/modules/pos/domain/pos-session.entity';
 import type { PosRepository } from '../../../src/modules/pos/domain/pos.repository.interface';
 
-function makeSession(overrides: Partial<{
-  userId: string;
-  cashRegisterId: string;
-  status: string;
-}> = {}) {
+function makeSession(
+  overrides: Partial<{
+    userId: string;
+    cashRegisterId: string;
+    status: string;
+  }> = {},
+) {
   const now = new Date();
   return new PosSession(
     'session-1',
@@ -42,9 +44,7 @@ describe('PosSessionService', () => {
   it('does not close a session that does not exist', async () => {
     repository.findSessionByTenant.mockResolvedValue(null);
 
-    await expect(
-      service.close('missing', 0, {}, 'tenant-1'),
-    ).rejects.toThrow('Session not found');
+    await expect(service.close('missing', 0, {}, 'tenant-1')).rejects.toThrow('Session not found');
     expect(repository.closeSession).not.toHaveBeenCalled();
   });
 
@@ -61,9 +61,9 @@ describe('PosSessionService', () => {
   it('does not close a session that is no longer open', async () => {
     repository.findSessionByTenant.mockResolvedValue(makeSession({ status: 'closed' }));
 
-    await expect(
-      service.close('session-1', 100, {}, 'tenant-1'),
-    ).rejects.toThrow('Session is not open');
+    await expect(service.close('session-1', 100, {}, 'tenant-1')).rejects.toThrow(
+      'Session is not open',
+    );
     expect(repository.closeSession).not.toHaveBeenCalled();
   });
 

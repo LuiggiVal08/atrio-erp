@@ -1,5 +1,9 @@
 import { CompensationRepository } from '../domain/compensation.repository.interface';
-import { type CompensationAgreement, type CreateCompensationData, type AdjustCompensationData } from '../domain/compensation.entity';
+import {
+  type CompensationAgreement,
+  type CreateCompensationData,
+  type AdjustCompensationData,
+} from '../domain/compensation.entity';
 import { EmploymentRepository } from '../domain/employment.repository.interface';
 
 export class ManageCompensationUseCase {
@@ -17,8 +21,14 @@ export class ManageCompensationUseCase {
     }
 
     const effectiveDate = new Date(data.effectiveDate);
-    const overlapping = await this.compensationRepository.findOverlapping(data.relationshipId, effectiveDate);
-    if (overlapping.length > 0) throw new Error('Cannot create — an active compensation agreement already exists for this date');
+    const overlapping = await this.compensationRepository.findOverlapping(
+      data.relationshipId,
+      effectiveDate,
+    );
+    if (overlapping.length > 0)
+      throw new Error(
+        'Cannot create — an active compensation agreement already exists for this date',
+      );
 
     const agreement = await this.compensationRepository.create(data);
 
@@ -28,7 +38,7 @@ export class ManageCompensationUseCase {
       reason: 'OTHER',
       newValue: {
         agreementId: agreement.id,
-        components: data.components.map(c => ({ type: c.type, amount: c.amount })),
+        components: data.components.map((c) => ({ type: c.type, amount: c.amount })),
         effectiveDate: data.effectiveDate,
       } as any,
       changedBy: (data as any).changedBy,
@@ -58,7 +68,10 @@ export class ManageCompensationUseCase {
     return this.compensationRepository.findCurrentAt(relationshipId, new Date());
   }
 
-  async findCurrentAt(relationshipId: string, effectiveDate: string): Promise<CompensationAgreement | null> {
+  async findCurrentAt(
+    relationshipId: string,
+    effectiveDate: string,
+  ): Promise<CompensationAgreement | null> {
     return this.compensationRepository.findCurrentAt(relationshipId, new Date(effectiveDate));
   }
 

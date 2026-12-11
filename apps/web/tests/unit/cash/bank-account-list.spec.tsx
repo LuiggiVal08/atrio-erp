@@ -19,7 +19,9 @@ vi.mock('@/core/components/VirtualGrid', () => ({
   VirtualGrid: ({ data, columns }: any) => (
     <div>
       {data.map((row: any) => (
-        <div key={row.id}>{columns.find((column: any) => column.key === 'actions').render(null, row)}</div>
+        <div key={row.id}>
+          {columns.find((column: any) => column.key === 'actions').render(null, row)}
+        </div>
       ))}
     </div>
   ),
@@ -27,15 +29,17 @@ vi.mock('@/core/components/VirtualGrid', () => ({
 
 vi.mock('@/modules/cash/hooks/useBankAccounts', () => ({
   useBankAccounts: () => ({
-    data: [{
-      id: 'acc-1',
-      name: 'Cuenta principal',
-      bankName: 'BVC',
-      accountNumber: '0001',
-      accountType: 'checking',
-      currency: 'VED',
-      isActive: true,
-    }],
+    data: [
+      {
+        id: 'acc-1',
+        name: 'Cuenta principal',
+        bankName: 'BVC',
+        accountNumber: '0001',
+        accountType: 'checking',
+        currency: 'VED',
+        isActive: true,
+      },
+    ],
     isLoading: false,
     refetch: vi.fn(),
     isFetching: false,
@@ -44,14 +48,16 @@ vi.mock('@/modules/cash/hooks/useBankAccounts', () => ({
 
 vi.mock('@/modules/cash/hooks/useWallets', () => ({
   useWallets: () => ({
-    data: [{
-      id: 'wal-1',
-      name: 'Zinli principal',
-      provider: 'ZINLI',
-      reference: '0424-1234567',
-      currency: 'VED',
-      isActive: true,
-    }],
+    data: [
+      {
+        id: 'wal-1',
+        name: 'Zinli principal',
+        provider: 'ZINLI',
+        reference: '0424-1234567',
+        currency: 'VED',
+        isActive: true,
+      },
+    ],
     isLoading: false,
     refetch: vi.fn(),
     isFetching: false,
@@ -60,10 +66,18 @@ vi.mock('@/modules/cash/hooks/useWallets', () => ({
 vi.mock('@/modules/cash/hooks/useDestinationSummary', () => ({
   useDestinationSummary: () => ({ data: undefined, isPending: false, isFetching: false }),
 }));
-vi.mock('@/modules/cash/hooks/useCreateBankAccount', () => ({ useCreateBankAccount: () => state.createAccount }));
-vi.mock('@/modules/cash/hooks/useUpdateBankAccount', () => ({ useUpdateBankAccount: () => state.updateAccount }));
-vi.mock('@/modules/cash/hooks/useCreateWallet', () => ({ useCreateWallet: () => state.createWallet }));
-vi.mock('@/modules/cash/hooks/useUpdateWallet', () => ({ useUpdateWallet: () => state.updateWallet }));
+vi.mock('@/modules/cash/hooks/useCreateBankAccount', () => ({
+  useCreateBankAccount: () => state.createAccount,
+}));
+vi.mock('@/modules/cash/hooks/useUpdateBankAccount', () => ({
+  useUpdateBankAccount: () => state.updateAccount,
+}));
+vi.mock('@/modules/cash/hooks/useCreateWallet', () => ({
+  useCreateWallet: () => state.createWallet,
+}));
+vi.mock('@/modules/cash/hooks/useUpdateWallet', () => ({
+  useUpdateWallet: () => state.updateWallet,
+}));
 
 afterEach(() => {
   cleanup();
@@ -96,7 +110,9 @@ describe('BankAccountListView drawer', () => {
     fireEvent.click(screen.getAllByRole('button', { name: 'common.edit' })[0]);
 
     await waitFor(() =>
-      expect((screen.getByLabelText(/cash.bankAccounts.name/) as HTMLInputElement).value).toBe('Cuenta principal'),
+      expect((screen.getByLabelText(/cash.bankAccounts.name/) as HTMLInputElement).value).toBe(
+        'Cuenta principal',
+      ),
     );
     expect((screen.getByLabelText(/cash.bankAccounts.bank/) as HTMLInputElement).value).toBe('BVC');
 
@@ -121,9 +137,13 @@ describe('BankAccountListView drawer', () => {
     fireEvent.click(screen.getAllByRole('button', { name: 'common.edit' })[1]);
 
     await waitFor(() =>
-      expect((screen.getByLabelText(/cash.bankAccounts.name/) as HTMLInputElement).value).toBe('Zinli principal'),
+      expect((screen.getByLabelText(/cash.bankAccounts.name/) as HTMLInputElement).value).toBe(
+        'Zinli principal',
+      ),
     );
-    expect((screen.getByLabelText(/Identificador \/ referencia/) as HTMLInputElement).value).toBe('0424-1234567');
+    expect((screen.getByLabelText(/Identificador \/ referencia/) as HTMLInputElement).value).toBe(
+      '0424-1234567',
+    );
 
     fireEvent.click(screen.getByRole('button', { name: 'common.save' }));
 

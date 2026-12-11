@@ -63,10 +63,12 @@ export async function checkoutPos(
   baseCurrency: string,
   requestContext?: CheckoutRequestContext,
 ): Promise<CheckoutResult> {
-  const changeLines = input.changeLines?.filter(
-    (line) => line.amount > 0
-      && Object.values(line.denominationBreakdown ?? {}).some((quantity) => quantity > 0),
-  ) ?? [];
+  const changeLines =
+    input.changeLines?.filter(
+      (line) =>
+        line.amount > 0 &&
+        Object.values(line.denominationBreakdown ?? {}).some((quantity) => quantity > 0),
+    ) ?? [];
   const subtotal = input.items.reduce((sum, item) => sum + item.quantity * item.unitPrice, 0);
   const taxAmount = subtotal * 0.16;
   const total = subtotal + taxAmount;
@@ -86,18 +88,18 @@ export async function checkoutPos(
     total,
     currency: input.currency ?? baseCurrency,
     changeCurrency: input.changeCurrency ?? input.currency ?? baseCurrency,
-    changeLines: changeLines.length > 0
-      ? changeLines.map((line) => ({
-        currency: line.currency,
-        amount: round6(line.amount),
-        denominationBreakdown: line.denominationBreakdown,
-        acceptedByCustomer: line.acceptedByCustomer,
-      }))
-      : undefined,
+    changeLines:
+      changeLines.length > 0
+        ? changeLines.map((line) => ({
+            currency: line.currency,
+            amount: round6(line.amount),
+            denominationBreakdown: line.denominationBreakdown,
+            acceptedByCustomer: line.acceptedByCustomer,
+          }))
+        : undefined,
     changeRoundingMode: changeLines.length > 0 ? CHANGE_ROUNDING_MODE : undefined,
-    changeAvailabilityConfirmed: changeLines.length > 0
-      ? changeLines[0]?.availabilityConfirmed === true
-      : undefined,
+    changeAvailabilityConfirmed:
+      changeLines.length > 0 ? changeLines[0]?.availabilityConfirmed === true : undefined,
     paymentMethod: input.allocations[0]?.method ?? 'cash',
     paymentAllocations: input.allocations,
     items: input.items,
@@ -108,7 +110,9 @@ export async function checkoutPos(
     : await api.post('/pos/quick-sale', payload);
   const serverChange = Number(res.data?.change);
   const serverChangeAmount = Number(res.data?.changeAmount);
-  const serverChangeCurrency = String(res.data?.changeCurrency ?? input.changeCurrency ?? input.currency ?? baseCurrency);
+  const serverChangeCurrency = String(
+    res.data?.changeCurrency ?? input.changeCurrency ?? input.currency ?? baseCurrency,
+  );
   const rawSurcharge = Number(res.data?.surchargeTotal);
   const surchargeTotal = Number.isFinite(rawSurcharge) ? rawSurcharge : 0;
   const rawGrandTotal = Number(res.data?.grandTotal);

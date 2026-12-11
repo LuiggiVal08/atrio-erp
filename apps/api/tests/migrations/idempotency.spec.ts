@@ -17,10 +17,13 @@ describe('Migration Idempotency', () => {
     );
     if (Number(record[0].c) === 0) {
       const { execSync } = require('child_process');
-      execSync('npx prisma migrate resolve --applied 20260707000001_add_business_partners --schema prisma/schema.prisma', {
-        cwd: require('path').resolve(__dirname, '../..'),
-        stdio: 'pipe',
-      });
+      execSync(
+        'npx prisma migrate resolve --applied 20260707000001_add_business_partners --schema prisma/schema.prisma',
+        {
+          cwd: require('path').resolve(__dirname, '../..'),
+          stdio: 'pipe',
+        },
+      );
     }
   });
 

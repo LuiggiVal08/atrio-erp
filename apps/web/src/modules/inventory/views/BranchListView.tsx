@@ -44,7 +44,9 @@ export function BranchListView() {
   const deleteBranch = useDeleteBranch();
   const [showForm, setShowForm] = useState(false);
   const [search, setSearch] = useState('');
-  const [sortColumn, setSortColumn] = useState<keyof Branch | 'warehouses' | 'manager' | null>(null);
+  const [sortColumn, setSortColumn] = useState<keyof Branch | 'warehouses' | 'manager' | null>(
+    null,
+  );
   const [sortDirection, setSortDirection] = useState<'asc' | 'desc'>('asc');
   const [deleteTarget, setDeleteTarget] = useState<Branch | null>(null);
   const [serverError, setServerError] = useState('');
@@ -239,9 +241,7 @@ export function BranchListView() {
       minWidth: 170,
       sortable: true,
       render: (_value, row) => {
-        const managerName = row.managerEmployeeId
-          ? employeeNames.get(row.managerEmployeeId)
-          : null;
+        const managerName = row.managerEmployeeId ? employeeNames.get(row.managerEmployeeId) : null;
         return (
           <span className="flex min-w-0 items-start gap-2">
             <Building2 size={15} aria-hidden="true" className="mt-0.5 shrink-0 text-accent" />
@@ -272,8 +272,8 @@ export function BranchListView() {
       minWidth: 200,
       render: (_value, row) => {
         const location = [row.city, row.state].filter(Boolean).join(', ');
-        const lines = [row.address, location, row.phone].filter(
-          (line): line is string => Boolean(line),
+        const lines = [row.address, location, row.phone].filter((line): line is string =>
+          Boolean(line),
         );
         if (lines.length === 0) return <span className="text-text-muted">—</span>;
         return (
@@ -300,7 +300,9 @@ export function BranchListView() {
           onClick={(event) => event.stopPropagation()}
           className="font-mono text-xs tabular-nums text-accent hover:underline"
         >
-          {warehousesQuery.isPending || (warehousesQuery.isError && warehouses.length === 0) ? '—' : warehouseCounts.get(row.id) ?? 0}
+          {warehousesQuery.isPending || (warehousesQuery.isError && warehouses.length === 0)
+            ? '—'
+            : (warehouseCounts.get(row.id) ?? 0)}
         </Link>
       ),
     },
@@ -312,7 +314,9 @@ export function BranchListView() {
       align: 'center',
       render: (_value, row) => {
         const hasActiveWarehouses = (activeWarehouseCounts.get(row.id) ?? 0) > 0;
-        const blocked = row.isActive && (hasActiveWarehouses || warehousesQuery.isPending || warehousesQuery.isError);
+        const blocked =
+          row.isActive &&
+          (hasActiveWarehouses || warehousesQuery.isPending || warehousesQuery.isError);
         return (
           <button
             type="button"
@@ -369,7 +373,13 @@ export function BranchListView() {
                 setServerError('');
                 setDeleteTarget(row);
               }}
-              disabled={!row.isActive || hasActiveWarehouses || warehousesQuery.isPending || warehousesQuery.isError || deleteBranch.isPending}
+              disabled={
+                !row.isActive ||
+                hasActiveWarehouses ||
+                warehousesQuery.isPending ||
+                warehousesQuery.isError ||
+                deleteBranch.isPending
+              }
               aria-label={t('inventory.branchView.delete')}
               title={
                 hasActiveWarehouses
@@ -390,7 +400,11 @@ export function BranchListView() {
     <ListPage
       title={t('inventory.branches')}
       subtitle={t('inventory.branchView.subtitle')}
-      onRefresh={() => { void refetch(); void warehousesQuery.refetch(); void employeesQuery.refetch(); }}
+      onRefresh={() => {
+        void refetch();
+        void warehousesQuery.refetch();
+        void employeesQuery.refetch();
+      }}
       refreshing={isFetching}
       pagination={
         <ListPagination
@@ -421,10 +435,25 @@ export function BranchListView() {
         </div>
       }
     >
-      {(isError || warehousesQuery.isError || employeesQuery.isError) && <div role="alert" className="mb-4 text-sm text-error">
-        {locale === 'en' ? 'Could not load branch data. Existing data may be outdated.' : 'No se pudieron cargar los datos de sucursales. Los datos visibles pueden estar desactualizados.'}
-        <button type="button" onClick={() => { void refetch(); void warehousesQuery.refetch(); void employeesQuery.refetch(); }} disabled={isFetching || warehousesQuery.isFetching || employeesQuery.isFetching} className="ml-3 font-semibold text-accent disabled:opacity-50">{t('common.retry')}</button>
-      </div>}
+      {(isError || warehousesQuery.isError || employeesQuery.isError) && (
+        <div role="alert" className="mb-4 text-sm text-error">
+          {locale === 'en'
+            ? 'Could not load branch data. Existing data may be outdated.'
+            : 'No se pudieron cargar los datos de sucursales. Los datos visibles pueden estar desactualizados.'}
+          <button
+            type="button"
+            onClick={() => {
+              void refetch();
+              void warehousesQuery.refetch();
+              void employeesQuery.refetch();
+            }}
+            disabled={isFetching || warehousesQuery.isFetching || employeesQuery.isFetching}
+            className="ml-3 font-semibold text-accent disabled:opacity-50"
+          >
+            {t('common.retry')}
+          </button>
+        </div>
+      )}
       <div className="mb-4 grid shrink-0 grid-cols-2 gap-px overflow-hidden rounded-xl border border-border bg-border sm:grid-cols-4">
         <SummaryCell
           label={t('inventory.branchView.metricsTotal')}
@@ -443,24 +472,28 @@ export function BranchListView() {
         />
         <SummaryCell
           label={t('inventory.branchView.metricsWarehouses')}
-          value={warehousesQuery.isPending || (warehousesQuery.isError && warehouses.length === 0) ? '—' : metrics.warehouses}
+          value={
+            warehousesQuery.isPending || (warehousesQuery.isError && warehouses.length === 0)
+              ? '—'
+              : metrics.warehouses
+          }
         />
       </div>
 
-
-
-      {!(isError && branches.length === 0) && <VirtualGrid
-        data={pagination.pageItems}
-        columns={columns}
-        loading={isLoading}
-        onSort={handleSort}
-        sortColumn={sortColumn ?? undefined}
-        sortDirection={sortDirection}
-        onRowClick={(row) => navigate(`/inventory/branches/${row.id}`)}
-        emptyMessage={t('inventory.branchView.empty')}
-        emptyActionLabel={branches.length === 0 ? t('common.create') : undefined}
-        emptyAction={branches.length === 0 ? openForm : undefined}
-      />}
+      {!(isError && branches.length === 0) && (
+        <VirtualGrid
+          data={pagination.pageItems}
+          columns={columns}
+          loading={isLoading}
+          onSort={handleSort}
+          sortColumn={sortColumn ?? undefined}
+          sortDirection={sortDirection}
+          onRowClick={(row) => navigate(`/inventory/branches/${row.id}`)}
+          emptyMessage={t('inventory.branchView.empty')}
+          emptyActionLabel={branches.length === 0 ? t('common.create') : undefined}
+          emptyAction={branches.length === 0 ? openForm : undefined}
+        />
+      )}
 
       <Modal
         open={!!deleteTarget}

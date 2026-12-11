@@ -1,6 +1,12 @@
 import { useState } from 'react';
 import { Palette, Monitor, Moon, Sun, Check } from 'lucide-react';
-import { useThemeStore, accentOptions, type AccentId, type BackdropMode, type ThemeMode } from '@/core/store/theme-store';
+import {
+  useThemeStore,
+  accentOptions,
+  type AccentId,
+  type BackdropMode,
+  type ThemeMode,
+} from '@/core/store/theme-store';
 import { Tooltip } from '@heroui/react';
 
 interface ThemeSwitcherProps {
@@ -37,7 +43,8 @@ function Swatch({
 
 export function ThemeSwitcher({ compact = false }: ThemeSwitcherProps) {
   const [open, setOpen] = useState(false);
-  const { mode, primary, secondary, backdrop, setMode, setPrimary, setSecondary, setBackdrop } = useThemeStore();
+  const { mode, primary, secondary, backdrop, setMode, setPrimary, setSecondary, setBackdrop } =
+    useThemeStore();
 
   const modes: { id: ThemeMode; label: string; icon: typeof Sun }[] = [
     { id: 'light', label: 'Claro', icon: Sun },
@@ -82,7 +89,9 @@ export function ThemeSwitcher({ compact = false }: ThemeSwitcherProps) {
           <div className="fixed inset-0 z-10" onClick={() => setOpen(false)} />
           <div className="absolute right-0 top-full z-20 mt-1 w-72 rounded-xl border border-border bg-overlay p-3 shadow-2xl">
             <div className="mb-3">
-              <div className="mb-1.5 text-[11px] font-semibold uppercase tracking-wider text-text-muted">Modo</div>
+              <div className="mb-1.5 text-[11px] font-semibold uppercase tracking-wider text-text-muted">
+                Modo
+              </div>
               <div className="grid grid-cols-3 gap-1 rounded-lg bg-surface p-1">
                 {modes.map((m) => {
                   const Icon = m.icon;
@@ -107,7 +116,9 @@ export function ThemeSwitcher({ compact = false }: ThemeSwitcherProps) {
 
             <div className="mb-3 border-t border-border pt-3">
               <div className="mb-2 flex items-center justify-between">
-                <span className="text-[11px] font-semibold uppercase tracking-wider text-text-muted">Color principal</span>
+                <span className="text-[11px] font-semibold uppercase tracking-wider text-text-muted">
+                  Color principal
+                </span>
                 <span
                   className="h-2.5 w-2.5 rounded-full"
                   style={{ backgroundColor: accentOptions.find((o) => o.id === primary)?.color }}
@@ -129,7 +140,9 @@ export function ThemeSwitcher({ compact = false }: ThemeSwitcherProps) {
 
             <div className="border-t border-border pt-3">
               <div className="mb-2 flex items-center justify-between">
-                <span className="text-[11px] font-semibold uppercase tracking-wider text-text-muted">Color secundario</span>
+                <span className="text-[11px] font-semibold uppercase tracking-wider text-text-muted">
+                  Color secundario
+                </span>
                 <span
                   className="h-2.5 w-2.5 rounded-full"
                   style={{ backgroundColor: accentOptions.find((o) => o.id === secondary)?.color }}
@@ -153,7 +166,9 @@ export function ThemeSwitcher({ compact = false }: ThemeSwitcherProps) {
             </div>
 
             <div className="mt-3 border-t border-border pt-3">
-              <div className="mb-1.5 text-[11px] font-semibold uppercase tracking-wider text-text-muted">Fondo</div>
+              <div className="mb-1.5 text-[11px] font-semibold uppercase tracking-wider text-text-muted">
+                Fondo
+              </div>
               <div className="grid grid-cols-3 gap-1 rounded-lg bg-surface p-1">
                 {backdropOptions.map((opt) => {
                   const active = backdrop === opt.id;
@@ -180,7 +195,8 @@ export function ThemeSwitcher({ compact = false }: ThemeSwitcherProps) {
                 })}
               </div>
               <p className="mt-2 text-[10px] leading-snug text-text-muted">
-                Neutro sin distracciones, o un sutil radial con formas del acento elegido detrás de la interfaz.
+                Neutro sin distracciones, o un sutil radial con formas del acento elegido detrás de
+                la interfaz.
               </p>
             </div>
           </div>

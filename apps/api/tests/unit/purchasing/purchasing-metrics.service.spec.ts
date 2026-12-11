@@ -40,9 +40,7 @@ describe('PurchasingMetricsService', () => {
             expectedDate: new Date('2026-01-01T00:00:00Z'),
           },
         ]);
-      prisma.partner.findMany.mockResolvedValue([
-        { id: 'v1', legalName: 'Acme', deliveryDays: 5 },
-      ]);
+      prisma.partner.findMany.mockResolvedValue([{ id: 'v1', legalName: 'Acme', deliveryDays: 5 }]);
 
       const [row] = await service.getDeliveryMetrics('t1');
 
@@ -85,9 +83,7 @@ describe('PurchasingMetricsService', () => {
             expectedDate: null,
           },
         ]);
-      prisma.partner.findMany.mockResolvedValue([
-        { id: 'v1', legalName: 'Acme', deliveryDays: 5 },
-      ]);
+      prisma.partner.findMany.mockResolvedValue([{ id: 'v1', legalName: 'Acme', deliveryDays: 5 }]);
 
       const [row] = await service.getDeliveryMetrics('t1');
 

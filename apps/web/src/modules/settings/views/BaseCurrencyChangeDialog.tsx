@@ -18,8 +18,9 @@ interface BaseCurrencyChangeDialogProps {
 }
 
 function errorMessage(error: unknown, fallback: string): string {
-  const message = (error as { response?: { data?: { message?: unknown } }; message?: unknown })
-    ?.response?.data?.message ?? (error as { message?: unknown })?.message;
+  const message =
+    (error as { response?: { data?: { message?: unknown } }; message?: unknown })?.response?.data
+      ?.message ?? (error as { message?: unknown })?.message;
   return typeof message === 'string' && message.length > 0 ? message : fallback;
 }
 
@@ -40,13 +41,18 @@ export function BaseCurrencyChangeDialog({
 
   const effectivePivot = pivotCurrency && pivotCurrency !== target ? pivotCurrency : null;
   const preview = useBaseCurrencyChangePreview(
-    open && target ? { target, ...(effectivePivot ? { pivotCurrency: effectivePivot } : {}) } : null,
+    open && target
+      ? { target, ...(effectivePivot ? { pivotCurrency: effectivePivot } : {}) }
+      : null,
   );
   const change = useChangeBaseCurrency();
 
   const data = preview.data;
   const rate = data?.rate ?? 0;
-  const confirmLabel = t('settings.currencies.baseChangeConfirmLabel').replace('{code}', target ?? '');
+  const confirmLabel = t('settings.currencies.baseChangeConfirmLabel').replace(
+    '{code}',
+    target ?? '',
+  );
   const canConfirm = Boolean(data) && confirmation === target && !change.isPending;
   const error = preview.isError
     ? errorMessage(preview.error, t('settings.currencies.baseChangeError'))
@@ -71,23 +77,14 @@ export function BaseCurrencyChangeDialog({
   };
 
   return (
-    <Modal
-      open={open}
-      onClose={onClose}
-      title={t('settings.currencies.baseChangeTitle')}
-      size="lg"
-    >
+    <Modal open={open} onClose={onClose} title={t('settings.currencies.baseChangeTitle')} size="lg">
       <div className="space-y-4">
         <p className="text-sm font-semibold text-text-primary">
           {currentBase} → {target}
         </p>
-        <p className="text-xs text-text-secondary">
-          {t('settings.currencies.baseChangeSubtitle')}
-        </p>
+        <p className="text-xs text-text-secondary">{t('settings.currencies.baseChangeSubtitle')}</p>
 
-        {preview.isPending && (
-          <p className="text-sm text-text-secondary">{t('common.loading')}</p>
-        )}
+        {preview.isPending && <p className="text-sm text-text-secondary">{t('common.loading')}</p>}
 
         {error && (
           <p className="rounded-lg border border-danger/30 bg-danger/10 px-3 py-2 text-xs text-danger">
@@ -111,7 +108,8 @@ export function BaseCurrencyChangeDialog({
                   {t('settings.currencies.baseChangeAffected')}
                 </p>
                 <p className="text-sm font-semibold text-text-primary">
-                  {data.affectedCounts.products + data.affectedCounts.productCostHistory +
+                  {data.affectedCounts.products +
+                    data.affectedCounts.productCostHistory +
                     data.affectedCounts.productSupplier}
                 </p>
               </div>
@@ -125,17 +123,15 @@ export function BaseCurrencyChangeDialog({
             )}
 
             <p className="text-xs text-text-secondary">
-              {t('settings.currencies.baseChangeSample')}:{' '}
-              {formatMoney(10, data.fromCurrency)} → {formatMoney(10 * rate, data.toCurrency)}
+              {t('settings.currencies.baseChangeSample')}: {formatMoney(10, data.fromCurrency)} →{' '}
+              {formatMoney(10 * rate, data.toCurrency)}
             </p>
             <p className="text-xs text-text-secondary">
               {t('settings.currencies.baseChangeWarning')}
             </p>
 
             <label className="block space-y-1">
-              <span className="text-xs font-medium text-text-secondary">
-                {confirmLabel}
-              </span>
+              <span className="text-xs font-medium text-text-secondary">{confirmLabel}</span>
               <input
                 aria-label={confirmLabel}
                 value={confirmation}

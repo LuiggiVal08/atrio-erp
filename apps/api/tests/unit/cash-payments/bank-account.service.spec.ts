@@ -41,10 +41,20 @@ describe('BankAccountService', () => {
   describe('create', () => {
     it('should create a bank account', async () => {
       (mockRepo.createBankAccount as jest.Mock).mockResolvedValue({
-        id: 'ba-1', name: 'Main Account', accountNumber: '12345',
-        bankName: 'Test Bank', accountType: 'checking', isActive: true,
+        id: 'ba-1',
+        name: 'Main Account',
+        accountNumber: '12345',
+        bankName: 'Test Bank',
+        accountType: 'checking',
+        isActive: true,
       });
-      const dto = { tenantId: 't1', name: 'Main Account', accountNumber: '12345', bankName: 'Test Bank', accountType: 'checking' };
+      const dto = {
+        tenantId: 't1',
+        name: 'Main Account',
+        accountNumber: '12345',
+        bankName: 'Test Bank',
+        accountType: 'checking',
+      };
       const result = await service.create(dto);
       expect(result).toHaveProperty('name', 'Main Account');
       expect(mockRepo.createBankAccount).toHaveBeenCalledWith(dto);
@@ -53,7 +63,9 @@ describe('BankAccountService', () => {
 
   describe('findAll', () => {
     it('should return all active accounts for tenant', async () => {
-      (mockRepo.findAllBankAccounts as jest.Mock).mockResolvedValue([{ id: 'ba-1', name: 'Main Account' }]);
+      (mockRepo.findAllBankAccounts as jest.Mock).mockResolvedValue([
+        { id: 'ba-1', name: 'Main Account' },
+      ]);
       const result = await service.findAll('t1');
       expect(result).toHaveLength(1);
     });
@@ -246,14 +258,19 @@ describe('BankAccountService', () => {
   describe('update', () => {
     it('should update a bank account', async () => {
       (mockRepo.findBankAccountById as jest.Mock).mockResolvedValue({ id: 'ba-1' });
-      (mockRepo.updateBankAccount as jest.Mock).mockResolvedValue({ id: 'ba-1', name: 'Updated Account' });
+      (mockRepo.updateBankAccount as jest.Mock).mockResolvedValue({
+        id: 'ba-1',
+        name: 'Updated Account',
+      });
       const result = await service.update('ba-1', { name: 'Updated Account' });
       expect(result).toHaveProperty('name', 'Updated Account');
     });
 
     it('should throw when not found', async () => {
       (mockRepo.findBankAccountById as jest.Mock).mockResolvedValue(null);
-      await expect(service.update('missing', { name: 'X' })).rejects.toThrow('Bank account not found');
+      await expect(service.update('missing', { name: 'X' })).rejects.toThrow(
+        'Bank account not found',
+      );
     });
   });
 
