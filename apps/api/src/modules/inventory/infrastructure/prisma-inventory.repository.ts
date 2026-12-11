@@ -230,7 +230,7 @@ export class PrismaInventoryRepository implements InventoryRepository {
       this.prisma.product.count({ where }),
     ]);
     const items = records.map(r => {
-      const stockQty = r.stock?.reduce?.((sum, s) => sum + s.quantity, 0) ?? 0;
+      const stockQty = r.stock?.reduce?.((sum, s) => sum + Number(s.quantity), 0) ?? 0;
       const supplierLink = (r as any).supplierLinks?.[0];
       return Object.assign(new Product(r.id, r.tenantId, r.sku, r.name, r.description, r.categoryId, Number(r.unitPrice), Number(r.costPrice), r.taxId, r.isService, r.isActive, r.createdAt, r.updatedAt, r.deletedAt, r.barcode, r.inventoryBehavior, r.blockOnNoStock), {
         inputBehavior: r.inputBehavior,
@@ -420,7 +420,7 @@ export class PrismaInventoryRepository implements InventoryRepository {
 
     for (const product of products) {
       if (product.stock.length === 0) continue;
-      const quantity = Math.max(0, product.stock.reduce((sum, s) => sum + s.quantity, 0));
+      const quantity = Math.max(0, product.stock.reduce((sum, s) => sum + Number(s.quantity), 0));
 
       const local = product.reorderPoints[0];
       const minThreshold = local ? local.minQuantity : Math.max(product.minStock, product.reorderPoint);
@@ -756,8 +756,8 @@ export class PrismaInventoryRepository implements InventoryRepository {
     if (!tenantId) throw new BadRequestException('Tenant context is required');
   }
 
-  private toStock(record: { id: string; productId: string; warehouseId: string; quantity: number; committedQuantity?: number; createdAt: Date; updatedAt: Date }): Stock {
-    return new Stock(record.id, record.productId, record.warehouseId, record.quantity, record.createdAt, record.updatedAt, record.committedQuantity ?? 0);
+  private toStock(record: { id: string; productId: string; warehouseId: string; quantity: Prisma.Decimal | number; committedQuantity?: Prisma.Decimal | number | null; createdAt: Date; updatedAt: Date }): Stock {
+    return new Stock(record.id, record.productId, record.warehouseId, Number(record.quantity), record.createdAt, record.updatedAt, Number(record.committedQuantity ?? 0));
   }
 
   private async assertStockResources(tx: Prisma.TransactionClient, tenantId: string, productId: string, warehouseId: string): Promise<void> {
@@ -813,11 +813,11 @@ export class PrismaInventoryRepository implements InventoryRepository {
   }
 
   private replayStockMovement(movement: Prisma.StockMovementGetPayload<{}>, data: StockAdjustmentInput): Stock {
-    if (movement.productId !== data.productId || movement.warehouseId !== data.warehouseId || movement.type !== data.type || movement.quantity !== data.quantity
+    if (movement.productId !== data.productId || movement.warehouseId !== data.warehouseId || movement.type !== data.type || Number(movement.quantity) !== data.quantity
       || movement.referenceType !== (data.referenceType ?? 'adjustment') || movement.referenceId !== (data.referenceId ?? data.reason ?? null)) {
       throw new ConflictException('Operation ID already used for a different stock effect');
     }
-    return new Stock(movement.id, movement.productId, movement.warehouseId, movement.balanceAfter!, movement.createdAt, movement.createdAt);
+    return new Stock(movement.id, movement.productId, movement.warehouseId, Number(movement.balanceAfter!), movement.createdAt, movement.createdAt);
   }
 
   private async applyStockAdjustment(tx: Prisma.TransactionClient, data: StockAdjustmentInput): Promise<Stock> {
@@ -833,15 +833,15 @@ export class PrismaInventoryRepository implements InventoryRepository {
     const where = { productId: data.productId, warehouseId: data.warehouseId };
     await tx.stock.upsert({ where: { productId_warehouseId: where }, update: {}, create: { ...where, quantity: 0 } });
     const current = await tx.stock.findUniqueOrThrow({ where: { productId_warehouseId: where } });
-    if (data.type === 'out' && data.expectedQuantity === undefined && current.quantity - current.committedQuantity < data.quantity) {
+    if (data.type === 'out' && data.expectedQuantity === undefined && Number(current.quantity) - Number(current.committedQuantity) < data.quantity) {
       throw new BadRequestException('Insufficient available stock');
     }
-    if (data.expectedQuantity !== undefined && data.expectedQuantity < current.committedQuantity) {
+    if (data.expectedQuantity !== undefined && data.expectedQuantity < Number(current.committedQuantity)) {
       throw new ConflictException('Physical count cannot be lower than committed stock');
     }
     const delta = data.type === 'in' ? data.quantity : -data.quantity;
     const updated = await tx.stock.updateMany({
-      where: { ...where, quantity: data.expectedQuantity !== undefined ? data.expectedQuantity : data.type === 'out' ? { gte: data.quantity + current.committedQuantity } : undefined },
+      where: { ...where, quantity: data.expectedQuantity !== undefined ? data.expectedQuantity : data.type === 'out' ? { gte: data.quantity + Number(current.committedQuantity) } : undefined },
       data: { quantity: { increment: delta } },
     });
     if (updated.count !== 1) {
@@ -849,14 +849,14 @@ export class PrismaInventoryRepository implements InventoryRepository {
       throw new BadRequestException('Insufficient available stock');
     }
     const stock = await tx.stock.findUniqueOrThrow({ where: { productId_warehouseId: where } });
-    if (stock.quantity < 0 || stock.quantity < stock.committedQuantity) throw new BadRequestException('Insufficient available stock');
-    const lotId = await this.applyLotDelta(tx, data, delta, stock.quantity);
+    if (Number(stock.quantity) < 0 || Number(stock.quantity) < Number(stock.committedQuantity)) throw new BadRequestException('Insufficient available stock');
+    const lotId = await this.applyLotDelta(tx, data, delta, Number(stock.quantity));
     await tx.stockMovement.create({ data: {
       ...where, type: data.type, quantity: data.quantity, operationKey,
       reason: (data.movementReason ?? resolveStockMovementReason(data.referenceType, data.type)) as any,
       referenceType: data.referenceType ?? 'adjustment', referenceId: data.referenceId ?? data.reason ?? null,
       userId: data.userId ?? null, lotId,
-      balanceBefore: stock.quantity - delta, balanceAfter: stock.quantity,
+      balanceBefore: Number(stock.quantity) - delta, balanceAfter: Number(stock.quantity),
     } });
     return this.toStock(stock);
   }
@@ -867,7 +867,7 @@ export class PrismaInventoryRepository implements InventoryRepository {
     if (!tracked) {
       if (delta < 0) {
         const lots = await tx.stockLot.findMany({ where: { ...where, quantity: { gt: 0 } }, select: { quantity: true } });
-        if (lots.reduce((sum, lot) => sum + lot.quantity, 0) > balanceAfter) throw new BadRequestException('Select a lot: unallocated stock is insufficient');
+        if (lots.reduce((sum, lot) => sum + Number(lot.quantity), 0) > balanceAfter) throw new BadRequestException('Select a lot: unallocated stock is insufficient');
       }
       return null;
     }
@@ -975,7 +975,7 @@ export class PrismaInventoryRepository implements InventoryRepository {
         balanceAfter: data.balanceAfter ?? null,
       },
     });
-    return new StockMovement(record.id, record.productId, record.warehouseId, record.type as any, record.quantity, record.referenceId, record.referenceType, record.createdAt, record.userId, record.reason ?? undefined);
+    return new StockMovement(record.id, record.productId, record.warehouseId, record.type as any, Number(record.quantity), record.referenceId, record.referenceType, record.createdAt, record.userId, record.reason ?? undefined);
   }
 
   async findMovements(productId: string, warehouseId: string, tenantId: string): Promise<StockMovement[]> {
@@ -989,7 +989,7 @@ export class PrismaInventoryRepository implements InventoryRepository {
       where: { productId, warehouseId },
       orderBy: { createdAt: 'desc' },
     });
-    return records.map(r => new StockMovement(r.id, r.productId, r.warehouseId, r.type as any, r.quantity, r.referenceId, r.referenceType, r.createdAt, r.userId, r.reason ?? undefined));
+    return records.map(r => new StockMovement(r.id, r.productId, r.warehouseId, r.type as any, Number(r.quantity), r.referenceId, r.referenceType, r.createdAt, r.userId, r.reason ?? undefined));
   }
 
   async findAllMovements(tenantId: string, filter: MovementFilter = {}): Promise<{ items: any[]; total: number; page: number; pageSize: number }> {
@@ -1104,7 +1104,7 @@ export class PrismaInventoryRepository implements InventoryRepository {
     return {
       ...this.toStockLotView(record, { products, warehouses, suppliers, purchaseOrders }, today, horizon),
       movements: movements.map(movement => ({
-        id: movement.id, type: movement.type, quantity: movement.quantity,
+        id: movement.id, type: movement.type, quantity: Number(movement.quantity),
         referenceType: movement.referenceType ?? null, referenceId: movement.referenceId ?? null,
         createdAt: movement.createdAt.toISOString(), reason: movement.reason ?? null,
       })),
@@ -1155,8 +1155,8 @@ export class PrismaInventoryRepository implements InventoryRepository {
       const source = await tx.stock.findUnique({
         where: { productId_warehouseId: { productId: data.productId, warehouseId: data.fromWarehouseId } },
       });
-      const committed = source?.committedQuantity ?? 0;
-      const available = (source?.quantity ?? 0) - committed;
+      const committed = Number(source?.committedQuantity ?? 0);
+      const available = Number(source?.quantity ?? 0) - committed;
       if (!source || available < data.quantity) {
         throw new BadRequestException('Insufficient stock in source warehouse');
       }
@@ -1208,7 +1208,7 @@ export class PrismaInventoryRepository implements InventoryRepository {
         throw new BadRequestException('Only pending transfers can be dispatched');
       }
 
-      const release = transfer.reserved ? transfer.quantity : 0;
+      const release = transfer.reserved ? Number(transfer.quantity) : 0;
       const sourceStockUpdate = await tx.stock.updateMany({
         where: {
           productId: transfer.productId,
@@ -1230,18 +1230,18 @@ export class PrismaInventoryRepository implements InventoryRepository {
       let sourceLotId: string | null = null;
       if (transfer.lotNumber) {
         sourceLotId = await this.applyLotDelta(tx, {
-          tenantId, productId: transfer.productId, warehouseId: transfer.fromWarehouseId, type: 'out', quantity: transfer.quantity,
+          tenantId, productId: transfer.productId, warehouseId: transfer.fromWarehouseId, type: 'out', quantity: Number(transfer.quantity),
           lotNumber: transfer.lotNumber ?? undefined,
-        }, -transfer.quantity, source.quantity);
+        }, -Number(transfer.quantity), Number(source.quantity));
       } else {
         consumedLot = await this.consumeLotForDispatch(tx, {
           tenantId, productId: transfer.productId, warehouseId: transfer.fromWarehouseId,
-        }, transfer.quantity, source.quantity);
+        }, Number(transfer.quantity), Number(source.quantity));
         sourceLotId = consumedLot
           ? consumedLot.id
           : await this.applyLotDelta(tx, {
-            tenantId, productId: transfer.productId, warehouseId: transfer.fromWarehouseId, type: 'out', quantity: transfer.quantity,
-          }, -transfer.quantity, source.quantity);
+            tenantId, productId: transfer.productId, warehouseId: transfer.fromWarehouseId, type: 'out', quantity: Number(transfer.quantity),
+          }, -Number(transfer.quantity), Number(source.quantity));
       }
       const sourceLot = sourceLotId ? await tx.stockLot.findUniqueOrThrow({ where: { id: sourceLotId } }) : null;
 
@@ -1253,8 +1253,8 @@ export class PrismaInventoryRepository implements InventoryRepository {
           quantity: transfer.quantity,
           userId: userId ?? null,
           lotId: sourceLotId,
-          balanceBefore: source.quantity + transfer.quantity,
-          balanceAfter: source.quantity,
+          balanceBefore: Number(source.quantity) + Number(transfer.quantity),
+          balanceAfter: Number(source.quantity),
           referenceType: 'transfer_dispatch',
           referenceId: transfer.id,
         },
@@ -1282,14 +1282,14 @@ export class PrismaInventoryRepository implements InventoryRepository {
       if (transfer.status !== 'in_transit') throw new BadRequestException('Only in-transit transfers can be received');
       await this.assertStockResources(tx, tenantId, transfer.productId, transfer.toWarehouseId);
 
-      const pendingQuantity = transfer.quantity - transfer.receivedQuantity - transfer.shortageQuantity;
+      const pendingQuantity = Number(transfer.quantity) - Number(transfer.receivedQuantity) - Number(transfer.shortageQuantity);
       if (!Number.isFinite(data.quantity) || data.quantity < 0 || data.quantity > pendingQuantity) {
         throw new BadRequestException('Received quantity exceeds the pending transfer quantity');
       }
 
-      const receivedQuantity = transfer.receivedQuantity + data.quantity;
-      const close = Boolean(data.closeShortage) || receivedQuantity + transfer.shortageQuantity >= transfer.quantity - 1e-9;
-      const shortageQuantity = close ? Math.max(0, transfer.quantity - receivedQuantity) : transfer.shortageQuantity;
+      const receivedQuantity = Number(transfer.receivedQuantity) + data.quantity;
+      const close = Boolean(data.closeShortage) || receivedQuantity + Number(transfer.shortageQuantity) >= Number(transfer.quantity) - 1e-9;
+      const shortageQuantity = close ? Math.max(0, Number(transfer.quantity) - receivedQuantity) : Number(transfer.shortageQuantity);
       const now = new Date();
 
       if (data.quantity > 0) {
@@ -1319,7 +1319,7 @@ export class PrismaInventoryRepository implements InventoryRepository {
           serialNumber: transfer.lotSerialNumber ?? undefined,
           expirationDate: transfer.lotExpirationDate?.toISOString(),
           ...(lotProvenance ? { lotProvenance } : {}),
-        }, data.quantity, destination.quantity);
+        }, data.quantity, Number(destination.quantity));
         await tx.stockMovement.create({
           data: {
             productId: transfer.productId,
@@ -1328,8 +1328,8 @@ export class PrismaInventoryRepository implements InventoryRepository {
             quantity: data.quantity,
             userId: data.userId ?? null,
             lotId: destinationLotId,
-            balanceBefore: destination.quantity - data.quantity,
-            balanceAfter: destination.quantity,
+            balanceBefore: Number(destination.quantity) - data.quantity,
+            balanceAfter: Number(destination.quantity),
             referenceType: 'transfer_receipt',
             referenceId: transfer.id,
           },
@@ -1389,7 +1389,7 @@ export class PrismaInventoryRepository implements InventoryRepository {
       record.fromWarehouseId,
       record.toWarehouseId,
       record.productId,
-      record.quantity,
+      Number(record.quantity),
       record.status,
       record.notes,
       record.createdAt,
@@ -1461,7 +1461,7 @@ export class PrismaInventoryRepository implements InventoryRepository {
       const stock = await this.prisma.stock.findUnique({
         where: { productId_warehouseId: { productId: rp.productId, warehouseId: rp.warehouseId } },
       });
-      const currentQuantity = stock ? stock.quantity : 0;
+      const currentQuantity = stock ? Number(stock.quantity) : 0;
       if (currentQuantity <= rp.minQuantity) {
         result.push({
           productId: rp.productId,

@@ -1008,7 +1008,7 @@ model StockLot {
   lotNumber           String?   @map("lot_number")
   serialNumber        String?   @map("serial_number")
   expirationDate      DateTime? @map("expiration_date")
-  quantity            Float     @default(0)
+  quantity            Decimal   @default(0) @db.Decimal(18, 6)
   supplierId          String?   @map("supplier_id") @db.Uuid
   purchaseOrderId     String?   @map("purchase_order_id") @db.Uuid
   purchaseLineId      String?   @map("purchase_line_id") @db.Uuid
@@ -1016,7 +1016,7 @@ model StockLot {
   unitCost            Decimal?  @map("unit_cost") @db.Decimal(18, 6)
   currency            String?   @map("currency") @db.VarChar(8)
   conversionFactor    Float?    @map("conversion_factor")
-  receivedQuantity    Float?    @map("received_quantity")
+  receivedQuantity    Decimal?  @map("received_quantity") @db.Decimal(18, 6)
   createdAt           DateTime  @default(now()) @map("created_at")
   updatedAt           DateTime  @updatedAt @map("updated_at")
 
@@ -1119,8 +1119,8 @@ model Stock {
   id                String    @id @default(uuid()) @db.Uuid
   productId         String    @map("product_id") @db.Uuid
   warehouseId       String    @map("warehouse_id") @db.Uuid
-  quantity          Float     @default(0)
-  committedQuantity Float     @default(0) @map("committed_quantity")
+  quantity          Decimal   @default(0) @db.Decimal(18, 6)
+  committedQuantity Decimal   @default(0) @map("committed_quantity") @db.Decimal(18, 6)
   variantId         String?   @map("variant_id") @db.Uuid
   batchId           String?   @map("batch_id") @db.Uuid
   expirationDate    DateTime? @map("expiration_date")
@@ -1141,15 +1141,15 @@ model StockMovement {
   productId     String               @map("product_id") @db.Uuid
   warehouseId   String               @map("warehouse_id") @db.Uuid
   type          String
-  quantity      Float                @default(0)
+  quantity      Decimal              @default(0) @db.Decimal(18, 6)
   reason        StockMovementReason?
   referenceId   String?              @map("reference_id")
   referenceType String?              @map("reference_type")
   createdAt     DateTime             @default(now()) @map("created_at")
   userId        String?              @map("user_id") @db.Uuid
   lotId         String?              @map("lot_id") @db.Uuid
-  balanceBefore Float?               @map("balance_before")
-  balanceAfter  Float?               @map("balance_after")
+  balanceBefore Decimal?             @map("balance_before") @db.Decimal(18, 6)
+  balanceAfter  Decimal?             @map("balance_after") @db.Decimal(18, 6)
   operationKey  String?              @unique @map("operation_key")
 
   @@index([productId, warehouseId, createdAt(sort: Desc)])
@@ -2704,10 +2704,10 @@ model StockTransfer {
   fromWarehouseId      String    @map("from_warehouse_id") @db.Uuid
   toWarehouseId        String    @map("to_warehouse_id") @db.Uuid
   productId            String    @map("product_id") @db.Uuid
-  quantity             Float     @default(0)
+  quantity             Decimal   @default(0) @db.Decimal(18, 6)
   exchangeRateSnapshot Decimal?  @map("exchange_rate_snapshot") @db.Decimal(15, 6)
-  receivedQuantity     Float     @default(0) @map("received_quantity")
-  shortageQuantity     Float     @default(0) @map("shortage_quantity")
+  receivedQuantity     Decimal   @default(0) @map("received_quantity") @db.Decimal(18, 6)
+  shortageQuantity     Decimal   @default(0) @map("shortage_quantity") @db.Decimal(18, 6)
   reserved             Boolean   @default(false)
   status               String    @default("pending")
   lotNumber            String?   @map("lot_number")

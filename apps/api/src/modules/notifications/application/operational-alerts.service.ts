@@ -88,7 +88,7 @@ export class OperationalAlertsService {
       });
     }
 
-    const quantities = new Map(stocks.map((stock) => [`${stock.productId}:${stock.warehouseId}`, stock.quantity]));
+    const quantities = new Map(stocks.map((stock) => [`${stock.productId}:${stock.warehouseId}`, Number(stock.quantity)]));
     for (const point of reorderPoints) {
       const quantity = quantities.get(`${point.productId}:${point.warehouseId}`) ?? 0;
       if (quantity >= point.minQuantity) continue;
