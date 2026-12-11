@@ -14,9 +14,9 @@ describe('Document Engine Integration', () => {
     expect(moduleFixture).toBeDefined();
   });
 
-  it('should have DocumentModule configured', () => {
+  it('should have DocumentModule configured', async () => {
     const app = moduleFixture.createNestApplication();
     expect(app).toBeDefined();
-    app.close();
+    await app.close();
   });
 });
