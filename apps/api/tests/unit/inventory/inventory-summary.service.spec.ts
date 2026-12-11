@@ -61,7 +61,7 @@ describe('InventorySummaryService', () => {
       tenantId: 'tenant-1',
       deletedAt: null,
       documentType: 'sales_invoice',
-      status: { in: ['approved', 'paid'] },
+      status: { in: ['approved', 'paid', 'posted'] },
     }));
     const { gte, lte } = salesQuery.where.document.approvedAt;
     expect(lte.getTime() - gte.getTime()).toBe(30 * DAY_MS);
@@ -111,6 +111,13 @@ describe('InventorySummaryService', () => {
     const result = await service.getSummary('tenant-1');
 
     expect(result.valuation.currency).toBe('VED');
+  });
+
+  it('includes posted sales invoices in days of cover', async () => {
+    await service.getSummary('tenant-1');
+
+    const salesQuery = prisma.documentLine.groupBy.mock.calls[0][0];
+    expect(salesQuery.where.document.status.in).toContain('posted');
   });
 
   it('computes per-product days of cover, median and buckets from 30-day sales', async () => {
