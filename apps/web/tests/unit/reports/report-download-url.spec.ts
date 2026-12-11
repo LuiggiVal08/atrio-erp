@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+
 import { toAbsoluteDownloadUrl } from '@/modules/reports/views/ReportHistoryView';
 
 describe('toAbsoluteDownloadUrl', () => {

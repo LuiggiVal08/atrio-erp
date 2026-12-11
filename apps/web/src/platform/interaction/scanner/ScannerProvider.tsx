@@ -1,4 +1,5 @@
 import { useEffect, type ReactNode } from 'react';
+
 import { scannerEngine } from './scanner-engine';
 
 export function ScannerProvider({

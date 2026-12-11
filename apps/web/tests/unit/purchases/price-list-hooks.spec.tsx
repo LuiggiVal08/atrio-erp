@@ -1,8 +1,8 @@
-import type { ReactNode } from 'react';
-import { act, renderHook, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { act, renderHook, waitFor } from '@testing-library/react';
+import type { ReactNode } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import api from '@/shared/lib/api/client';
+
 import { useTenantStore } from '@/core/tenant/store';
 import {
   useAddPriceListItem,
@@ -10,6 +10,7 @@ import {
   usePriceListRevisions,
   useUpdatePriceListItem,
 } from '@/modules/purchases/hooks/usePriceLists';
+import api from '@/shared/lib/api/client';
 
 vi.mock('@/shared/lib/api/client', () => ({
   default: { get: vi.fn(), post: vi.fn(), patch: vi.fn() },

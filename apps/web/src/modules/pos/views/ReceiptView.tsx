@@ -1,8 +1,9 @@
-import { Navigate, useNavigate } from 'react-router-dom';
 import { CheckCircle2, Printer } from 'lucide-react';
-import { usePosStore } from '../store/pos-store';
+import { Navigate, useNavigate } from 'react-router-dom';
+
 import { ThermalReceipt } from '../components/ThermalReceipt';
 import { OrderSummaryPanel } from '../panels/OrderSummaryPanel';
+import { usePosStore } from '../store/pos-store';
 
 export function ReceiptView() {
   const navigate = useNavigate();

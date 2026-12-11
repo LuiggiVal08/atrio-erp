@@ -1,5 +1,7 @@
 import { BadRequestException, Injectable } from '@nestjs/common';
+
 import { PrismaService } from '@/infrastructure/database/prisma.service';
+
 import { resolveSuggestedSupplierPrice } from '../domain/supplier-product-price';
 
 export interface UpsertSupplierProductPriceInput {

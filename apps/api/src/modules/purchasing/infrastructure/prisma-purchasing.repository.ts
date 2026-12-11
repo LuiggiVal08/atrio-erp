@@ -6,8 +6,18 @@ import {
   ConflictException,
 } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
+
+import { getCurrencyDigits } from '@/common/utils/currency';
 import { PrismaService } from '@/infrastructure/database/prisma.service';
 import { InventoryRepository } from '@/modules/inventory/domain/inventory.repository.interface';
+
+import {
+  PurchaseInvoice,
+  PurchaseInvoiceLineData,
+  PurchaseInvoiceStatus,
+} from '../domain/purchase-invoice.entity';
+import { PurchaseOrder } from '../domain/purchase-order.entity';
+import { PurchaseReturn } from '../domain/purchase-return.entity';
 import {
   IPurchasingRepository,
   OrderLineInfo,
@@ -19,16 +29,8 @@ import {
   CreatePurchaseInvoiceData,
   OutboxEventData,
 } from '../domain/purchasing.repository.interface';
-import { PurchaseOrder } from '../domain/purchase-order.entity';
-import { PurchaseReturn } from '../domain/purchase-return.entity';
-import {
-  PurchaseInvoice,
-  PurchaseInvoiceLineData,
-  PurchaseInvoiceStatus,
-} from '../domain/purchase-invoice.entity';
-import { calculateWeightedAverageCost, toBaseQuantity, toBaseUnitCost } from '../domain/unit-cost';
 import { toInvoiceSupplierPriceInput } from '../domain/supplier-product-price';
-import { getCurrencyDigits } from '@/common/utils/currency';
+import { calculateWeightedAverageCost, toBaseQuantity, toBaseUnitCost } from '../domain/unit-cost';
 
 const FRACTIONAL_PRODUCT_UNITS = new Set([
   'm',

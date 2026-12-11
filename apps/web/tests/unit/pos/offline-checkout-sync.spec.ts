@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+
 import type { OfflineTransaction } from '@/modules/sales/services/offline-queue';
 
 const mocks = vi.hoisted(() => ({

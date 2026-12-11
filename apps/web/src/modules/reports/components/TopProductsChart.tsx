@@ -1,11 +1,13 @@
 import { useState } from 'react';
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts';
-import { formatMoney } from '@/shared/lib/format';
+
+import { Skeleton } from '@/core/components/Skeleton';
+import { accentOptions, useThemeStore } from '@/core/store/theme-store';
 import { useBaseCurrency } from '@/shared/hooks/useBaseCurrency';
 import { useTranslation } from '@/shared/hooks/useTranslation';
-import { accentOptions, useThemeStore } from '@/core/store/theme-store';
+import { formatMoney } from '@/shared/lib/format';
+
 import { useTopProducts } from '../hooks/useDashboard';
-import { Skeleton } from '@/core/components/Skeleton';
 
 type ProductsMode = 'desc' | 'asc';
 

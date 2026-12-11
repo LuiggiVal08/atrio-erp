@@ -1,4 +1,5 @@
 import { ForbiddenException } from '@nestjs/common';
+
 import { CashPaymentsController } from '@/modules/cash-payments/infrastructure/cash-payments.controller';
 
 describe('CashPaymentsController system payment method', () => {

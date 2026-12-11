@@ -1,10 +1,11 @@
-import { Test, TestingModule } from '@nestjs/testing';
 import { INestApplication, ValidationPipe } from '@nestjs/common';
-import * as request from 'supertest';
-import * as bcrypt from 'bcryptjs';
-import { PrismaClient } from '@prisma/client';
-import { AppModule } from '../src/app.module';
 import { JwtService } from '@nestjs/jwt';
+import { Test, TestingModule } from '@nestjs/testing';
+import { PrismaClient } from '@prisma/client';
+import * as bcrypt from 'bcryptjs';
+import * as request from 'supertest';
+
+import { AppModule } from '../src/app.module';
 
 const TEST_DB_URL = process.env.DATABASE_URL || '';
 const canConnectToDb = TEST_DB_URL.length > 0;

@@ -1,4 +1,5 @@
 import { Routes, Route } from 'react-router-dom';
+
 import { SystemAuditLogsView } from './views/SystemAuditLogsView';
 
 export function AuditModule() {

@@ -1,10 +1,11 @@
 import { BadRequestException } from '@nestjs/common';
+
+import { productionEntryStateMachine } from '../../../src/modules/production/domain/production-entry-state-machine';
 import { ProductionEntry } from '../../../src/modules/production/domain/production-entry.entity';
 import {
   ProductionEntryKind,
   calculateOutputUnitCost,
 } from '../../../src/modules/production/domain/production-entry.entity';
-import { productionEntryStateMachine } from '../../../src/modules/production/domain/production-entry-state-machine';
 
 const makeEntry = (overrides: Record<string, unknown> = {}) =>
   new ProductionEntry({

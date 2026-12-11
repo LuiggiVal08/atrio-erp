@@ -1,4 +1,3 @@
-import { useState } from 'react';
 import {
   Banknote,
   CalendarOff,
@@ -10,6 +9,8 @@ import {
   Users,
   type LucideIcon,
 } from 'lucide-react';
+import { useState } from 'react';
+
 import {
   getEventsForDate,
   isSameDay,

@@ -1,17 +1,18 @@
-import { PartnerCompatibilityAdapter } from '../../../src/modules/client-vendor/infrastructure/partner-compatibility.adapter';
-import { PartnerToClientMapper } from '../../../src/modules/client-vendor/infrastructure/partner-to-client.mapper';
-import { PartnerToVendorMapper } from '../../../src/modules/client-vendor/infrastructure/partner-to-vendor.mapper';
-import { CompatibilityMetricsService } from '../../../src/modules/client-vendor/infrastructure/compatibility-metrics.service';
-import type { PartnerService } from '../../../src/core/business-partners/application/partner.service';
-import type { PartnerRepository } from '../../../src/core/business-partners/domain/partner.repository.interface';
-import type { PartnerWithRelations } from '../../../src/core/business-partners/domain/partner.entity';
 import { ValidationPipe } from '@nestjs/common';
+
+import type { PartnerService } from '../../../src/core/business-partners/application/partner.service';
+import type { PartnerWithRelations } from '../../../src/core/business-partners/domain/partner.entity';
+import type { PartnerRepository } from '../../../src/core/business-partners/domain/partner.repository.interface';
+import { CompatibilityMetricsService } from '../../../src/modules/client-vendor/infrastructure/compatibility-metrics.service';
 import {
   CreateClientDto,
   CreateVendorDto,
   UpdateClientDto,
   UpdateVendorDto,
 } from '../../../src/modules/client-vendor/infrastructure/dto/client-vendor.dto';
+import { PartnerCompatibilityAdapter } from '../../../src/modules/client-vendor/infrastructure/partner-compatibility.adapter';
+import { PartnerToClientMapper } from '../../../src/modules/client-vendor/infrastructure/partner-to-client.mapper';
+import { PartnerToVendorMapper } from '../../../src/modules/client-vendor/infrastructure/partner-to-vendor.mapper';
 
 describe('PartnerCompatibilityAdapter', () => {
   let adapter: PartnerCompatibilityAdapter;

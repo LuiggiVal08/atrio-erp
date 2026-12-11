@@ -1,5 +1,6 @@
 import { createHash } from 'node:crypto';
 import { writeFileSync } from 'node:fs';
+
 import { getCountries, getStatesOfCountry, getCitiesOfState } from '@countrystatecity/countries';
 
 const CODES = ['VE', 'CO', 'AR', 'CL', 'PA', 'SV', 'ES'];

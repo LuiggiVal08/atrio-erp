@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+
 import en from '../../../src/i18n/en.json';
 import es from '../../../src/i18n/es.json';
 

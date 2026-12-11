@@ -16,8 +16,10 @@ import {
   ValidateIf,
   ValidateNested,
 } from 'class-validator';
-import { ProductInventoryBehavior } from '../../domain/product.entity';
+
 import { AddressInputDto } from '@/modules/geo/infrastructure/dto/address-input.dto';
+
+import { ProductInventoryBehavior } from '../../domain/product.entity';
 
 export const PRODUCT_INVENTORY_BEHAVIORS: ProductInventoryBehavior[] = [
   'RESALE',

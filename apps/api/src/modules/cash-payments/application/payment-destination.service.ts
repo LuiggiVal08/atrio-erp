@@ -1,6 +1,8 @@
 import { BadRequestException, Injectable } from '@nestjs/common';
+
 import { normalizeCurrency } from '@/common/utils/currency';
 import { PrismaService } from '@/infrastructure/database/prisma.service';
+
 import {
   DESTINATIONS_FOR_METHOD_TYPE,
   DEFAULT_DESTINATION_FOR_METHOD_TYPE,

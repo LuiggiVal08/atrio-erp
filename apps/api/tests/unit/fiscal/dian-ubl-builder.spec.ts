@@ -1,5 +1,5 @@
-import { buildDianInvoiceXml } from '@/modules/fiscal/infrastructure/drivers/dian/dian-ubl-builder';
 import type { CanonicalFiscalPayload } from '@/modules/fiscal/domain/canonical-fiscal-document';
+import { buildDianInvoiceXml } from '@/modules/fiscal/infrastructure/drivers/dian/dian-ubl-builder';
 
 const payload = {
   schemaVersion: 1,

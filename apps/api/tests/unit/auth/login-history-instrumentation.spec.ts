@@ -1,4 +1,5 @@
 import * as bcrypt from 'bcryptjs';
+
 import { LoginUseCase } from '../../../src/modules/auth/application/login.use-case';
 import { AuthRepository } from '../../../src/modules/auth/domain/auth.repository.interface';
 

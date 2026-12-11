@@ -1,7 +1,8 @@
 import { useQuery } from '@tanstack/react-query';
-import api from '@/shared/lib/api/client';
-import { useTenantStore } from '@/core/tenant/store';
+
 import { listQueryOptions, TRANSACTIONAL_STALE_TIME } from '@/core/lib/query-defaults';
+import { useTenantStore } from '@/core/tenant/store';
+import api from '@/shared/lib/api/client';
 
 export interface Vendor {
   id: string;

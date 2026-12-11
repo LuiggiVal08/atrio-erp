@@ -1,6 +1,8 @@
 import { Injectable, Inject } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
+
 import { PrismaService } from '@/infrastructure/database/prisma.service';
+
 import { IReportsRepository, REPORTS_REPOSITORY } from '../domain/report.repository.interface';
 
 @Injectable()

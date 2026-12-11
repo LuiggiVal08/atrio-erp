@@ -8,18 +8,18 @@ import {
 } from '@nestjs/common';
 import { EventEmitter2 } from '@nestjs/event-emitter';
 
-import { SalesRepository } from '@/modules/sales/domain/sales.repository.interface';
-import { SalesOrder } from '@/modules/sales/domain/sales-order.entity';
-import { Money } from '@/modules/sales/domain/money.vo';
-import { CustomerSnapshot } from '@/modules/sales/domain/customer-snapshot.vo';
-
-import { OrderLine } from '@/modules/sales/domain/order-line.entity';
-import { SalesOrderStatus } from '@/modules/sales/domain/sales-order-status';
+import { AuditService } from '@/common/audit/audit.service';
+import { OperationIdempotencyService } from '@/common/idempotency/operation-idempotency.service';
+import { BusinessMetricsService } from '@/common/metrics/business-metrics.service';
+import { PrismaService } from '@/infrastructure/database/prisma.service';
+import { ApproveDocumentUseCase } from '@/modules/document-engine/application/approve-document.use-case';
 import { CreateDocumentUseCase } from '@/modules/document-engine/application/create-document.use-case';
 import { SubmitDocumentUseCase } from '@/modules/document-engine/application/submit-document.use-case';
-import { ApproveDocumentUseCase } from '@/modules/document-engine/application/approve-document.use-case';
 import { TransitionDocumentUseCase } from '@/modules/document-engine/application/transition-document.use-case';
 import { DocumentType, DocumentStatus } from '@/modules/document-engine/domain/document.entity';
+import { resolveSaleMovementReason } from '@/modules/inventory/domain/stock-movement-reason';
+import { TaxPolicyService } from '@/modules/localization/application/tax-policy.service';
+import { CustomerSnapshot } from '@/modules/sales/domain/customer-snapshot.vo';
 import {
   saleCreated,
   saleUpdated,
@@ -31,12 +31,11 @@ import {
   salePaymentCompleted,
   type SaleDomainEvent,
 } from '@/modules/sales/domain/domain-events';
-import { AuditService } from '@/common/audit/audit.service';
-import { PrismaService } from '@/infrastructure/database/prisma.service';
-import { BusinessMetricsService } from '@/common/metrics/business-metrics.service';
-import { OperationIdempotencyService } from '@/common/idempotency/operation-idempotency.service';
-import { TaxPolicyService } from '@/modules/localization/application/tax-policy.service';
-import { resolveSaleMovementReason } from '@/modules/inventory/domain/stock-movement-reason';
+import { Money } from '@/modules/sales/domain/money.vo';
+import { OrderLine } from '@/modules/sales/domain/order-line.entity';
+import { SalesOrderStatus } from '@/modules/sales/domain/sales-order-status';
+import { SalesOrder } from '@/modules/sales/domain/sales-order.entity';
+import { SalesRepository } from '@/modules/sales/domain/sales.repository.interface';
 
 @Injectable()
 export class PosSaleService {

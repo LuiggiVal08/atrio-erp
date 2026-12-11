@@ -1,5 +1,5 @@
-import { calculateDianCufe } from '@/modules/fiscal/infrastructure/drivers/dian/dian-cufe';
 import type { CanonicalFiscalPayload } from '@/modules/fiscal/domain/canonical-fiscal-document';
+import { calculateDianCufe } from '@/modules/fiscal/infrastructure/drivers/dian/dian-cufe';
 
 const payload = {
   schemaVersion: 1,

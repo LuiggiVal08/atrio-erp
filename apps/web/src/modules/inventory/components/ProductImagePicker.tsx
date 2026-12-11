@@ -1,6 +1,8 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
 import { ImagePlus, Upload, X } from 'lucide-react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+
 import { useTranslation } from '@/shared/hooks/useTranslation';
+
 import { PRODUCT_IMAGE_ACCEPT, isSupportedProductImage } from '../hooks/useProductImage';
 
 const MAX_IMAGES = 3;

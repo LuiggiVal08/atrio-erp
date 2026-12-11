@@ -1,5 +1,5 @@
-import { OrderLine } from '../../../src/modules/sales/domain/order-line.entity';
 import { Money } from '../../../src/modules/sales/domain/money.vo';
+import { OrderLine } from '../../../src/modules/sales/domain/order-line.entity';
 
 describe('OrderLine', () => {
   const unitPrice = new Money(100, 'VED');

@@ -1,4 +1,5 @@
 import type { Prisma } from '@prisma/client';
+
 import type { CanonicalFiscalPayload, FiscalDocumentSource } from './canonical-fiscal-document';
 import type { FiscalArtifactInput } from './fiscal-driver.interface';
 import type { FiscalDriverKey } from './fiscal-driver.resolver';

@@ -1,7 +1,8 @@
-import { X } from 'lucide-react';
 import { Drawer } from '@heroui/react';
+import { X } from 'lucide-react';
+
 import { useTranslation } from '@/shared/hooks/useTranslation';
-import { ActionBadge, KindBadge, SeverityBadge, StatusBadge } from './AuditBadges';
+
 import type {
   ActivityItem,
   AuditLogItem,
@@ -9,6 +10,7 @@ import type {
   LoginHistoryItem,
   SystemEventItem,
 } from '../types';
+import { ActionBadge, KindBadge, SeverityBadge, StatusBadge } from './AuditBadges';
 
 interface AuditDetailDrawerProps {
   item: DetailItem | null;

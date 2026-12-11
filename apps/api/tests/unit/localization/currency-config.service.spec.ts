@@ -1,6 +1,7 @@
 import { BadRequestException, NotFoundException } from '@nestjs/common';
-import { CurrencyConfigService } from '../../../src/modules/localization/application/currency-config.service';
+
 import { PrismaService } from '../../../src/infrastructure/database/prisma.service';
+import { CurrencyConfigService } from '../../../src/modules/localization/application/currency-config.service';
 
 describe('CurrencyConfigService pricing currency', () => {
   let prisma: any;

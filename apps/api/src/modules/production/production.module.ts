@@ -1,9 +1,11 @@
 import { Module } from '@nestjs/common';
-import { ProductionEntryService } from './application/production-entry.service';
-import { ProductionEntryController } from './infrastructure/production-entry.controller';
-import { PrismaProductionRepository } from './infrastructure/prisma-production.repository';
-import { PRODUCTION_REPOSITORY } from './domain/production.repository.interface';
+
 import { OperationIdempotencyService } from '@/common/idempotency/operation-idempotency.service';
+
+import { ProductionEntryService } from './application/production-entry.service';
+import { PRODUCTION_REPOSITORY } from './domain/production.repository.interface';
+import { PrismaProductionRepository } from './infrastructure/prisma-production.repository';
+import { ProductionEntryController } from './infrastructure/production-entry.controller';
 
 @Module({
   controllers: [ProductionEntryController],

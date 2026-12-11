@@ -1,8 +1,9 @@
 import { BadRequestException, Injectable, NotFoundException, Optional } from '@nestjs/common';
+
 import { LEGACY_VES_CODES, normalizeCurrency, roundCurrencyAmount } from '@/common/utils/currency';
 import { PrismaService } from '@/infrastructure/database/prisma.service';
-import { CurrencyRateService } from '@/modules/localization/application/currency-rate.service';
 import { CurrencyConfigService } from '@/modules/localization/application/currency-config.service';
+import { CurrencyRateService } from '@/modules/localization/application/currency-rate.service';
 
 const EPSILON = 0.000001;
 

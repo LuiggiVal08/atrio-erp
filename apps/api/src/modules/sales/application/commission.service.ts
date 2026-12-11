@@ -1,4 +1,5 @@
 import { Injectable, Inject, NotFoundException, BadRequestException } from '@nestjs/common';
+
 import { CommissionRepository } from '../domain/commission.repository.interface';
 import { SalesRepository } from '../domain/sales.repository.interface';
 

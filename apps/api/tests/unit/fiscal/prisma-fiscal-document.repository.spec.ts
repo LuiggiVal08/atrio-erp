@@ -1,6 +1,6 @@
-import { PrismaFiscalDocumentRepository } from '@/modules/fiscal/infrastructure/prisma-fiscal-document.repository';
-import { FiscalStatus } from '@/modules/fiscal/domain/fiscal-state-machine';
 import type { FiscalSubmissionUpdate } from '@/modules/fiscal/domain/fiscal-document.repository.interface';
+import { FiscalStatus } from '@/modules/fiscal/domain/fiscal-state-machine';
+import { PrismaFiscalDocumentRepository } from '@/modules/fiscal/infrastructure/prisma-fiscal-document.repository';
 
 const record = {
   id: 'fiscal-1',

@@ -1,4 +1,5 @@
 import { create } from 'zustand';
+
 import type { DocumentStatus } from '@/core/components/DocumentStateBadge';
 
 export interface CashAudit {

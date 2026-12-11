@@ -1,10 +1,12 @@
 import { Optional } from '@nestjs/common';
+
 import { normalizeCurrency } from '@/common/utils/currency';
 import { PrismaService } from '@/infrastructure/database/prisma.service';
 import { CurrencyRateService } from '@/modules/localization/application/currency-rate.service';
-import { DocumentRepository } from '../domain/document.repository.interface';
+
 import { DocumentStateMachine } from '../domain/document-state-machine';
 import { DocumentStatus } from '../domain/document.entity';
+import { DocumentRepository } from '../domain/document.repository.interface';
 import { DocumentEventEmitter } from '../infrastructure/document-event-emitter';
 
 export interface ApproveDocumentContext {

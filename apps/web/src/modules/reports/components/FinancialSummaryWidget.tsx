@@ -1,9 +1,11 @@
 import { ArrowDownLeft, ArrowUpRight, Scale } from 'lucide-react';
+
 import { AnimatedBar } from '@/core/components/AnimatedBar';
 import { CardSkeleton } from '@/core/components/CardSkeleton';
-import { formatMoney } from '@/shared/lib/format';
 import { useBaseCurrency } from '@/shared/hooks/useBaseCurrency';
 import { useTranslation } from '@/shared/hooks/useTranslation';
+import { formatMoney } from '@/shared/lib/format';
+
 import { useFinancialSummary } from '../hooks/useDashboard';
 import { useReportsStore } from '../store/reports-store';
 

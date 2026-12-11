@@ -1,5 +1,5 @@
-import { DocumentRepository, DocumentFilters } from '../domain/document.repository.interface';
 import { DocumentEventRepository } from '../domain/document-event.repository.interface';
+import { DocumentRepository, DocumentFilters } from '../domain/document.repository.interface';
 
 export class QueryDocumentUseCase {
   constructor(

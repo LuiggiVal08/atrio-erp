@@ -1,8 +1,9 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
-import api from '@/shared/lib/api/client';
-import { useTenantStore } from '@/core/tenant/store';
+
 import { queryClient } from '@/core/lib/query-client';
+import { useTenantStore } from '@/core/tenant/store';
+import api from '@/shared/lib/api/client';
 
 export type AuthUser = {
   id: string;

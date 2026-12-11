@@ -1,5 +1,5 @@
 import { PrismaService } from '@/infrastructure/database/prisma.service';
-import { DocumentRepository } from '../domain/document.repository.interface';
+
 import { DocumentEventRepository } from '../domain/document-event.repository.interface';
 import { DocumentStateMachine } from '../domain/document-state-machine';
 import {
@@ -8,6 +8,7 @@ import {
   calculateLineTotals,
   calculateDocumentTotals,
 } from '../domain/document.entity';
+import { DocumentRepository } from '../domain/document.repository.interface';
 import { DocumentEventEmitter } from '../infrastructure/document-event-emitter';
 
 export interface CreateCounterDocumentInput {

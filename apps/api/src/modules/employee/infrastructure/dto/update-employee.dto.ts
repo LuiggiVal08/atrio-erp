@@ -1,3 +1,5 @@
+import { IdentificationType } from '@prisma/client';
+import { Type } from 'class-transformer';
 import {
   IsString,
   IsNumber,
@@ -7,9 +9,7 @@ import {
   IsEmail,
   ValidateNested,
 } from 'class-validator';
-import { Type } from 'class-transformer';
 
-import { IdentificationType } from '@prisma/client';
 import { AddressInputDto } from '@/modules/geo/infrastructure/dto/address-input.dto';
 
 export class UpdateEmployeeDto {

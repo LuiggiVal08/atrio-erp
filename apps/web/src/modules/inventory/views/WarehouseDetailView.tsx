@@ -1,13 +1,17 @@
-import { useEffect, useMemo, useState } from 'react';
 import { useForm, useStore } from '@tanstack/react-form';
-import { Link, useParams } from 'react-router-dom';
 import { ArrowLeft, Pencil, Star, Warehouse as WarehouseIcon } from 'lucide-react';
-import { useTranslation } from '@/shared/hooks/useTranslation';
+import { useEffect, useMemo, useState } from 'react';
+import { Link, useParams } from 'react-router-dom';
+
 import { Skeleton } from '@/core/components/Skeleton';
 import { Tabs } from '@/core/components/Tabs';
 import { toastService } from '@/core/services/toast-service';
 import { applyServerErrors, resolveServerErrorMessage, FormInput, FormSelect } from '@/shared/form';
+import { useTranslation } from '@/shared/hooks/useTranslation';
 import { warehouseFormSchema, type WarehouseFormValues } from '@/shared/validation/warehouse';
+
+import { StorageLocationTree } from '../components/StorageLocationTree';
+import { WarehouseStockTab } from '../components/WarehouseStockTab';
 import { useBranches } from '../hooks/useBranches';
 import { useUpdateWarehouse } from '../hooks/useUpdateWarehouse';
 import {
@@ -16,8 +20,6 @@ import {
   useWarehouse,
   useWarehouseSummary,
 } from '../hooks/useWarehouses';
-import { StorageLocationTree } from '../components/StorageLocationTree';
-import { WarehouseStockTab } from '../components/WarehouseStockTab';
 
 type TabKey = 'general' | 'locations';
 

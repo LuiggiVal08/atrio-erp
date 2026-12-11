@@ -1,22 +1,24 @@
 import { useCallback, useEffect } from 'react';
 import { Navigate, useNavigate } from 'react-router-dom';
+
 import { useAuthStore } from '@/core/auth/store';
 import { useCashRegisters } from '@/modules/cash/hooks/useCashRegisters';
 import { usePosSessions } from '@/modules/sales/hooks/usePosSessions';
-import { usePosStore, usePosTotals } from '../store/pos-store';
+import { scannerEngine, audioService, ScannerProvider } from '@/platform/interaction';
+import { useReferenceCurrency } from '@/shared/hooks/useReferenceCurrency';
+
 import { FocusTargets, focusManager } from '../focus/focus-manager';
 import { useFocus } from '../focus/useFocus';
-import { scannerEngine, audioService, ScannerProvider } from '@/platform/interaction';
-import { PosHeader } from './PosHeader';
-import { PosKeyboardProvider } from './PosKeyboardProvider';
-import { ProductSearchPanel } from '../panels/ProductSearchPanel';
+import { formatMoney } from '../lib/format';
 import { CartPanel } from '../panels/CartPanel';
 import { CustomerPanel } from '../panels/CustomerPanel';
-import { TotalsPanel } from '../panels/TotalsPanel';
 import { KeyboardHelpOverlay } from '../panels/KeyboardHelpOverlay';
+import { ProductSearchPanel } from '../panels/ProductSearchPanel';
+import { TotalsPanel } from '../panels/TotalsPanel';
+import { usePosStore, usePosTotals } from '../store/pos-store';
+import { PosHeader } from './PosHeader';
+import { PosKeyboardProvider } from './PosKeyboardProvider';
 import { PosLayout } from './PosLayout';
-import { formatMoney } from '../lib/format';
-import { useReferenceCurrency } from '@/shared/hooks/useReferenceCurrency';
 
 export function PosShell() {
   const navigate = useNavigate();

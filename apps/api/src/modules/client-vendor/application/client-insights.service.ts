@@ -1,6 +1,7 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
-import { PrismaService } from '@/infrastructure/database/prisma.service';
+
 import { PartnerService } from '@/core/business-partners/application/partner.service';
+import { PrismaService } from '@/infrastructure/database/prisma.service';
 
 export interface ClientInsights {
   summary: {

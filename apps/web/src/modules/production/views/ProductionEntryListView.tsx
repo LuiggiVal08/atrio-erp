@@ -1,18 +1,20 @@
-import { useState } from 'react';
-import { useForm, useStore } from '@tanstack/react-form';
 import { Drawer } from '@heroui/react';
+import { useForm, useStore } from '@tanstack/react-form';
 import { Plus, X } from 'lucide-react';
+import { useState } from 'react';
+
 import { ListPage } from '@/core/components/ListPage';
 import { ReadErrorAlert } from '@/core/components/ReadErrorAlert';
 import { toastService } from '@/core/services/toast-service';
+import { useInventoryProducts } from '@/modules/inventory/hooks/useInventoryList';
+import { useWarehouses } from '@/modules/inventory/hooks/useWarehouses';
 import { applyServerErrors, FormInput, FormSelect, resolveServerErrorMessage } from '@/shared/form';
 import { useTranslation } from '@/shared/hooks/useTranslation';
 import {
   productionEntryDefaults,
   productionEntryFormSchema,
 } from '@/shared/validation/production-entry';
-import { useWarehouses } from '@/modules/inventory/hooks/useWarehouses';
-import { useInventoryProducts } from '@/modules/inventory/hooks/useInventoryList';
+
 import {
   useCancelProductionEntry,
   useCreateProductionEntry,

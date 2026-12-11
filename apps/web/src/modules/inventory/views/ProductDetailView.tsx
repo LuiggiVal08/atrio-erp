@@ -1,9 +1,14 @@
-import { useState } from 'react';
-import { formatMoney } from '@/shared/lib/format';
 import { useForm, useStore } from '@tanstack/react-form';
 import { isAxiosError } from 'axios';
+import { ArrowLeft, Minus, Plus } from 'lucide-react';
+import { useState } from 'react';
+import { createPortal } from 'react-dom';
+import { useParams, Link } from 'react-router-dom';
+
 import { usePermission } from '@/core/auth/usePermission';
-import { useReferenceCurrency } from '@/shared/hooks/useReferenceCurrency';
+import { Skeleton } from '@/core/components/Skeleton';
+import { toastService } from '@/core/services/toast-service';
+import { useTaxes } from '@/modules/localization/hooks/useTaxes';
 import {
   FormInput,
   FormCombobox,
@@ -12,13 +17,16 @@ import {
   resolveServerErrorMessage,
 } from '@/shared/form';
 import { FormCheckbox } from '@/shared/form/form-checkbox';
-import { productDefaults, productFormSchema, productPayload } from '@/shared/validation/product';
-import { createPortal } from 'react-dom';
-import { useParams, Link } from 'react-router-dom';
-import { ArrowLeft, Minus, Plus } from 'lucide-react';
+import { useCategories } from '@/shared/hooks/useCategories';
+import { useReferenceCurrency } from '@/shared/hooks/useReferenceCurrency';
 import { useTranslation } from '@/shared/hooks/useTranslation';
-import { toastService } from '@/core/services/toast-service';
-import { Skeleton } from '@/core/components/Skeleton';
+import { formatMoney } from '@/shared/lib/format';
+import { productDefaults, productFormSchema, productPayload } from '@/shared/validation/product';
+
+import { ProductBarcodeLabel } from '../components/ProductBarcodeLabel';
+import { ProductImageGallery } from '../components/ProductImageGallery';
+import { ProductSuppliersSection } from '../components/ProductSuppliersSection';
+import { useBrands } from '../hooks/useBrands';
 import {
   useProduct,
   useGenerateProductBarcode,
@@ -26,12 +34,6 @@ import {
   useProductSuppliers,
 } from '../hooks/useProduct';
 import { useUpdateProduct } from '../hooks/useUpdateProduct';
-import { ProductImageGallery } from '../components/ProductImageGallery';
-import { ProductSuppliersSection } from '../components/ProductSuppliersSection';
-import { ProductBarcodeLabel } from '../components/ProductBarcodeLabel';
-import { useCategories } from '@/shared/hooks/useCategories';
-import { useBrands } from '../hooks/useBrands';
-import { useTaxes } from '@/modules/localization/hooks/useTaxes';
 
 const readClass = 'mt-1 font-medium text-text-primary';
 const dataReadClass = 'mt-1 font-mono font-medium tabular-nums text-text-primary';

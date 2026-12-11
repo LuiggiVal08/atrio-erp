@@ -1,10 +1,12 @@
-import { useDeferredValue } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import api from '@/shared/lib/api/client';
-import { useTenantStore } from '@/core/tenant/store';
-import { useInventoryStore, type InventoryProduct } from '../store/inventory-store';
-import { listQueryOptions } from '@/core/lib/query-defaults';
+import { useDeferredValue } from 'react';
+
 import type { DocumentStatus } from '@/core/components/DocumentStateBadge';
+import { listQueryOptions } from '@/core/lib/query-defaults';
+import { useTenantStore } from '@/core/tenant/store';
+import api from '@/shared/lib/api/client';
+
+import { useInventoryStore, type InventoryProduct } from '../store/inventory-store';
 
 function mapProduct(item: any): InventoryProduct {
   return {

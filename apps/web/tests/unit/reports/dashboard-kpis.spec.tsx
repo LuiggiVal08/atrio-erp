@@ -2,13 +2,14 @@ import '@testing-library/jest-dom/vitest';
 import { cleanup, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+
+import { KpiConfiguratorModal } from '@/modules/reports/components/KpiConfiguratorModal';
 import {
   DEFAULT_DASHBOARD_KPIS,
   KPI_CATALOG,
   MAX_DASHBOARD_KPIS,
 } from '@/modules/reports/lib/dashboard-kpis';
 import { useReportsStore } from '@/modules/reports/store/reports-store';
-import { KpiConfiguratorModal } from '@/modules/reports/components/KpiConfiguratorModal';
 
 vi.mock('@/shared/hooks/useBaseCurrency', () => ({ useBaseCurrency: () => 'USD' }));
 

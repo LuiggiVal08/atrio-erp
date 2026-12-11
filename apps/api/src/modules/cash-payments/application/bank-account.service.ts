@@ -1,8 +1,10 @@
 import { BadRequestException, Injectable, Inject, NotFoundException } from '@nestjs/common';
+
 import { PrismaService } from '@/infrastructure/database/prisma.service';
+
 import { CashPaymentsRepository } from '../domain/cash-payments.repository.interface';
-import { resolveMovementReferences } from './movement-reference.helper';
 import { parseMovementDateRange } from './movement-date-filter.helper';
+import { resolveMovementReferences } from './movement-reference.helper';
 
 @Injectable()
 export class BankAccountService {

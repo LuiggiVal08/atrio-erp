@@ -1,5 +1,6 @@
 import { plainToInstance } from 'class-transformer';
 import { validate } from 'class-validator';
+
 import { CreateCounterDocumentLineDto } from '../../../src/modules/document-engine/infrastructure/dto/transition-document.dto';
 
 describe('CreateCounterDocumentLineDto', () => {

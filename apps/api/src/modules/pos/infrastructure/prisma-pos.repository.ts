@@ -1,7 +1,9 @@
 import { Injectable } from '@nestjs/common';
+
 import { PrismaService } from '@/infrastructure/database/prisma.service';
-import { PosRepository } from '../domain/pos.repository.interface';
+
 import { PosSession } from '../domain/pos-session.entity';
+import { PosRepository } from '../domain/pos.repository.interface';
 
 @Injectable()
 export class PrismaPosRepository implements PosRepository {

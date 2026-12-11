@@ -7,34 +7,36 @@ import {
   Optional,
 } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
-import {
-  IPurchasingRepository,
-  PURCHASING_REPOSITORY,
-} from '../domain/purchasing.repository.interface';
-import { PurchaseInvoice, PurchaseInvoiceStatus } from '../domain/purchase-invoice.entity';
-import { purchaseInvoiceStateMachine } from '../domain/purchase-invoice-state-machine';
-import { CreateDocumentUseCase } from '@/modules/document-engine/application/create-document.use-case';
-import {
-  DocumentType,
-  canonicalDocumentLineTaxRate,
-} from '@/modules/document-engine/domain/document.entity';
-import { PrismaService } from '@/infrastructure/database/prisma.service';
+
 import { AuditService } from '@/common/audit/audit.service';
 import { OperationIdempotencyService } from '@/common/idempotency/operation-idempotency.service';
 import { normalizeCurrency } from '@/common/utils/currency';
+import { PrismaService } from '@/infrastructure/database/prisma.service';
 import { CashMovementService } from '@/modules/cash-payments/application/cash-movement.service';
 import { PaymentLineService } from '@/modules/cash-payments/application/payment-line.service';
 import {
   PaymentRateService,
   type ResolvedPaymentRate,
 } from '@/modules/cash-payments/application/payment-rate.service';
+import { CreateDocumentUseCase } from '@/modules/document-engine/application/create-document.use-case';
+import {
+  DocumentType,
+  canonicalDocumentLineTaxRate,
+} from '@/modules/document-engine/domain/document.entity';
 import { CurrencyConfigService } from '@/modules/localization/application/currency-config.service';
+
+import { purchaseInvoiceStateMachine } from '../domain/purchase-invoice-state-machine';
+import { PurchaseInvoice, PurchaseInvoiceStatus } from '../domain/purchase-invoice.entity';
+import {
+  IPurchasingRepository,
+  PURCHASING_REPOSITORY,
+} from '../domain/purchasing.repository.interface';
 import { PurchasingFxService } from './purchasing-fx.service';
-import { ThreeWayMatchService, type InvoiceLineForMatch } from './three-way-match.service';
 import {
   SupplierPaymentPolicyService,
   type ResolvedSupplierPaymentPolicy,
 } from './supplier-payment-policy.service';
+import { ThreeWayMatchService, type InvoiceLineForMatch } from './three-way-match.service';
 
 export interface CreatePurchaseInvoiceLineTaxInput {
   taxType: string;

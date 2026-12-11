@@ -1,5 +1,6 @@
-import type { ReactNode } from 'react';
 import { ChevronDown, ChevronUp, GripVertical } from 'lucide-react';
+import type { ReactNode } from 'react';
+
 import type { DashboardSection } from '../store/reports-store';
 
 interface DashboardSectionShellProps {

@@ -1,6 +1,6 @@
 import { SubmitFiscalDocumentUseCase } from '@/modules/fiscal/application/submit-fiscal-document.use-case';
-import { FiscalStatus } from '@/modules/fiscal/domain/fiscal-state-machine';
 import { FiscalSubmissionError } from '@/modules/fiscal/domain/fiscal-error-classification';
+import { FiscalStatus } from '@/modules/fiscal/domain/fiscal-state-machine';
 
 describe('SubmitFiscalDocumentUseCase retry classification', () => {
   it('marks transient driver failure as retryable_failed', async () => {

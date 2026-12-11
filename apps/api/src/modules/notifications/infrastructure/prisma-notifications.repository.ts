@@ -1,5 +1,7 @@
 import { Injectable } from '@nestjs/common';
+
 import { PrismaService } from '@/infrastructure/database/prisma.service';
+
 import { Notification } from '../domain/notification.entity';
 import {
   NotificationFilters,

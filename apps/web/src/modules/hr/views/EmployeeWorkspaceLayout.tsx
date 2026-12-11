@@ -1,5 +1,6 @@
-import { Outlet } from 'react-router-dom';
 import { Building2, Calculator, Clock3, HandCoins, Play, Users } from 'lucide-react';
+import { Outlet } from 'react-router-dom';
+
 import { Tabs } from '@/core/components/Tabs';
 import { useTranslation } from '@/shared/hooks/useTranslation';
 

@@ -1,5 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { Prisma, SystemEventSeverity } from '@prisma/client';
+
 import { PrismaService } from '@/infrastructure/database/prisma.service';
 
 export interface SystemEventFilter {

@@ -1,9 +1,10 @@
 import { BadRequestException, NotFoundException } from '@nestjs/common';
 import { validate } from 'class-validator';
-import { ProductService } from '../../../src/modules/inventory/application/product.service';
+
 import { ProductCategoryService } from '../../../src/modules/inventory/application/product-category.service';
-import { WarehouseService } from '../../../src/modules/inventory/application/warehouse.service';
+import { ProductService } from '../../../src/modules/inventory/application/product.service';
 import { StorageLocationService } from '../../../src/modules/inventory/application/storage-location.service';
+import { WarehouseService } from '../../../src/modules/inventory/application/warehouse.service';
 import {
   AdjustStockDto,
   CreateProductDto,

@@ -1,8 +1,9 @@
-import { Test, TestingModule } from '@nestjs/testing';
 import { getQueueToken } from '@nestjs/bullmq';
+import { Test, TestingModule } from '@nestjs/testing';
+
+import { PrismaService } from '../../../src/infrastructure/database/prisma.service';
 import { ReportExportService } from '../../../src/modules/reports/application/report-export.service';
 import { REPORTS_REPOSITORY } from '../../../src/modules/reports/domain/report.repository.interface';
-import { PrismaService } from '../../../src/infrastructure/database/prisma.service';
 
 describe('ReportExportService', () => {
   let service: ReportExportService;

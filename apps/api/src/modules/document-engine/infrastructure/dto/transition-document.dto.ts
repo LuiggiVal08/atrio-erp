@@ -1,6 +1,7 @@
-import { IsEnum, IsNumber, IsOptional, IsString, IsArray, ValidateNested } from 'class-validator';
-import { Type } from 'class-transformer';
 import { OmitType } from '@nestjs/swagger';
+import { Type } from 'class-transformer';
+import { IsEnum, IsNumber, IsOptional, IsString, IsArray, ValidateNested } from 'class-validator';
+
 import { DocumentStatus } from '../../domain/document.entity';
 import { CreateDocumentLineDto } from './create-document.dto';
 

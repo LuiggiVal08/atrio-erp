@@ -11,12 +11,14 @@ import {
   BadRequestException,
 } from '@nestjs/common';
 import { ApiTags, ApiBearerAuth, ApiOperation } from '@nestjs/swagger';
-import { CreateRoleUseCase } from '../application/create-role.use-case';
-import { ManageRoleUseCase } from '../application/manage-role.use-case';
-import { ListPermissionsUseCase } from '../application/list-permissions.use-case';
-import { CreateRoleDto } from './dto/create-role.dto';
-import { AssignRoleDto } from './dto/assign-role.dto';
+
 import { JwtAuthGuard } from '@/common/auth/jwt-auth.guard';
+
+import { CreateRoleUseCase } from '../application/create-role.use-case';
+import { ListPermissionsUseCase } from '../application/list-permissions.use-case';
+import { ManageRoleUseCase } from '../application/manage-role.use-case';
+import { AssignRoleDto } from './dto/assign-role.dto';
+import { CreateRoleDto } from './dto/create-role.dto';
 
 @ApiTags('RBAC')
 @UseGuards(JwtAuthGuard)

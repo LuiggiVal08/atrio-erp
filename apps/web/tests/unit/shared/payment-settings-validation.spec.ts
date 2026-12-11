@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+
 import { bankAccountFormSchema } from '@/shared/validation/bank-account';
 import { paymentMethodFormSchema } from '@/shared/validation/payment-method';
 

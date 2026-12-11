@@ -1,3 +1,5 @@
+import { CompensationType, EmploymentReason } from '@prisma/client';
+import { Type } from 'class-transformer';
 import {
   IsArray,
   IsNumber,
@@ -10,8 +12,6 @@ import {
   Matches,
   IsString,
 } from 'class-validator';
-import { Type } from 'class-transformer';
-import { CompensationType, EmploymentReason } from '@prisma/client';
 
 export class CompensationComponentDto {
   @IsEnum(CompensationType) type!: CompensationType;

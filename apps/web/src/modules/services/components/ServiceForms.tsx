@@ -1,7 +1,9 @@
 import { useEffect, useRef } from 'react';
+
 import { FormInput, FormSelect, type AnyReactForm, type FormSelectOption } from '@/shared/form';
 import { useTranslation } from '@/shared/hooks/useTranslation';
 import { periodicityOptions } from '@/shared/validation/services';
+
 import type { ServiceItem } from '../hooks/useServices';
 
 type EditableForm = AnyReactForm & {

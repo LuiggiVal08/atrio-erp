@@ -1,4 +1,5 @@
 import { BadRequestException, NotFoundException } from '@nestjs/common';
+
 import { PrismaInventoryRepository } from '../../../src/modules/inventory/infrastructure/prisma-inventory.repository';
 
 function setup(options: { lotNumber?: string | null; reserved?: boolean; status?: string } = {}) {

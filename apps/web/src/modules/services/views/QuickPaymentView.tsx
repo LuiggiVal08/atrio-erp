@@ -1,15 +1,17 @@
-import { useMemo, useState } from 'react';
 import { useForm, useStore } from '@tanstack/react-form';
+import { useMemo, useState } from 'react';
+
 import { ListPage } from '@/core/components/ListPage';
-import { applyServerErrors, resolveServerErrorMessage } from '@/shared/form';
-import { useTranslation } from '@/shared/hooks/useTranslation';
-import { useBaseCurrency } from '@/shared/hooks/useBaseCurrency';
-import { getCurrencyOptions } from '@/shared/lib/currency';
-import { quickPaymentFormSchema, type QuickPaymentFormValues } from '@/shared/validation/services';
 import { useBankAccounts } from '@/modules/cash/hooks/useBankAccounts';
 import { useCashRegisters } from '@/modules/cash/hooks/useCashRegisters';
 import { useWallets } from '@/modules/cash/hooks/useWallets';
 import { useBranches } from '@/modules/inventory/hooks/useBranches';
+import { applyServerErrors, resolveServerErrorMessage } from '@/shared/form';
+import { useBaseCurrency } from '@/shared/hooks/useBaseCurrency';
+import { useTranslation } from '@/shared/hooks/useTranslation';
+import { getCurrencyOptions } from '@/shared/lib/currency';
+import { quickPaymentFormSchema, type QuickPaymentFormValues } from '@/shared/validation/services';
+
 import { BillsButton, CatalogButton } from '../components/NavigationButtons';
 import { QuickPaymentForm } from '../components/QuickPaymentForm';
 import { useQuickServicePayment, useServices } from '../hooks/useServices';

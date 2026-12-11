@@ -1,8 +1,10 @@
-import { useRef, useCallback, useMemo, useEffect, useState } from 'react';
 import { useVirtualizer } from '@tanstack/react-virtual';
 import { ChevronUp, ChevronDown, ChevronsUpDown, Inbox } from 'lucide-react';
-import { useTranslation } from '@/shared/hooks/useTranslation';
+import { useRef, useCallback, useMemo, useEffect, useState } from 'react';
+
 import { compareSortValues } from '@/shared/hooks/useTableSort';
+import { useTranslation } from '@/shared/hooks/useTranslation';
+
 import { EmptyState } from './EmptyState';
 import { Skeleton } from './Skeleton';
 

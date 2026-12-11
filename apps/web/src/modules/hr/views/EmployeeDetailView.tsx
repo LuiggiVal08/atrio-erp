@@ -1,8 +1,9 @@
-import { useTranslation } from '@/shared/hooks/useTranslation';
-import { useNavigate, useParams, Link } from 'react-router-dom';
 import { ArrowLeft, CalendarDays, BadgeCheck } from 'lucide-react';
-import { useEmployee } from '@/modules/hr/hooks/useEmployees';
+import { useNavigate, useParams, Link } from 'react-router-dom';
+
 import { ModuleSkeleton } from '@/core/components/ModuleSkeleton';
+import { useEmployee } from '@/modules/hr/hooks/useEmployees';
+import { useTranslation } from '@/shared/hooks/useTranslation';
 
 export function EmployeeDetailView() {
   const { t } = useTranslation();

@@ -1,8 +1,9 @@
 import '@testing-library/jest-dom/vitest';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { ThemeSwitcher } from '@/core/components/ThemeSwitcher';
+
 import { BackdropAtmosphere } from '@/core/components/BackdropAtmosphere';
+import { ThemeSwitcher } from '@/core/components/ThemeSwitcher';
 import { useThemeStore } from '@/core/store/theme-store';
 
 vi.mock('@heroui/react', () => ({

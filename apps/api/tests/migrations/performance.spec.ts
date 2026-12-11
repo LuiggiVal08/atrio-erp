@@ -1,7 +1,8 @@
-import { PrismaService } from '@/infrastructure/database/prisma.service';
 import { Test, TestingModule } from '@nestjs/testing';
-import { DatabaseModule } from '@/infrastructure/database/database.module';
+
 import { PrismaPartnerRepository } from '@/core/business-partners/infrastructure/prisma-partner.repository';
+import { DatabaseModule } from '@/infrastructure/database/database.module';
+import { PrismaService } from '@/infrastructure/database/prisma.service';
 
 describe('Migration Performance', () => {
   let prisma: PrismaService;

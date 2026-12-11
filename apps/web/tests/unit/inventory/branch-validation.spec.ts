@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+
 import { branchFormSchema } from '@/shared/validation/branch';
 
 const base = {

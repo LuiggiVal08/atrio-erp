@@ -1,12 +1,14 @@
-import { useDeferredValue, useMemo, useState } from 'react';
-import { useTranslation } from '@/shared/hooks/useTranslation';
-import { useNavigate } from 'react-router-dom';
 import { ChevronDown, ChevronUp, ChevronsUpDown, RotateCw, Trash2 } from 'lucide-react';
+import { useDeferredValue, useMemo, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
+
 import { ListPagination } from '@/core/components/ListPagination';
 import { StatusPill } from '@/core/components/StatusPill';
 import { usePagination } from '@/shared/hooks/usePagination';
-import { Avatar } from '@/shared/ui/Avatar';
 import { compareSortValues } from '@/shared/hooks/useTableSort';
+import { useTranslation } from '@/shared/hooks/useTranslation';
+import { Avatar } from '@/shared/ui/Avatar';
+
 import { useUsers, useDeleteUser } from '../hooks/useUsers';
 
 type SortKey = 'name' | 'email' | 'roles' | 'status' | 'lastLoginAt';

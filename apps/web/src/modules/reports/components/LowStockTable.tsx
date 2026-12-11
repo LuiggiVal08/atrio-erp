@@ -1,10 +1,12 @@
-import { useMemo, useState } from 'react';
 import { ArrowRight, ChevronDown, ChevronUp, ChevronsUpDown } from 'lucide-react';
+import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { useLowStock } from '../hooks/useDashboard';
+
 import { TableSkeleton } from '@/core/components/TableSkeleton';
-import { useTranslation } from '@/shared/hooks/useTranslation';
 import { compareSortValues } from '@/shared/hooks/useTableSort';
+import { useTranslation } from '@/shared/hooks/useTranslation';
+
+import { useLowStock } from '../hooks/useDashboard';
 
 type SortKey = 'product' | 'sku' | 'warehouse' | 'quantity';
 

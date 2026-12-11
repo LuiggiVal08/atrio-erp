@@ -1,12 +1,14 @@
+import { ArrowLeft, Receipt, RotateCw, ShoppingBag } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { ArrowLeft, Receipt, RotateCw, ShoppingBag } from 'lucide-react';
-import { VirtualGrid, type GridColumn } from '@/core/components/VirtualGrid';
+
 import { ListPagination } from '@/core/components/ListPagination';
+import { VirtualGrid, type GridColumn } from '@/core/components/VirtualGrid';
+import { useClients } from '@/shared/hooks/useClients';
 import { usePagination } from '@/shared/hooks/usePagination';
 import { compareSortValues } from '@/shared/hooks/useTableSort';
 import { formatMoney } from '@/shared/lib/format';
-import { useClients } from '@/shared/hooks/useClients';
+
 import { useSalesInvoices } from '../hooks/useSalesInvoices';
 
 const STATUS_OPTIONS = [

@@ -9,19 +9,20 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { ApiTags, ApiOperation } from '@nestjs/swagger';
+
 import { JwtAuthGuard } from '@/common/auth/jwt-auth.guard';
 import { RbacGuard } from '@/common/auth/rbac.guard';
 import { RequirePermission } from '@/common/auth/require-permission.decorator';
 import { CurrentUser } from '@/common/decorators/current-user.decorator';
-import { FiscalService } from '../domain/fiscal.service';
+
 import { FiscalProcessorService } from '../application/fiscal-processor.service';
 import { PrepareFiscalDocumentUseCase } from '../application/prepare-fiscal-document.use-case';
 import { SubmitFiscalDocumentUseCase } from '../application/submit-fiscal-document.use-case';
-
 import {
   FISCAL_DOCUMENT_REPOSITORY,
   type FiscalDocumentRepository,
 } from '../domain/fiscal-document.repository.interface';
+import { FiscalService } from '../domain/fiscal.service';
 
 @ApiTags('Fiscal')
 @Controller('fiscal')

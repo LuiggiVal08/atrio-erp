@@ -6,29 +6,31 @@ import {
   Optional,
 } from '@nestjs/common';
 import { EventEmitter2 } from '@nestjs/event-emitter';
-import { normalizeCurrency } from '@/common/utils/currency';
+
 import { OperationIdempotencyService } from '@/common/idempotency/operation-idempotency.service';
+import { normalizeCurrency } from '@/common/utils/currency';
 import { PrismaService } from '@/infrastructure/database/prisma.service';
+import { CashBalanceService } from '@/modules/cash-payments/application/cash-balance.service';
 import {
   PaymentDestinationService,
   type PaymentDestination,
 } from '@/modules/cash-payments/application/payment-destination.service';
-import { PaymentRateService } from '@/modules/cash-payments/application/payment-rate.service';
-import { CashBalanceService } from '@/modules/cash-payments/application/cash-balance.service';
 import { PaymentLineService } from '@/modules/cash-payments/application/payment-line.service';
+import { PaymentRateService } from '@/modules/cash-payments/application/payment-rate.service';
 import { normalizePaymentMethodType } from '@/modules/cash-payments/domain/payment-method.entity';
+import {
+  calculateDocumentTotals,
+  calculateLineTotals,
+} from '@/modules/document-engine/domain/document.entity';
+import { assertPriceMargin } from '@/modules/inventory/domain/price-margin';
+import { resolveSaleMovementReason } from '@/modules/inventory/domain/stock-movement-reason';
 import {
   CurrencyConfigService,
   type PricingCurrency,
 } from '@/modules/localization/application/currency-config.service';
 import { TaxPolicyService } from '@/modules/localization/application/tax-policy.service';
-import { assertPriceMargin } from '@/modules/inventory/domain/price-margin';
-import { resolveSaleMovementReason } from '@/modules/inventory/domain/stock-movement-reason';
-import {
-  calculateDocumentTotals,
-  calculateLineTotals,
-} from '@/modules/document-engine/domain/document.entity';
 import { SalesPriceListService } from '@/modules/sales/application/sales-price-list.service';
+
 import { PosRepository } from '../domain/pos.repository.interface';
 
 interface PaymentAllocation {

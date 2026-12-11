@@ -1,4 +1,5 @@
 import { ChevronLeft, ChevronRight } from 'lucide-react';
+
 import { useTranslation } from '@/shared/hooks/useTranslation';
 
 interface ListPaginationProps {

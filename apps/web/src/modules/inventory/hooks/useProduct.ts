@@ -1,8 +1,9 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+
 import { usePermission } from '@/core/auth/usePermission';
-import api from '@/shared/lib/api/client';
-import { useTenantStore } from '@/core/tenant/store';
 import { txQueryOptions, refQueryOptions } from '@/core/lib/query-defaults';
+import { useTenantStore } from '@/core/tenant/store';
+import api from '@/shared/lib/api/client';
 
 export function useProduct(id: string) {
   const tenantId = useTenantStore((state) => state.activeTenantId);

@@ -1,9 +1,9 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
 import { Calculator, Copy } from 'lucide-react';
-import type { CurrencyRate } from '@/modules/localization/hooks/useCurrencyRates';
-import { useTenantCurrencies } from '@/modules/localization/hooks/useCurrencyConfig';
+import { useEffect, useMemo, useRef, useState } from 'react';
+
 import { toastService } from '@/core/services/toast-service';
-import { formatNumber } from '@/shared/lib/format';
+import { useTenantCurrencies } from '@/modules/localization/hooks/useCurrencyConfig';
+import type { CurrencyRate } from '@/modules/localization/hooks/useCurrencyRates';
 import {
   getCurrencyDigits,
   getCurrencyLocale,
@@ -15,6 +15,7 @@ import {
   resolveConversionRateDetails,
   type ConversionRateDetails,
 } from '@/shared/lib/currency-conversion';
+import { formatNumber } from '@/shared/lib/format';
 
 interface RateCalculatorProps {
   rates: readonly CurrencyRate[];

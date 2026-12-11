@@ -1,5 +1,3 @@
-import { Suspense, useEffect } from 'react';
-import { Routes, Route, Navigate, useLocation, useParams } from 'react-router-dom';
 import {
   ShoppingCart,
   ShoppingBag,
@@ -14,17 +12,21 @@ import {
   ScrollText,
   Receipt,
 } from 'lucide-react';
-import { useAuthStore } from '@/core/auth/store';
-import { useSidebarStore } from '@/core/store/sidebar-store';
-import api from '@/shared/lib/api/client';
-import { Layout } from '@/core/components/Layout';
-import { ModuleSkeleton } from '@/core/components/ModuleSkeleton';
-import { ErrorBoundary } from '@/core/components/ErrorBoundary';
+import { Suspense, useEffect } from 'react';
+import { Routes, Route, Navigate, useLocation, useParams } from 'react-router-dom';
+
 import { LoginView } from '@/core/auth/LoginView';
 import { ProfileView } from '@/core/auth/ProfileView';
+import { useAuthStore } from '@/core/auth/store';
+import { ErrorBoundary } from '@/core/components/ErrorBoundary';
+import { Layout } from '@/core/components/Layout';
+import { ModuleSkeleton } from '@/core/components/ModuleSkeleton';
 import { HelpCenterView } from '@/core/help/HelpCenterView';
+import { useSidebarStore } from '@/core/store/sidebar-store';
 import { LandingPage } from '@/landing/LandingPage';
+import api from '@/shared/lib/api/client';
 import { lazyWithRetry } from '@/shared/lib/lazy-with-retry';
+
 import { LegacyRouteRedirect } from './LegacyRouteRedirect';
 
 const InventoryModule = lazyWithRetry(() => import('@/modules/inventory'));

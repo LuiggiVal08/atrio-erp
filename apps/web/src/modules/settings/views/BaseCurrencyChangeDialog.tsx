@@ -1,12 +1,13 @@
 import { useEffect, useState } from 'react';
+
 import { Modal } from '@/core/components/Modal';
-import { useTranslation } from '@/shared/hooks/useTranslation';
-import { formatMoney, formatRate } from '@/shared/lib/format';
-import { getCurrencyLabel } from '@/shared/lib/currency';
 import {
   useBaseCurrencyChangePreview,
   useChangeBaseCurrency,
 } from '@/modules/localization/hooks/useCurrencyConfig';
+import { useTranslation } from '@/shared/hooks/useTranslation';
+import { getCurrencyLabel } from '@/shared/lib/currency';
+import { formatMoney, formatRate } from '@/shared/lib/format';
 
 interface BaseCurrencyChangeDialogProps {
   open: boolean;

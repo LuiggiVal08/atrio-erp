@@ -1,10 +1,12 @@
 import { useRef, useCallback, useMemo, type ChangeEvent } from 'react';
+
 import {
   findIdentificationType,
   DOCUMENT_TYPE_GROUPS,
   resolveCode,
   getTypeFromCode,
 } from '@/shared/lib/identification-types';
+
 import { FieldLabel } from './FieldLabel';
 
 interface DocumentInputProps {

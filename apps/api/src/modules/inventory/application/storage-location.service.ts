@@ -5,6 +5,7 @@ import {
   Inject,
   NotFoundException,
 } from '@nestjs/common';
+
 import { InventoryRepository } from '../domain/inventory.repository.interface';
 import { StorageLocation, StorageLocationType } from '../domain/storage-location.entity';
 

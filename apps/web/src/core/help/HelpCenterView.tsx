@@ -1,5 +1,6 @@
 import { ArrowRight, Mail } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
+
 import { useTranslation } from '@/shared/hooks/useTranslation';
 
 const FAQ_COUNT = 4;

@@ -1,6 +1,7 @@
 import '@testing-library/jest-dom/vitest';
 import { render, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
+
 import { ThermalReceipt } from '@/modules/pos/components/ThermalReceipt';
 import type { LastSale } from '@/modules/pos/store/pos-store';
 

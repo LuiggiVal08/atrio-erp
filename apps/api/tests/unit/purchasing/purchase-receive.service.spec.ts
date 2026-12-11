@@ -1,6 +1,7 @@
 import { Prisma } from '@prisma/client';
-import { PrismaPurchasingRepository } from '../../../src/modules/purchasing/infrastructure/prisma-purchasing.repository';
+
 import { PurchaseOrderService } from '../../../src/modules/purchasing/application/purchase-order.service';
+import { PrismaPurchasingRepository } from '../../../src/modules/purchasing/infrastructure/prisma-purchasing.repository';
 
 const context = { tenantId: 't1', userId: 'u1' };
 const op1 = 'f47a322a-e15a-41c9-bab4-688774d9aa65';

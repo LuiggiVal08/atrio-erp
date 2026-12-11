@@ -1,7 +1,8 @@
 import { useMutation, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query';
-import api from '@/shared/lib/api/client';
-import { useTenantStore } from '@/core/tenant/store';
+
 import { txQueryOptions } from '@/core/lib/query-defaults';
+import { useTenantStore } from '@/core/tenant/store';
+import api from '@/shared/lib/api/client';
 
 export const PRODUCT_IMAGE_ACCEPT = '.jpg,.jpeg,.png,.webp,.gif';
 export function isSupportedProductImage(file: File) {

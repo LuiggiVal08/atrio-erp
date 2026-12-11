@@ -1,4 +1,5 @@
 import { BadRequestException } from '@nestjs/common';
+
 import { CashSessionService } from '../../../src/modules/cash-payments/application/cash-session.service';
 
 describe('CashSessionService', () => {

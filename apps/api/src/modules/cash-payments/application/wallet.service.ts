@@ -1,10 +1,12 @@
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
-import { PrismaService } from '@/infrastructure/database/prisma.service';
+
 import { normalizeCurrency } from '@/common/utils/currency';
+import { PrismaService } from '@/infrastructure/database/prisma.service';
+
 import { WALLET_PROVIDERS, type WalletProvider } from '../infrastructure/dto/cash-payments.dto';
 import { PrismaCashPaymentsRepository } from '../infrastructure/prisma-cash-payments.repository';
-import { resolveMovementReferences } from './movement-reference.helper';
 import { parseMovementDateRange } from './movement-date-filter.helper';
+import { resolveMovementReferences } from './movement-reference.helper';
 
 @Injectable()
 export class WalletService {

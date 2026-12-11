@@ -1,8 +1,8 @@
-import { PrismaProductionRepository } from '../../../src/modules/production/infrastructure/prisma-production.repository';
 import {
   ProductionEntryData,
   ProductionEntryKind,
 } from '../../../src/modules/production/domain/production-entry.entity';
+import { PrismaProductionRepository } from '../../../src/modules/production/infrastructure/prisma-production.repository';
 
 const makeEntry = (overrides: Partial<ProductionEntryData> = {}): ProductionEntryData => ({
   id: 'entry-1',

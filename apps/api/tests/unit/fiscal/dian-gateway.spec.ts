@@ -1,5 +1,5 @@
-import { DianGatewayService } from '@/modules/fiscal/infrastructure/drivers/dian/dian-gateway.service';
 import type { CanonicalFiscalPayload } from '@/modules/fiscal/domain/canonical-fiscal-document';
+import { DianGatewayService } from '@/modules/fiscal/infrastructure/drivers/dian/dian-gateway.service';
 import type { DianSoapClient } from '@/modules/fiscal/infrastructure/drivers/dian/dian-soap-client.interface';
 
 const payload = {

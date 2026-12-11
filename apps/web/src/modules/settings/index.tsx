@@ -1,4 +1,5 @@
 import { Routes, Route } from 'react-router-dom';
+
 import { TenantSettingsView } from './views/TenantSettingsView';
 
 export function SettingsModule() {

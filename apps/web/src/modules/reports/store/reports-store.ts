@@ -1,5 +1,7 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
+
+import { DEFAULT_DASHBOARD_KPIS, normalizeDashboardKpis, type KpiId } from '../lib/dashboard-kpis';
 import {
   DEFAULT_DASHBOARD_LAYOUT,
   cycleDashboardSectionWidth,
@@ -12,7 +14,6 @@ import {
   toggleDashboardSection,
 } from '../lib/dashboard-layout';
 import type { DashboardLayout, DashboardSection } from '../lib/dashboard-layout';
-import { DEFAULT_DASHBOARD_KPIS, normalizeDashboardKpis, type KpiId } from '../lib/dashboard-kpis';
 
 export {
   DASHBOARD_COLS,

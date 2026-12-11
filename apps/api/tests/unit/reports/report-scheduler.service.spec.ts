@@ -1,5 +1,6 @@
-import { Test, TestingModule } from '@nestjs/testing';
 import { getQueueToken } from '@nestjs/bullmq';
+import { Test, TestingModule } from '@nestjs/testing';
+
 import { ReportSchedulerService } from '../../../src/modules/reports/application/report-scheduler.service';
 import { REPORTS_REPOSITORY } from '../../../src/modules/reports/domain/report.repository.interface';
 

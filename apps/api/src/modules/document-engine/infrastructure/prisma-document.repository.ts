@@ -1,11 +1,13 @@
 import { Injectable } from '@nestjs/common';
+
 import { PrismaService } from '@/infrastructure/database/prisma.service';
+
+import { Document, DocumentLine, DocumentStatus, DocumentType } from '../domain/document.entity';
 import {
   DocumentRepository,
   DocumentFilters,
   PaginatedResult,
 } from '../domain/document.repository.interface';
-import { Document, DocumentLine, DocumentStatus, DocumentType } from '../domain/document.entity';
 
 @Injectable()
 export class PrismaDocumentRepository implements DocumentRepository {

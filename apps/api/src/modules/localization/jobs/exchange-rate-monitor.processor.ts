@@ -1,6 +1,7 @@
 import { Processor, WorkerHost } from '@nestjs/bullmq';
 import { Injectable } from '@nestjs/common';
 import { Job } from 'bullmq';
+
 import { ExchangeRateMonitorService } from '../application/exchange-rate-monitor.service';
 
 @Processor('exchange-rate-monitor')

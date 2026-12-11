@@ -1,7 +1,9 @@
 import { Injectable } from '@nestjs/common';
-import { PrismaService } from '@/infrastructure/database/prisma.service';
-import { AuthRepository, UserCredentials } from '../domain/auth.repository.interface';
+
 import { validateUuid } from '@/common/utils/validation';
+import { PrismaService } from '@/infrastructure/database/prisma.service';
+
+import { AuthRepository, UserCredentials } from '../domain/auth.repository.interface';
 
 @Injectable()
 export class PrismaAuthRepository implements AuthRepository {

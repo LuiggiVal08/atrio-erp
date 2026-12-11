@@ -1,26 +1,28 @@
-import { useMemo, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
 import { useForm, useStore } from '@tanstack/react-form';
 import { RotateCcw, Plus, CheckCircle2, RotateCw, ArrowLeft } from 'lucide-react';
+import { useMemo, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
+
+import { ListPagination } from '@/core/components/ListPagination';
 import { Modal } from '@/core/components/Modal';
 import { VirtualGrid, type GridColumn } from '@/core/components/VirtualGrid';
-import { ListPagination } from '@/core/components/ListPagination';
+import { toastService } from '@/core/services/toast-service';
+import { useCashRegisters } from '@/modules/cash/hooks/useCashRegisters';
+import { useWarehouses } from '@/modules/inventory/hooks/useWarehouses';
+import { FormInput, FormSelect } from '@/shared/form';
+import { useBaseCurrency } from '@/shared/hooks/useBaseCurrency';
 import { usePagination } from '@/shared/hooks/usePagination';
 import { compareSortValues } from '@/shared/hooks/useTableSort';
 import { formatMoney } from '@/shared/lib/format';
-import { useBaseCurrency } from '@/shared/hooks/useBaseCurrency';
-import { toastService } from '@/core/services/toast-service';
+import { salesReturnSchema, type SalesReturnValues } from '@/shared/validation/sales-return';
+
+import { useProductSearch } from '../hooks/useProductSearch';
 import { useSalesInvoices } from '../hooks/useSalesInvoices';
 import {
   useSalesReturns,
   useCreateSalesReturn,
   useUpdateSalesReturnStatus,
 } from '../hooks/useSalesReturns';
-import { useWarehouses } from '@/modules/inventory/hooks/useWarehouses';
-import { useCashRegisters } from '@/modules/cash/hooks/useCashRegisters';
-import { useProductSearch } from '../hooks/useProductSearch';
-import { FormInput, FormSelect } from '@/shared/form';
-import { salesReturnSchema, type SalesReturnValues } from '@/shared/validation/sales-return';
 
 export function SalesReturnListView() {
   const baseCurrency = useBaseCurrency();

@@ -5,7 +5,13 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
+
+import { normalizeCurrency } from '@/common/utils/currency';
 import { PrismaService } from '@/infrastructure/database/prisma.service';
+import { GeoService } from '@/modules/geo/application/geo.service';
+
+import { Branch } from '../domain/branch.entity';
+import { buildInternalEan13 } from '../domain/internal-barcode';
 import {
   InventoryRepository,
   WarehouseSummary,
@@ -17,17 +23,13 @@ import {
 } from '../domain/inventory.repository.interface';
 import { ProductCategory } from '../domain/product-category.entity';
 import { Product, ProductInventoryBehavior } from '../domain/product.entity';
-import { Warehouse } from '../domain/warehouse.entity';
-import { StorageLocation, StorageLocationType } from '../domain/storage-location.entity';
-import { Branch } from '../domain/branch.entity';
-import { Stock } from '../domain/stock.entity';
+import { ReorderPoint } from '../domain/reorder-point.entity';
+import { resolveStockMovementReason } from '../domain/stock-movement-reason';
 import { StockMovement } from '../domain/stock-movement.entity';
 import { StockTransfer } from '../domain/stock-transfer.entity';
-import { ReorderPoint } from '../domain/reorder-point.entity';
-import { buildInternalEan13 } from '../domain/internal-barcode';
-import { resolveStockMovementReason } from '../domain/stock-movement-reason';
-import { normalizeCurrency } from '@/common/utils/currency';
-import { GeoService } from '@/modules/geo/application/geo.service';
+import { Stock } from '../domain/stock.entity';
+import { StorageLocation, StorageLocationType } from '../domain/storage-location.entity';
+import { Warehouse } from '../domain/warehouse.entity';
 
 const productInclude = {
   brand: { select: { name: true } },

@@ -1,7 +1,9 @@
 import { Injectable } from '@nestjs/common';
+
 import { PrismaService } from '@/infrastructure/database/prisma.service';
-import { SalesReturnRepository } from '../domain/sales-return.repository.interface';
+
 import { SalesReturn } from '../domain/sales-return.entity';
+import { SalesReturnRepository } from '../domain/sales-return.repository.interface';
 
 @Injectable()
 export class PrismaSalesReturnRepository implements SalesReturnRepository {

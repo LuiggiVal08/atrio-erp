@@ -1,11 +1,13 @@
 import { useMemo } from 'react';
-import { useCashDenominations, type CashDenomination } from './useCashSession';
+
 import {
   useTenantCurrencies,
   type TenantCurrency,
 } from '@/modules/localization/hooks/useCurrencyConfig';
 import { useBaseCurrency } from '@/shared/hooks/useBaseCurrency';
 import { normalizeCurrency } from '@/shared/lib/currency';
+
+import { useCashDenominations, type CashDenomination } from './useCashSession';
 
 export function buildCashCurrencyOptions(
   baseCurrency: string,

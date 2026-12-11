@@ -1,5 +1,6 @@
-import { useTranslation } from '@/shared/hooks/useTranslation';
 import { useState } from 'react';
+
+import { useTranslation } from '@/shared/hooks/useTranslation';
 
 export type DocumentStatus =
   | 'draft'

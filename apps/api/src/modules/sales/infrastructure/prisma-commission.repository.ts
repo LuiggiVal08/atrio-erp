@@ -1,7 +1,9 @@
 import { Injectable } from '@nestjs/common';
+
 import { PrismaService } from '@/infrastructure/database/prisma.service';
-import { CommissionRepository } from '../domain/commission.repository.interface';
+
 import { Commission } from '../domain/commission.entity';
+import { CommissionRepository } from '../domain/commission.repository.interface';
 
 @Injectable()
 export class PrismaCommissionRepository implements CommissionRepository {

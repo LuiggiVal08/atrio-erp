@@ -1,14 +1,12 @@
+import { Drawer } from '@heroui/react';
+import { useForm } from '@tanstack/react-form';
+import { ChevronDown, ChevronUp, ChevronsUpDown } from 'lucide-react';
 import { useDeferredValue, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { useForm } from '@tanstack/react-form';
-import { useTranslation } from '@/shared/hooks/useTranslation';
-import { useClientsPage } from '@/shared/hooks/useClients';
-import { useCreateClient } from '@/modules/client-vendor/hooks/useCreateClient';
-import { Drawer } from '@heroui/react';
+
 import { ListPage } from '@/core/components/ListPage';
 import { ListPagination } from '@/core/components/ListPagination';
-import { compareSortValues } from '@/shared/hooks/useTableSort';
-import { ChevronDown, ChevronUp, ChevronsUpDown } from 'lucide-react';
+import { useCreateClient } from '@/modules/client-vendor/hooks/useCreateClient';
 import {
   applyServerErrors,
   resolveServerErrorMessage,
@@ -18,6 +16,9 @@ import {
   FormInput,
   FormPhoneInput,
 } from '@/shared/form';
+import { useClientsPage } from '@/shared/hooks/useClients';
+import { compareSortValues } from '@/shared/hooks/useTableSort';
+import { useTranslation } from '@/shared/hooks/useTranslation';
 import { clientFormSchema, type ClientFormValues } from '@/shared/validation/client';
 
 interface ClientRow {

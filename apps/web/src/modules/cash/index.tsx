@@ -1,12 +1,14 @@
-import { Routes, Route, Navigate, Outlet } from 'react-router-dom';
 import { Wallet, Landmark, CreditCard, ClipboardCheck } from 'lucide-react';
+import { Routes, Route, Navigate, Outlet } from 'react-router-dom';
+
 import { Tabs } from '@/core/components/Tabs';
+
+import { BankAccountListView } from './views/BankAccountListView';
 import { CashAuditView } from './views/CashAuditView';
 import { CashRegisterListView } from './views/CashRegisterListView';
-import { CashSessionView } from './views/CashSessionView';
 import { CashReportView } from './views/CashReportView';
+import { CashSessionView } from './views/CashSessionView';
 import { PaymentMethodListView } from './views/PaymentMethodListView';
-import { BankAccountListView } from './views/BankAccountListView';
 
 export function CashModule() {
   return (

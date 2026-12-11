@@ -1,4 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach, beforeAll } from 'vitest';
+
 import { offlineQueue } from '@/modules/sales/services/offline-queue';
 import type { OfflineTransaction } from '@/modules/sales/services/offline-queue';
 

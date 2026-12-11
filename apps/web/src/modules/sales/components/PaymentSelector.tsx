@@ -1,14 +1,15 @@
-import { useTranslation } from '@/shared/hooks/useTranslation';
-import { getCurrencyOptions } from '@/shared/lib/currency';
-import { formatMoney } from '@/shared/lib/format';
-import { useBaseCurrency } from '@/shared/hooks/useBaseCurrency';
+import { Banknote, CreditCard, Smartphone, CircleEllipsis, Plus, Trash2 } from 'lucide-react';
+import { useMemo, useState } from 'react';
+
 import {
   usePOSStore,
   type PaymentMethod,
   type PaymentAllocation,
 } from '@/modules/sales/store/pos-store';
-import { Banknote, CreditCard, Smartphone, CircleEllipsis, Plus, Trash2 } from 'lucide-react';
-import { useMemo, useState } from 'react';
+import { useBaseCurrency } from '@/shared/hooks/useBaseCurrency';
+import { useTranslation } from '@/shared/hooks/useTranslation';
+import { getCurrencyOptions } from '@/shared/lib/currency';
+import { formatMoney } from '@/shared/lib/format';
 
 interface PaymentSelectorProps {
   onConfirm: () => void;

@@ -1,13 +1,14 @@
 import type { Prisma } from '@prisma/client';
+
+import { Branch } from './branch.entity';
 import { ProductCategory } from './product-category.entity';
 import { Product, ProductInventoryBehavior } from './product.entity';
-import { Warehouse } from './warehouse.entity';
-import { StorageLocation, StorageLocationType } from './storage-location.entity';
-import { Branch } from './branch.entity';
-import { Stock } from './stock.entity';
+import { ReorderPoint } from './reorder-point.entity';
 import { StockMovement } from './stock-movement.entity';
 import { StockTransfer } from './stock-transfer.entity';
-import { ReorderPoint } from './reorder-point.entity';
+import { Stock } from './stock.entity';
+import { StorageLocation, StorageLocationType } from './storage-location.entity';
+import { Warehouse } from './warehouse.entity';
 
 export interface WarehouseSummary {
   warehouseId: string;

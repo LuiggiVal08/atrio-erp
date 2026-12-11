@@ -1,5 +1,6 @@
-import { PrismaInventoryRepository } from '../../../src/modules/inventory/infrastructure/prisma-inventory.repository';
 import type { PrismaService } from '@/infrastructure/database/prisma.service';
+
+import { PrismaInventoryRepository } from '../../../src/modules/inventory/infrastructure/prisma-inventory.repository';
 
 function makePrisma() {
   return {

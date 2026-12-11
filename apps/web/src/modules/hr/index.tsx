@@ -1,4 +1,5 @@
 import { Navigate, Route, Routes } from 'react-router-dom';
+
 import { DepartmentListView } from '@/modules/hr/views/DepartmentListView';
 import { EmployeeDetailView } from '@/modules/hr/views/EmployeeDetailView';
 import { EmployeeFormView } from '@/modules/hr/views/EmployeeFormView';

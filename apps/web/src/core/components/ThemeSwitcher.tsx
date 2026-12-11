@@ -1,5 +1,7 @@
-import { useState } from 'react';
+import { Tooltip } from '@heroui/react';
 import { Palette, Monitor, Moon, Sun, Check } from 'lucide-react';
+import { useState } from 'react';
+
 import {
   useThemeStore,
   accentOptions,
@@ -7,7 +9,6 @@ import {
   type BackdropMode,
   type ThemeMode,
 } from '@/core/store/theme-store';
-import { Tooltip } from '@heroui/react';
 
 interface ThemeSwitcherProps {
   compact?: boolean;

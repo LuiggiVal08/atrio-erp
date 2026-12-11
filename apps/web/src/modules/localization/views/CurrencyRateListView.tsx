@@ -1,16 +1,26 @@
+import { useForm, useStore } from '@tanstack/react-form';
+import { RotateCw } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
+
+import { Drawer } from '@/core/components/Drawer';
+import { ListPagination } from '@/core/components/ListPagination';
 import { ModuleSkeleton } from '@/core/components/ModuleSkeleton';
 import { ReadErrorAlert } from '@/core/components/ReadErrorAlert';
-import { Drawer } from '@/core/components/Drawer';
-import { useForm, useStore } from '@tanstack/react-form';
-import { useTranslation } from '@/shared/hooks/useTranslation';
-import { useBaseCurrency } from '@/shared/hooks/useBaseCurrency';
-import { getActiveCurrencyOptions, getCurrencyLabel } from '@/shared/lib/currency';
+import { VirtualGrid, type GridColumn } from '@/core/components/VirtualGrid';
 import { useTenantStore } from '@/core/tenant/store';
 import { useTenant } from '@/modules/settings/hooks/useTenant';
+import { applyServerErrors, FormInput, FormSelect, resolveServerErrorMessage } from '@/shared/form';
+import { useBaseCurrency } from '@/shared/hooks/useBaseCurrency';
+import { usePagination } from '@/shared/hooks/usePagination';
+import { compareSortValues } from '@/shared/hooks/useTableSort';
+import { useTranslation } from '@/shared/hooks/useTranslation';
+import { getActiveCurrencyOptions, getCurrencyLabel } from '@/shared/lib/currency';
+import {
+  currencyRateFormSchema,
+  type CurrencyRateFormValues,
+} from '@/shared/validation/currency-rate';
+
 import { useTenantCurrencies } from '../hooks/useCurrencyConfig';
-import { RateSettingsCard } from './RateSettingsCard';
-import { CurrencyRateHistoryChart } from './CurrencyRateHistoryChart';
 import {
   useCurrencyRates,
   useCreateCurrencyRate,
@@ -19,16 +29,8 @@ import {
   type CurrencyRate,
   type CurrencyRatePreview,
 } from '../hooks/useCurrencyRates';
-import { VirtualGrid, type GridColumn } from '@/core/components/VirtualGrid';
-import { ListPagination } from '@/core/components/ListPagination';
-import { usePagination } from '@/shared/hooks/usePagination';
-import { compareSortValues } from '@/shared/hooks/useTableSort';
-import { RotateCw } from 'lucide-react';
-import { applyServerErrors, FormInput, FormSelect, resolveServerErrorMessage } from '@/shared/form';
-import {
-  currencyRateFormSchema,
-  type CurrencyRateFormValues,
-} from '@/shared/validation/currency-rate';
+import { CurrencyRateHistoryChart } from './CurrencyRateHistoryChart';
+import { RateSettingsCard } from './RateSettingsCard';
 
 function providerIdsForChain(chain: string): string[] | undefined {
   if (chain === 'open-er-api') return ['open-er-api', 'frankfurter'];

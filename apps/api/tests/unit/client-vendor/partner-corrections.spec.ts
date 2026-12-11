@@ -1,12 +1,12 @@
-import { PartnerCompatibilityAdapter } from '../../../src/modules/client-vendor/infrastructure/partner-compatibility.adapter';
-import { PartnerToClientMapper } from '../../../src/modules/client-vendor/infrastructure/partner-to-client.mapper';
-import { PartnerToVendorMapper } from '../../../src/modules/client-vendor/infrastructure/partner-to-vendor.mapper';
 import { PartnerService } from '../../../src/core/business-partners/application/partner.service';
 import { PartnerController } from '../../../src/core/business-partners/infrastructure/partner.controller';
+import { PrismaPartnerRepository } from '../../../src/core/business-partners/infrastructure/prisma-partner.repository';
 import { ClientService } from '../../../src/modules/client-vendor/application/client.service';
 import { VendorService } from '../../../src/modules/client-vendor/application/vendor.service';
 import { ClientVendorController } from '../../../src/modules/client-vendor/infrastructure/client-vendor.controller';
-import { PrismaPartnerRepository } from '../../../src/core/business-partners/infrastructure/prisma-partner.repository';
+import { PartnerCompatibilityAdapter } from '../../../src/modules/client-vendor/infrastructure/partner-compatibility.adapter';
+import { PartnerToClientMapper } from '../../../src/modules/client-vendor/infrastructure/partner-to-client.mapper';
+import { PartnerToVendorMapper } from '../../../src/modules/client-vendor/infrastructure/partner-to-vendor.mapper';
 
 const partner = {
   id: 'p1',

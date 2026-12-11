@@ -1,6 +1,7 @@
+import { AlertTriangle, Bell, Check, ClipboardCheck, Package, Settings2 } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { AlertTriangle, Bell, Check, ClipboardCheck, Package, Settings2 } from 'lucide-react';
+
 import { Skeleton } from '@/core/components/Skeleton';
 import { Tabs } from '@/core/components/Tabs';
 import {
@@ -15,8 +16,8 @@ import {
   summarizeApprovals,
 } from '@/core/notifications/format';
 import type { NotificationCategory, NotificationItem } from '@/core/notifications/types';
-import { useTranslation } from '@/shared/hooks/useTranslation';
 import { useBaseCurrency } from '@/shared/hooks/useBaseCurrency';
+import { useTranslation } from '@/shared/hooks/useTranslation';
 
 type TabKey = 'ALL' | NotificationCategory;
 

@@ -1,6 +1,8 @@
 import { Injectable, Logger } from '@nestjs/common';
+
 import { PrismaService } from '@/infrastructure/database/prisma.service';
 import { NotificationsService } from '@/modules/notifications/application/notifications.service';
+
 import { ExchangeRateSyncService } from './exchange-rate-sync.service';
 
 interface TenantRateConfig {

@@ -1,10 +1,11 @@
 import { EventEmitter2 } from '@nestjs/event-emitter';
+
 import { CashMovementService } from '../../../src/modules/cash-payments/application/cash-movement.service';
 import { EmploymentRepository } from '../../../src/modules/employment/domain/employment.repository.interface';
-import { PayrollRepository } from '../../../src/modules/payroll/domain/payroll.repository.interface';
-import { PayrollPeriod, Payslip } from '../../../src/modules/payroll/domain/payroll-period.entity';
-import { PayrollSnapshotResolver } from '../../../src/modules/payroll/application/payroll-snapshot-resolver';
 import { ManagePayrollUseCase } from '../../../src/modules/payroll/application/manage-payroll.use-case';
+import { PayrollSnapshotResolver } from '../../../src/modules/payroll/application/payroll-snapshot-resolver';
+import { PayrollPeriod, Payslip } from '../../../src/modules/payroll/domain/payroll-period.entity';
+import { PayrollRepository } from '../../../src/modules/payroll/domain/payroll.repository.interface';
 
 describe('ManagePayrollUseCase cash payout', () => {
   const period: PayrollPeriod = {

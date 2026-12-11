@@ -1,15 +1,7 @@
 import { Injectable } from '@nestjs/common';
+
 import { PrismaService } from '@/infrastructure/database/prisma.service';
-import type {
-  PartnerRepository,
-  CreatePartnerData,
-  UpdatePartnerData,
-  PartnerFilters,
-  CreateContactData,
-  UpdateContactData,
-  CreateAddressData,
-  UpdateAddressData,
-} from '../domain/partner.repository.interface';
+
 import type {
   Partner,
   PartnerWithRelations,
@@ -21,6 +13,16 @@ import type {
   ContactRelation,
   AddressRelation,
 } from '../domain/partner.entity';
+import type {
+  PartnerRepository,
+  CreatePartnerData,
+  UpdatePartnerData,
+  PartnerFilters,
+  CreateContactData,
+  UpdateContactData,
+  CreateAddressData,
+  UpdateAddressData,
+} from '../domain/partner.repository.interface';
 
 @Injectable()
 export class PrismaPartnerRepository implements PartnerRepository {

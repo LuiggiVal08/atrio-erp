@@ -14,22 +14,24 @@ import {
   Req,
 } from '@nestjs/common';
 import { ApiTags, ApiBearerAuth, ApiOperation } from '@nestjs/swagger';
+
 import { JwtAuthGuard } from '@/common/auth/jwt-auth.guard';
 import { RbacGuard } from '@/common/auth/rbac.guard';
 import { RequirePermission } from '@/common/auth/require-permission.decorator';
+
 import { DashboardService } from '../application/dashboard.service';
-import { ReportExportService } from '../application/report-export.service';
 import { ReportDefinitionService } from '../application/report-definition.service';
+import { ReportExportService } from '../application/report-export.service';
 import { ReportSchedulerService } from '../application/report-scheduler.service';
-import { PrismaReportsRepository } from './prisma-reports.repository';
-import { MinioStorageService } from './minio-storage.service';
-import { RequestExportDto } from './dto/request-export.dto';
 import { CreateReportDefinitionDto } from './dto/create-report-definition.dto';
-import { UpdateReportDefinitionDto } from './dto/update-report-definition.dto';
 import { CreateWidgetDto } from './dto/create-widget.dto';
-import { UpdateWidgetDto } from './dto/update-widget.dto';
-import { UpdateDashboardKpisDto } from './dto/update-dashboard-kpis.dto';
 import { ReportQueryDto } from './dto/report-query.dto';
+import { RequestExportDto } from './dto/request-export.dto';
+import { UpdateDashboardKpisDto } from './dto/update-dashboard-kpis.dto';
+import { UpdateReportDefinitionDto } from './dto/update-report-definition.dto';
+import { UpdateWidgetDto } from './dto/update-widget.dto';
+import { MinioStorageService } from './minio-storage.service';
+import { PrismaReportsRepository } from './prisma-reports.repository';
 
 @ApiTags('Reports')
 @ApiBearerAuth()

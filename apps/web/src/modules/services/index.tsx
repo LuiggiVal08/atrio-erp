@@ -1,6 +1,7 @@
 import { Navigate, Route, Routes } from 'react-router-dom';
-import { useTranslation } from '@/shared/hooks/useTranslation';
+
 import { Tabs } from '@/core/components/Tabs';
+import { useTranslation } from '@/shared/hooks/useTranslation';
 
 import { BillsView } from './views/BillsView';
 import { DebtsView } from './views/DebtsView';

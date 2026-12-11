@@ -1,4 +1,5 @@
 import { Test, TestingModule } from '@nestjs/testing';
+
 import { PdfGeneratorService } from '../../../src/modules/reports/infrastructure/pdf-generator.service';
 
 describe('PdfGeneratorService', () => {

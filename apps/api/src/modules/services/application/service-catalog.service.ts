@@ -1,7 +1,9 @@
 import { BadRequestException, Inject, Injectable, NotFoundException } from '@nestjs/common';
+
 import { normalizeCurrency } from '@/common/utils/currency';
-import { CurrencyConfigService } from '@/modules/localization/application/currency-config.service';
 import { PrismaService } from '@/infrastructure/database/prisma.service';
+import { CurrencyConfigService } from '@/modules/localization/application/currency-config.service';
+
 import {
   roundMoney,
   SERVICE_PERIODICITIES,

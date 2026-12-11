@@ -2,9 +2,10 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import api from '@/shared/lib/api/client';
-import { toastService } from '@/core/services/toast-service';
+
 import { ProfileView } from '@/core/auth/ProfileView';
+import { toastService } from '@/core/services/toast-service';
+import api from '@/shared/lib/api/client';
 
 const { setUser, user } = vi.hoisted(() => ({
   setUser: vi.fn(),

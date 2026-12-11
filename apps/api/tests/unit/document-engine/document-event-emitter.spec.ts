@@ -1,4 +1,5 @@
 import { EventEmitter2 } from '@nestjs/event-emitter';
+
 import { DocumentEventEmitter } from '../../../src/modules/document-engine/infrastructure/document-event-emitter';
 
 describe('DocumentEventEmitter', () => {

@@ -14,25 +14,27 @@ import {
   Query,
 } from '@nestjs/common';
 import { ApiTags, ApiBearerAuth, ApiOperation } from '@nestjs/swagger';
-import { CreateDocumentUseCase } from '../application/create-document.use-case';
-import { SubmitDocumentUseCase } from '../application/submit-document.use-case';
+
+import { JwtAuthGuard } from '@/common/auth/jwt-auth.guard';
+import { RbacGuard } from '@/common/auth/rbac.guard';
+import { RequirePermission } from '@/common/auth/require-permission.decorator';
+import { ModuleEnabledGuard } from '@/common/guards/module-enabled.guard';
+import { RequireModule } from '@/common/guards/require-module.decorator';
+
 import { ApproveDocumentUseCase } from '../application/approve-document.use-case';
 import { CreateCounterDocumentUseCase } from '../application/create-counter-document.use-case';
-import { TransitionDocumentUseCase } from '../application/transition-document.use-case';
+import { CreateDocumentUseCase } from '../application/create-document.use-case';
 import { QueryDocumentUseCase } from '../application/query-document.use-case';
+import { SubmitDocumentUseCase } from '../application/submit-document.use-case';
+import { TransitionDocumentUseCase } from '../application/transition-document.use-case';
 import { DocumentStatus } from '../domain/document.entity';
 import { CreateDocumentDto } from './dto/create-document.dto';
+import { QueryDocumentDto } from './dto/query-document.dto';
 import {
   TransitionDocumentDto,
   RejectDocumentDto,
   CreateCounterDocumentDto,
 } from './dto/transition-document.dto';
-import { QueryDocumentDto } from './dto/query-document.dto';
-import { JwtAuthGuard } from '@/common/auth/jwt-auth.guard';
-import { RbacGuard } from '@/common/auth/rbac.guard';
-import { ModuleEnabledGuard } from '@/common/guards/module-enabled.guard';
-import { RequirePermission } from '@/common/auth/require-permission.decorator';
-import { RequireModule } from '@/common/guards/require-module.decorator';
 
 @ApiTags('Documents')
 @Controller()

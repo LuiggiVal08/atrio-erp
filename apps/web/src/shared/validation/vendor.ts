@@ -1,5 +1,7 @@
 import { z } from 'zod';
+
 import { SUPPORTED_CURRENCY_CODES } from '@/shared/lib/currency';
+
 import { addressFormSchema } from './address';
 
 export const VENDOR_EMAIL_ERROR_MESSAGE = 'Ingresa un correo válido (ej. ventas@proveedor.com).';

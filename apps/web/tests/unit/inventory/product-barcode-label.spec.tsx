@@ -1,6 +1,7 @@
 import { cleanup, render, screen, waitFor } from '@testing-library/react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
 import QRCode from 'qrcode';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+
 import { ProductBarcodeLabel } from '@/modules/inventory/components/ProductBarcodeLabel';
 
 vi.mock('qrcode', () => ({ default: { toCanvas: vi.fn().mockResolvedValue(undefined) } }));

@@ -1,8 +1,9 @@
-import { PrismaService } from '@/infrastructure/database/prisma.service';
 import { Test, TestingModule } from '@nestjs/testing';
-import { DatabaseModule } from '@/infrastructure/database/database.module';
-import { BusinessPartnersModule } from '@/core/business-partners/infrastructure/business-partners.module';
+
 import { PartnerMigrationService } from '@/core/business-partners/application/partner-migration.service';
+import { BusinessPartnersModule } from '@/core/business-partners/infrastructure/business-partners.module';
+import { DatabaseModule } from '@/infrastructure/database/database.module';
+import { PrismaService } from '@/infrastructure/database/prisma.service';
 
 /**
  * M-002.5 — Migration Dry Run

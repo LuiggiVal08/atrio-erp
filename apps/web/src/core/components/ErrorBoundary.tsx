@@ -1,4 +1,5 @@
 import { Component, type ReactNode, type ErrorInfo } from 'react';
+
 import { isChunkLoadError } from '@/shared/lib/lazy-with-retry';
 
 interface ErrorBoundaryProps {

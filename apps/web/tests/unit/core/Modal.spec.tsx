@@ -1,5 +1,6 @@
 import { render } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+
 import { Modal } from '@/core/components/Modal';
 
 const captured = vi.hoisted(() => ({

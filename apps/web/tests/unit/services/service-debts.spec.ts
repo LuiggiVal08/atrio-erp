@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'vitest';
+
+import type { ServiceBill, ServiceItem } from '../../../src/modules/services/hooks/useServices';
 import {
   buildServiceDebtSummary,
   daysUntilDue,
 } from '../../../src/modules/services/lib/service-debts';
-import type { ServiceBill, ServiceItem } from '../../../src/modules/services/hooks/useServices';
 
 const now = new Date(2026, 10, 23, 12, 0, 0);
 

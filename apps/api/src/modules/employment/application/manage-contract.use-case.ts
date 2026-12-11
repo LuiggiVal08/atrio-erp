@@ -1,9 +1,9 @@
-import { ContractRepository } from '../domain/contract.repository.interface';
 import {
   type Contract,
   type CreateContractData,
   type RenewContractData,
 } from '../domain/contract.entity';
+import { ContractRepository } from '../domain/contract.repository.interface';
 import { EmploymentRepository } from '../domain/employment.repository.interface';
 
 export class ManageContractUseCase {

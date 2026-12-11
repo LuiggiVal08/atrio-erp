@@ -1,11 +1,7 @@
 import { Injectable, Logger, Inject } from '@nestjs/common';
+
 import { PrismaService } from '@/infrastructure/database/prisma.service';
-import { PARTNER_REPOSITORY } from '../domain/partner.repository.interface';
-import type {
-  PartnerRepository,
-  CreatePartnerData,
-  CreateContactData,
-} from '../domain/partner.repository.interface';
+
 import type {
   LegacyClient,
   LegacyVendor,
@@ -18,6 +14,12 @@ import type {
   MatchCriteria,
   NormalizationChange,
 } from '../domain/migration.types';
+import { PARTNER_REPOSITORY } from '../domain/partner.repository.interface';
+import type {
+  PartnerRepository,
+  CreatePartnerData,
+  CreateContactData,
+} from '../domain/partner.repository.interface';
 
 @Injectable()
 export class PartnerMigrationService {

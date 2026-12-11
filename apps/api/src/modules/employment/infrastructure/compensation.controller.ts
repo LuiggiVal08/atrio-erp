@@ -10,11 +10,13 @@ import {
   BadRequestException,
 } from '@nestjs/common';
 import { ApiTags, ApiBearerAuth, ApiOperation } from '@nestjs/swagger';
-import { ManageCompensationUseCase } from '../application/manage-compensation.use-case';
-import { CreateCompensationDto, AdjustCompensationDto } from './dto/compensation.dto';
+
 import { JwtAuthGuard } from '@/common/auth/jwt-auth.guard';
 import { CurrentUser } from '@/common/decorators/current-user.decorator';
+
 import { EmployeeTenantGuard } from '../../employee/infrastructure/employee-tenant.guard';
+import { ManageCompensationUseCase } from '../application/manage-compensation.use-case';
+import { CreateCompensationDto, AdjustCompensationDto } from './dto/compensation.dto';
 
 @ApiTags('Compensation')
 @UseGuards(JwtAuthGuard, EmployeeTenantGuard)

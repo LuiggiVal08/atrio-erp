@@ -1,4 +1,5 @@
 import { Injectable, Inject, NotFoundException, BadRequestException } from '@nestjs/common';
+
 import { InventoryRepository } from '../domain/inventory.repository.interface';
 
 export interface ReplenishmentTransfer {

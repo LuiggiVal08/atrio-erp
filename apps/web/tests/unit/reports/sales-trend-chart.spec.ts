@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+
 import { formatMonthLabel } from '@/modules/reports/components/SalesTrendChart';
 
 describe('SalesTrendChart', () => {

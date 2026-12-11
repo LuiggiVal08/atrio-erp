@@ -1,7 +1,8 @@
-import { Prisma, PrismaClient } from '@prisma/client';
 import { randomUUID } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
+
+import { Prisma, PrismaClient } from '@prisma/client';
 
 const tenantId = '019a57c0-1000-7000-8000-000000000001';
 const otherTenantId = '019a57c0-1000-7000-8000-000000000002';

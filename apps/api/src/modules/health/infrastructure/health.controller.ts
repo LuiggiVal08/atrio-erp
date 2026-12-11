@@ -1,5 +1,6 @@
 import { Controller, Get, Logger, ServiceUnavailableException } from '@nestjs/common';
 import { ApiOperation, ApiTags } from '@nestjs/swagger';
+
 import { PrismaService } from '@/infrastructure/database/prisma.service';
 import { RedisService } from '@/infrastructure/redis/redis.service';
 

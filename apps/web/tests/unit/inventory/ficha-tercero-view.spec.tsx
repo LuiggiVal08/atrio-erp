@@ -1,7 +1,8 @@
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+
 import { FichaTerceroView } from '@/modules/client-vendor/views/FichaTerceroView';
 
 const { mutateAsync } = vi.hoisted(() => ({ mutateAsync: vi.fn() }));

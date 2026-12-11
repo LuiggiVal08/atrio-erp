@@ -1,8 +1,9 @@
+import path from 'path';
+
+import tailwindcss from '@tailwindcss/vite';
+import react from '@vitejs/plugin-react';
 /// <reference types="vitest" />
 import { defineConfig } from 'vite';
-import react from '@vitejs/plugin-react';
-import tailwindcss from '@tailwindcss/vite';
-import path from 'path';
 
 export default defineConfig({
   cacheDir: path.resolve(__dirname, `node_modules/.vite-${process.getuid?.() ?? 'user'}`),

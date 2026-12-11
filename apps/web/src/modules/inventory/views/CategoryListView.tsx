@@ -1,19 +1,13 @@
+import { useForm } from '@tanstack/react-form';
+import { Check, Pencil, Plus, Trash2, X } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { useForm } from '@tanstack/react-form';
+
 import { usePermission } from '@/core/auth/usePermission';
-import { useTranslation } from '@/shared/hooks/useTranslation';
-import { Check, Pencil, Plus, Trash2, X } from 'lucide-react';
-import { useCategories, type Category } from '@/shared/hooks/useCategories';
-import { useCreateCategory } from '../hooks/useCreateCategory';
-import { useUpdateCategory } from '../hooks/useUpdateCategory';
-import { useDeleteCategory } from '../hooks/useDeleteCategory';
-import { VirtualGrid, type GridColumn } from '@/core/components/VirtualGrid';
 import { ListPage } from '@/core/components/ListPage';
 import { ListPagination } from '@/core/components/ListPagination';
-import { usePagination } from '@/shared/hooks/usePagination';
-import { compareSortValues } from '@/shared/hooks/useTableSort';
 import { Modal } from '@/core/components/Modal';
+import { VirtualGrid, type GridColumn } from '@/core/components/VirtualGrid';
 import {
   applyServerErrors,
   resolveServerErrorMessage,
@@ -21,7 +15,15 @@ import {
   FormInput,
   FormSelect,
 } from '@/shared/form';
+import { useCategories, type Category } from '@/shared/hooks/useCategories';
+import { usePagination } from '@/shared/hooks/usePagination';
+import { compareSortValues } from '@/shared/hooks/useTableSort';
+import { useTranslation } from '@/shared/hooks/useTranslation';
 import { categoryFormSchema, type CategoryFormValues } from '@/shared/validation/category';
+
+import { useCreateCategory } from '../hooks/useCreateCategory';
+import { useDeleteCategory } from '../hooks/useDeleteCategory';
+import { useUpdateCategory } from '../hooks/useUpdateCategory';
 
 type CategoryRow = Category;
 

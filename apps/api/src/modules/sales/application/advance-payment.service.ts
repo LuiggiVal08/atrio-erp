@@ -1,4 +1,5 @@
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
+
 import { PrismaService } from '@/infrastructure/database/prisma.service';
 
 const round2 = (value: number) => Math.round((value + Number.EPSILON) * 100) / 100;

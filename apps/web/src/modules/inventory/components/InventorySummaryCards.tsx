@@ -1,15 +1,17 @@
-import type { ReactNode } from 'react';
 import { Box, Calendar, HeartPulse, type LucideIcon } from 'lucide-react';
+import type { ReactNode } from 'react';
+
+import { AnimatedBar } from '@/core/components/AnimatedBar';
+import { CardSkeleton } from '@/core/components/CardSkeleton';
 import { useTranslation } from '@/shared/hooks/useTranslation';
-import { formatMoney, formatNumber } from '@/shared/lib/format';
 import {
   getCurrencyDigits,
   getCurrencyLocale,
   getCurrencySymbol,
   normalizeCurrency,
 } from '@/shared/lib/currency';
-import { AnimatedBar } from '@/core/components/AnimatedBar';
-import { CardSkeleton } from '@/core/components/CardSkeleton';
+import { formatMoney, formatNumber } from '@/shared/lib/format';
+
 import { useInventorySummary } from '../hooks/useInventorySummary';
 
 const kpiGridClassName =

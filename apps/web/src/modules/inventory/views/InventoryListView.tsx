@@ -1,7 +1,17 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
-import { formatMoney } from '@/shared/lib/format';
+import { Drawer } from '@heroui/react';
 import { useForm, useStore } from '@tanstack/react-form';
 import { useQueryClient, useIsFetching } from '@tanstack/react-query';
+import { ChevronRight, Image as ImageIcon, Plus, X } from 'lucide-react';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
+
+import { usePermission } from '@/core/auth/usePermission';
+import { ListPage } from '@/core/components/ListPage';
+import { ListPagination } from '@/core/components/ListPagination';
+import { ReadErrorAlert } from '@/core/components/ReadErrorAlert';
+import { VirtualGrid, type GridColumn } from '@/core/components/VirtualGrid';
+import { toastService } from '@/core/services/toast-service';
+import { useTaxes } from '@/modules/localization/hooks/useTaxes';
 import {
   FormInput,
   FormSelect,
@@ -10,35 +20,27 @@ import {
   resolveServerErrorMessage,
 } from '@/shared/form';
 import { FormCheckbox } from '@/shared/form/form-checkbox';
-import { productFormSchema, productDefaults, productPayload } from '@/shared/validation/product';
+import { useCategories } from '@/shared/hooks/useCategories';
+import { useReferenceCurrency } from '@/shared/hooks/useReferenceCurrency';
+import { useTranslation } from '@/shared/hooks/useTranslation';
+import { formatMoney } from '@/shared/lib/format';
 import { brandFormSchema } from '@/shared/validation/brand';
 import { categoryFormSchema } from '@/shared/validation/category';
-import { usePermission } from '@/core/auth/usePermission';
-import { useReferenceCurrency } from '@/shared/hooks/useReferenceCurrency';
-import { useProductSuppliers } from '../hooks/useProduct';
-import { useInventoryStore, type InventoryProduct } from '../store/inventory-store';
-import { useInventoryList } from '../hooks/useInventoryList';
-import { useCreateProduct } from '../hooks/useCreateProduct';
-import { useCategories } from '@/shared/hooks/useCategories';
-import { useCreateCategory } from '../hooks/useCreateCategory';
-import { useTaxes } from '@/modules/localization/hooks/useTaxes';
-import { useBrands, useCreateBrand } from '../hooks/useBrands';
-import { Drawer } from '@heroui/react';
-import { VirtualGrid, type GridColumn } from '@/core/components/VirtualGrid';
-import { ListPage } from '@/core/components/ListPage';
-import { ListPagination } from '@/core/components/ListPagination';
+import { productFormSchema, productDefaults, productPayload } from '@/shared/validation/product';
+
 import { InventorySummaryCards } from '../components/InventorySummaryCards';
 import { ProductImagePicker } from '../components/ProductImagePicker';
+import { useBrands, useCreateBrand } from '../hooks/useBrands';
+import { useCreateCategory } from '../hooks/useCreateCategory';
+import { useCreateProduct } from '../hooks/useCreateProduct';
+import { useInventoryList } from '../hooks/useInventoryList';
+import { useProductSuppliers } from '../hooks/useProduct';
 import {
   useProductImages,
   useUploadProductImages,
   type ProductImage,
 } from '../hooks/useProductImage';
-import { useTranslation } from '@/shared/hooks/useTranslation';
-import { ReadErrorAlert } from '@/core/components/ReadErrorAlert';
-import { toastService } from '@/core/services/toast-service';
-import { ChevronRight, Image as ImageIcon, Plus, X } from 'lucide-react';
-import { useNavigate } from 'react-router-dom';
+import { useInventoryStore, type InventoryProduct } from '../store/inventory-store';
 
 export function InventoryListView() {
   const { t } = useTranslation();

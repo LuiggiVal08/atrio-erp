@@ -8,12 +8,14 @@ import {
   ResponsiveContainer,
   Legend,
 } from 'recharts';
-import { formatMoney } from '@/shared/lib/format';
-import { useBaseCurrency } from '@/shared/hooks/useBaseCurrency';
+
+import { Skeleton } from '@/core/components/Skeleton';
 import { accentOptions, useThemeStore } from '@/core/store/theme-store';
+import { useBaseCurrency } from '@/shared/hooks/useBaseCurrency';
+import { formatMoney } from '@/shared/lib/format';
+
 import { useSalesTrend } from '../hooks/useDashboard';
 import { useReportsStore } from '../store/reports-store';
-import { Skeleton } from '@/core/components/Skeleton';
 
 export function formatMonthLabel(value: string): string {
   const [year, month] = value.slice(0, 7).split('-').map(Number);

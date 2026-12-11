@@ -10,11 +10,13 @@ import {
   BadRequestException,
 } from '@nestjs/common';
 import { ApiTags, ApiBearerAuth, ApiOperation } from '@nestjs/swagger';
-import { ManagePositionUseCase } from '../application/manage-position.use-case';
-import { CreatePositionDto, UpdatePositionDto } from './dto/create-position.dto';
-import { CreateAssignmentDto, EndAssignmentDto } from './dto/create-position-assignment.dto';
+
 import { JwtAuthGuard } from '@/common/auth/jwt-auth.guard';
+
 import { EmployeeTenantGuard } from '../../employee/infrastructure/employee-tenant.guard';
+import { ManagePositionUseCase } from '../application/manage-position.use-case';
+import { CreateAssignmentDto, EndAssignmentDto } from './dto/create-position-assignment.dto';
+import { CreatePositionDto, UpdatePositionDto } from './dto/create-position.dto';
 
 @ApiTags('Organization')
 @UseGuards(JwtAuthGuard, EmployeeTenantGuard)

@@ -10,15 +10,17 @@ import {
   BadRequestException,
 } from '@nestjs/common';
 import { ApiTags, ApiBearerAuth, ApiOperation } from '@nestjs/swagger';
+
+import { JwtAuthGuard } from '@/common/auth/jwt-auth.guard';
+import { CurrentUser } from '@/common/decorators/current-user.decorator';
+
+import { EmployeeTenantGuard } from '../../employee/infrastructure/employee-tenant.guard';
 import { ManageEmploymentUseCase } from '../application/manage-employment.use-case';
 import {
   CreateEmploymentDto,
   TerminateEmploymentDto,
   EmploymentActionDto,
 } from './dto/create-employment.dto';
-import { JwtAuthGuard } from '@/common/auth/jwt-auth.guard';
-import { CurrentUser } from '@/common/decorators/current-user.decorator';
-import { EmployeeTenantGuard } from '../../employee/infrastructure/employee-tenant.guard';
 
 @ApiTags('Employment')
 @UseGuards(JwtAuthGuard, EmployeeTenantGuard)

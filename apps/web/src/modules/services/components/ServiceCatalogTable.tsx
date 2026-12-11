@@ -1,9 +1,11 @@
 import { useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { VirtualGrid, type GridColumn } from '@/core/components/VirtualGrid';
+
 import { StatusPill } from '@/core/components/StatusPill';
+import { VirtualGrid, type GridColumn } from '@/core/components/VirtualGrid';
 import { useTranslation } from '@/shared/hooks/useTranslation';
 import { formatMoney } from '@/shared/lib/format';
+
 import type { ServiceItem } from '../hooks/useServices';
 
 export function ServiceCatalogTable({

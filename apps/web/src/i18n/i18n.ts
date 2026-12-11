@@ -1,5 +1,5 @@
-import es from './es.json';
 import en from './en.json';
+import es from './es.json';
 
 interface NestedRecord {
   [key: string]: string | NestedRecord;

@@ -1,5 +1,7 @@
 import { ConflictException, Injectable, NotFoundException } from '@nestjs/common';
+
 import { PrismaService } from '@/infrastructure/database/prisma.service';
+
 import { MinioStorageService } from '../../reports/infrastructure/minio-storage.service';
 
 const logoFileSelect = {

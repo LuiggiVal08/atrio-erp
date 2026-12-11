@@ -1,12 +1,12 @@
-import { SalesOrder } from '../../../src/modules/sales/domain/sales-order.entity';
+import { CurrencySnapshot } from '../../../src/modules/sales/domain/currency-snapshot.vo';
+import { CustomerSnapshot } from '../../../src/modules/sales/domain/customer-snapshot.vo';
+import { Money } from '../../../src/modules/sales/domain/money.vo';
+import { OrderLine } from '../../../src/modules/sales/domain/order-line.entity';
 import {
   SalesOrderStatus,
   salesOrderStateMachine,
 } from '../../../src/modules/sales/domain/sales-order-status';
-import { CustomerSnapshot } from '../../../src/modules/sales/domain/customer-snapshot.vo';
-import { CurrencySnapshot } from '../../../src/modules/sales/domain/currency-snapshot.vo';
-import { Money } from '../../../src/modules/sales/domain/money.vo';
-import { OrderLine } from '../../../src/modules/sales/domain/order-line.entity';
+import { SalesOrder } from '../../../src/modules/sales/domain/sales-order.entity';
 
 function makeSale(
   overrides?: Partial<{ id: string; status: SalesOrderStatus; lines: OrderLine[] }>,

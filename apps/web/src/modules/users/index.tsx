@@ -1,6 +1,7 @@
 import { Routes, Route, Navigate } from 'react-router-dom';
-import { UserListView } from './views/UserListView';
+
 import { UserFormView } from './views/UserFormView';
+import { UserListView } from './views/UserListView';
 
 export function UsersModule() {
   return (

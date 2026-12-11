@@ -1,11 +1,12 @@
-import type { ReactNode } from 'react';
-import { cleanup, render, screen } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { cleanup, render, screen } from '@testing-library/react';
+import type { ReactNode } from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+
 import { useAuthStore } from '@/core/auth/store';
-import { StockMovementsView } from '@/modules/inventory/views/StockMovementsView';
 import type { StockLotExpirationStatus } from '@/modules/inventory/hooks/useStockMovements';
+import { StockMovementsView } from '@/modules/inventory/views/StockMovementsView';
 
 const mockLots = (
   ['ACTIVE', 'EXPIRING', 'EXPIRED', 'NO_EXPIRATION'] as StockLotExpirationStatus[]

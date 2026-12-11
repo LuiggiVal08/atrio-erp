@@ -1,9 +1,9 @@
-import { SalesOrder } from '../../../src/modules/sales/domain/sales-order.entity';
-import { SalesOrderStatus } from '../../../src/modules/sales/domain/sales-order-status';
-import { CustomerSnapshot } from '../../../src/modules/sales/domain/customer-snapshot.vo';
 import { CurrencySnapshot } from '../../../src/modules/sales/domain/currency-snapshot.vo';
+import { CustomerSnapshot } from '../../../src/modules/sales/domain/customer-snapshot.vo';
 import { Money } from '../../../src/modules/sales/domain/money.vo';
 import { OrderLine } from '../../../src/modules/sales/domain/order-line.entity';
+import { SalesOrderStatus } from '../../../src/modules/sales/domain/sales-order-status';
+import { SalesOrder } from '../../../src/modules/sales/domain/sales-order.entity';
 
 function makeSnapshot(): CustomerSnapshot {
   return new CustomerSnapshot('p1', 'Juan Pérez', 'J-123', 'Av 1', 'j@e.com', '0412');

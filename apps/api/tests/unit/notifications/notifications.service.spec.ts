@@ -1,6 +1,7 @@
 import { NotFoundException } from '@nestjs/common';
-import { Notification } from '../../../src/modules/notifications/domain/notification.entity';
+
 import { NotificationsService } from '../../../src/modules/notifications/application/notifications.service';
+import { Notification } from '../../../src/modules/notifications/domain/notification.entity';
 
 const notification = (id: string, readByUserIds: string[] = []) =>
   new Notification({

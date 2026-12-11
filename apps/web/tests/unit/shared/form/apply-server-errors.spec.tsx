@@ -2,6 +2,7 @@ import { useForm } from '@tanstack/react-form';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { AxiosError } from 'axios';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+
 import { applyServerErrors, FormInput, type ApplyServerErrorsResult } from '@/shared/form';
 
 function httpError(data: unknown): AxiosError {

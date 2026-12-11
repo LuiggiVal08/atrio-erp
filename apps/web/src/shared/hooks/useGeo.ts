@@ -1,6 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
-import api from '@/shared/lib/api/client';
+
 import { refQueryOptions } from '@/core/lib/query-defaults';
+import api from '@/shared/lib/api/client';
 
 export interface GeoCountry {
   iso2: string;

@@ -1,5 +1,6 @@
-import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { Check, ChevronDown, X } from 'lucide-react';
+import { useEffect, useId, useMemo, useRef, useState } from 'react';
+
 import { useTranslation } from '@/shared/hooks/useTranslation';
 
 export interface ComboboxOption {

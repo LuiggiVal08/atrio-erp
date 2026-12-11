@@ -1,6 +1,10 @@
 import { Injectable } from '@nestjs/common';
+
 import { normalizeCurrency } from '@/common/utils/currency';
 import { PrismaService } from '@/infrastructure/database/prisma.service';
+
+import { BankAccount } from '../domain/bank-account.entity';
+import { CashMovement } from '../domain/cash-movement.entity';
 import { CashPaymentsRepository } from '../domain/cash-payments.repository.interface';
 import { CashRegister } from '../domain/cash-register.entity';
 import {
@@ -9,8 +13,6 @@ import {
   normalizePaymentDestinationType,
   normalizePaymentMethodType,
 } from '../domain/payment-method.entity';
-import { CashMovement } from '../domain/cash-movement.entity';
-import { BankAccount } from '../domain/bank-account.entity';
 
 @Injectable()
 export class PrismaCashPaymentsRepository implements CashPaymentsRepository {

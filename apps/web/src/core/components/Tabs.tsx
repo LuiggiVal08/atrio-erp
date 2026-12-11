@@ -1,7 +1,7 @@
+import type { LucideIcon } from 'lucide-react';
 import { useId } from 'react';
 import type { KeyboardEvent, ReactNode } from 'react';
 import { NavLink, useLocation, useNavigate } from 'react-router-dom';
-import type { LucideIcon } from 'lucide-react';
 
 export interface TabItem<TId extends string = string> {
   id: TId;

@@ -1,6 +1,7 @@
 import { BadRequestException, ValidationPipe } from '@nestjs/common';
-import { PrismaInventoryRepository } from '../../../src/modules/inventory/infrastructure/prisma-inventory.repository';
+
 import { StockLotQueryDto } from '../../../src/modules/inventory/infrastructure/dto/inventory.dto';
+import { PrismaInventoryRepository } from '../../../src/modules/inventory/infrastructure/prisma-inventory.repository';
 
 const IDS = {
   product: '11111111-1111-4111-8111-111111111111',

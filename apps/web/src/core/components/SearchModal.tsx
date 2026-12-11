@@ -1,5 +1,5 @@
-import { useEffect, useRef } from 'react';
 import { Search, Command } from 'lucide-react';
+import { useEffect, useRef } from 'react';
 
 interface SearchModalProps {
   isOpen: boolean;

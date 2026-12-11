@@ -4,12 +4,14 @@ import {
   Injectable,
   ServiceUnavailableException,
 } from '@nestjs/common';
+
+import { PrismaService } from '@/infrastructure/database/prisma.service';
+
 import { LocalizationRepository } from '../domain/localization.repository.interface';
+import { ConfigurableExchangeRateProvider } from './configurable-exchange-rate-provider';
 import { ExchangeRateProvider, ExchangeRateQuote } from './exchange-rate-provider.interface';
 import { FrankfurterProvider } from './frankfurter-provider';
 import { OpenErApiProvider } from './open-er-api-provider';
-import { PrismaService } from '@/infrastructure/database/prisma.service';
-import { ConfigurableExchangeRateProvider } from './configurable-exchange-rate-provider';
 
 const MAX_QUOTE_AGE_DAYS = 7;
 const DAY_MS = 24 * 60 * 60 * 1000;

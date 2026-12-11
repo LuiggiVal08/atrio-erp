@@ -1,62 +1,5 @@
-import { useState, useRef, useMemo, useEffect } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
-import { useForm, useStore } from '@tanstack/react-form';
 import { Switch } from '@heroui/react';
-import { useTranslation } from '@/shared/hooks/useTranslation';
-import { toastService } from '@/core/services/toast-service';
-import { controlClass } from '@/shared/form/styles';
-import { Combobox } from '@/core/components/Combobox';
-import { BaseCurrencyChangeDialog } from './BaseCurrencyChangeDialog';
-import {
-  getActiveCurrencyOptions,
-  getCurrencyLabel,
-  getCurrencyOptions,
-} from '@/shared/lib/currency';
-import { useTenantStore } from '@/core/tenant/store';
-import {
-  FormCheckbox,
-  FormInput,
-  FormSelect,
-  applyServerErrors,
-  resolveServerErrorMessage,
-} from '@/shared/form';
-import {
-  companySettingsSchema,
-  fiscalSettingsSchema,
-  generalSettingsSchema,
-  inventorySettingsSchema,
-  salesSettingsSchema,
-  systemSettingsSchema,
-  type CompanySettingsValues,
-  type FiscalSettingsValues,
-  type GeneralSettingsValues,
-  type InventorySettingsValues,
-  type SalesSettingsValues,
-  type SystemSettingsValues,
-} from '@/shared/validation/tenant-settings';
-import {
-  useTenant,
-  useUpdateTenant,
-  useTenantModules,
-  useUpdateTenantModules,
-} from '../hooks/useTenant';
-import {
-  useTenantCurrencies,
-  useEffectiveCurrencies,
-  useSetTenantCurrency,
-  useSetBranchCurrency,
-  usePricingCurrency,
-  useSetPricingCurrency,
-  enablePricingCurrencyIfNeeded,
-  getPricingCurrencyOptions,
-  pricingCurrencyHintKey,
-} from '@/modules/localization/hooks/useCurrencyConfig';
-import {
-  useCashDenominations,
-  useUpsertCashDenomination,
-} from '@/modules/cash/hooks/useCashSession';
-import { useBranches } from '@/modules/inventory/hooks/useBranches';
-import { useThemeStore, accentOptions, type BackdropMode } from '@/core/store/theme-store';
+import { useForm, useStore } from '@tanstack/react-form';
 import {
   Settings,
   Building2,
@@ -73,6 +16,65 @@ import {
   EyeOff,
   AlertTriangle,
 } from 'lucide-react';
+import { useState, useRef, useMemo, useEffect } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
+
+import { Combobox } from '@/core/components/Combobox';
+import { toastService } from '@/core/services/toast-service';
+import { useThemeStore, accentOptions, type BackdropMode } from '@/core/store/theme-store';
+import { useTenantStore } from '@/core/tenant/store';
+import {
+  useCashDenominations,
+  useUpsertCashDenomination,
+} from '@/modules/cash/hooks/useCashSession';
+import { useBranches } from '@/modules/inventory/hooks/useBranches';
+import {
+  useTenantCurrencies,
+  useEffectiveCurrencies,
+  useSetTenantCurrency,
+  useSetBranchCurrency,
+  usePricingCurrency,
+  useSetPricingCurrency,
+  enablePricingCurrencyIfNeeded,
+  getPricingCurrencyOptions,
+  pricingCurrencyHintKey,
+} from '@/modules/localization/hooks/useCurrencyConfig';
+import {
+  FormCheckbox,
+  FormInput,
+  FormSelect,
+  applyServerErrors,
+  resolveServerErrorMessage,
+} from '@/shared/form';
+import { controlClass } from '@/shared/form/styles';
+import { useTranslation } from '@/shared/hooks/useTranslation';
+import {
+  getActiveCurrencyOptions,
+  getCurrencyLabel,
+  getCurrencyOptions,
+} from '@/shared/lib/currency';
+import {
+  companySettingsSchema,
+  fiscalSettingsSchema,
+  generalSettingsSchema,
+  inventorySettingsSchema,
+  salesSettingsSchema,
+  systemSettingsSchema,
+  type CompanySettingsValues,
+  type FiscalSettingsValues,
+  type GeneralSettingsValues,
+  type InventorySettingsValues,
+  type SalesSettingsValues,
+  type SystemSettingsValues,
+} from '@/shared/validation/tenant-settings';
+
+import {
+  useTenant,
+  useUpdateTenant,
+  useTenantModules,
+  useUpdateTenantModules,
+} from '../hooks/useTenant';
+import { BaseCurrencyChangeDialog } from './BaseCurrencyChangeDialog';
 
 const MODULES = [
   { id: 'reports', label: 'settings.modules.reports' },

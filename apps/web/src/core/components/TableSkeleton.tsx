@@ -1,5 +1,6 @@
-import { Skeleton } from './Skeleton';
 import { useTranslation } from '@/shared/hooks/useTranslation';
+
+import { Skeleton } from './Skeleton';
 
 interface TableSkeletonProps {
   rows?: number;

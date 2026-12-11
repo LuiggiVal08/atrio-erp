@@ -1,4 +1,5 @@
 import { NotFoundException } from '@nestjs/common';
+
 import type { FiscalDocumentRepository } from '../domain/fiscal-document.repository.interface';
 import type { FiscalDriverRegistry } from '../domain/fiscal-driver.interface';
 import { classifyFiscalError } from '../domain/fiscal-error-classification';

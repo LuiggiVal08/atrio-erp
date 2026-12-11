@@ -1,6 +1,8 @@
-import { useState } from 'react';
 import { ChevronDown, ChevronRight, Clock } from 'lucide-react';
+import { useState } from 'react';
+
 import { useTranslation } from '@/shared/hooks/useTranslation';
+
 import type { DocumentStatus } from './DocumentStateBadge';
 
 export interface TimelineEntry {

@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+
 import * as currencyRateHooks from '@/modules/localization/hooks/useCurrencyRates';
 import * as taxHooks from '@/modules/localization/hooks/useTaxes';
 import { CurrencyRateListView } from '@/modules/localization/views/CurrencyRateListView';

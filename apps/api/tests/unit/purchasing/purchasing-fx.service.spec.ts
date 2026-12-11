@@ -1,4 +1,5 @@
 import { Prisma } from '@prisma/client';
+
 import { PurchasingFxService } from '../../../src/modules/purchasing/application/purchasing-fx.service';
 
 describe('PurchasingFxService', () => {

@@ -1,6 +1,7 @@
 import { cleanup, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+
 import { ReorderPointListView } from '@/modules/inventory/views/ReorderPointListView';
 
 const scrollSpy = vi.hoisted(() => vi.fn());

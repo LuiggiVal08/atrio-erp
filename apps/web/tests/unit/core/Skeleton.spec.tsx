@@ -1,13 +1,13 @@
-import { describe, it, expect, vi } from 'vitest';
 import { render } from '@testing-library/react';
+import { describe, it, expect, vi } from 'vitest';
 
 vi.mock('@/shared/hooks/useTranslation', () => ({
   useTranslation: () => ({ t: (key: string) => key, locale: 'es' }),
 }));
 
+import { CardSkeleton } from '@/core/components/CardSkeleton';
 import { Skeleton } from '@/core/components/Skeleton';
 import { TableSkeleton } from '@/core/components/TableSkeleton';
-import { CardSkeleton } from '@/core/components/CardSkeleton';
 
 describe('Skeleton', () => {
   it('renders a decorative placeholder', () => {

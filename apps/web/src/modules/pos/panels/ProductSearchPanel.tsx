@@ -1,13 +1,15 @@
 import { forwardRef, useEffect, useRef } from 'react';
-import { usePosStore } from '../store/pos-store';
+
+import { toastService } from '@/core/services/toast-service';
+import { usePricingCurrency } from '@/modules/localization/hooks/useCurrencyConfig';
+import { useBaseCurrency } from '@/shared/hooks/useBaseCurrency';
+import { useTranslation } from '@/shared/hooks/useTranslation';
+
 import { focusManager, FocusTargets } from '../focus/focus-manager';
 import { useProductSearch } from '../hooks/usePosSearch';
-import { formatMoney } from '../lib/format';
-import { useBaseCurrency } from '@/shared/hooks/useBaseCurrency';
-import { usePricingCurrency } from '@/modules/localization/hooks/useCurrencyConfig';
-import { useTranslation } from '@/shared/hooks/useTranslation';
-import { toastService } from '@/core/services/toast-service';
 import type { ProductHit } from '../hooks/usePosSearch';
+import { formatMoney } from '../lib/format';
+import { usePosStore } from '../store/pos-store';
 
 export const ProductSearchPanel = forwardRef<HTMLInputElement>(
   function ProductSearchPanel(_props, ref) {

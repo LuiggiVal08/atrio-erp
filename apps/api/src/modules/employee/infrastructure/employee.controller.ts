@@ -13,19 +13,21 @@ import {
   UnauthorizedException,
 } from '@nestjs/common';
 import { ApiTags, ApiBearerAuth, ApiOperation } from '@nestjs/swagger';
-import { ManageEmployeeUseCase } from '../application/manage-employee.use-case';
-import { CreateEmployeeDto } from './dto/create-employee.dto';
-import { UpdateEmployeeDto } from './dto/update-employee.dto';
-import { CreateDepartmentDto, UpdateDepartmentDto } from './dto/create-department.dto';
-import { CreateSalaryEntryDto } from './dto/create-salary-entry.dto';
+
 import { JwtAuthGuard } from '@/common/auth/jwt-auth.guard';
-import { CurrentUser } from '@/common/decorators/current-user.decorator';
 import { RbacGuard } from '@/common/auth/rbac.guard';
 import { RequirePermission } from '@/common/auth/require-permission.decorator';
+import { CurrentUser } from '@/common/decorators/current-user.decorator';
+
+import { ManageEmployeeUseCase } from '../application/manage-employee.use-case';
+import { CreateDepartmentDto, UpdateDepartmentDto } from './dto/create-department.dto';
+import { CreateEmployeeDto } from './dto/create-employee.dto';
+import { CreateSalaryEntryDto } from './dto/create-salary-entry.dto';
 import { EmployeePaymentDetailsDto } from './dto/employee-payment-details.dto';
-import { EmployeeTenantGuard } from './employee-tenant.guard';
-import { EmployeeSetupService } from './employee-setup.service';
 import { SetupEmployeeDto } from './dto/setup-employee.dto';
+import { UpdateEmployeeDto } from './dto/update-employee.dto';
+import { EmployeeSetupService } from './employee-setup.service';
+import { EmployeeTenantGuard } from './employee-tenant.guard';
 
 interface EmployeeUser {
   id: string;

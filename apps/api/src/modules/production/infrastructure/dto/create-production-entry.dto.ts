@@ -11,6 +11,7 @@ import {
   MaxLength,
   ValidateNested,
 } from 'class-validator';
+
 import { ProductionEntryKind } from '../../domain/production-entry.entity';
 
 export const PRODUCTION_COST_ESTIMATE_SOURCES = ['PRODUCT_COST', 'MANUAL_ESTIMATE'] as const;

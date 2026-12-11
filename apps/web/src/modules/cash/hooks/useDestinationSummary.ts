@@ -1,6 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
-import api from '@/shared/lib/api/client';
+
 import { listQueryOptions, txQueryOptions } from '@/core/lib/query-defaults';
+import api from '@/shared/lib/api/client';
 
 export type DestinationType = 'CASH_DRAWER' | 'BANK_ACCOUNT' | 'WALLET';
 

@@ -1,13 +1,15 @@
 import { Injectable, BadRequestException, NotFoundException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
+
 import { PrismaService } from '@/infrastructure/database/prisma.service';
-import { ProductionRepository } from '../domain/production.repository.interface';
+import { resolveStockMovementReason } from '@/modules/inventory/domain/stock-movement-reason';
+
 import {
   ProductionEntry,
   ProductionEntryData,
   ProductionEntryKind,
 } from '../domain/production-entry.entity';
-import { resolveStockMovementReason } from '@/modules/inventory/domain/stock-movement-reason';
+import { ProductionRepository } from '../domain/production.repository.interface';
 
 type ProductionEntryRecord = Prisma.ProductionEntryGetPayload<{ include: { lines: true } }>;
 

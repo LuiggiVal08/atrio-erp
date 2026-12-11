@@ -1,16 +1,19 @@
-import { ConflictException, Inject, Injectable, NotFoundException, Optional } from '@nestjs/common';
 import { randomUUID } from 'crypto';
-import {
-  PRODUCTION_REPOSITORY,
-  ProductionRepository,
-} from '../domain/production.repository.interface';
+
+import { ConflictException, Inject, Injectable, NotFoundException, Optional } from '@nestjs/common';
+
+import { OperationIdempotencyService } from '@/common/idempotency/operation-idempotency.service';
+
 import {
   ProductionCostEstimateSource,
   ProductionEntry,
   ProductionEntryKind,
   calculateOutputUnitCost,
 } from '../domain/production-entry.entity';
-import { OperationIdempotencyService } from '@/common/idempotency/operation-idempotency.service';
+import {
+  PRODUCTION_REPOSITORY,
+  ProductionRepository,
+} from '../domain/production.repository.interface';
 
 @Injectable()
 export class ProductionEntryService {

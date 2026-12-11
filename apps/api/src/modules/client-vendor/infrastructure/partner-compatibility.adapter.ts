@@ -5,13 +5,15 @@ import {
   BadRequestException,
   UnprocessableEntityException,
 } from '@nestjs/common';
-import { PrismaService } from '@/infrastructure/database/prisma.service';
+
 import { PartnerService } from '@/core/business-partners/application/partner.service';
 import { PARTNER_REPOSITORY } from '@/core/business-partners/domain/partner.repository.interface';
 import type {
   PartnerRepository,
   CreatePartnerData,
 } from '@/core/business-partners/domain/partner.repository.interface';
+import { PrismaService } from '@/infrastructure/database/prisma.service';
+
 import type {
   ClientVendorRepository,
   CreateClientData,
@@ -24,10 +26,10 @@ import type {
 } from '../domain/client-vendor.repository.interface';
 import { Client } from '../domain/client.entity';
 import { Vendor } from '../domain/vendor.entity';
-import { PartnerToClientMapper } from './partner-to-client.mapper';
-import { PartnerToVendorMapper } from './partner-to-vendor.mapper';
 import { COMPATIBILITY_METRICS_REPOSITORY } from './compatibility-metrics.repository.interface';
 import type { CompatibilityMetricsRepository } from './compatibility-metrics.repository.interface';
+import { PartnerToClientMapper } from './partner-to-client.mapper';
+import { PartnerToVendorMapper } from './partner-to-vendor.mapper';
 
 @Injectable()
 export class PartnerCompatibilityAdapter implements ClientVendorRepository {

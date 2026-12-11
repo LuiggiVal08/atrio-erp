@@ -1,5 +1,6 @@
 import { PartialType } from '@nestjs/swagger';
 import { IsBoolean, IsObject, IsOptional, IsString } from 'class-validator';
+
 import { CreateTenantDto } from './create-tenant.dto';
 
 export class UpdateTenantDto extends PartialType(CreateTenantDto) {

@@ -5,13 +5,15 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
+
 import { PrismaService } from '@/infrastructure/database/prisma.service';
-import { CompensationRepository } from '../domain/compensation.repository.interface';
+
 import {
   CompensationAgreement,
   CreateCompensationData,
   AdjustCompensationData,
 } from '../domain/compensation.entity';
+import { CompensationRepository } from '../domain/compensation.repository.interface';
 
 @Injectable()
 export class PrismaCompensationRepository implements CompensationRepository {

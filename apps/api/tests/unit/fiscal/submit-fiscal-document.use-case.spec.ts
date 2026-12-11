@@ -1,4 +1,5 @@
 import { ConflictException, NotFoundException } from '@nestjs/common';
+
 import { SubmitFiscalDocumentUseCase } from '@/modules/fiscal/application/submit-fiscal-document.use-case';
 import type { FiscalDocumentRepository } from '@/modules/fiscal/domain/fiscal-document.repository.interface';
 import type { FiscalDriverRegistry } from '@/modules/fiscal/domain/fiscal-driver.interface';

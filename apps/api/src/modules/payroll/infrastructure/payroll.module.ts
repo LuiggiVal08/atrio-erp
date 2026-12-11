@@ -1,21 +1,23 @@
 import { Module } from '@nestjs/common';
 import { EventEmitter2 } from '@nestjs/event-emitter';
-import { PayrollController } from './payroll.controller';
-import { ManagePayrollUseCase } from '../application/manage-payroll.use-case';
-import { PayrollSnapshotResolver } from '../application/payroll-snapshot-resolver';
-import { PrismaPayrollRepository } from './prisma-payroll.repository';
-import { PrismaEmploymentRepository } from '../../employment/infrastructure/prisma-employment.repository';
-import { PrismaContractRepository } from '../../employment/infrastructure/prisma-contract.repository';
-import { PrismaCompensationRepository } from '../../employment/infrastructure/prisma-compensation.repository';
+
 import { PrismaService } from '@/infrastructure/database/prisma.service';
-import { CashPaymentsModule } from '../../cash-payments/cash-payments.module';
+
 import { CashMovementService } from '../../cash-payments/application/cash-movement.service';
-import { ReportsModule } from '../../reports/infrastructure/reports.module';
+import { CashPaymentsModule } from '../../cash-payments/cash-payments.module';
 import {
   CONTRACT_REPOSITORY,
   COMPENSATION_REPOSITORY,
   EMPLOYMENT_REPOSITORY,
 } from '../../employment/infrastructure/employment.module';
+import { PrismaCompensationRepository } from '../../employment/infrastructure/prisma-compensation.repository';
+import { PrismaContractRepository } from '../../employment/infrastructure/prisma-contract.repository';
+import { PrismaEmploymentRepository } from '../../employment/infrastructure/prisma-employment.repository';
+import { ReportsModule } from '../../reports/infrastructure/reports.module';
+import { ManagePayrollUseCase } from '../application/manage-payroll.use-case';
+import { PayrollSnapshotResolver } from '../application/payroll-snapshot-resolver';
+import { PayrollController } from './payroll.controller';
+import { PrismaPayrollRepository } from './prisma-payroll.repository';
 
 export const PAYROLL_REPOSITORY = 'PAYROLL_REPOSITORY';
 

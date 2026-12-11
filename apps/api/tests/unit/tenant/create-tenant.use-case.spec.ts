@@ -1,4 +1,5 @@
 import { BadRequestException } from '@nestjs/common';
+
 import { CreateTenantUseCase } from '../../../src/modules/tenant/application/create-tenant.use-case';
 import {
   CreateTenantData,

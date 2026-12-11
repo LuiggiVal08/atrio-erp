@@ -1,8 +1,9 @@
 import { createHash } from 'node:crypto';
+
+import type { CanonicalFiscalPayload } from '@/modules/fiscal/domain/canonical-fiscal-document';
+import { FiscalStatus } from '@/modules/fiscal/domain/fiscal-state-machine';
 import { CoDianFiscalDriver } from '@/modules/fiscal/infrastructure/drivers/co-dian.fiscal-driver';
 import { VeFiscalPrinterDriver } from '@/modules/fiscal/infrastructure/drivers/ve-printer.fiscal-driver';
-import { FiscalStatus } from '@/modules/fiscal/domain/fiscal-state-machine';
-import type { CanonicalFiscalPayload } from '@/modules/fiscal/domain/canonical-fiscal-document';
 
 const payload = {
   schemaVersion: 1,

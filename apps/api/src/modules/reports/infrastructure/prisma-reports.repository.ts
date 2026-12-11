@@ -1,6 +1,8 @@
 import { Injectable } from '@nestjs/common';
-import { PrismaService } from '@/infrastructure/database/prisma.service';
 import { ReportDefinition, ReportExecution, ReportHistory, DashboardWidget } from '@prisma/client';
+
+import { PrismaService } from '@/infrastructure/database/prisma.service';
+
 import {
   IReportsRepository,
   ReportDefinitionFilter,

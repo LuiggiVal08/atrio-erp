@@ -1,6 +1,7 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import api from '@/shared/lib/api/client';
+
 import { useTenantStore } from '@/core/tenant/store';
+import api from '@/shared/lib/api/client';
 
 export function useCreateWarehouse() {
   const queryClient = useQueryClient();

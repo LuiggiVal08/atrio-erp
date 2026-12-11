@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+
 import { setupMocks, openPOS, addProductToCart, payExactAmount } from './helpers';
 
 test.describe('Keyboard: Complete Sale (Zero Mouse)', () => {

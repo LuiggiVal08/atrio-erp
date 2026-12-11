@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+
 import { calculatePosTotals, ivaLabel, type CartLine } from '@/modules/pos/store/pos-store';
 
 function line(

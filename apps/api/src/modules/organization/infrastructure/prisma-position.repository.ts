@@ -1,13 +1,15 @@
 import { Injectable } from '@nestjs/common';
+
 import { PrismaService } from '@/infrastructure/database/prisma.service';
+
+import { PositionAssignment } from '../domain/position-assignment.entity';
+import { Position } from '../domain/position.entity';
 import {
   PositionRepository,
   CreatePositionData,
   UpdatePositionData,
   CreateAssignmentData,
 } from '../domain/position.repository.interface';
-import { Position } from '../domain/position.entity';
-import { PositionAssignment } from '../domain/position-assignment.entity';
 
 @Injectable()
 export class PrismaPositionRepository implements PositionRepository {

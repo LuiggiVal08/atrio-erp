@@ -1,9 +1,10 @@
-import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import api from '@/shared/lib/api/client';
+
 import { InventoryListView } from '@/modules/inventory/views/InventoryListView';
+import api from '@/shared/lib/api/client';
 
 vi.mock('@/core/auth/usePermission', () => ({ usePermission: () => true }));
 vi.mock('@/shared/lib/api/client', () => {

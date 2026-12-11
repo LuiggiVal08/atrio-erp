@@ -1,7 +1,8 @@
 import { INestApplication } from '@nestjs/common';
 import * as request from 'supertest';
-import { cleanupTestData, createTestApp, seedTestData, TestSeed } from '../helpers/test-setup';
+
 import { PrismaService } from '../../src/infrastructure/database/prisma.service';
+import { cleanupTestData, createTestApp, seedTestData, TestSeed } from '../helpers/test-setup';
 
 describe('Tenants API (contract)', () => {
   let app: INestApplication;

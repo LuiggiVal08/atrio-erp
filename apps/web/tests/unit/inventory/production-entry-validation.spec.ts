@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+
 import { productionEntryFormSchema } from '@/shared/validation/production-entry';
 
 const WAREHOUSE_ID = '22222222-2222-4222-8222-222222222222';

@@ -1,4 +1,5 @@
 import { formatMoney } from '@/shared/lib/format';
+
 import type { CurrencyAmount } from '../lib/service-debts';
 
 export function CurrencyAmounts({

@@ -1,12 +1,14 @@
-import { useState, useEffect } from 'react';
-import { useTranslation } from '@/shared/hooks/useTranslation';
-import { useNavigate, useParams } from 'react-router-dom';
 import { useForm } from '@tanstack/react-form';
 import { CheckSquare, Square } from 'lucide-react';
+import { useState, useEffect } from 'react';
+import { useNavigate, useParams } from 'react-router-dom';
+
 import { applyServerErrors, resolveServerErrorMessage, FormInput } from '@/shared/form';
+import { useTranslation } from '@/shared/hooks/useTranslation';
 import { roleFormSchema, type RoleFormValues } from '@/shared/validation/role';
-import { useRoles, useCreateRole, useUpdateRole } from '../hooks/useRoles';
+
 import { usePermissions } from '../hooks/usePermissions';
+import { useRoles, useCreateRole, useUpdateRole } from '../hooks/useRoles';
 
 const defaultValues: RoleFormValues = {
   name: '',

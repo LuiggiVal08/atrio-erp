@@ -1,5 +1,8 @@
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
+
 import { PrismaService } from '@/infrastructure/database/prisma.service';
+
+import { PriceList, PriceListItem, PriceListRevision } from '../domain/price-list.entity';
 import {
   AddPriceListItemData,
   CreatePriceListData,
@@ -10,7 +13,6 @@ import {
   UpdatePriceListItemData,
   UpdatePriceListData,
 } from '../domain/price-list.repository.interface';
-import { PriceList, PriceListItem, PriceListRevision } from '../domain/price-list.entity';
 
 @Injectable()
 export class PrismaPriceListRepository implements PriceListRepository {

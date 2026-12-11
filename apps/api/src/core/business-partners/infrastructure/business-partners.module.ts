@@ -1,9 +1,10 @@
 import { Module } from '@nestjs/common';
-import { PARTNER_REPOSITORY } from '../domain/partner.repository.interface';
-import { PrismaPartnerRepository } from './prisma-partner.repository';
+
 import { PartnerMigrationService } from '../application/partner-migration.service';
 import { PartnerService } from '../application/partner.service';
+import { PARTNER_REPOSITORY } from '../domain/partner.repository.interface';
 import { PartnerController } from './partner.controller';
+import { PrismaPartnerRepository } from './prisma-partner.repository';
 
 @Module({
   controllers: [PartnerController],

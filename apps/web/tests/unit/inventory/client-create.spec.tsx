@@ -1,6 +1,7 @@
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+
 import { ClientListView } from '@/modules/client-vendor/views/ClientListView';
 
 const { mutateAsync } = vi.hoisted(() => ({ mutateAsync: vi.fn() }));

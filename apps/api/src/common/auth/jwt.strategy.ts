@@ -1,10 +1,12 @@
 import { Injectable, ServiceUnavailableException, UnauthorizedException } from '@nestjs/common';
 import { PassportStrategy } from '@nestjs/passport';
-import { ExtractJwt, Strategy } from 'passport-jwt';
 import { Prisma } from '@prisma/client';
+import { ExtractJwt, Strategy } from 'passport-jwt';
+
+import { validateUuid } from '@/common/utils/validation';
 import { PrismaService } from '@/infrastructure/database/prisma.service';
 import { JwtBlacklistService } from '@/infrastructure/redis/jwt-blacklist.service';
-import { validateUuid } from '@/common/utils/validation';
+
 import { AuthSessionService } from './auth-session.service';
 import { resolveSessionTimeoutMinutes } from './session-timeout';
 

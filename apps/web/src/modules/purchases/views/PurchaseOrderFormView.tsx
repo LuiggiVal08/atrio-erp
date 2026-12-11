@@ -1,3 +1,6 @@
+import { Switch } from '@heroui/react';
+import { useForm, useStore } from '@tanstack/react-form';
+import { ShoppingCart, X } from 'lucide-react';
 import {
   useState,
   useRef,
@@ -8,17 +11,18 @@ import {
   useId,
   type KeyboardEvent,
 } from 'react';
-import { useTranslation } from '@/shared/hooks/useTranslation';
-import { useBaseCurrency } from '@/shared/hooks/useBaseCurrency';
-import { useReferenceCurrency } from '@/shared/hooks/useReferenceCurrency';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { Switch } from '@heroui/react';
-import { ShoppingCart, X } from 'lucide-react';
+
 import { Modal } from '@/core/components/Modal';
 import { ReadErrorAlert } from '@/core/components/ReadErrorAlert';
 import { Skeleton } from '@/core/components/Skeleton';
-import { useForm, useStore } from '@tanstack/react-form';
-import { useCreatePurchaseOrder } from '@/modules/purchases/hooks/usePurchaseOrders';
+import { useInventoryProducts } from '@/modules/inventory/hooks/useInventoryList';
+import { useLowStock } from '@/modules/inventory/hooks/useReorderPoints';
+import { useDefaultWarehouse, useWarehouses } from '@/modules/inventory/hooks/useWarehouses';
+import type { InventoryProduct } from '@/modules/inventory/store/inventory-store';
+import { useTenantCurrencies } from '@/modules/localization/hooks/useCurrencyConfig';
+import { useCurrencyRates } from '@/modules/localization/hooks/useCurrencyRates';
+import { useTaxes, type Tax } from '@/modules/localization/hooks/useTaxes';
 import {
   useDeletePartnerPaymentCurrency,
   usePartnerPaymentCurrencies,
@@ -27,17 +31,7 @@ import {
   type SettlementMode,
 } from '@/modules/purchases/hooks/usePartnerPaymentCurrencies';
 import { useResolveSupplierPrices } from '@/modules/purchases/hooks/usePriceLists';
-import { useVendors, type Vendor } from '@/shared/hooks/useVendors';
-import { useInventoryProducts } from '@/modules/inventory/hooks/useInventoryList';
-import { useCurrencyRates } from '@/modules/localization/hooks/useCurrencyRates';
-import { useTaxes, type Tax } from '@/modules/localization/hooks/useTaxes';
-import { useTenantCurrencies } from '@/modules/localization/hooks/useCurrencyConfig';
-import { useLowStock } from '@/modules/inventory/hooks/useReorderPoints';
-import { formatMoney, formatNumber, formatRate } from '@/shared/lib/format';
-import { getCurrencyOptions, normalizeCurrency } from '@/shared/lib/currency';
-import type { InventoryProduct } from '@/modules/inventory/store/inventory-store';
-import { useDefaultWarehouse, useWarehouses } from '@/modules/inventory/hooks/useWarehouses';
-import { useCategories } from '@/shared/hooks/useCategories';
+import { useCreatePurchaseOrder } from '@/modules/purchases/hooks/usePurchaseOrders';
 import {
   FormInput,
   FormSelect,
@@ -45,6 +39,13 @@ import {
   fieldErrorMessages,
   resolveServerErrorMessage,
 } from '@/shared/form';
+import { useBaseCurrency } from '@/shared/hooks/useBaseCurrency';
+import { useCategories } from '@/shared/hooks/useCategories';
+import { useReferenceCurrency } from '@/shared/hooks/useReferenceCurrency';
+import { useTranslation } from '@/shared/hooks/useTranslation';
+import { useVendors, type Vendor } from '@/shared/hooks/useVendors';
+import { getCurrencyOptions, normalizeCurrency } from '@/shared/lib/currency';
+import { formatMoney, formatNumber, formatRate } from '@/shared/lib/format';
 import {
   allowsFractionalQuantity,
   normalizeOrderQuantity,

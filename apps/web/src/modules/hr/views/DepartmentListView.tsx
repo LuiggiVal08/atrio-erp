@@ -1,17 +1,18 @@
-import { useMemo, useState } from 'react';
 import { useForm } from '@tanstack/react-form';
-import { useTranslation } from '@/shared/hooks/useTranslation';
-import { useDepartments, useCreateDepartment } from '@/modules/hr/hooks/useDepartments';
-import { applyServerErrors, resolveServerErrorMessage, FormInput } from '@/shared/form';
-import { departmentFormSchema, type DepartmentFormValues } from '@/shared/validation/department';
-import { VirtualGrid, type GridColumn } from '@/core/components/VirtualGrid';
+import { RotateCw } from 'lucide-react';
+import { useMemo, useState } from 'react';
+
 import { ListPagination } from '@/core/components/ListPagination';
 import { ModuleSkeleton } from '@/core/components/ModuleSkeleton';
 import { ReadErrorAlert } from '@/core/components/ReadErrorAlert';
+import { VirtualGrid, type GridColumn } from '@/core/components/VirtualGrid';
+import { useDepartments, useCreateDepartment } from '@/modules/hr/hooks/useDepartments';
+import type { Department } from '@/modules/hr/hooks/useDepartments';
+import { applyServerErrors, resolveServerErrorMessage, FormInput } from '@/shared/form';
 import { usePagination } from '@/shared/hooks/usePagination';
 import { compareSortValues } from '@/shared/hooks/useTableSort';
-import { RotateCw } from 'lucide-react';
-import type { Department } from '@/modules/hr/hooks/useDepartments';
+import { useTranslation } from '@/shared/hooks/useTranslation';
+import { departmentFormSchema, type DepartmentFormValues } from '@/shared/validation/department';
 
 const defaultValues: DepartmentFormValues = { name: '' };
 

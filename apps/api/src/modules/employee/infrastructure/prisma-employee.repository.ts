@@ -1,14 +1,16 @@
 import { Injectable } from '@nestjs/common';
+
 import { PrismaService } from '@/infrastructure/database/prisma.service';
 import { GeoService } from '@/modules/geo/application/geo.service';
+
+import { Department } from '../domain/department.entity';
+import { Employee } from '../domain/employee.entity';
 import {
   EmployeePaymentDetails,
   EmployeePaymentDetailsData,
   EmployeeRepository,
   CreateEmployeeData,
 } from '../domain/employee.repository.interface';
-import { Employee } from '../domain/employee.entity';
-import { Department } from '../domain/department.entity';
 import { SalaryHistory } from '../domain/salary-history.entity';
 
 @Injectable()

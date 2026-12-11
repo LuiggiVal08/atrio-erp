@@ -1,4 +1,5 @@
 import { ConflictException } from '@nestjs/common';
+
 import { OperationIdempotencyService } from '../../../src/common/idempotency/operation-idempotency.service';
 
 describe('OperationIdempotencyService.claim', () => {

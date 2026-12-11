@@ -1,5 +1,6 @@
-import { IsOptional, IsString, IsUUID, Length, MaxLength } from 'class-validator';
 import { Transform } from 'class-transformer';
+import { IsOptional, IsString, IsUUID, Length, MaxLength } from 'class-validator';
+
 import type { AddressData } from '../../domain/address-data';
 
 const uppercase = ({ value }: { value: unknown }): unknown =>

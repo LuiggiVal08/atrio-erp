@@ -1,7 +1,8 @@
-import { forwardRef } from 'react';
 import { ChevronDown, User, X } from 'lucide-react';
-import { usePosStore } from '../store/pos-store';
+import { forwardRef } from 'react';
+
 import { customerDisplayName, useCustomerSearch, type CustomerHit } from '../hooks/usePosSearch';
+import { usePosStore } from '../store/pos-store';
 
 interface Props {
   variant?: 'compact' | 'field';

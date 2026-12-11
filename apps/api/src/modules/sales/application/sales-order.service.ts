@@ -5,11 +5,12 @@ import {
   BadRequestException,
   Optional,
 } from '@nestjs/common';
-import type { SalesRepository, CreateOrderLineData } from '../domain/sales.repository.interface';
-import { CustomerSnapshot } from '../domain/customer-snapshot.vo';
 
 import { PrismaService } from '@/infrastructure/database/prisma.service';
 import { assertPriceMargin } from '@/modules/inventory/domain/price-margin';
+
+import { CustomerSnapshot } from '../domain/customer-snapshot.vo';
+import type { SalesRepository, CreateOrderLineData } from '../domain/sales.repository.interface';
 
 @Injectable()
 export class SalesOrderService {

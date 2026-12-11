@@ -1,9 +1,11 @@
 import { Injectable, Inject } from '@nestjs/common';
+
 import { PrismaService } from '@/infrastructure/database/prisma.service';
-import { CONTRACT_REPOSITORY } from '../../employment/infrastructure/employment.module';
-import type { ContractRepository } from '../../employment/domain/contract.repository.interface';
-import { COMPENSATION_REPOSITORY } from '../../employment/infrastructure/employment.module';
+
 import type { CompensationRepository } from '../../employment/domain/compensation.repository.interface';
+import type { ContractRepository } from '../../employment/domain/contract.repository.interface';
+import { CONTRACT_REPOSITORY } from '../../employment/infrastructure/employment.module';
+import { COMPENSATION_REPOSITORY } from '../../employment/infrastructure/employment.module';
 import { PayslipSnapshot } from '../domain/payroll-period.entity';
 
 export interface ResolveInput {

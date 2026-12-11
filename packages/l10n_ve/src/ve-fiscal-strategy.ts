@@ -8,8 +8,8 @@ import type {
   ContributorType,
 } from '@atrio/core-accounting';
 
-import { calculateIvaWithholding } from './withholding-engine';
 import type { FiscalAgent } from './fiscal-agent.interface';
+import { calculateIvaWithholding } from './withholding-engine';
 
 export class VeFiscalStrategy implements FiscalStrategy {
   readonly countryCode = 'VE';

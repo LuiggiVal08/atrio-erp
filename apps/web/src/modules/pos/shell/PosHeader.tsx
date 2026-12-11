@@ -1,6 +1,7 @@
+import { RotateCcw } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { RotateCcw } from 'lucide-react';
+
 import { usePosStore } from '../store/pos-store';
 
 interface Props {

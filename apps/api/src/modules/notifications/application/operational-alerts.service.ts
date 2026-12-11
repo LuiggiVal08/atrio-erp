@@ -1,7 +1,9 @@
 import { Injectable } from '@nestjs/common';
 import { SystemEventSeverity } from '@prisma/client';
-import { PrismaService } from '@/infrastructure/database/prisma.service';
+
 import { SystemEventService } from '@/common/audit/system-event.service';
+import { PrismaService } from '@/infrastructure/database/prisma.service';
+
 import { NotificationInput } from '../domain/notifications.repository.interface';
 import { NotificationsService } from './notifications.service';
 

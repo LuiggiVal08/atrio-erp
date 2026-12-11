@@ -1,7 +1,8 @@
 import { Module } from '@nestjs/common';
+
 import { EmployeeTenantGuard } from '../../employee/infrastructure/employee-tenant.guard';
-import { OrganizationController } from './organization.controller';
 import { ManagePositionUseCase } from '../application/manage-position.use-case';
+import { OrganizationController } from './organization.controller';
 import { PrismaPositionRepository } from './prisma-position.repository';
 
 export const POSITION_REPOSITORY = 'POSITION_REPOSITORY';

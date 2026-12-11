@@ -1,8 +1,9 @@
 import { Test, TestingModule } from '@nestjs/testing';
-import { ReportCleanupProcessor } from '../../../src/modules/reports/jobs/report-cleanup.processor';
+
 import { ReportCleanupService } from '../../../src/modules/reports/application/report-cleanup.service';
 import { REPORTS_REPOSITORY } from '../../../src/modules/reports/domain/report.repository.interface';
 import { MinioStorageService } from '../../../src/modules/reports/infrastructure/minio-storage.service';
+import { ReportCleanupProcessor } from '../../../src/modules/reports/jobs/report-cleanup.processor';
 
 describe('ReportCleanupProcessor', () => {
   let processor: ReportCleanupProcessor;

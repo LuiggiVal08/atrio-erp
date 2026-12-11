@@ -1,6 +1,7 @@
-import { ModuleEnabledGuard } from '../../../src/common/guards/module-enabled.guard';
-import { Reflector } from '@nestjs/core';
 import { ForbiddenException } from '@nestjs/common';
+import { Reflector } from '@nestjs/core';
+
+import { ModuleEnabledGuard } from '../../../src/common/guards/module-enabled.guard';
 
 describe('ModuleEnabledGuard', () => {
   let guard: ModuleEnabledGuard;

@@ -1,7 +1,7 @@
 import { PrismaService } from '../../../src/infrastructure/database/prisma.service';
-import { NotificationsService } from '../../../src/modules/notifications/application/notifications.service';
 import { ExchangeRateMonitorService } from '../../../src/modules/localization/application/exchange-rate-monitor.service';
 import { ExchangeRateSyncService } from '../../../src/modules/localization/application/exchange-rate-sync.service';
+import { NotificationsService } from '../../../src/modules/notifications/application/notifications.service';
 
 describe('ExchangeRateMonitorService', () => {
   const prisma = {

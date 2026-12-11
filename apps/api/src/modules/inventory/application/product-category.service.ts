@@ -5,9 +5,11 @@ import {
   ConflictException,
   BadRequestException,
 } from '@nestjs/common';
-import { InventoryRepository } from '../domain/inventory.repository.interface';
-import { MinioStorageService } from '../../reports/infrastructure/minio-storage.service';
+
 import { PrismaService } from '@/infrastructure/database/prisma.service';
+
+import { MinioStorageService } from '../../reports/infrastructure/minio-storage.service';
+import { InventoryRepository } from '../domain/inventory.repository.interface';
 
 @Injectable()
 export class ProductCategoryService {

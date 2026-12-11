@@ -2,12 +2,12 @@ import {
   SubmitDocumentUseCase,
   SubmitDocumentContext,
 } from '../../src/modules/document-engine/application/submit-document.use-case';
-import { DocumentRepository } from '../../src/modules/document-engine/domain/document.repository.interface';
 import { DocumentStateMachine } from '../../src/modules/document-engine/domain/document-state-machine';
 import {
   DocumentStatus,
   DocumentType,
 } from '../../src/modules/document-engine/domain/document.entity';
+import { DocumentRepository } from '../../src/modules/document-engine/domain/document.repository.interface';
 
 describe('SubmitDocumentUseCase', () => {
   let useCase: SubmitDocumentUseCase;

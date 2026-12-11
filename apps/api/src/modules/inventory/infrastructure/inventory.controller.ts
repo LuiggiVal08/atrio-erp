@@ -12,23 +12,25 @@ import {
   BadRequestException,
 } from '@nestjs/common';
 import { ApiTags, ApiOperation } from '@nestjs/swagger';
+
 import { JwtAuthGuard } from '@/common/auth/jwt-auth.guard';
 import { RbacGuard } from '@/common/auth/rbac.guard';
-import { ModuleEnabledGuard } from '@/common/guards/module-enabled.guard';
 import { RequirePermission } from '@/common/auth/require-permission.decorator';
-import { RequireModule } from '@/common/guards/require-module.decorator';
 import { CurrentUser } from '@/common/decorators/current-user.decorator';
+import { ModuleEnabledGuard } from '@/common/guards/module-enabled.guard';
+import { RequireModule } from '@/common/guards/require-module.decorator';
 import { PrismaService } from '@/infrastructure/database/prisma.service';
-import { ProductCategoryService } from '../application/product-category.service';
-import { ProductService } from '../application/product.service';
-import { WarehouseService } from '../application/warehouse.service';
-import { StorageLocationService } from '../application/storage-location.service';
-import { StockService } from '../application/stock.service';
-import { TransferService } from '../application/transfer.service';
-import { ReorderPointService } from '../application/reorder-point.service';
+
 import { BranchService } from '../application/branch.service';
 import { InventorySummaryService } from '../application/inventory-summary.service';
 import { ProductBrandService } from '../application/product-brand.service';
+import { ProductCategoryService } from '../application/product-category.service';
+import { ProductService } from '../application/product.service';
+import { ReorderPointService } from '../application/reorder-point.service';
+import { StockService } from '../application/stock.service';
+import { StorageLocationService } from '../application/storage-location.service';
+import { TransferService } from '../application/transfer.service';
+import { WarehouseService } from '../application/warehouse.service';
 import {
   CreateProductCategoryDto,
   UpdateProductCategoryDto,

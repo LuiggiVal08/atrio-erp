@@ -1,5 +1,6 @@
 import { AxiosError } from 'axios';
 import { describe, expect, it } from 'vitest';
+
 import { extractServerMessage } from '@/shared/form';
 
 function httpError(data: unknown): AxiosError {

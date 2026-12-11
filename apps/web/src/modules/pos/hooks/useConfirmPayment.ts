@@ -1,12 +1,15 @@
 import { useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
+
 import { useAuthStore } from '@/core/auth/store';
 import { useHeaderStore } from '@/core/store/header-store';
-import { useTranslation } from '@/shared/hooks/useTranslation';
-import { useBaseCurrency } from '@/shared/hooks/useBaseCurrency';
 import { useDefaultWarehouse } from '@/modules/inventory/hooks/useWarehouses';
 import { offlineQueue } from '@/modules/sales/services/offline-queue';
 import { audioService } from '@/platform/interaction';
+import { useBaseCurrency } from '@/shared/hooks/useBaseCurrency';
+import { useTranslation } from '@/shared/hooks/useTranslation';
+
+import { calculatePosTotals, usePosStore, usePosTotals, type CartLine } from '../store/pos-store';
 import {
   usePosCheckout,
   type ChangeLineInput,
@@ -14,7 +17,6 @@ import {
   type PaymentAllocationInput,
 } from './usePosCheckout';
 import { usePosPricingCurrency } from './usePosPricingCurrency';
-import { calculatePosTotals, usePosStore, usePosTotals, type CartLine } from '../store/pos-store';
 
 const roundTicketMoney = (value: number) => Math.round((value + Number.EPSILON) * 100) / 100;
 

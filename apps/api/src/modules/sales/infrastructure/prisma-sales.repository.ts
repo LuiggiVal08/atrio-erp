@@ -1,18 +1,20 @@
 import { Injectable } from '@nestjs/common';
+
 import { PrismaService } from '@/infrastructure/database/prisma.service';
+
+import { CurrencySnapshot } from '../domain/currency-snapshot.vo';
+import { CustomerSnapshot } from '../domain/customer-snapshot.vo';
+import { Money } from '../domain/money.vo';
+import { OrderLine } from '../domain/order-line.entity';
+import { SalesInvoice } from '../domain/sales-invoice.entity';
+import { SalesOrderStatus, isValidStatus } from '../domain/sales-order-status';
+import { SalesOrder } from '../domain/sales-order.entity';
 import type {
   SalesRepository,
   CreateOrderData,
   CreateOrderLineData,
   UpdateOrderData,
 } from '../domain/sales.repository.interface';
-import { SalesOrder } from '../domain/sales-order.entity';
-import { SalesInvoice } from '../domain/sales-invoice.entity';
-import { Money } from '../domain/money.vo';
-import { CustomerSnapshot } from '../domain/customer-snapshot.vo';
-import { CurrencySnapshot } from '../domain/currency-snapshot.vo';
-import { OrderLine } from '../domain/order-line.entity';
-import { SalesOrderStatus, isValidStatus } from '../domain/sales-order-status';
 
 @Injectable()
 export class PrismaSalesRepository implements SalesRepository {

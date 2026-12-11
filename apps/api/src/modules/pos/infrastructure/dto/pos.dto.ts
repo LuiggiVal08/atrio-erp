@@ -1,3 +1,4 @@
+import { Type } from 'class-transformer';
 import {
   IsString,
   IsNumber,
@@ -11,7 +12,6 @@ import {
   IsObject,
   IsBoolean,
 } from 'class-validator';
-import { Type } from 'class-transformer';
 
 const PAYMENT_METHOD_VALUES = [
   'cash',

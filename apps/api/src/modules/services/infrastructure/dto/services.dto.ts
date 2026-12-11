@@ -12,11 +12,12 @@ import {
   MaxLength,
   Min,
 } from 'class-validator';
-import { SERVICE_PERIODICITIES } from '../../domain/service.entity';
+
 import {
   SERVICE_PAYMENT_DESTINATIONS,
   type ServicePaymentDestination,
 } from '../../application/service-payment.service';
+import { SERVICE_PERIODICITIES } from '../../domain/service.entity';
 
 const CURRENCY_PATTERN = /^[A-Z]{3}$/;
 const PAYMENT_METHODS = [

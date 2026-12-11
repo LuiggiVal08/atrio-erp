@@ -1,14 +1,18 @@
 import { Injectable, Optional } from '@nestjs/common';
 import { EventEmitter2 } from '@nestjs/event-emitter';
 import { Prisma } from '@prisma/client';
+
 import { normalizeCurrency } from '@/common/utils/currency';
+
 import { CashMovementService } from '../../cash-payments/application/cash-movement.service';
+import { EmploymentRepository } from '../../employment/domain/employment.repository.interface';
 import {
-  CreateEmployeeLoanData,
-  CreatePayrollConceptData,
-  PayrollRepository,
-  UpdatePayrollConceptData,
-} from '../domain/payroll.repository.interface';
+  payrollPeriodGenerated,
+  payrollPeriodLocked,
+  payrollPeriodPaid,
+  payrollPeriodClosed,
+} from '../domain/domain-events';
+import { calculatePayrollTotals } from '../domain/payroll-calculator';
 import {
   PayrollFrequency,
   PayrollLineSource,
@@ -18,15 +22,13 @@ import {
   Payslip,
   PayrollCalculationContext,
 } from '../domain/payroll-period.entity';
-import { calculatePayrollTotals } from '../domain/payroll-calculator';
-import { EmploymentRepository } from '../../employment/domain/employment.repository.interface';
-import { PayrollSnapshotResolver } from './payroll-snapshot-resolver';
 import {
-  payrollPeriodGenerated,
-  payrollPeriodLocked,
-  payrollPeriodPaid,
-  payrollPeriodClosed,
-} from '../domain/domain-events';
+  CreateEmployeeLoanData,
+  CreatePayrollConceptData,
+  PayrollRepository,
+  UpdatePayrollConceptData,
+} from '../domain/payroll.repository.interface';
+import { PayrollSnapshotResolver } from './payroll-snapshot-resolver';
 
 @Injectable()
 export class ManagePayrollUseCase {

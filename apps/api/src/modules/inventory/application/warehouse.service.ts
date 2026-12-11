@@ -1,4 +1,5 @@
 import { BadRequestException, Injectable, Inject, NotFoundException } from '@nestjs/common';
+
 import { InventoryRepository, WarehouseSummary } from '../domain/inventory.repository.interface';
 import { Warehouse } from '../domain/warehouse.entity';
 

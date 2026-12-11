@@ -1,4 +1,5 @@
 import { Prisma } from '@prisma/client';
+
 import { PrismaService } from '../../../src/infrastructure/database/prisma.service';
 import { PrismaInventoryRepository } from '../../../src/modules/inventory/infrastructure/prisma-inventory.repository';
 

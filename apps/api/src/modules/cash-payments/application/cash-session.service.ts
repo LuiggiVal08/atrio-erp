@@ -1,15 +1,17 @@
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
+
 import { normalizeCurrency } from '@/common/utils/currency';
 import { PrismaService } from '@/infrastructure/database/prisma.service';
-import { CashBalanceService } from './cash-balance.service';
-import { computeExpectedByCurrency, resolveRateFromRows, type CurrencyMap } from './cash-expected';
+
+import { buildZReportNumber, type CashReportType } from '../domain/cash-report.entity';
 import {
   CASH_SESSION_STATUS,
   fromStoredSessionStatus,
   toStoredSessionStatus,
 } from '../domain/cash-session.entity';
-import { buildZReportNumber, type CashReportType } from '../domain/cash-report.entity';
+import { CashBalanceService } from './cash-balance.service';
+import { computeExpectedByCurrency, resolveRateFromRows, type CurrencyMap } from './cash-expected';
 
 const round2 = (value: number) => Math.round((value + Number.EPSILON) * 100) / 100;
 const asReportSession = <T extends { closeTolerance: unknown }>(

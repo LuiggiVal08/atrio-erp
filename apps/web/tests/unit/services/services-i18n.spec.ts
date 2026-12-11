@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import es from '../../../src/i18n/es.json';
+
 import en from '../../../src/i18n/en.json';
+import es from '../../../src/i18n/es.json';
 import { t } from '../../../src/i18n/i18n';
 
 const keys = [

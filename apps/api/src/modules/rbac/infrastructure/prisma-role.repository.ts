@@ -1,11 +1,13 @@
 import { Injectable } from '@nestjs/common';
+
 import { PrismaService } from '@/infrastructure/database/prisma.service';
+
+import { Role, RoleWithPermissions, UserRole } from '../domain/role.entity';
 import {
   RoleRepository,
   CreateRoleData,
   UpdateRoleData,
 } from '../domain/role.repository.interface';
-import { Role, RoleWithPermissions, UserRole } from '../domain/role.entity';
 
 @Injectable()
 export class PrismaRoleRepository implements RoleRepository {

@@ -1,14 +1,16 @@
-import { useEffect, useState } from 'react';
 import { useForm, useStore } from '@tanstack/react-form';
 import { HandCoins } from 'lucide-react';
-import { useTranslation } from '@/shared/hooks/useTranslation';
-import { useBaseCurrency } from '@/shared/hooks/useBaseCurrency';
-import { formatMoney } from '@/shared/lib/format';
+import { useEffect, useState } from 'react';
+
 import { applyServerErrors, resolveServerErrorMessage, FormInput, FormSelect } from '@/shared/form';
+import { useBaseCurrency } from '@/shared/hooks/useBaseCurrency';
+import { useTranslation } from '@/shared/hooks/useTranslation';
+import { formatMoney } from '@/shared/lib/format';
 import {
   payrollLoanFormSchema,
   type PayrollLoanFormValues,
 } from '@/shared/validation/payroll-loan';
+
 import { useCreateEmployeeLoan, useEmployeeLoans, usePayrollEmployees } from '../hooks/usePayrolls';
 
 const defaultValuesFor = (baseCurrency: string): PayrollLoanFormValues => ({

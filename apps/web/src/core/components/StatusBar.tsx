@@ -1,12 +1,11 @@
 import { Calculator, ChevronUp, RefreshCw } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
-import { useOnlineStatus } from '../hooks/useOnlineStatus';
-import { useNetworkLatency } from '../hooks/useNetworkLatency';
-import { useSyncStatus, type SyncStatus } from '../hooks/useSyncStatus';
-import { useCurrencyRates } from '@/modules/localization/hooks/useCurrencyRates';
-import { useCashRegisters } from '@/modules/cash/hooks/useCashRegisters';
-import { usePosStore } from '@/modules/pos/store/pos-store';
+
+import { toastService } from '@/core/services/toast-service';
 import { useTenantStore } from '@/core/tenant/store';
+import { useCashRegisters } from '@/modules/cash/hooks/useCashRegisters';
+import { useCurrencyRates } from '@/modules/localization/hooks/useCurrencyRates';
+import { usePosStore } from '@/modules/pos/store/pos-store';
 import { useTenant } from '@/modules/settings/hooks/useTenant';
 import {
   LEGACY_VES_CODES,
@@ -14,9 +13,12 @@ import {
   getCurrencySymbol,
   normalizeCurrency,
 } from '@/shared/lib/currency';
-import { formatNumber } from '@/shared/lib/format';
 import { getRateTimestamp } from '@/shared/lib/currency-conversion';
-import { toastService } from '@/core/services/toast-service';
+import { formatNumber } from '@/shared/lib/format';
+
+import { useNetworkLatency } from '../hooks/useNetworkLatency';
+import { useOnlineStatus } from '../hooks/useOnlineStatus';
+import { useSyncStatus, type SyncStatus } from '../hooks/useSyncStatus';
 import { RateCalculator } from './RateCalculator';
 
 function useClock() {

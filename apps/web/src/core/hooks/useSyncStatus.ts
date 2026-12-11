@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
-import { isReplayableOfflineCheckout, offlineQueue } from '@/modules/sales/services/offline-queue';
+
 import { syncOfflineCheckoutQueue } from '@/modules/pos/services/offline-checkout-sync';
+import { isReplayableOfflineCheckout, offlineQueue } from '@/modules/sales/services/offline-queue';
 
 const SYNC_CHECK_INTERVAL_MS = 5_000;
 

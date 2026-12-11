@@ -1,4 +1,5 @@
 import { Test, TestingModule } from '@nestjs/testing';
+
 import { ExcelGeneratorService } from '../../../src/modules/reports/infrastructure/excel-generator.service';
 
 describe('ExcelGeneratorService', () => {

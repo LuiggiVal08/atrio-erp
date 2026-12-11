@@ -1,11 +1,9 @@
-import { useEffect, useMemo, useState } from 'react';
 import { useForm, useStore } from '@tanstack/react-form';
-import { useTranslation } from '@/shared/hooks/useTranslation';
-import { getCurrencyOptions, normalizeCurrency } from '@/shared/lib/currency';
-import { useTenant } from '@/modules/settings/hooks/useTenant';
-import { useTenantStore } from '@/core/tenant/store';
-import { ModuleSkeleton } from '@/core/components/ModuleSkeleton';
+import { useEffect, useMemo, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
+
+import { ModuleSkeleton } from '@/core/components/ModuleSkeleton';
+import { useTenantStore } from '@/core/tenant/store';
 import {
   useSetupEmployee,
   useEmployee,
@@ -19,6 +17,7 @@ import {
   useCurrentCompensation,
   useAdjustCompensation,
 } from '@/modules/hr/hooks/useEmployees';
+import { useTenant } from '@/modules/settings/hooks/useTenant';
 import {
   applyServerErrors,
   clearServerErrors,
@@ -29,6 +28,8 @@ import {
   FormSelect,
   resolveServerErrorMessage,
 } from '@/shared/form';
+import { useTranslation } from '@/shared/hooks/useTranslation';
+import { getCurrencyOptions, normalizeCurrency } from '@/shared/lib/currency';
 import {
   createEmployeeFormSchema,
   employeePaymentFormSchema,

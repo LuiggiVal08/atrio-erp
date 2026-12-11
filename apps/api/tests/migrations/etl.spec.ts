@@ -1,11 +1,12 @@
-import { PrismaService } from '@/infrastructure/database/prisma.service';
 import { Test, TestingModule } from '@nestjs/testing';
-import { DatabaseModule } from '@/infrastructure/database/database.module';
-import { BusinessPartnersModule } from '@/core/business-partners/infrastructure/business-partners.module';
+
 import { PartnerMigrationService } from '@/core/business-partners/application/partner-migration.service';
+import type { NormalizedPartner } from '@/core/business-partners/domain/migration.types';
 import { PARTNER_REPOSITORY } from '@/core/business-partners/domain/partner.repository.interface';
 import type { PartnerRepository } from '@/core/business-partners/domain/partner.repository.interface';
-import type { NormalizedPartner } from '@/core/business-partners/domain/migration.types';
+import { BusinessPartnersModule } from '@/core/business-partners/infrastructure/business-partners.module';
+import { DatabaseModule } from '@/infrastructure/database/database.module';
+import { PrismaService } from '@/infrastructure/database/prisma.service';
 
 describe('PartnerMigrationService (ETL)', () => {
   let service: PartnerMigrationService;

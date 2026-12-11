@@ -1,15 +1,17 @@
 import { Injectable } from '@nestjs/common';
+import * as bcrypt from 'bcryptjs';
+
 import { normalizeCurrency } from '@/common/utils/currency';
 import { PrismaService } from '@/infrastructure/database/prisma.service';
+
+import { getCountryLocalizationPreset } from '../domain/country-localization.preset';
+import { Tenant } from '../domain/tenant.entity';
 import {
   TenantRepository,
   CreateTenantData,
   UpdateTenantData,
   CreateTenantWithAdminResult,
 } from '../domain/tenant.repository.interface';
-import { Tenant } from '../domain/tenant.entity';
-import { getCountryLocalizationPreset } from '../domain/country-localization.preset';
-import * as bcrypt from 'bcryptjs';
 
 @Injectable()
 export class PrismaTenantRepository implements TenantRepository {

@@ -1,8 +1,9 @@
-import { Logger, Injectable } from '@nestjs/common';
 import { Processor, WorkerHost } from '@nestjs/bullmq';
+import { Logger, Injectable } from '@nestjs/common';
 import { EventEmitter2 } from '@nestjs/event-emitter';
-import type { Job } from 'bullmq';
 import { Prisma } from '@prisma/client';
+import type { Job } from 'bullmq';
+
 import { PrismaService } from '@/infrastructure/database/prisma.service';
 
 const MAX_ATTEMPTS = 5;

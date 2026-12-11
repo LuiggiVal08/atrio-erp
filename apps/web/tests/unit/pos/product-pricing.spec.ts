@@ -1,11 +1,12 @@
 import { describe, expect, it } from 'vitest';
+
+import type { PricingCurrency } from '@/modules/localization/hooks/useCurrencyConfig';
+import type { CurrencyRate } from '@/modules/localization/hooks/useCurrencyRates';
 import {
   resolveCatalogRate,
   toProductHit,
   type ProductHit,
 } from '@/modules/pos/hooks/usePosSearch';
-import type { CurrencyRate } from '@/modules/localization/hooks/useCurrencyRates';
-import type { PricingCurrency } from '@/modules/localization/hooks/useCurrencyConfig';
 
 const pricing: PricingCurrency = { baseCurrency: 'VES', currency: 'USD', source: 'tenant' };
 

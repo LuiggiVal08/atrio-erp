@@ -1,7 +1,9 @@
 import { Injectable } from '@nestjs/common';
+
 import { PrismaService } from '@/infrastructure/database/prisma.service';
-import { ContractRepository } from '../domain/contract.repository.interface';
+
 import { Contract, CreateContractData, TerminateContractData } from '../domain/contract.entity';
+import { ContractRepository } from '../domain/contract.repository.interface';
 
 @Injectable()
 export class PrismaContractRepository implements ContractRepository {

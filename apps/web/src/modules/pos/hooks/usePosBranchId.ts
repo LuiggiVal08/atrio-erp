@@ -1,4 +1,5 @@
 import { useCashRegisters } from '@/modules/cash/hooks/useCashRegisters';
+
 import { usePosStore } from '../store/pos-store';
 
 export function usePosBranchId() {

@@ -1,4 +1,5 @@
 import { Queue } from 'bullmq';
+
 import { ExchangeRateMonitorScheduler } from '../../../src/modules/localization/application/exchange-rate-monitor.scheduler';
 
 describe('ExchangeRateMonitorScheduler', () => {

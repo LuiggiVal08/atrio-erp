@@ -1,14 +1,17 @@
+import { randomUUID } from 'node:crypto';
+
 import type { INestApplication } from '@nestjs/common';
 import { EventEmitter2 } from '@nestjs/event-emitter';
-import { randomUUID } from 'node:crypto';
+
 import { PrismaService } from '@/infrastructure/database/prisma.service';
-import { PurchasingOutboxProcessor } from '@/modules/purchasing/application/purchasing-outbox.processor';
 import { PrepareFiscalDocumentUseCase } from '@/modules/fiscal/application/prepare-fiscal-document.use-case';
 import { SubmitFiscalDocumentUseCase } from '@/modules/fiscal/application/submit-fiscal-document.use-case';
 import { FISCAL_DOCUMENT_REPOSITORY } from '@/modules/fiscal/domain/fiscal-document.repository.interface';
 import { FiscalDriverRegistry } from '@/modules/fiscal/domain/fiscal-driver.interface';
-import { VeFiscalPrinterDriver } from '@/modules/fiscal/infrastructure/drivers/ve-printer.fiscal-driver';
 import { VeAgentLanGateway } from '@/modules/fiscal/infrastructure/drivers/ve-agent-lan.gateway';
+import { VeFiscalPrinterDriver } from '@/modules/fiscal/infrastructure/drivers/ve-printer.fiscal-driver';
+import { PurchasingOutboxProcessor } from '@/modules/purchasing/application/purchasing-outbox.processor';
+
 import { createTestApp, seedTestData, cleanupTestData, type TestSeed } from '../helpers/test-setup';
 import { startVeAgentStub } from '../helpers/ve-agent-stub';
 

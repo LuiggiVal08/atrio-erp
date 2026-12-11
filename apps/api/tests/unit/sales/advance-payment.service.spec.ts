@@ -1,4 +1,5 @@
 import { BadRequestException } from '@nestjs/common';
+
 import { AdvancePaymentService } from '../../../src/modules/sales/application/advance-payment.service';
 
 describe('AdvancePaymentService', () => {

@@ -1,6 +1,7 @@
 import { Injectable, Inject, NotFoundException, BadRequestException } from '@nestjs/common';
-import { SalesReturnRepository } from '../domain/sales-return.repository.interface';
 import { EventEmitter2 } from '@nestjs/event-emitter';
+
+import { SalesReturnRepository } from '../domain/sales-return.repository.interface';
 import { CommissionService } from './commission.service';
 
 @Injectable()
