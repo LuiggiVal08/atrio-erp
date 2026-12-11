@@ -441,7 +441,7 @@ export class PartnerMigrationService {
   private determineType(
     legalName: string,
     firstName?: string | null,
-    lastName?: string | null,
+    _lastName?: string | null,
   ): 'PERSON' | 'COMPANY' {
     if (!legalName && firstName) return 'PERSON';
     if (!legalName) return 'COMPANY';

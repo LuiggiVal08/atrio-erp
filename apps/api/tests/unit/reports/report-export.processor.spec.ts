@@ -1,5 +1,5 @@
 import { Test, TestingModule } from '@nestjs/testing';
-import { getQueueToken } from '@nestjs/bullmq';
+
 import { ReportExportProcessor } from '../../../src/modules/reports/jobs/report-export.processor';
 import { REPORTS_REPOSITORY } from '../../../src/modules/reports/domain/report.repository.interface';
 import { PrismaService } from '../../../src/infrastructure/database/prisma.service';

@@ -110,7 +110,7 @@ export class PurchasingFiscalService {
     const vatRate = Number(
       purchasingSettings.vatRates?.[country] ?? DEFAULT_VAT_RATE[country] ?? 0,
     );
-    const resolvedWithholdingRates = { ...(purchasingSettings.withholdingRates ?? {}) };
+    const resolvedWithholdingRates = { ...purchasingSettings.withholdingRates };
     if (resolvedWithholdingRates.IGTF == null) {
       const igftTax = await this.prisma.localizationTax?.findFirst({
         where: {

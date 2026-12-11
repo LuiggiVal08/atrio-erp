@@ -171,7 +171,7 @@ function harness() {
         create: { ...where, quantity: 0 },
       });
       await tx.stock.updateMany({ where, data: { quantity: { increment: data.quantity } } });
-      const stock = await tx.stock.findUniqueOrThrow({ where: { productId_warehouseId: where } });
+      const _stock = await tx.stock.findUniqueOrThrow({ where: { productId_warehouseId: where } });
       return tx.stockMovement.create({
         data: {
           ...where,

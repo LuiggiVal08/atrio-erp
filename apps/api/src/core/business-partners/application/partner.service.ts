@@ -16,7 +16,6 @@ import type {
 import type {
   Partner,
   PartnerWithRelations,
-  PartnerSummary,
   PartnerRoleType,
   TaxIdentifier,
 } from '../domain/partner.entity';

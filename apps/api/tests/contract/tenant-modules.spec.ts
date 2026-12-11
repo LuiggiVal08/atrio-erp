@@ -5,12 +5,12 @@ import { PrismaService } from '../../src/infrastructure/database/prisma.service'
 
 describe('Tenant Modules API (contract)', () => {
   let app: INestApplication;
-  let prisma: PrismaService;
+  let _prisma: PrismaService;
   let seed: TestSeed;
 
   beforeAll(async () => {
     app = await createTestApp();
-    prisma = app.get(PrismaService);
+    _prisma = app.get(PrismaService);
     seed = await seedTestData(app, { enabledModules: ['sales'] });
   });
 

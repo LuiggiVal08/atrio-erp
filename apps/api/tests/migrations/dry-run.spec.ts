@@ -3,8 +3,6 @@ import { Test, TestingModule } from '@nestjs/testing';
 import { DatabaseModule } from '@/infrastructure/database/database.module';
 import { BusinessPartnersModule } from '@/core/business-partners/infrastructure/business-partners.module';
 import { PartnerMigrationService } from '@/core/business-partners/application/partner-migration.service';
-import { PARTNER_REPOSITORY } from '@/core/business-partners/domain/partner.repository.interface';
-import type { PartnerRepository } from '@/core/business-partners/domain/partner.repository.interface';
 
 /**
  * M-002.5 — Migration Dry Run
@@ -17,7 +15,6 @@ import type { PartnerRepository } from '@/core/business-partners/domain/partner.
  */
 describe('M-002.5 Migration Dry Run', () => {
   let service: PartnerMigrationService;
-  let repository: PartnerRepository;
   let prisma: PrismaService;
 
   const tenantId = '55555555-5555-4555-8555-555555555555';
@@ -30,7 +27,6 @@ describe('M-002.5 Migration Dry Run', () => {
     }).compile();
 
     service = module.get<PartnerMigrationService>(PartnerMigrationService);
-    repository = module.get<PartnerRepository>(PARTNER_REPOSITORY);
     prisma = module.get<PrismaService>(PrismaService);
 
     // Clean any residual data from previous failed runs

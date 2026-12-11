@@ -44,7 +44,7 @@ export class CheckFiscalDocumentStatusUseCase {
         attempt: record.attempt,
         result: {
           lastError: classified.message,
-          metadata: { ...(record.metadata ?? {}), errorKind: classified.kind },
+          metadata: { ...record.metadata, errorKind: classified.kind },
         },
         artifacts: [],
         eventType:
@@ -68,7 +68,7 @@ export class CheckFiscalDocumentStatusUseCase {
         fiscalNumber: outcome.fiscalNumber ?? record.fiscalNumber ?? undefined,
         cufe: outcome.cufe ?? record.cufe ?? undefined,
         qrPayload: outcome.qrPayload ?? record.qrPayload ?? undefined,
-        metadata: { ...(record.metadata ?? {}), ...(outcome.metadata ?? {}) },
+        metadata: { ...record.metadata, ...outcome.metadata },
       },
       artifacts: outcome.artifacts ?? [],
       eventType:

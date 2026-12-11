@@ -4,7 +4,6 @@ import { DocumentEventRepository } from '../domain/document-event.repository.int
 import { DocumentStateMachine } from '../domain/document-state-machine';
 import {
   DocumentStatus,
-  DocumentType,
   canonicalDocumentLineTaxRate,
   calculateLineTotals,
   calculateDocumentTotals,

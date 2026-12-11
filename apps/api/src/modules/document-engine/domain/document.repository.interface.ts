@@ -1,10 +1,4 @@
-import {
-  Document,
-  DocumentLine,
-  CreateDocumentData,
-  DocumentStatus,
-  DocumentType,
-} from './document.entity';
+import { Document, DocumentLine, DocumentStatus, DocumentType } from './document.entity';
 
 export interface DocumentFilters {
   status?: DocumentStatus;

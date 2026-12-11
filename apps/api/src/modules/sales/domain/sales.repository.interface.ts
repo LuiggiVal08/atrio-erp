@@ -1,7 +1,7 @@
 import type { SalesOrder } from './sales-order.entity';
-import type { OrderLine } from './order-line.entity';
+
 import type { SalesInvoice } from './sales-invoice.entity';
-import type { Money } from './money.vo';
+
 import type { CustomerSnapshot } from './customer-snapshot.vo';
 import type { SalesOrderStatus } from './sales-order-status';
 

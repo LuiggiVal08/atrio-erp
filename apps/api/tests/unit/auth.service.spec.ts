@@ -1,10 +1,6 @@
-import { Test, TestingModule } from '@nestjs/testing';
 import { LoginUseCase } from '../../src/modules/auth/application/login.use-case';
 import { LogoutUseCase } from '../../src/modules/auth/application/logout.use-case';
-import {
-  AuthRepository,
-  UserCredentials,
-} from '../../src/modules/auth/domain/auth.repository.interface';
+import { AuthRepository } from '../../src/modules/auth/domain/auth.repository.interface';
 import * as bcrypt from 'bcryptjs';
 
 describe('LoginUseCase', () => {

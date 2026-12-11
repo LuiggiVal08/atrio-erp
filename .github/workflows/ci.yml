@@ -153,5 +153,8 @@ jobs:
 
       - run: npm ci
 
+      - name: Oxlint
+        run: npx oxlint apps/api apps/web packages
+
       - name: Oxfmt (check)
         run: npx oxfmt --check apps/api apps/web packages

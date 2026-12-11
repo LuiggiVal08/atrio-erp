@@ -40,7 +40,7 @@ export class CommissionService {
     return this.commissionRepo.findBySalesperson(tenantId, salespersonId);
   }
 
-  async pay(id: string, notes?: string) {
+  async pay(id: string, _notes?: string) {
     const commission = await this.commissionRepo.findById(id);
     if (!commission) throw new NotFoundException('Commission not found');
     if (commission.status === 'paid') throw new BadRequestException('Commission is already paid');

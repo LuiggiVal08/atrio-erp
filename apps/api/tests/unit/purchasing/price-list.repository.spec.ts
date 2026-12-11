@@ -1,4 +1,4 @@
-import { BadRequestException, NotFoundException } from '@nestjs/common';
+import { NotFoundException } from '@nestjs/common';
 import { PrismaPriceListRepository } from '../../../src/modules/purchasing/infrastructure/prisma-price-list.repository';
 
 describe('PrismaPriceListRepository revisions', () => {

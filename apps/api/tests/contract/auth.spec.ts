@@ -5,11 +5,11 @@ import { PrismaService } from '../../src/infrastructure/database/prisma.service'
 
 describe('Auth API (contract)', () => {
   let app: INestApplication;
-  let prisma: PrismaService;
+  let _prisma: PrismaService;
 
   beforeAll(async () => {
     app = await createTestApp();
-    prisma = app.get(PrismaService);
+    _prisma = app.get(PrismaService);
   });
 
   afterAll(async () => {

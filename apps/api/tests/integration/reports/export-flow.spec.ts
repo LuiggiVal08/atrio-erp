@@ -7,7 +7,7 @@ import { seedTestData, cleanupTestData, TestSeed } from '../../helpers/test-setu
 
 describe('Reports Export Flow (integration)', () => {
   let app: INestApplication;
-  let prisma: PrismaService;
+  let _prisma: PrismaService;
   let seed: TestSeed;
 
   beforeAll(async () => {
@@ -20,7 +20,7 @@ describe('Reports Export Flow (integration)', () => {
     app.useGlobalPipes(new ValidationPipe({ whitelist: true, transform: true }));
     await app.init();
 
-    prisma = app.get(PrismaService);
+    _prisma = app.get(PrismaService);
     seed = await seedTestData(app);
   });
 

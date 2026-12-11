@@ -13,7 +13,7 @@ export class CreateRoleUseCase {
       throw new Error('Role name already exists in this tenant');
     }
 
-    const permissions = await this.permissionRepository.findByIds(dto.permissionIds);
+    await this.permissionRepository.findByIds(dto.permissionIds);
 
     return this.roleRepository.create(dto);
   }

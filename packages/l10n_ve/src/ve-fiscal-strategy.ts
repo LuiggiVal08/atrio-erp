@@ -7,7 +7,7 @@ import type {
   TaxDetailLine,
   ContributorType,
 } from '@atrio/core-accounting';
-import { getIvaRate, type IvaCategory } from './iva-rates';
+
 import { calculateIvaWithholding } from './withholding-engine';
 import type { FiscalAgent } from './fiscal-agent.interface';
 

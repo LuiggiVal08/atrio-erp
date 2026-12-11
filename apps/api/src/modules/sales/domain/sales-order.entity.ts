@@ -1,4 +1,3 @@
-import { Money } from './money.vo';
 import { CustomerSnapshot } from './customer-snapshot.vo';
 import { CurrencySnapshot } from './currency-snapshot.vo';
 import { OrderLine } from './order-line.entity';

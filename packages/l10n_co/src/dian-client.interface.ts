@@ -1,5 +1,3 @@
-import type { FiscalRegistryResult } from '@atrio/core-accounting';
-
 export interface DianClient {
   sendInvoice(xml: string): Promise<DianResponse>;
   getStatus(cufe: string): Promise<DianStatusResponse>;

@@ -124,7 +124,7 @@ describe('Purchase invoice migration', () => {
   it('creates invoices with UUID v7 ids, fiscal snapshot and durable defaults', async () => {
     const invoice = await withMigration((tx) => tx.purchaseInvoice.create({ data: invoiceData }));
 
-    const { exchangeRate, ...dataWithoutExchangeRate } = invoiceData;
+    const { exchangeRate: _exchangeRate, ...dataWithoutExchangeRate } = invoiceData;
 
     expect(invoice.id).toMatch(
       /^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i,

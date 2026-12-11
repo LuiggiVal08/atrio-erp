@@ -2,7 +2,6 @@ import { Test, TestingModule } from '@nestjs/testing';
 import { getQueueToken } from '@nestjs/bullmq';
 import { ReportScheduleProcessor } from '../../../src/modules/reports/jobs/report-schedule.processor';
 import { REPORTS_REPOSITORY } from '../../../src/modules/reports/domain/report.repository.interface';
-import { PrismaService } from '../../../src/infrastructure/database/prisma.service';
 
 describe('ReportScheduleProcessor', () => {
   let processor: ReportScheduleProcessor;

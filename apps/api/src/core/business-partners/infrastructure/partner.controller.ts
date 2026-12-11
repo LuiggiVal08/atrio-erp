@@ -202,7 +202,7 @@ export class PartnerController {
     @CurrentUser() user: any,
     @Param('tenantId') tenantId: string,
   ) {
-    const partner = await this.requirePartner(id, tenantId, user);
+    await this.requirePartner(id, tenantId, user);
     await this.partnerService.assignRole(id, dto.role as any);
     await this.partnerRepository.addEvent(
       id,
@@ -222,7 +222,7 @@ export class PartnerController {
     @CurrentUser() user: any,
     @Param('tenantId') tenantId: string,
   ) {
-    const partner = await this.requirePartner(id, tenantId, user);
+    await this.requirePartner(id, tenantId, user);
     await this.partnerRepository.removeRole(id, role as any);
     await this.partnerRepository.addEvent(id, 'role.removed', { role }, user?.id ?? 'system');
   }
@@ -235,7 +235,7 @@ export class PartnerController {
     @CurrentUser() user: any,
     @Param('tenantId') tenantId: string,
   ) {
-    const partner = await this.requirePartner(id, tenantId, user);
+    await this.requirePartner(id, tenantId, user);
     return this.partnerRepository.addContact({
       partnerId: id,
       fullName: dto.fullName,
@@ -295,7 +295,7 @@ export class PartnerController {
     @CurrentUser() user: any,
     @Param('tenantId') tenantId: string,
   ) {
-    const partner = await this.requirePartner(id, tenantId, user);
+    await this.requirePartner(id, tenantId, user);
     return this.partnerRepository.addAddress({
       partnerId: id,
       type: dto.type as any,
@@ -345,7 +345,7 @@ export class PartnerController {
     @Param('tenantId') tenantId: string,
     @CurrentUser() user: any,
   ) {
-    const partner = await this.requirePartner(id, tenantId, user);
+    await this.requirePartner(id, tenantId, user);
     await this.partnerRepository.softDeleteAddress(addressId);
   }
 
@@ -357,7 +357,7 @@ export class PartnerController {
     @CurrentUser() user: any,
     @Param('tenantId') tenantId: string,
   ) {
-    const partner = await this.requirePartner(id, tenantId, user);
+    await this.requirePartner(id, tenantId, user);
     await this.partnerRepository.addTags(id, dto.tags);
     await this.partnerRepository.addEvent(
       id,
@@ -377,7 +377,7 @@ export class PartnerController {
     @CurrentUser() user: any,
     @Param('tenantId') tenantId: string,
   ) {
-    const partner = await this.requirePartner(id, tenantId, user);
+    await this.requirePartner(id, tenantId, user);
     await this.partnerRepository.removeTags(id, dto.tags);
     await this.partnerRepository.addEvent(
       id,
@@ -395,7 +395,7 @@ export class PartnerController {
     @Param('tenantId') tenantId: string,
     @CurrentUser() user: any,
   ) {
-    const partner = await this.requirePartner(id, tenantId, user);
+    await this.requirePartner(id, tenantId, user);
     return {
       sales: {
         lastInvoices: [],
@@ -419,7 +419,7 @@ export class PartnerController {
     @Param('tenantId') tenantId: string,
     @CurrentUser() user: any,
   ) {
-    const partner = await this.requirePartner(id, tenantId, user);
+    await this.requirePartner(id, tenantId, user);
     return this.partnerRepository.findEvents(id);
   }
 }

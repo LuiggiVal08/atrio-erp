@@ -4,16 +4,15 @@ import {
   NotFoundException,
   BadRequestException,
   ConflictException,
-  ForbiddenException,
   Optional,
 } from '@nestjs/common';
 import { EventEmitter2 } from '@nestjs/event-emitter';
-import { normalizeCurrency } from '@/common/utils/currency';
+
 import { SalesRepository } from '@/modules/sales/domain/sales.repository.interface';
 import { SalesOrder } from '@/modules/sales/domain/sales-order.entity';
 import { Money } from '@/modules/sales/domain/money.vo';
 import { CustomerSnapshot } from '@/modules/sales/domain/customer-snapshot.vo';
-import { CurrencySnapshot } from '@/modules/sales/domain/currency-snapshot.vo';
+
 import { OrderLine } from '@/modules/sales/domain/order-line.entity';
 import { SalesOrderStatus } from '@/modules/sales/domain/sales-order-status';
 import { CreateDocumentUseCase } from '@/modules/document-engine/application/create-document.use-case';
@@ -91,7 +90,7 @@ export class PosSaleService {
     });
 
     // Recalculate from lines
-    const saleWithTotals = lineEntities.length > 0 ? sale.replaceLines(lineEntities) : sale;
+    const _saleWithTotals = lineEntities.length > 0 ? sale.replaceLines(lineEntities) : sale;
 
     const orderData = {
       tenantId: data.tenantId,
@@ -190,7 +189,7 @@ export class PosSaleService {
     let lineEntities: OrderLine[] | undefined;
 
     if (data.lines !== undefined) {
-      lineEntities = data.lines.map((l, i) => {
+      lineEntities = data.lines.map((l, _i) => {
         const existing = beforeLines.find((bl) => bl.id === l.id);
         const unitPrice = new Money(l.unitPrice, sale.currencySnapshot.code);
         if (existing) {
@@ -310,7 +309,7 @@ export class PosSaleService {
     if (!sale) throw new NotFoundException('POS sale not found');
 
     sale.checkTenant(sale.tenantId);
-    const checkedOut = sale.requestCheckout();
+    const _checkedOut = sale.requestCheckout();
 
     const updated = await this.salesRepo.updateOrderStatus(id, SalesOrderStatus.PENDING_PAYMENT);
     await this.audit.log({
@@ -446,7 +445,7 @@ export class PosSaleService {
     const taxTotal = Number(document.taxTotal);
     const grandTotal = Number(document.grandTotal);
 
-    const updated = await this.salesRepo.updateOrder(saleId, {
+    const _updated = await this.salesRepo.updateOrder(saleId, {
       documentId: document.id,
       status: SalesOrderStatus.PENDING_PAYMENT,
       subtotal,

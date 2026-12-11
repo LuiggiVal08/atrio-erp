@@ -7,12 +7,7 @@ import type {
   TaxDetailLine,
 } from '@atrio/core-accounting';
 import type { DianClient, DianInvoiceXmlBuilder } from './dian-client.interface';
-import {
-  calculateReteIva,
-  calculateReteFuente,
-  calculateReteIca,
-  DEFAULT_WITHHOLDING_CONFIG,
-} from './withholding-engine';
+import { calculateReteIva, calculateReteFuente, calculateReteIca } from './withholding-engine';
 
 export class CoFiscalStrategy implements FiscalStrategy {
   readonly countryCode = 'CO';

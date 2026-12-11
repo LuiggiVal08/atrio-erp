@@ -99,7 +99,7 @@ export class BranchService {
   }) {
     if (
       data.timezone &&
-      !/^(UTC|(America|Europe|Asia|Africa|Australia|Pacific|Atlantic|Indian|Antarctica|Arctic|Etc)\/[A-Za-z_+\-]+(?:\/[A-Za-z_+\-]+)?)$/.test(
+      !/^(UTC|(America|Europe|Asia|Africa|Australia|Pacific|Atlantic|Indian|Antarctica|Arctic|Etc)\/[A-Za-z_+-]+(?:\/[A-Za-z_+-]+)?)$/.test(
         data.timezone,
       )
     ) {

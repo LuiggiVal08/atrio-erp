@@ -1,4 +1,3 @@
-import { unzipSync } from 'node:zlib';
 import {
   zipSingleFile,
   zipSingleFileToBase64,

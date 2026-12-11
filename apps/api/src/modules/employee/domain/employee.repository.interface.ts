@@ -1,6 +1,4 @@
 import { Employee } from './employee.entity';
-import { Department } from './department.entity';
-import { SalaryHistory } from './salary-history.entity';
 
 export interface CreateEmployeeData {
   tenantId: string;

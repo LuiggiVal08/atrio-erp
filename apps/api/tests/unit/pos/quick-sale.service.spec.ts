@@ -856,7 +856,7 @@ describe('QuickSaleService', () => {
       async ({
         amount,
         currency,
-        documentCurrency,
+        documentCurrency: _documentCurrency,
       }: {
         amount: number;
         currency: string;

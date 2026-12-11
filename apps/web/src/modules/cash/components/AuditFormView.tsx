@@ -51,7 +51,7 @@ export function AuditFormView({ onApprove }: { onApprove?: () => void }) {
     setDraftDenominations((current) => ({
       ...current,
       [currency]: {
-        ...(current[currency] ?? {}),
+        ...current[currency],
         [key]: quantity,
       },
     }));
@@ -62,7 +62,7 @@ export function AuditFormView({ onApprove }: { onApprove?: () => void }) {
     setDraftDenominations((current) => ({
       ...current,
       [currency]: {
-        ...(current[currency] ?? {}),
+        ...current[currency],
         [key]: Math.max(0, (current[currency]?.[key] ?? 0) + delta),
       },
     }));
