@@ -391,7 +391,6 @@ export function VirtualGrid<T extends Record<string, any>>({
                   if (e.target === e.currentTarget && e.key === 'Enter') onRowClick?.(row);
                 }}
                 tabIndex={0}
-                role="row"
               >
                 {selection && <td className="w-10 px-3">{renderSelectionCheckbox(row)}</td>}
                 {columns.map((col) => (
