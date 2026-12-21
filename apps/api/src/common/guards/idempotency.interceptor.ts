@@ -32,11 +32,11 @@ export class IdempotencyInterceptor implements NestInterceptor {
         return from(this.redis.set(`idemp:${key}`, 'pending', 'EX', this.TTL)).pipe(
           switchMap(() =>
             next.handle().pipe(
-              tap(async (response) => {
-                await this.redis.set(`idemp:${key}`, JSON.stringify(response), 'EX', this.TTL);
+              tap((response) => {
+                void this.redis.set(`idemp:${key}`, JSON.stringify(response), 'EX', this.TTL);
               }),
-              catchError(async (err) => {
-                await this.redis.del(`idemp:${key}`);
+              catchError((err) => {
+                void this.redis.del(`idemp:${key}`).catch(() => undefined);
                 throw err;
               }),
             ),
