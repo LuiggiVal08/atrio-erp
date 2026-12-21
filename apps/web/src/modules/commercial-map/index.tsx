@@ -77,14 +77,30 @@ export function CommercialMapView() {
     };
   }, [layer, setActiveModule]);
 
-  if (loading) return <div className="flex h-full items-center justify-center text-text-secondary">Cargando mapa comercial…</div>;
-  if (error) return <div className="p-4 bg-red-50 border border-red-200 rounded-lg text-red-800 text-sm">{error}</div>;
+  if (loading)
+    return (
+      <div className="flex h-full items-center justify-center text-text-secondary">
+        Cargando mapa comercial…
+      </div>
+    );
+  if (error)
+    return (
+      <div className="p-4 bg-red-50 border border-red-200 rounded-lg text-red-800 text-sm">
+        {error}
+      </div>
+    );
   if (!data) return <Navigate to="/" replace />;
 
   return (
     <div className="flex h-full flex-col">
       <div className="flex h-full w-full flex-1 relative">
-        <Suspense fallback={<div className="absolute inset-0 flex items-center justify-center text-text-secondary">Cargando capas del mapa…</div>}>
+        <Suspense
+          fallback={
+            <div className="absolute inset-0 flex items-center justify-center text-text-secondary">
+              Cargando capas del mapa…
+            </div>
+          }
+        >
           <CommercialMapCanvas
             branches={data.branches}
             vendors={data.vendors}
@@ -96,8 +112,13 @@ export function CommercialMapView() {
       </div>
       <div className="px-4 py-3 bg-surface border-t border-border text-sm text-text-secondary flex items-center justify-between gap-3">
         <div className="flex items-center gap-3">
-          <span className="font-medium text-text-primary">{data.summary.totalPoints} puntos en el mapa</span>
-          <span className="text-text-muted">Modo: {data.summary.mode === 'aggregated' ? 'Agrupado por ciudad' : 'Agrupamiento (clusters)'}</span>
+          <span className="font-medium text-text-primary">
+            {data.summary.totalPoints} puntos en el mapa
+          </span>
+          <span className="text-text-muted">
+            Modo:{' '}
+            {data.summary.mode === 'aggregated' ? 'Agrupado por ciudad' : 'Agrupamiento (clusters)'}
+          </span>
         </div>
       </div>
     </div>

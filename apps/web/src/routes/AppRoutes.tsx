@@ -65,7 +65,8 @@ function getModuleName(pathname: string) {
   if (pathname.startsWith('/rbac')) return 'Permisos';
   if (pathname.startsWith('/users')) return 'Usuarios';
   if (pathname.startsWith('/audit')) return 'Auditoría';
-  if (pathname.startsWith('/commercial-map') || pathname.startsWith('/analytics')) return 'Mapa comercial';
+  if (pathname.startsWith('/commercial-map') || pathname.startsWith('/analytics'))
+    return 'Mapa comercial';
   if (pathname.startsWith('/settings')) return 'Configuración';
   if (pathname.startsWith('/profile')) return 'Perfil';
   if (pathname.startsWith('/help')) return 'Centro de ayuda';
