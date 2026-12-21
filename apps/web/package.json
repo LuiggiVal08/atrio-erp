@@ -14,7 +14,7 @@
     "doctor": "npx react-doctor@latest"
   },
   "dependencies": {
-    "@heroui/react": "^3.2.1",
+    "@heroui/react": "3.2.7",
     "@react-aria/utils": "^3.34.1",
     "@react-aria/ssr": "^3.10.1",
     "@tanstack/react-form": "1.33.5",
