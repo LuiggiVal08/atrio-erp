@@ -28,6 +28,7 @@ import { PosModule } from './modules/pos/pos.module';
 import { ProductionModule } from './modules/production/production.module';
 import { PurchasingModule } from './modules/purchasing/purchasing.module';
 import { RbacModule } from './modules/rbac/infrastructure/rbac.module';
+import { AnalyticsModule } from './modules/analytics/infrastructure/analytics.module';
 import { ReportsModule } from './modules/reports/infrastructure/reports.module';
 import { SalesModule } from './modules/sales/sales.module';
 import { ServicesModule } from './modules/services/services.module';
@@ -64,6 +65,7 @@ import { UserModule } from './modules/user/infrastructure/user.module';
     NotificationsModule,
     FiscalModule,
     ReportsModule,
+    AnalyticsModule,
     ContactModule,
     MetricsModule,
     HealthModule,
