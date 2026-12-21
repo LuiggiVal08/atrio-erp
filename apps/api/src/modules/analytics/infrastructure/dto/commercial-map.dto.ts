@@ -1,5 +1,5 @@
-import { IsOptional, IsString, IsDateString, IsIn } from 'class-validator';
 import { ApiPropertyOptional } from '@nestjs/swagger';
+import { IsOptional, IsString, IsDateString, IsIn } from 'class-validator';
 
 export type CommercialMapMetric = 'revenue' | 'orders';
 export type CommercialMapMode = 'clusters' | 'aggregated';

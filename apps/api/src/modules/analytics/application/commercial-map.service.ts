@@ -81,19 +81,12 @@ export class CommercialMapService {
     const branchPoints: MapPointDto[] = branchRows
       .map((b) => {
         const a = b.addressRef;
-        return mapPoint(
-          b.id,
-          b.name,
-          a?.latitude ?? null,
-          a?.longitude ?? null,
-          'branch',
-          {
-            precision: a?.geoPrecision ?? null,
-            address: b.address,
-            city: b.city,
-            state: b.state,
-          },
-        );
+        return mapPoint(b.id, b.name, a?.latitude ?? null, a?.longitude ?? null, 'branch', {
+          precision: a?.geoPrecision ?? null,
+          address: b.address,
+          city: b.city,
+          state: b.state,
+        });
       })
       .filter((p): p is MapPointDto => p !== null);
 
@@ -115,19 +108,12 @@ export class CommercialMapService {
     const vendorPoints: MapPointDto[] = vendorRows
       .map((v) => {
         const a = v.address;
-        return mapPoint(
-          v.id,
-          v.legalName,
-          a?.latitude ?? null,
-          a?.longitude ?? null,
-          'vendor',
-          {
-            precision: a?.geoPrecision ?? null,
-            address: a?.addressLine ?? null,
-            city: v.legalName,
-            state: '',
-          },
-        );
+        return mapPoint(v.id, v.legalName, a?.latitude ?? null, a?.longitude ?? null, 'vendor', {
+          precision: a?.geoPrecision ?? null,
+          address: a?.addressLine ?? null,
+          city: v.legalName,
+          state: '',
+        });
       })
       .filter((p): p is MapPointDto => p !== null);
 
@@ -152,19 +138,12 @@ export class CommercialMapService {
       .map((c) => {
         const a = c.address;
         const name = c.legalName || `${c.firstName ?? ''} ${c.lastName ?? ''}`.trim();
-        return mapPoint(
-          c.id,
-          name,
-          a?.latitude ?? null,
-          a?.longitude ?? null,
-          'client',
-          {
-            precision: a?.geoPrecision ?? null,
-            address: a?.addressLine ?? null,
-            city: c.legalName,
-            state: '',
-          },
-        );
+        return mapPoint(c.id, name, a?.latitude ?? null, a?.longitude ?? null, 'client', {
+          precision: a?.geoPrecision ?? null,
+          address: a?.addressLine ?? null,
+          city: c.legalName,
+          state: '',
+        });
       })
       .filter((p): p is MapPointDto => p !== null);
 
@@ -234,13 +213,13 @@ export class CommercialMapService {
       };
 
       for (const b of branchPoints) {
-        addGroup(null, b.city, b.state, b.lat, b.lng, metric === 'revenue' ? b.value ?? 0 : 1);
+        addGroup(null, b.city, b.state, b.lat, b.lng, metric === 'revenue' ? (b.value ?? 0) : 1);
       }
       for (const v of vendorPoints) {
-        addGroup(null, v.city, v.state, v.lat, v.lng, metric === 'revenue' ? v.value ?? 0 : 1);
+        addGroup(null, v.city, v.state, v.lat, v.lng, metric === 'revenue' ? (v.value ?? 0) : 1);
       }
       for (const c of clientPoints) {
-        addGroup(null, c.city, c.state, c.lat, c.lng, metric === 'revenue' ? c.value ?? 0 : 1);
+        addGroup(null, c.city, c.state, c.lat, c.lng, metric === 'revenue' ? (c.value ?? 0) : 1);
       }
       for (const s of salesWithClientCoords) {
         const addr = s.client.address;
@@ -284,8 +263,7 @@ export class CommercialMapService {
       branches: branchPoints,
       vendors: vendorPoints,
       clients: forceAggregated ? [] : clientPoints,
-      heatmap:
-        forceAggregated || (includeHeatmap && mode === 'aggregated') ? heatmap : [],
+      heatmap: forceAggregated || (includeHeatmap && mode === 'aggregated') ? heatmap : [],
       summary: {
         totalPoints: allPoints.length,
         mode: forceAggregated ? 'aggregated' : mode,
