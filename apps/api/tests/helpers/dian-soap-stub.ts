@@ -22,7 +22,11 @@ export async function startDianSoapStub(options: DianSoapStubOptions = {}) {
     trackId?: string;
   }> = [];
   let statusChecks = 0;
-  const server: Server = createServer(async (req: IncomingMessage, res: ServerResponse) => {
+  const server: Server = createServer((req: IncomingMessage, res: ServerResponse) => {
+    void handleDianSoapRequest(req, res);
+  });
+
+  async function handleDianSoapRequest(req: IncomingMessage, res: ServerResponse): Promise<void> {
     const chunks: Buffer[] = [];
     for await (const chunk of req) chunks.push(Buffer.from(chunk));
     const body = Buffer.concat(chunks).toString('utf8');
@@ -82,7 +86,7 @@ export async function startDianSoapStub(options: DianSoapStubOptions = {}) {
     res.statusCode = 200;
     res.setHeader('Content-Type', 'text/xml; charset=utf-8');
     res.end(envelope);
-  });
+  }
 
   await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', () => resolve()));
   const addr = server.address();

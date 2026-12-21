@@ -1,4 +1,4 @@
-import { Modal as HeroModal } from '@heroui/react';
+import { Modal as HeroModal, useOverlayState } from '@heroui/react';
 import { X } from 'lucide-react';
 import type { ReactNode } from 'react';
 
@@ -29,15 +29,19 @@ export function Modal({
   dismissible = true,
 }: ModalProps) {
   const { t } = useTranslation();
+  const state = useOverlayState({
+    isOpen: open,
+    onOpenChange: (isOpen) => {
+      if (!isOpen) onClose();
+    },
+  });
 
   if (!open) return null;
 
   return (
     <HeroModal.Backdrop
-      isOpen={open}
-      onOpenChange={(nextOpen) => {
-        if (!nextOpen) onClose();
-      }}
+      isOpen={state.isOpen}
+      onOpenChange={state.setOpen}
       isDismissable={dismissible}
       isKeyboardDismissDisabled={!dismissible}
       className="bg-black/60 backdrop-blur-sm"

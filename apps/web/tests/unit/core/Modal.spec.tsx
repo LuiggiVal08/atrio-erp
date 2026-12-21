@@ -8,6 +8,8 @@ const captured = vi.hoisted(() => ({
   backdrop: {} as Record<string, unknown>,
 }));
 
+let capturedOnOpenChange: ((isOpen: boolean) => void) | undefined;
+
 vi.mock('@heroui/react', () => {
   const withCapture =
     (target: 'root' | 'backdrop', testId: string) =>
@@ -30,6 +32,18 @@ vi.mock('@heroui/react', () => {
       Heading: passthrough('modal-heading'),
       CloseTrigger: passthrough('modal-close'),
       Body: passthrough('modal-body'),
+    },
+    useOverlayState: (props?: { isOpen?: boolean; onOpenChange?: (isOpen: boolean) => void }) => {
+      capturedOnOpenChange = props?.onOpenChange;
+      return {
+        isOpen: props?.isOpen ?? false,
+        setOpen: (isOpen: boolean) => {
+          capturedOnOpenChange?.(isOpen);
+        },
+        open: vi.fn(),
+        close: vi.fn(),
+        toggle: vi.fn(),
+      };
     },
   };
 });
