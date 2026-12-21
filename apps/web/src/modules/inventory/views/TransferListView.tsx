@@ -234,12 +234,9 @@ function TransferCreateForm({ preselection, onClose }: TransferCreateFormProps) 
                       required
                     />
                     {exceedsMax && (
-                      <p
-                        role="status"
-                        className="rounded-lg bg-warning/10 px-3 py-2 text-xs text-warning"
-                      >
+                      <output className="block rounded-lg bg-warning/10 px-3 py-2 text-xs text-warning">
                         {`Excede el stock máximo configurado: ${destinationStock} + ${parsedQuantity} > ${maxQuantity} uds.`}
-                      </p>
+                      </output>
                     )}
                   </fieldset>
 
@@ -438,7 +435,7 @@ export function TransferListView() {
     return [...(transfers ?? [])].sort(
       (a: any, b: any) => dir * compareSortValues(a?.[sortColumn], b?.[sortColumn]),
     );
-  }, [transfers ?? [], sortColumn, sortDirection]);
+  }, [transfers, sortColumn, sortDirection]);
   const pagination = usePagination(sortedRows, { resetKey: `${sortColumn}|${sortDirection}` });
 
   const columns: GridColumn<StockTransfer>[] = [

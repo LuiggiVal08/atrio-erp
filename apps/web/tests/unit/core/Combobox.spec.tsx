@@ -1,4 +1,4 @@
-import { cleanup, render, screen } from '@testing-library/react';
+import { cleanup, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useState } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -35,8 +35,9 @@ describe('Combobox', () => {
     const user = userEvent.setup();
     render(<Harness />);
     await user.click(screen.getByRole('combobox', { name: 'Categorías' }));
-    expect(screen.getByRole('listbox')).toBeDefined();
-    expect(screen.getAllByRole('option')).toHaveLength(3);
+    const listbox = screen.getByRole('list', { name: 'Categorías' });
+    expect(listbox).toBeDefined();
+    expect(within(listbox).getAllByRole('button')).toHaveLength(3);
   });
 
   it('filters options ignoring case and accents while typing', async () => {
@@ -44,13 +45,14 @@ describe('Combobox', () => {
     render(<Harness />);
     const input = screen.getByRole('combobox', { name: 'Categorías' });
     await user.click(input);
+    const listbox = screen.getByRole('list', { name: 'Categorías' });
     await user.type(input, 'CATEGORIA');
-    expect(screen.getAllByRole('option')).toHaveLength(1);
-    expect(screen.getByRole('option', { name: 'Categoría General' })).toBeDefined();
+    expect(within(listbox).getAllByRole('button')).toHaveLength(1);
+    expect(within(listbox).getByRole('button', { name: 'Categoría General' })).toBeDefined();
     await user.clear(input);
     await user.type(input, 'electri');
-    expect(screen.getAllByRole('option')).toHaveLength(1);
-    expect(screen.getByRole('option', { name: 'Electricidad' })).toBeDefined();
+    expect(within(listbox).getAllByRole('button')).toHaveLength(1);
+    expect(within(listbox).getByRole('button', { name: 'Electricidad' })).toBeDefined();
   });
 
   it('shows the empty state when nothing matches', async () => {
@@ -59,7 +61,8 @@ describe('Combobox', () => {
     const input = screen.getByRole('combobox', { name: 'Categorías' });
     await user.click(input);
     await user.type(input, 'zzzz');
-    expect(screen.queryAllByRole('option')).toHaveLength(0);
+    const listbox = screen.getByRole('list', { name: 'Categorías' });
+    expect(within(listbox).queryAllByRole('button')).toHaveLength(0);
     expect(screen.getByText('common.noResults')).toBeDefined();
   });
 
@@ -70,7 +73,7 @@ describe('Combobox', () => {
     await user.click(input);
     await user.keyboard('{ArrowDown}{ArrowDown}{Enter}');
     expect(input.value).toBe('Herramientas');
-    expect(screen.queryByRole('listbox')).toBeNull();
+    expect(screen.queryByRole('list', { name: 'Categorías' })).toBeNull();
   });
 
   it('selects on option click and closes the list', async () => {
@@ -78,9 +81,10 @@ describe('Combobox', () => {
     render(<Harness />);
     const input = screen.getByRole('combobox', { name: 'Categorías' }) as HTMLInputElement;
     await user.click(input);
-    await user.click(screen.getByRole('option', { name: 'Electricidad' }));
+    const listbox = screen.getByRole('list', { name: 'Categorías' });
+    await user.click(within(listbox).getByRole('button', { name: 'Electricidad' }));
     expect(input.value).toBe('Electricidad');
-    expect(screen.queryByRole('listbox')).toBeNull();
+    expect(screen.queryByRole('list', { name: 'Categorías' })).toBeNull();
   });
 
   it('clears the selection with the clear button', async () => {
@@ -99,7 +103,7 @@ describe('Combobox', () => {
     await user.click(input);
     await user.type(input, 'elec');
     await user.keyboard('{Escape}');
-    expect(screen.queryByRole('listbox')).toBeNull();
+    expect(screen.queryByRole('list', { name: 'Categorías' })).toBeNull();
     expect(input.value).toBe('Herramientas');
   });
 });

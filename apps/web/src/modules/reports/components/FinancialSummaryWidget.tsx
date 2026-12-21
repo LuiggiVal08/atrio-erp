@@ -70,14 +70,13 @@ export function FinancialSummaryWidget() {
       </div>
 
       {flow > 0 && (
-        <div
-          role="img"
+        <figure
           aria-label={flowLabel}
-          className="flex h-2 w-full gap-0.5 overflow-hidden rounded-full bg-surface-hover"
+          className="m-0 flex h-2 w-full gap-0.5 overflow-hidden rounded-full bg-surface-hover"
         >
           <AnimatedBar value={incomeShare} className="h-full rounded-full bg-success" />
           <AnimatedBar value={100 - incomeShare} className="h-full rounded-full bg-error" />
-        </div>
+        </figure>
       )}
 
       <div className="rounded-xl border border-border bg-surface-hover/50 p-3">

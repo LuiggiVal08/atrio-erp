@@ -9,6 +9,7 @@ import { BullQueueModule } from './infrastructure/bull/bull.module';
 import { DatabaseModule } from './infrastructure/database/database.module';
 import { RedisModule } from './infrastructure/redis/redis.module';
 import { WebSocketModule } from './infrastructure/websocket/websocket.module';
+import { AnalyticsModule } from './modules/analytics/infrastructure/analytics.module';
 import { AuthModule } from './modules/auth/infrastructure/auth.module';
 import { CashPaymentsModule } from './modules/cash-payments/cash-payments.module';
 import { ClientVendorModule } from './modules/client-vendor/client-vendor.module';
@@ -64,6 +65,7 @@ import { UserModule } from './modules/user/infrastructure/user.module';
     NotificationsModule,
     FiscalModule,
     ReportsModule,
+    AnalyticsModule,
     ContactModule,
     MetricsModule,
     HealthModule,

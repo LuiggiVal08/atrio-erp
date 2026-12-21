@@ -76,6 +76,7 @@ export function Tabs<TId extends string = string>({
     <div
       role="tablist"
       aria-label={ariaLabel}
+      tabIndex={0}
       className={`flex items-center gap-1 overflow-x-auto border-b border-border ${className}`}
       onKeyDown={handleKeyDown}
     >

@@ -155,7 +155,7 @@ export function VendorListView() {
   } = useVendorsPage(deferredSearch || undefined, page, pageSize);
   const { data: allVendors, isPending: metricsPending } = useVendors();
   const { data: allClients = [] } = useClients();
-  const vendors = vendorPage?.data ?? [];
+  const vendors = useMemo(() => vendorPage?.data ?? [], [vendorPage?.data]);
   const total = vendorPage?.total ?? 0;
   const totalPages = Math.max(1, Math.ceil(total / pageSize));
   const metrics = useMemo(() => {
@@ -1089,7 +1089,7 @@ export function VendorListView() {
                 Array.from({ length: 6 }).map((_, i) => (
                   <tr key={i} className="border-b border-border last:border-b-0">
                     {Array.from({ length: 6 }).map((__, j) => (
-                      <td key={j} className="px-4 py-3">
+                      <td key={j} className="px-4 py-3" aria-hidden="true">
                         <div className="h-4 animate-pulse rounded bg-surface-hover" />
                       </td>
                     ))}
@@ -1105,14 +1105,18 @@ export function VendorListView() {
                 filteredRows.map((row) => (
                   <tr
                     key={row.id}
-                    className="cursor-pointer border-b border-border last:border-b-0 hover:bg-surface-hover"
-                    onClick={() => navigate(`/vendors/${row.id}`)}
+                    className="border-b border-border last:border-b-0 hover:bg-surface-hover"
                   >
                     <td className="max-w-[18rem] px-4 py-3">
-                      <div className="flex min-w-0 items-center gap-2">
-                        <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-accent/10 text-xs font-bold text-accent">
+                      <button
+                        type="button"
+                        aria-label={row.legalName}
+                        className="flex min-w-0 items-center gap-2 text-left"
+                        onClick={() => navigate(`/vendors/${row.id}`)}
+                      >
+                        <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-accent/10 text-xs font-bold text-accent">
                           {(row.legalName || '?').charAt(0).toUpperCase()}
-                        </div>
+                        </span>
                         <span className="min-w-0">
                           <span className="block truncate text-text-primary" title={row.legalName}>
                             {row.legalName}
@@ -1126,7 +1130,7 @@ export function VendorListView() {
                             </span>
                           )}
                         </span>
-                      </div>
+                      </button>
                     </td>
                     <td className="max-w-[10rem] px-4 py-3 font-mono text-xs text-text-secondary">
                       <span className="block truncate" title={row.documentId}>

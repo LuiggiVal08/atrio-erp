@@ -1,6 +1,7 @@
 import { Component, type ReactNode, type ErrorInfo } from 'react';
 
 import { isChunkLoadError } from '@/shared/lib/lazy-with-retry';
+import { logger } from '@/shared/lib/logger';
 
 interface ErrorBoundaryProps {
   children: ReactNode;
@@ -24,7 +25,7 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
   }
 
   componentDidCatch(error: Error, errorInfo: ErrorInfo) {
-    console.error(
+    logger.error(
       `[ErrorBoundary${this.props.moduleName ? `:${this.props.moduleName}` : ''}]`,
       error,
       errorInfo,

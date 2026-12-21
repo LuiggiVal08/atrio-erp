@@ -319,9 +319,7 @@ export function StorageLocationTree({
         </p>
       )}
       {isFetching && locations.length > 0 && (
-        <p role="status" className="text-xs text-text-secondary">
-          {t('common.loading')}
-        </p>
+        <output className="text-xs text-text-secondary">{t('common.loading')}</output>
       )}
       {actionError && (
         <p role="alert" className="rounded-lg bg-error/10 px-3 py-2 text-xs text-error">
@@ -331,12 +329,12 @@ export function StorageLocationTree({
 
       <div className="overflow-x-auto rounded-xl border border-border bg-surface p-3">
         {isLoading ? (
-          <div role="status" aria-busy="true" className="grid gap-2">
+          <output aria-busy="true" className="grid gap-2">
             <span className="sr-only">{t('common.loading')}</span>
             {Array.from({ length: 6 }).map((_, index) => (
               <Skeleton key={index} variant="rect" height={28} />
             ))}
-          </div>
+          </output>
         ) : isError && locations.length === 0 ? null : tree.length === 0 ? (
           <p className="py-6 text-center text-sm text-text-secondary">
             {t('inventory.warehouseView.noLocations')}

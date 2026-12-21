@@ -156,7 +156,7 @@ export function RateCalculator({
   const [sourceCurrency, setSourceCurrency] = useState(foreign);
   const [destinationCurrency, setDestinationCurrency] = useState(base);
   const [copyState, setCopyState] = useState<'idle' | 'copied' | 'error'>('idle');
-  const rootRef = useRef<HTMLDivElement>(null);
+  const rootRef = useRef<HTMLDialogElement>(null);
   const copyResetRef = useRef<number | null>(null);
 
   const tenantCurrencyQuery = useTenantCurrencies();
@@ -266,12 +266,12 @@ export function RateCalculator({
   };
 
   return (
-    <div
+    <dialog
       ref={rootRef}
+      open
       id="rate-calculator"
-      role="dialog"
       aria-label="Calculadora de Tasas"
-      className="absolute bottom-full left-1/2 z-50 mb-2 w-[460px] max-w-[calc(100vw-24px)] -translate-x-1/2 rounded-xl border border-border bg-surface p-3 text-[11px] text-text-primary shadow-[0_18px_48px_rgba(0,0,0,0.28)]"
+      className="absolute bottom-full left-1/2 z-50 m-0 mb-2 w-[460px] max-w-[calc(100vw-24px)] -translate-x-1/2 rounded-xl border border-border bg-surface p-3 text-[11px] text-text-primary shadow-[0_18px_48px_rgba(0,0,0,0.28)]"
     >
       <div className="mb-3 flex items-center justify-between gap-3 border-b border-border/70 pb-2">
         <div className="flex items-center gap-2">
@@ -473,6 +473,6 @@ export function RateCalculator({
           </button>
         </div>
       </div>
-    </div>
+    </dialog>
   );
 }

@@ -369,7 +369,7 @@ describe('PurchaseOrderFormView expected date prefill from vendor delivery days'
     const combo = screen.getByRole('combobox', { name: 'Proveedor' });
     fireEvent.change(combo, { target: { value: 'Insumos' } });
     expect(combo.getAttribute('aria-expanded')).toBe('true');
-    await waitFor(() => expect(screen.getByRole('option', { name: /Insumos Rios/ })).toBeTruthy());
+    await waitFor(() => expect(screen.getByRole('button', { name: /Insumos Rios/ })).toBeTruthy());
     fireEvent.keyDown(combo, { key: 'ArrowDown' });
     expect(combo.getAttribute('aria-activedescendant')).toBeTruthy();
     fireEvent.keyDown(combo, { key: 'Enter' });

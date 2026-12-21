@@ -202,10 +202,9 @@ export function VirtualGrid<T extends Record<string, any>>({
         ref={parentRef}
         style={scrollStyle}
         className="relative overflow-x-auto rounded-xl border border-border bg-surface"
-        role="status"
         aria-busy="true"
+        aria-label={t('common.loading')}
       >
-        <span className="sr-only">{t('common.loading')}</span>
         <table className="w-full min-w-full border-collapse text-left text-sm" aria-hidden="true">
           <thead className="sticky top-0 z-10 bg-surface">
             <tr>
@@ -336,7 +335,8 @@ export function VirtualGrid<T extends Record<string, any>>({
                 {rowVirtualizer.getVirtualItems().map((virtualRow) => {
                   const row = data[virtualRow.index];
                   return (
-                    <div
+                    <button
+                      type="button"
                       key={selection ? selection.getRowKey(row) : virtualRow.index}
                       style={{
                         position: 'absolute',
@@ -349,10 +349,12 @@ export function VirtualGrid<T extends Record<string, any>>({
                       className={`group relative flex cursor-pointer border-b border-border hover:bg-surface-hover focus:outline-none focus-visible:ring-2 focus-visible:ring-accent ${getRowClassName?.(row) ?? ''}`}
                       onClick={() => onRowClick?.(row)}
                       onKeyDown={(e) => {
-                        if (e.target === e.currentTarget && e.key === 'Enter') onRowClick?.(row);
+                        if (e.key === 'Enter' || e.key === ' ') {
+                          e.preventDefault();
+                          onRowClick?.(row);
+                        }
                       }}
                       tabIndex={0}
-                      role="row"
                     >
                       <div className="absolute left-0 top-0 h-full w-0.5 scale-y-0 bg-accent transition-transform duration-150 group-hover:scale-y-100" />
                       {selection && (
@@ -378,7 +380,7 @@ export function VirtualGrid<T extends Record<string, any>>({
                           {renderCell(col, row)}
                         </div>
                       ))}
-                    </div>
+                    </button>
                   );
                 })}
               </td>

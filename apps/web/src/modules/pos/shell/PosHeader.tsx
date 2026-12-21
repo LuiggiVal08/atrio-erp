@@ -27,8 +27,7 @@ export function PosHeader({ onHelp }: Props) {
   if (!session) return null;
 
   return (
-    <div
-      role="region"
+    <section
       aria-label="Barra superior"
       className="flex h-14 shrink-0 items-center justify-between border-b border-border px-4"
     >
@@ -84,6 +83,6 @@ export function PosHeader({ onHelp }: Props) {
           Arqueo y cierre
         </button>
       </div>
-    </div>
+    </section>
   );
 }

@@ -95,16 +95,15 @@ export function DebtSummaryCards({
             className={overdue > 0 ? 'text-warning' : undefined}
           />
           <div className="mt-2 flex items-center gap-2">
-            <div
-              role="img"
+            <figure
               aria-label={`${t('services.overdueAmount')}: ${Math.round(overdueShare)}%`}
-              className="h-1.5 min-w-0 flex-1 rounded-full bg-surface-hover"
+              className="m-0 h-1.5 min-w-0 flex-1 rounded-full bg-surface-hover"
             >
               <div
                 className="h-full rounded-full bg-warning"
                 style={{ width: `${overdueShare}%` }}
               />
-            </div>
+            </figure>
             <span className="shrink-0 font-mono text-[10px] tabular-nums text-text-secondary">
               {Math.round(overdueShare)}%
             </span>

@@ -33,7 +33,9 @@ describe('purchase returns with lot provenance', () => {
       serialNumber: 'S-1',
       expirationDate: '2027-04-20',
     });
-    expect(() => purchaseReturnSchema.parse({ ...values, expirationDate: 'not-a-date' })).toThrow();
+    expect(() => purchaseReturnSchema.parse({ ...values, expirationDate: 'not-a-date' })).toThrow(
+      /Fecha de vencimiento inválida/,
+    );
   });
 
   it('sends source lot metadata with the return line', async () => {

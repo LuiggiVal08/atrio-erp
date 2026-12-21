@@ -8,7 +8,7 @@ import {
 } from '@heroui/react';
 import { useForm } from '@tanstack/react-form';
 import { ArrowRightLeft, Plus, RefreshCw, ShoppingCart, Trash2, X } from 'lucide-react';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 
 import { ListPage } from '@/core/components/ListPage';
@@ -237,12 +237,18 @@ export function ReorderPointListView() {
       ),
     [replenishmentAdvice],
   );
-  const adviceFor = (alert: LowStockRow): ReplenishmentAdvice | undefined =>
-    adviceMap.get(`${alert.productId}:${alert.warehouseId}`);
-  const suggestedQuantity = (alert: LowStockRow) =>
-    adviceFor(alert)?.need ??
-    alert.suggestedQuantity ??
-    Math.max(0, (alert.maxQuantity ?? 0) - alert.currentQuantity);
+  const adviceFor = useCallback(
+    (alert: LowStockRow): ReplenishmentAdvice | undefined =>
+      adviceMap.get(`${alert.productId}:${alert.warehouseId}`),
+    [adviceMap],
+  );
+  const suggestedQuantity = useCallback(
+    (alert: LowStockRow) =>
+      adviceFor(alert)?.need ??
+      alert.suggestedQuantity ??
+      Math.max(0, (alert.maxQuantity ?? 0) - alert.currentQuantity),
+    [adviceFor],
+  );
   const adviceLabel = (advice: ReplenishmentAdvice) => {
     const transferTotal = advice.transfers.reduce((sum, transfer) => sum + transfer.quantity, 0);
     if (advice.action === 'buy') {
@@ -364,7 +370,7 @@ export function ReorderPointListView() {
       }
     }
     return Array.from(groups.values());
-  }, [selectedRows, adviceMap, productMap, warehouseMap]);
+  }, [selectedRows, adviceFor, productMap, warehouseMap]);
 
   const buyGroups = useMemo(() => {
     const groups = new Map<string, BulkBuyGroup>();
@@ -388,7 +394,7 @@ export function ReorderPointListView() {
     return Array.from(groups.values()).sort((a, b) =>
       (a.supplierId ?? '').localeCompare(b.supplierId ?? ''),
     );
-  }, [selectedRows, adviceMap, productMap]);
+  }, [selectedRows, adviceFor, suggestedQuantity, productMap]);
 
   const submitBulkTransfers = async () => {
     const lines = transferGroups.flatMap((group) => group.lines);

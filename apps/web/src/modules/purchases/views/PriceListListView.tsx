@@ -96,7 +96,7 @@ export function PriceListListView() {
     return [...(priceLists ?? [])].sort(
       (a: any, b: any) => dir * compareSortValues(a?.[sortColumn], b?.[sortColumn]),
     );
-  }, [priceLists ?? [], sortColumn, sortDirection]);
+  }, [priceLists, sortColumn, sortDirection]);
   const pagination = usePagination(sortedRows, { resetKey: `${sortColumn}|${sortDirection}` });
 
   const columns: GridColumn<PriceList>[] = [

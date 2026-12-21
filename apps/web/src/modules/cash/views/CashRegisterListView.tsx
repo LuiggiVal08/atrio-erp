@@ -186,7 +186,7 @@ export function CashRegisterListView() {
       code: register.code ?? '',
       isActive: register.isActive,
     });
-  }, [editingRegisterId, showForm]);
+  }, [editingRegisterId, showForm, form, registers]);
 
   const handleOpenSession = async () => {
     if (!openingRegisterId) return;
@@ -356,14 +356,13 @@ export function CashRegisterListView() {
         <td colSpan={3} className="py-0">
           <div
             className="my-4 flex items-center gap-3"
-            role="separator"
             aria-label={t('cash.session.coinsAndFractions')}
           >
-            <span className="h-px flex-1 bg-border" aria-hidden="true" />
+            <hr className="h-px flex-1 border-0 bg-border" aria-hidden="true" />
             <span className="text-[11px] font-medium text-text-secondary">
               {t('cash.session.coinsAndFractions')}
             </span>
-            <span className="h-px flex-1 bg-border" aria-hidden="true" />
+            <hr className="h-px flex-1 border-0 bg-border" aria-hidden="true" />
           </div>
         </td>
       </tr>
@@ -638,14 +637,13 @@ export function CashRegisterListView() {
         <td colSpan={3} className="py-0">
           <div
             className="my-4 flex items-center gap-3"
-            role="separator"
             aria-label={t('cash.session.coinsAndFractions')}
           >
-            <span className="h-px flex-1 bg-border" aria-hidden="true" />
+            <hr className="h-px flex-1 border-0 bg-border" aria-hidden="true" />
             <span className="text-[11px] font-medium text-text-secondary">
               {t('cash.session.coinsAndFractions')}
             </span>
-            <span className="h-px flex-1 bg-border" aria-hidden="true" />
+            <hr className="h-px flex-1 border-0 bg-border" aria-hidden="true" />
           </div>
         </td>
       </tr>
@@ -713,7 +711,7 @@ export function CashRegisterListView() {
     return [...(registers ?? [])].sort(
       (a: any, b: any) => dir * compareSortValues(a?.[sortColumn], b?.[sortColumn]),
     );
-  }, [registers ?? [], sortColumn, sortDirection]);
+  }, [registers, sortColumn, sortDirection]);
   const pagination = usePagination(sortedRows, { resetKey: `${sortColumn}|${sortDirection}` });
 
   const columns: GridColumn<CashRegister>[] = [

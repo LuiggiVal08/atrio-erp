@@ -34,6 +34,7 @@ export class TenantModuleService {
       'settings',
       'audit',
       'services',
+      'commercial-map',
     ];
     const invalid = enabledModules.filter((m) => !validModules.includes(m));
     if (invalid.length > 0) {

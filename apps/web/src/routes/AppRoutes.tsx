@@ -47,6 +47,9 @@ const VendorsModule = lazyWithRetry(() =>
 const LocalizationModule = lazyWithRetry(() => import('@/modules/localization'));
 const HrModule = lazyWithRetry(() => import('@/modules/hr'));
 const AuditModule = lazyWithRetry(() => import('@/modules/audit'));
+const CommercialMapModule = lazyWithRetry(() =>
+  import('@/modules/commercial-map').then(({ default: module }) => ({ default: module })),
+);
 
 function getModuleName(pathname: string) {
   if (pathname.startsWith('/pos') || pathname.startsWith('/sales')) return 'Ventas';
@@ -62,6 +65,8 @@ function getModuleName(pathname: string) {
   if (pathname.startsWith('/rbac')) return 'Permisos';
   if (pathname.startsWith('/users')) return 'Usuarios';
   if (pathname.startsWith('/audit')) return 'Auditoría';
+  if (pathname.startsWith('/commercial-map') || pathname.startsWith('/analytics'))
+    return 'Mapa comercial';
   if (pathname.startsWith('/settings')) return 'Configuración';
   if (pathname.startsWith('/profile')) return 'Perfil';
   if (pathname.startsWith('/help')) return 'Centro de ayuda';
@@ -179,6 +184,13 @@ export function AppRoutes() {
         route: '/audit/logs',
         permissions: ['audit:read'],
       },
+      {
+        id: 'commercial-map',
+        label: 'sidebar.commercialMap.label',
+        icon: BarChart3,
+        route: '/commercial-map',
+        permissions: ['commercial-map:view'],
+      },
     ];
 
     const enabledByModule: Record<string, string[]> = {
@@ -194,6 +206,7 @@ export function AppRoutes() {
       employees: ['hr', 'employees'],
       rbac: ['rbac'],
       users: ['users'],
+      'commercial-map': ['commercial-map', 'analytics'],
     };
     const filtered =
       enabled.length > 0
@@ -361,6 +374,14 @@ export function AppRoutes() {
                   element={
                     <ErrorBoundary moduleName="Audit">
                       <AuditModule />
+                    </ErrorBoundary>
+                  }
+                />
+                <Route
+                  path="/commercial-map/*"
+                  element={
+                    <ErrorBoundary moduleName="Mapa comercial">
+                      <CommercialMapModule />
                     </ErrorBoundary>
                   }
                 />

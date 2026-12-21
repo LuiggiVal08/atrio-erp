@@ -348,9 +348,8 @@ export function PurchasingMetricsView() {
               Haz clic en un proveedor para ver su historial de entregas.
             </p>
           </div>
-          <div
-            className="flex flex-wrap items-center gap-1"
-            role="group"
+          <fieldset
+            className="m-0 flex flex-wrap items-center gap-1 border-0 p-0"
             aria-label="Filtrar proveedores por tipo de entrega"
           >
             {filterOptions.map((option) => (
@@ -371,7 +370,7 @@ export function PurchasingMetricsView() {
                 </span>
               </button>
             ))}
-          </div>
+          </fieldset>
         </header>
         {delivery.isLoading ? (
           <TableSkeleton columns={9} />
@@ -491,7 +490,10 @@ export function PurchasingMetricsView() {
                         {row.late}
                       </td>
                       <td className="px-4 py-3 text-right">
-                        <span className="inline-flex items-center justify-end gap-2">
+                        <span
+                          className="inline-flex items-center justify-end gap-2"
+                          aria-label={compliance != null ? `${Math.round(compliance * 100)}%` : '—'}
+                        >
                           <span
                             className="h-1.5 w-16 overflow-hidden rounded-full bg-surface-hover"
                             aria-hidden="true"
@@ -1117,7 +1119,7 @@ function SortHeader({
 
 function TableSkeleton({ columns, rows = 4 }: { columns: number; rows?: number }) {
   return (
-    <div className="p-4" role="status" aria-label="Cargando métricas">
+    <output className="block p-4" aria-label="Cargando métricas">
       <div className="space-y-2">
         {Array.from({ length: rows }).map((_, i) => (
           <div
@@ -1131,7 +1133,7 @@ function TableSkeleton({ columns, rows = 4 }: { columns: number; rows?: number }
           </div>
         ))}
       </div>
-    </div>
+    </output>
   );
 }
 

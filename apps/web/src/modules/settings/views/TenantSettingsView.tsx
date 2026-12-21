@@ -351,6 +351,7 @@ function CurrencyConfigCard({
                     onChange={(enabled) =>
                       setTenantCurrency.mutate({ currency: currency.currency, isEnabled: enabled })
                     }
+                    aria-label={getCurrencyLabel(currency.currency, locale || 'es')}
                   >
                     <Switch.Content>
                       <Switch.Control>
@@ -364,10 +365,11 @@ function CurrencyConfigCard({
           ))}
           <div className="rounded-lg border border-border bg-canvas px-3 py-2 text-xs">
             <div className="flex flex-wrap items-center gap-2">
-              <span className="text-text-secondary">
+              <label htmlFor="settings-reference-currency" className="text-text-secondary">
                 {t('settings.currencies.referenceCurrency')}
-              </span>
+              </label>
               <select
+                id="settings-reference-currency"
                 value={pricingCurrency}
                 onChange={(event) => void handlePricingCurrencyChange(event.target.value)}
                 className="rounded-lg border border-border bg-surface px-2 py-1 text-xs text-text-primary"
@@ -447,6 +449,7 @@ function CurrencyConfigCard({
                               isEnabled: enabled,
                             })
                           }
+                          aria-label={label}
                         >
                           <Switch.Content>
                             <Switch.Control>
@@ -613,6 +616,9 @@ function CashDenominationsCard({ branchId }: { branchId: string }) {
                 isSelected={denomination.isActive}
                 isDisabled={upsertDenomination.isPending}
                 onChange={(isActive) => void save(denomination.denomValue, isActive)}
+                aria-label={denomination.denomValue.toLocaleString(locale || 'es', {
+                  maximumFractionDigits: 2,
+                })}
               >
                 <Switch.Content>
                   <Switch.Control>
@@ -1112,9 +1118,13 @@ export function TenantSettingsView() {
                   ]}
                 />
                 <FormInput form={fiscalForm} name="country" label="País fiscal (ISO 2)" disabled />
-                <label className="grid gap-1.5 text-sm font-medium text-text-secondary">
+                <label
+                  htmlFor="settings-fiscal-base-currency"
+                  className="grid gap-1.5 text-sm font-medium text-text-secondary"
+                >
                   Moneda base
                   <input
+                    id="settings-fiscal-base-currency"
                     value={tenant.baseCurrency}
                     readOnly
                     aria-readonly="true"
@@ -1292,8 +1302,14 @@ export function TenantSettingsView() {
           >
             <div className="space-y-5">
               <div>
-                <label className="mb-1 block text-sm font-medium text-text-secondary">Modo</label>
+                <label
+                  htmlFor="settings-theme-mode"
+                  className="mb-1 block text-sm font-medium text-text-secondary"
+                >
+                  Modo
+                </label>
                 <select
+                  id="settings-theme-mode"
                   value={themeMode}
                   onChange={(e) => setThemeMode(e.target.value as any)}
                   className="w-full rounded-lg border border-border bg-canvas px-3 py-2.5 text-sm text-text-primary focus:border-accent focus:outline-none"
@@ -1305,10 +1321,14 @@ export function TenantSettingsView() {
               </div>
               <div className="grid grid-cols-2 gap-5">
                 <div>
-                  <label className="mb-1 block text-sm font-medium text-text-secondary">
+                  <label
+                    htmlFor="settings-theme-primary"
+                    className="mb-1 block text-sm font-medium text-text-secondary"
+                  >
                     Color principal
                   </label>
                   <select
+                    id="settings-theme-primary"
                     value={primary}
                     onChange={(e) => setPrimary(e.target.value as any)}
                     className="w-full rounded-lg border border-border bg-canvas px-3 py-2.5 text-sm text-text-primary focus:border-accent focus:outline-none"
@@ -1321,10 +1341,14 @@ export function TenantSettingsView() {
                   </select>
                 </div>
                 <div>
-                  <label className="mb-1 block text-sm font-medium text-text-secondary">
+                  <label
+                    htmlFor="settings-theme-secondary"
+                    className="mb-1 block text-sm font-medium text-text-secondary"
+                  >
                     Color secundario
                   </label>
                   <select
+                    id="settings-theme-secondary"
                     value={secondary}
                     onChange={(e) => setSecondary(e.target.value as any)}
                     className="w-full rounded-lg border border-border bg-canvas px-3 py-2.5 text-sm text-text-primary focus:border-accent focus:outline-none"
@@ -1342,10 +1366,14 @@ export function TenantSettingsView() {
                 KPI más importante).
               </p>
               <div>
-                <label className="mb-1 block text-sm font-medium text-text-secondary">
+                <label
+                  htmlFor="settings-theme-backdrop"
+                  className="mb-1 block text-sm font-medium text-text-secondary"
+                >
                   Fondo de pantalla
                 </label>
                 <select
+                  id="settings-theme-backdrop"
                   value={backdrop}
                   onChange={(e) => setBackdrop(e.target.value as BackdropMode)}
                   className="w-full rounded-lg border border-border bg-canvas px-3 py-2.5 text-sm text-text-primary focus:border-accent focus:outline-none"

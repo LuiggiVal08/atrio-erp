@@ -395,9 +395,7 @@ export function EmployeeFormView() {
                 </p>
               </div>
               {paymentDetailsLoading ? (
-                <p role="status" className="text-xs text-text-secondary">
-                  {t('common.loading')}
-                </p>
+                <output className="block text-xs text-text-secondary">{t('common.loading')}</output>
               ) : paymentDetailsLoadError ? (
                 <p role="alert" className="text-xs text-error">
                   {t('hr.employee.paymentDetailsError')}
@@ -490,14 +488,14 @@ export function EmployeeFormView() {
                       </button>
                     )}
                     {savePaymentDetails.isSuccess && (
-                      <p role="status" className="text-xs text-success">
+                      <output className="block text-xs text-success">
                         {t('hr.employee.paymentDetailsSaved')}
-                      </p>
+                      </output>
                     )}
                     {clearPaymentDetails.isSuccess && (
-                      <p role="status" className="text-xs text-success">
+                      <output className="block text-xs text-success">
                         {t('hr.employee.paymentDetailsCleared')}
-                      </p>
+                      </output>
                     )}
                   </div>
                   {(savePaymentDetails.isError || clearPaymentDetails.isError) && (
@@ -569,9 +567,7 @@ export function EmployeeFormView() {
             />
             <div>
               {isEdit && (relationshipsLoading || compensationLoading) ? (
-                <p role="status" className="text-xs text-text-secondary">
-                  {t('common.loading')}
-                </p>
+                <output className="block text-xs text-text-secondary">{t('common.loading')}</output>
               ) : (
                 <FormInput
                   form={form}
@@ -626,7 +622,7 @@ export function EmployeeFormView() {
                     label={t('hr.employee.department')}
                     required
                     placeholder="Nombre del nuevo departamento"
-                    autoFocus
+
                     className="flex-1"
                   />
                   <button

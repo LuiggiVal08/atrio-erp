@@ -68,10 +68,10 @@ export function DestinationMixChart({
 
   if (isLoading) {
     return (
-      <div role="status" aria-busy="true" className={className}>
+      <output aria-busy="true" className={className}>
         <span className="sr-only">{t('cash.destinationMix.loading')}</span>
         <CardSkeleton lines={4} />
-      </div>
+      </output>
     );
   }
 

@@ -22,9 +22,9 @@ vi.mock('@/core/services/toast-service', () => ({
 vi.mock('@/core/components/Modal', () => ({
   Modal: ({ open, title, children }: { open: boolean; title: string; children: ReactNode }) =>
     open ? (
-      <div role="dialog" aria-label={title}>
+      <dialog open aria-label={title}>
         {children}
-      </div>
+      </dialog>
     ) : null,
 }));
 

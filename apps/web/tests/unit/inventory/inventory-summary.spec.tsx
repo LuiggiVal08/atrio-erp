@@ -63,7 +63,7 @@ describe('inventory summary cards', () => {
     expect(within(card).queryByText('190')).toBeNull();
     expect(within(card).getByText('74%')).toBeTruthy();
     expect(within(card).getAllByText('Saludable').length).toBeGreaterThan(1);
-    const bar = within(card).getByRole('img', { name: /Saludable: 74/ });
+    const bar = card.querySelector('[aria-label*="Saludable: 74"]')!;
     const segments = Array.from(bar.children) as HTMLElement[];
     expect(segments).toHaveLength(3);
     expect(parseFloat(segments[0].style.width)).toBeCloseTo((1846 / 2486) * 100);
@@ -82,13 +82,17 @@ describe('inventory summary cards', () => {
       expect.stringContaining('Plomería'),
       expect.stringContaining('Sin categoría'),
     ]);
-    const bars = within(list).getAllByRole('img');
-    expect(parseFloat((bars[0].firstElementChild as HTMLElement).style.width)).toBeCloseTo(
-      (30000 / 45000) * 100,
-    );
-    expect(parseFloat((bars[1].firstElementChild as HTMLElement).style.width)).toBeCloseTo(
-      (10000 / 45000) * 100,
-    );
+    const bars = within(list).getAllByRole('listitem');
+    expect(
+      parseFloat(
+        (bars[0].querySelector('[aria-label]')!.firstElementChild as HTMLElement).style.width,
+      ),
+    ).toBeCloseTo((30000 / 45000) * 100);
+    expect(
+      parseFloat(
+        (bars[1].querySelector('[aria-label]')!.firstElementChild as HTMLElement).style.width,
+      ),
+    ).toBeCloseTo((10000 / 45000) * 100);
     expect(within(card).getByTitle('Herramientas')).toBeTruthy();
   });
 
@@ -111,11 +115,10 @@ describe('inventory summary cards', () => {
     vi.mocked(api.get).mockResolvedValue({ data: summary });
     renderCards();
     const card = await screen.findByRole('region', { name: 'Valor del inventario por categoría' });
-    const list = within(card).getByRole('list');
-    const firstBar = within(list).getAllByRole('img')[0];
+    const firstBar = card.querySelector('[aria-label="Herramientas: 67%"]')!;
     const row = firstBar.parentElement;
-    expect(row?.className).toContain('flex');
-    const percentage = within(row!).getByText('67%');
+    expect(row.className).toContain('flex');
+    const percentage = within(row).getByText('67%');
     expect(percentage.className).toContain('shrink-0');
     expect(percentage.className).toContain('text-right');
     expect(firstBar.className).toContain('flex-1');

@@ -16,6 +16,7 @@ import { useNavigate, useSearchParams } from 'react-router-dom';
 import { Modal } from '@/core/components/Modal';
 import { ReadErrorAlert } from '@/core/components/ReadErrorAlert';
 import { Skeleton } from '@/core/components/Skeleton';
+import { t as i18nT } from '@/i18n/i18n';
 import { useInventoryProducts } from '@/modules/inventory/hooks/useInventoryList';
 import { useLowStock } from '@/modules/inventory/hooks/useReorderPoints';
 import { useDefaultWarehouse, useWarehouses } from '@/modules/inventory/hooks/useWarehouses';
@@ -184,7 +185,8 @@ function calculateOrderTotals(lines: OrderLine[], globalDiscountRate = 0) {
 }
 
 export function PurchaseOrderFormView() {
-  const { t, locale } = useTranslation();
+  const { locale } = useTranslation();
+  const t = useCallback((key: string) => i18nT(key, locale), [locale]);
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const createMutation = useCreatePurchaseOrder();
@@ -254,7 +256,7 @@ export function PurchaseOrderFormView() {
   const referenceHeadingId = useId();
 
   const productsQuery = useInventoryProducts(selectedVendor?.id);
-  const products = productsQuery.data ?? [];
+  const products = useMemo(() => productsQuery.data ?? [], [productsQuery.data]);
 
   const form = useForm({
     defaultValues: {
@@ -472,10 +474,13 @@ export function PurchaseOrderFormView() {
     .filter(Boolean)
     .join(' · ');
 
-  const setLines = (updater: OrderLine[] | ((current: OrderLine[]) => OrderLine[])) => {
-    const current = (form.getFieldValue('lines') ?? []) as OrderLine[];
-    form.setFieldValue('lines', typeof updater === 'function' ? updater(current) : updater);
-  };
+  const setLines = useCallback(
+    (updater: OrderLine[] | ((current: OrderLine[]) => OrderLine[])) => {
+      const current = (form.getFieldValue('lines') ?? []) as OrderLine[];
+      form.setFieldValue('lines', typeof updater === 'function' ? updater(current) : updater);
+    },
+    [form],
+  );
 
   const vendorId = useStore(form.store, (state) => state.values.vendorId);
   const expectedDate = useStore(form.store, (state) => state.values.expectedDate);
@@ -527,96 +532,101 @@ export function PurchaseOrderFormView() {
         line.warehouseId ? line : { ...line, warehouseId: fallbackWarehouseId },
       ),
     );
-  }, [defaultWarehouse?.id, warehouses[0]?.id, lines]);
+  }, [defaultWarehouse?.id, warehouses, lines, setLines]);
 
-  const buildLine = (
-    product: InventoryProduct,
-    overrides?: { warehouseId?: string; quantity?: number },
-  ): OrderLine => {
-    const resolved = priceByProductId.get(product.id);
-    const quantity = normalizeOrderQuantity(
-      overrides?.quantity ?? 1,
-      resolved?.purchaseUnit ?? product.purchaseUnit ?? product.baseUnit,
-    );
-    const applicableListPrice =
-      resolved && (resolved.minQuantity == null || quantity >= resolved.minQuantity)
-        ? resolved
-        : undefined;
-    const conversionFactor =
-      applicableListPrice?.conversionFactor ??
-      resolved?.conversionFactor ??
-      product.conversionFactor ??
-      1;
-    const referenceCost =
-      Number(product.averageCost ?? product.supplierUnitCost ?? 0) * conversionFactor;
-    const fallbackCost =
-      Number(product.supplierUnitCost ?? product.averageCost ?? 0) * conversionFactor;
-    const unitCost =
-      applicableListPrice?.unitPrice ?? (fallbackCost > 0 ? fallbackCost : referenceCost);
-    return {
-      productId: product.id,
-      productSku: product.sku,
-      productName: product.name,
-      warehouseId: overrides?.warehouseId || defaultWarehouse?.id || warehouses[0]?.id || '',
-      quantity,
-      unitCost: unitCost > 0 ? unitCost : 0.0001,
-      taxRate: Number(product.taxRate ?? 0),
-      discountRate: 0,
-      baseUnit: product.baseUnit,
-      supplierId: product.supplierId ?? selectedVendor?.id ?? null,
-      unitOfMeasure:
-        applicableListPrice?.purchaseUnit ??
-        resolved?.purchaseUnit ??
-        product.purchaseUnit ??
-        product.baseUnit,
-      conversionFactor,
-      note: '',
-      priceSource: applicableListPrice ? 'LIST' : 'MANUAL',
-      listUnitCost: resolved?.unitPrice,
-      priceListRevisionId: resolved?.revisionId,
-      minQuantity: resolved?.minQuantity ?? undefined,
-      referenceCost,
-    };
-  };
+  const buildLine = useCallback(
+    (
+      product: InventoryProduct,
+      overrides?: { warehouseId?: string; quantity?: number },
+    ): OrderLine => {
+      const resolved = priceByProductId.get(product.id);
+      const quantity = normalizeOrderQuantity(
+        overrides?.quantity ?? 1,
+        resolved?.purchaseUnit ?? product.purchaseUnit ?? product.baseUnit,
+      );
+      const applicableListPrice =
+        resolved && (resolved.minQuantity == null || quantity >= resolved.minQuantity)
+          ? resolved
+          : undefined;
+      const conversionFactor =
+        applicableListPrice?.conversionFactor ??
+        resolved?.conversionFactor ??
+        product.conversionFactor ??
+        1;
+      const referenceCost =
+        Number(product.averageCost ?? product.supplierUnitCost ?? 0) * conversionFactor;
+      const fallbackCost =
+        Number(product.supplierUnitCost ?? product.averageCost ?? 0) * conversionFactor;
+      const unitCost =
+        applicableListPrice?.unitPrice ?? (fallbackCost > 0 ? fallbackCost : referenceCost);
+      return {
+        productId: product.id,
+        productSku: product.sku,
+        productName: product.name,
+        warehouseId: overrides?.warehouseId || defaultWarehouse?.id || warehouses[0]?.id || '',
+        quantity,
+        unitCost: unitCost > 0 ? unitCost : 0.0001,
+        taxRate: Number(product.taxRate ?? 0),
+        discountRate: 0,
+        baseUnit: product.baseUnit,
+        supplierId: product.supplierId ?? selectedVendor?.id ?? null,
+        unitOfMeasure:
+          applicableListPrice?.purchaseUnit ??
+          resolved?.purchaseUnit ??
+          product.purchaseUnit ??
+          product.baseUnit,
+        conversionFactor,
+        note: '',
+        priceSource: applicableListPrice ? 'LIST' : 'MANUAL',
+        listUnitCost: resolved?.unitPrice,
+        priceListRevisionId: resolved?.revisionId,
+        minQuantity: resolved?.minQuantity ?? undefined,
+        referenceCost,
+      };
+    },
+    [priceByProductId, defaultWarehouse, warehouses, selectedVendor],
+  );
 
-  const addLine = (
-    product: InventoryProduct,
-    overrides?: { warehouseId?: string; quantity?: number },
-  ) => {
-    const currentLines = (form.getFieldValue('lines') ?? []) as OrderLine[];
-    const existingIndex = currentLines.findIndex(
-      (item) =>
-        item.productId === product.id &&
-        item.warehouseId ===
-          (overrides?.warehouseId || defaultWarehouse?.id || warehouses[0]?.id || ''),
-    );
-    const line = buildLine(product, overrides);
-    if (existingIndex >= 0) {
-      const existing = currentLines[existingIndex];
-      const mergedQuantity = normalizeOrderQuantity(
-        existing.quantity + line.quantity,
-        existing.unitOfMeasure ?? line.unitOfMeasure,
+  const addLine = useCallback(
+    (product: InventoryProduct, overrides?: { warehouseId?: string; quantity?: number }) => {
+      const currentLines = (form.getFieldValue('lines') ?? []) as OrderLine[];
+      const existingIndex = currentLines.findIndex(
+        (item) =>
+          item.productId === product.id &&
+          item.warehouseId ===
+            (overrides?.warehouseId || defaultWarehouse?.id || warehouses[0]?.id || ''),
       );
-      line.quantity = mergedQuantity;
-      line.unitCost = existing.unitCost > 0 ? existing.unitCost : line.unitCost;
-      line.priceSource = existing.priceSource ?? line.priceSource;
-      line.listUnitCost = existing.listUnitCost ?? line.listUnitCost;
-      line.priceListRevisionId = existing.priceListRevisionId ?? line.priceListRevisionId;
-      line.minQuantity = existing.minQuantity ?? line.minQuantity;
-      line.referenceCost = existing.referenceCost ?? line.referenceCost;
-    }
-    const isDuplicate = existingIndex >= 0;
-    setDuplicateSkuNotice(
-      isDuplicate ? t('purchasing.duplicateSkuMerged').replace('{sku}', line.productSku ?? '') : '',
-    );
-    setLines((current) => {
-      const index = current.findIndex(
-        (item) => item.productId === product.id && item.warehouseId === line.warehouseId,
+      const line = buildLine(product, overrides);
+      if (existingIndex >= 0) {
+        const existing = currentLines[existingIndex];
+        const mergedQuantity = normalizeOrderQuantity(
+          existing.quantity + line.quantity,
+          existing.unitOfMeasure ?? line.unitOfMeasure,
+        );
+        line.quantity = mergedQuantity;
+        line.unitCost = existing.unitCost > 0 ? existing.unitCost : line.unitCost;
+        line.priceSource = existing.priceSource ?? line.priceSource;
+        line.listUnitCost = existing.listUnitCost ?? line.listUnitCost;
+        line.priceListRevisionId = existing.priceListRevisionId ?? line.priceListRevisionId;
+        line.minQuantity = existing.minQuantity ?? line.minQuantity;
+        line.referenceCost = existing.referenceCost ?? line.referenceCost;
+      }
+      const isDuplicate = existingIndex >= 0;
+      setDuplicateSkuNotice(
+        isDuplicate
+          ? t('purchasing.duplicateSkuMerged').replace('{sku}', line.productSku ?? '')
+          : '',
       );
-      if (index < 0) return [...current, line];
-      return current.map((item, i) => (i === index ? { ...item, ...line } : item));
-    });
-  };
+      setLines((current) => {
+        const index = current.findIndex(
+          (item) => item.productId === product.id && item.warehouseId === line.warehouseId,
+        );
+        if (index < 0) return [...current, line];
+        return current.map((item, i) => (i === index ? { ...item, ...line } : item));
+      });
+    },
+    [form, setLines, setDuplicateSkuNotice, buildLine, t, defaultWarehouse, warehouses],
+  );
 
   const updateLine = (index: number, patch: Partial<OrderLine>) => {
     setLines((current) => current.map((line, i) => (i === index ? { ...line, ...patch } : line)));
@@ -825,6 +835,7 @@ export function PurchaseOrderFormView() {
     priceByProductId,
     productIdsForPricing.length,
     resolvedPricesQuery.isFetching,
+    setLines,
   ]);
 
   const suggestVendorsForProduct = useCallback(
@@ -1085,7 +1096,6 @@ export function PurchaseOrderFormView() {
               {showVendorDropdown && (
                 <div
                   id={vendorListId}
-                  role="listbox"
                   className="absolute inset-x-0 z-30 mt-1 max-h-56 overflow-y-auto rounded-xl border border-border bg-surface p-1 shadow-lg"
                 >
                   {vendorsQuery.isPending ? (
@@ -1107,16 +1117,14 @@ export function PurchaseOrderFormView() {
                       <button
                         type="button"
                         key={v.id}
+                        aria-label={v.legalName}
+                        aria-pressed={index === activeVendorIndex}
+                        id={`${vendorListId}-${index}`}
                         onMouseEnter={() => setActiveVendorIndex(index)}
                         onClick={() => selectVendor(v)}
                         className={`flex w-full items-center justify-between rounded-lg px-3 py-2.5 text-left text-sm transition-colors ${index === activeVendorIndex ? 'bg-accent/10 text-accent' : 'text-text-primary hover:bg-surface-raised'}`}
                       >
-                        <span
-                          role="option"
-                          aria-selected={index === activeVendorIndex}
-                          id={`${vendorListId}-${index}`}
-                          className="flex w-full items-center justify-between gap-3"
-                        >
+                        <span className="flex w-full items-center justify-between gap-3">
                           <span className="min-w-0">
                             <span className="block truncate">{v.legalName}</span>
                             <span className="block truncate text-xs text-text-secondary">
@@ -1231,15 +1239,14 @@ export function PurchaseOrderFormView() {
                 </p>
               )}
               {rateVariancePct != null && (
-                <span
-                  role="status"
+                <output
                   className={`mt-1 inline-flex rounded px-2 py-0.5 text-xs ${rateVariancePct > 5 ? 'bg-error/10 text-error' : 'bg-surface-raised text-text-secondary'}`}
                 >
                   {t('purchasing.rateVarianceWarning').replace(
                     '{pct}',
                     formatNumber(rateVariancePct, 2),
                   )}
-                </span>
+                </output>
               )}
               {field.state.meta.errors.length > 0 && (
                 <p role="alert" className="mt-1 text-xs text-error">
@@ -1619,12 +1626,9 @@ export function PurchaseOrderFormView() {
         </span>
       </div>
       {duplicateSkuNotice && (
-        <p
-          role="status"
-          className="border-b border-accent/30 bg-accent/10 px-4 py-2 text-xs text-accent"
-        >
+        <output className="block border-b border-accent/30 bg-accent/10 px-4 py-2 text-xs text-accent">
           {duplicateSkuNotice}
-        </p>
+        </output>
       )}
       <div className="xl:min-h-0 xl:flex-1 xl:overflow-y-auto">
         {hasLines ? (
@@ -2271,7 +2275,6 @@ export function PurchaseOrderFormView() {
               label={t('purchasing.notesOptional')}
               multiline
               rows={3}
-              autoFocus
             />
           </div>
           <div className="mt-5 flex justify-end gap-2">

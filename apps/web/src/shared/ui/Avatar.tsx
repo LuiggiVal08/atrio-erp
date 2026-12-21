@@ -25,14 +25,16 @@ export function Avatar({ name, imageUrl, size = 32, className = '', alt }: Avata
   }
 
   const svg = blobatar(name, { size });
+  const dataUrl = `data:image/svg+xml;utf8,${encodeURIComponent(svg)}`;
 
   return (
-    <span
+    <img
+      src={dataUrl}
+      alt={label}
+      width={size}
+      height={size}
       className={`inline-flex shrink-0 overflow-hidden rounded-full ${className}`.trim()}
       style={{ width: size, height: size }}
-      aria-label={label}
-      role="img"
-      dangerouslySetInnerHTML={{ __html: svg }}
     />
   );
 }

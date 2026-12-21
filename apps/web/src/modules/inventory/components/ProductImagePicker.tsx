@@ -84,29 +84,29 @@ export function ProductImagePicker({ files, onChange }: ProductImagePickerProps)
       </div>
       {files.length < MAX_IMAGES && (
         <div
-          className={`mt-3 flex cursor-pointer items-center justify-center gap-2 rounded-lg border border-dashed px-3 py-3 text-xs transition-colors ${
+          className={`relative mt-3 flex items-center justify-center gap-2 rounded-lg border border-dashed px-3 py-3 text-xs transition-colors ${
             isDragging
               ? 'border-accent bg-accent-alpha text-text-primary'
               : 'border-border-light text-text-secondary hover:border-accent hover:text-text-primary'
           }`}
-          onClick={() => inputRef.current?.click()}
-          onDragOver={(event) => {
-            event.preventDefault();
-            setIsDragging(true);
-          }}
-          onDragLeave={() => setIsDragging(false)}
-          onDrop={(event) => {
-            event.preventDefault();
-            setIsDragging(false);
-            addFiles(Array.from(event.dataTransfer.files));
-          }}
-          role="button"
-          tabIndex={0}
-          onKeyDown={(event) => {
-            if (event.key === 'Enter' || event.key === ' ') inputRef.current?.click();
-          }}
         >
-          <Upload className="h-4 w-4" />
+          <button
+            type="button"
+            onClick={() => inputRef.current?.click()}
+            onDragOver={(event) => {
+              event.preventDefault();
+              setIsDragging(true);
+            }}
+            onDragLeave={() => setIsDragging(false)}
+            onDrop={(event) => {
+              event.preventDefault();
+              setIsDragging(false);
+              addFiles(Array.from(event.dataTransfer.files));
+            }}
+            className="absolute inset-0 h-full w-full cursor-pointer opacity-0"
+            aria-label={t('inventory.product.dropImages')}
+          />
+          <Upload className="h-4 w-4" aria-hidden="true" />
           {t('inventory.product.dropImages')}
           <input
             ref={inputRef}

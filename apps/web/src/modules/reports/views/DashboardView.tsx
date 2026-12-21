@@ -377,6 +377,7 @@ export function DashboardView() {
                       type="checkbox"
                       role="menuitemcheckbox"
                       aria-label={sectionLabel(section)}
+                      aria-checked={layout.some((item) => item.i === section)}
                       checked={layout.some((item) => item.i === section)}
                       onChange={() => toggleSection(section)}
                       className="size-4 rounded border-border text-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"

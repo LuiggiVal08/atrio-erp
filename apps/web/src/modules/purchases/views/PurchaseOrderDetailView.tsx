@@ -605,8 +605,7 @@ export function PurchaseOrderDetailView() {
         )}
 
         {receiptOpen && (
-          <div
-            role="region"
+          <section
             aria-label={t('purchasing.receiptTitle')}
             className="mb-6 rounded-xl border border-border bg-surface p-4"
           >
@@ -865,16 +864,13 @@ export function PurchaseOrderDetailView() {
                 {t('common.cancel')}
               </button>
             </div>
-          </div>
+          </section>
         )}
 
         {!receivableLines.length && (order.lines ?? []).length > 0 && (
-          <p
-            role="status"
-            className="mb-6 rounded-lg border border-warning/30 bg-warning/10 px-3 py-2 text-xs text-text-secondary"
-          >
+          <output className="mb-6 block rounded-lg border border-warning/30 bg-warning/10 px-3 py-2 text-xs text-text-secondary">
             {t('purchasing.receiptUnavailable')}
-          </p>
+          </output>
         )}
 
         <div className="mb-6 flex gap-2">

@@ -196,7 +196,7 @@ export function PurchaseInvoiceDetailView() {
     });
     creditForm.reset({ amount: 0, reason: '' });
     cancelForm.reset({ reason: '' });
-  }, [invoice]);
+  }, [invoice, approveForm, paymentForm, creditForm, cancelForm]);
 
   if (isLoading) {
     return (

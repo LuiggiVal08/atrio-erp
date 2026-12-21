@@ -39,7 +39,7 @@ export const CustomerPanel = forwardRef<HTMLInputElement, Props>(function Custom
   const dropdownWidth = variant === 'field' ? 'w-full' : 'w-72';
 
   return (
-    <div role="region" aria-label="Cliente" className={`relative ${className}`}>
+    <section aria-label="Cliente" className={`relative ${className}`}>
       {variant === 'field' && (
         <span className="mb-1 block text-[11px] font-medium text-text-secondary">Cliente</span>
       )}
@@ -94,26 +94,31 @@ export const CustomerPanel = forwardRef<HTMLInputElement, Props>(function Custom
             />
           </div>
           <ul className="max-h-40 overflow-y-auto">
-            <li
-              onClick={handleClear}
-              className={`cursor-pointer px-3 py-2 text-sm hover:bg-accent-alpha ${
-                !customer ? 'font-medium text-accent' : 'text-text-secondary'
-              }`}
-            >
-              {!customer && '✓ '}Sin cliente
+            <li>
+              <button
+                type="button"
+                onClick={handleClear}
+                className={`flex w-full px-3 py-2 text-sm hover:bg-accent-alpha ${
+                  !customer ? 'font-medium text-accent' : 'text-text-secondary'
+                }`}
+              >
+                {!customer && '✓ '}Sin cliente
+              </button>
             </li>
             {results.map((c) => (
-              <li
-                key={c.id}
-                onClick={() => handleSelect(c)}
-                className="cursor-pointer px-3 py-2 text-sm text-text-primary hover:bg-accent-alpha"
-              >
-                <span className="block truncate">{customerDisplayName(c)}</span>
-                {(c.email || c.documentId) && (
-                  <span className="block truncate text-xs text-text-muted">
-                    {c.email || c.documentId}
-                  </span>
-                )}
+              <li key={c.id}>
+                <button
+                  type="button"
+                  onClick={() => handleSelect(c)}
+                  className="flex w-full px-3 py-2 text-sm text-text-primary hover:bg-accent-alpha"
+                >
+                  <span className="block truncate">{customerDisplayName(c)}</span>
+                  {(c.email || c.documentId) && (
+                    <span className="block truncate text-xs text-text-muted">
+                      {c.email || c.documentId}
+                    </span>
+                  )}
+                </button>
               </li>
             ))}
             {customerSearchQuery.length >= 2 && results.length === 0 && (
@@ -122,6 +127,6 @@ export const CustomerPanel = forwardRef<HTMLInputElement, Props>(function Custom
           </ul>
         </div>
       )}
-    </div>
+    </section>
   );
 });

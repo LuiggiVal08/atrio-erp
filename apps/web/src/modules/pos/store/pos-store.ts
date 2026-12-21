@@ -17,6 +17,7 @@ export interface CartLine {
   blockOnNoStock: boolean;
   stock: number;
   taxRate: number;
+  reservationId?: string;
 }
 
 export interface PosSession {
@@ -129,10 +130,15 @@ interface PosStore {
     blockOnNoStock?: boolean;
     stock?: number;
     taxRate?: number;
+    warehouseStock?: number;
+    reservationId?: string;
   }) => void;
-  updateQuantity: (lineId: string, qty: number) => void;
+  updateQuantity: (lineId: string, qty: number, warehouseStock?: number) => void;
   removeLine: (lineId: string) => void;
+  setReservationId: (lineId: string, reservationId: string) => void;
+  releaseReservation: (lineId: string) => void;
   clearCart: () => void;
+  releaseAllReservations: () => void;
 
   setCustomer: (customer: Customer | null) => void;
 
@@ -230,13 +236,20 @@ export const usePosStore = create<PosStore>()(
       addProduct: (product) =>
         set((s) => {
           const existing = s.cart.find((l) => l.productId === product.id);
+          // Validate stock when product already exists in cart
           if (existing) {
+            const warehouseStock = product.warehouseStock ?? existing.stock ?? 0;
+            const newQuantity = existing.quantity + 1;
+            if (newQuantity > warehouseStock && warehouseStock >= 0) {
+              // Don't increment, return current state
+              return s;
+            }
             const cart = s.cart.map((l) =>
               l.productId === product.id
                 ? {
                     ...l,
-                    quantity: l.quantity + 1,
-                    subtotal: (l.quantity + 1) * l.price,
+                    quantity: newQuantity,
+                    subtotal: newQuantity * l.price,
                     taxRate: product.taxRate ?? l.taxRate,
                   }
                 : l,
@@ -260,25 +273,47 @@ export const usePosStore = create<PosStore>()(
               subtotal: product.price,
               inventoryBehavior: product.inventoryBehavior ?? 'RESALE',
               blockOnNoStock: product.blockOnNoStock ?? true,
-              stock: product.stock ?? 0,
+              stock: product.warehouseStock ?? product.stock ?? 0,
               taxRate: product.taxRate ?? 0,
+              reservationId: product.reservationId,
             },
           ];
           return { cart };
         }),
 
-      updateQuantity: (lineId, qty) =>
-        set((s) => ({
-          cart: s.cart.map((l) =>
-            l.id === lineId
-              ? { ...l, quantity: Math.max(1, qty), subtotal: Math.max(1, qty) * l.price }
-              : l,
-          ),
-        })),
+      updateQuantity: (lineId, qty, warehouseStock) =>
+        set((s) => {
+          const line = s.cart.find((l) => l.id === lineId);
+          if (line) {
+            const availableStock = warehouseStock ?? line.stock ?? 0;
+            const safeQty = Math.max(1, Math.min(qty, availableStock >= 0 ? availableStock : qty));
+            return {
+              cart: s.cart.map((l) =>
+                l.id === lineId ? { ...l, quantity: safeQty, subtotal: safeQty * l.price } : l,
+              ),
+            };
+          }
+          return s;
+        }),
 
       removeLine: (lineId) =>
         set((s) => ({
           cart: s.cart.filter((l) => l.id !== lineId),
+        })),
+
+      setReservationId: (lineId, reservationId) =>
+        set((s) => ({
+          cart: s.cart.map((l) => (l.id === lineId ? { ...l, reservationId } : l)),
+        })),
+
+      releaseReservation: (lineId) =>
+        set((s) => ({
+          cart: s.cart.map((l) => (l.id === lineId ? { ...l, reservationId: undefined } : l)),
+        })),
+
+      releaseAllReservations: () =>
+        set((s) => ({
+          cart: s.cart.map((l) => ({ ...l, reservationId: undefined })),
         })),
 
       clearCart: () => set({ cart: [] }),

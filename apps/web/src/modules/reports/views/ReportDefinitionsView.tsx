@@ -292,6 +292,7 @@ export function ReportDefinitionsView() {
                         <button
                           onClick={() => handleExecute(def.id)}
                           disabled={executeMutation.isPending}
+                          aria-label="Ejecutar ahora"
                           className="rounded-lg p-1.5 text-text-secondary hover:bg-surface-hover hover:text-success"
                           title="Ejecutar ahora"
                         >

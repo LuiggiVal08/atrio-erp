@@ -125,7 +125,7 @@ export function ProductDetailView() {
 
   if (isLoading) {
     return (
-      <div role="status" aria-busy="true" className="mx-auto grid w-full max-w-5xl gap-4 p-6">
+      <output aria-busy="true" className="mx-auto grid w-full max-w-5xl gap-4 p-6">
         <span className="sr-only">{t('common.loading')}</span>
         <Skeleton variant="rect" height={48} />
         <div className="grid gap-4 lg:grid-cols-[minmax(0,320px)_1fr]">
@@ -133,7 +133,7 @@ export function ProductDetailView() {
           <Skeleton variant="rect" height={320} />
         </div>
         <Skeleton variant="rect" height={160} />
-      </div>
+      </output>
     );
   }
 
@@ -712,10 +712,9 @@ export function ProductDetailView() {
                 {copies > 1 && (
                   <span className="font-mono text-xs text-text-secondary">×{copies}</span>
                 )}
-                <div
-                  role="group"
+                <fieldset
                   aria-label={t('inventory.product.copies')}
-                  className="flex items-center gap-1"
+                  className="m-0 flex min-w-0 items-center gap-1 border-0 p-0"
                 >
                   <button
                     type="button"
@@ -752,7 +751,7 @@ export function ProductDetailView() {
                   >
                     <Plus size={14} aria-hidden="true" />
                   </button>
-                </div>
+                </fieldset>
                 <button
                   type="button"
                   onClick={() => window.print()}

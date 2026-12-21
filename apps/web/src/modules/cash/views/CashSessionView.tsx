@@ -53,7 +53,7 @@ export function CashSessionView() {
   const [showReports, setShowReports] = useState(false);
 
   const summary = summaryQuery.data;
-  const denominations = denominationsQuery.data ?? [];
+  const denominations = useMemo(() => denominationsQuery.data ?? [], [denominationsQuery.data]);
   const isOpen = summary?.status === 'OPEN' || summary?.status === 'open';
   const blindClose = !!summary?.blindClose;
   const countsSubmitted = !!summary?.countsSubmittedAt;
@@ -623,14 +623,13 @@ function DenominationBreakdownDrawer({
       <td colSpan={3} className="py-0">
         <div
           className="my-4 flex items-center gap-3"
-          role="separator"
           aria-label={t('cash.session.coinsAndFractions')}
         >
-          <span className="h-px flex-1 bg-border" aria-hidden="true" />
+          <hr className="h-px flex-1 border-0 bg-border" aria-hidden="true" />
           <span className="text-[11px] font-medium text-text-secondary">
             {t('cash.session.coinsAndFractions')}
           </span>
-          <span className="h-px flex-1 bg-border" aria-hidden="true" />
+          <hr className="h-px flex-1 border-0 bg-border" aria-hidden="true" />
         </div>
       </td>
     </tr>

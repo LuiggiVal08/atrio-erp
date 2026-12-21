@@ -150,7 +150,7 @@ export function PurchaseReturnListView() {
     return [...(returns ?? [])].sort(
       (a: any, b: any) => dir * compareSortValues(a?.[sortColumn], b?.[sortColumn]),
     );
-  }, [returns ?? [], sortColumn, sortDirection]);
+  }, [returns, sortColumn, sortDirection]);
   const pagination = usePagination(sortedRows, { resetKey: `${sortColumn}|${sortDirection}` });
 
   const columns: GridColumn<PurchaseReturn>[] = [

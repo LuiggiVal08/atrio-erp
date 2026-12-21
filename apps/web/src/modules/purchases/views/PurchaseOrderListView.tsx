@@ -31,7 +31,7 @@ export function PurchaseOrderListView() {
     return [...(orders ?? [])].sort(
       (a: any, b: any) => dir * compareSortValues(a?.[sortColumn], b?.[sortColumn]),
     );
-  }, [orders ?? [], sortColumn, sortDirection]);
+  }, [orders, sortColumn, sortDirection]);
   const pagination = usePagination(sortedRows, { resetKey: `${sortColumn}|${sortDirection}` });
 
   const columns: GridColumn<PurchaseOrder>[] = [

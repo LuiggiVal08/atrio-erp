@@ -265,10 +265,9 @@ export function CashAuditView() {
                       {visibleMovements.length} movimientos
                     </span>
                   </div>
-                  <div
-                    role="group"
+                  <fieldset
                     aria-label="Filtrar movimientos"
-                    className="inline-flex shrink-0 rounded-lg border border-border bg-surface p-0.5 text-xs"
+                    className="m-0 inline-flex min-w-0 shrink-0 rounded-lg border border-border bg-surface p-0.5 text-xs"
                   >
                     <button
                       type="button"
@@ -294,7 +293,7 @@ export function CashAuditView() {
                     >
                       Digitales
                     </button>
-                  </div>
+                  </fieldset>
                 </div>
                 <div className="max-h-72 overflow-auto p-2">
                   {!registerId && (

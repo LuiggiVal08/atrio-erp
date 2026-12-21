@@ -87,7 +87,12 @@ export function ThemeSwitcher({ compact = false }: ThemeSwitcherProps) {
       </Tooltip>
       {open && (
         <>
-          <div className="fixed inset-0 z-10" onClick={() => setOpen(false)} />
+          <button
+            type="button"
+            aria-label="Cerrar selector de tema"
+            className="fixed inset-0 z-10 cursor-default"
+            onClick={() => setOpen(false)}
+          />
           <div className="absolute right-0 top-full z-20 mt-1 w-72 rounded-xl border border-border bg-overlay p-3 shadow-2xl">
             <div className="mb-3">
               <div className="mb-1.5 text-[11px] font-semibold uppercase tracking-wider text-text-muted">

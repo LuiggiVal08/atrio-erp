@@ -215,22 +215,26 @@ export function EmployeeListView() {
                 pagination.pageItems.map((emp) => (
                   <tr
                     key={emp.id}
-                    className="cursor-pointer border-b border-border last:border-b-0 hover:bg-surface-hover"
-                    onClick={() => navigate(`/employees/${emp.id}`)}
+                    className="border-b border-border last:border-b-0 hover:bg-surface-hover"
                   >
                     <td className="max-w-[16rem] px-4 py-3">
-                      <div className="flex min-w-0 items-center gap-2">
-                        <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-accent/10 text-xs font-bold text-accent">
+                      <button
+                        type="button"
+                        aria-label={`${emp.firstName} ${emp.lastName}`}
+                        className="flex min-w-0 items-center gap-2 text-left"
+                        onClick={() => navigate(`/employees/${emp.id}`)}
+                      >
+                        <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-accent/10 text-xs font-bold text-accent">
                           {emp.firstName.charAt(0)}
                           {emp.lastName.charAt(0)}
-                        </div>
+                        </span>
                         <span
                           className="truncate text-text-primary"
                           title={`${emp.firstName} ${emp.lastName}`}
                         >
                           {emp.firstName} {emp.lastName}
                         </span>
-                      </div>
+                      </button>
                     </td>
                     <td className="max-w-[10rem] px-4 py-3 font-mono text-xs text-text-secondary">
                       <span className="block truncate" title={emp.identityDoc}>

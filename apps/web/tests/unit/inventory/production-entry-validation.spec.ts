@@ -23,7 +23,7 @@ describe('production entry validation', () => {
         kind: 'OUTPUT',
         lines: [{ productId: '', quantity: 1, unitCost: 0 }],
       }),
-    ).toThrow();
+    ).toThrow(/Invalid UUID/);
 
     expect(() =>
       productionEntryFormSchema.parse({
@@ -31,6 +31,6 @@ describe('production entry validation', () => {
         kind: 'OUTPUT',
         lines: [{ productId: PRODUCT_ID, quantity: 0, unitCost: 0 }],
       }),
-    ).toThrow();
+    ).toThrow(/Too small|expected number to be >0|greater than 0/);
   });
 });

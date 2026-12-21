@@ -28,7 +28,7 @@ describe('FormMultiSelect', () => {
     );
 
     await user.click(screen.getByRole('button', { name: 'Etiquetas' }));
-    await user.click(screen.getByRole('button', { name: 'Alimentos' }));
+    await user.click(screen.getByRole('checkbox', { name: 'Alimentos' }));
 
     expect(screen.getByTestId('value-tags').textContent).toBe('["a"]');
 

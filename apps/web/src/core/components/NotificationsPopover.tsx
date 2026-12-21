@@ -78,11 +78,16 @@ export function NotificationsPopover({ onClose }: NotificationsPopoverProps) {
 
   return (
     <>
-      <div className="fixed inset-0 z-40" onClick={onClose} aria-hidden="true" />
-      <section
-        role="dialog"
+      <button
+        type="button"
+        aria-label={t('common.close')}
+        className="fixed inset-0 z-40 cursor-default"
+        onClick={onClose}
+      />
+      <dialog
+        open
         aria-label={t('notifications.title')}
-        className="absolute right-0 top-full z-50 mt-2 w-[min(92vw,26rem)] overflow-hidden rounded-2xl border border-border/80 bg-overlay/95 text-text-primary shadow-2xl backdrop-blur-xl"
+        className="absolute right-0 top-full z-50 m-0 mt-2 w-[min(92vw,26rem)] overflow-hidden rounded-2xl border border-border/80 bg-overlay/95 p-0 text-text-primary shadow-2xl backdrop-blur-xl"
       >
         <div className="flex items-center justify-between gap-2 border-b border-border/70 px-4 py-3">
           <div className="flex items-center gap-2">
@@ -174,7 +179,7 @@ export function NotificationsPopover({ onClose }: NotificationsPopoverProps) {
 
         <div className="max-h-[55vh] overflow-y-auto">
           {isPending && (
-            <div role="status" aria-busy="true" className="space-y-3 px-4 py-4">
+            <output aria-busy="true" className="block space-y-3 px-4 py-4">
               {[0, 1, 2].map((row) => (
                 <div key={row} className="flex items-center gap-3">
                   <Skeleton variant="circle" width={32} height={32} />
@@ -184,7 +189,7 @@ export function NotificationsPopover({ onClose }: NotificationsPopoverProps) {
                   </div>
                 </div>
               ))}
-            </div>
+            </output>
           )}
 
           {!isPending && isError && (
@@ -246,7 +251,7 @@ export function NotificationsPopover({ onClose }: NotificationsPopoverProps) {
             <span aria-hidden="true">&gt;</span>
           </button>
         </div>
-      </section>
+      </dialog>
     </>
   );
 }
