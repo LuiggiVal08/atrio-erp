@@ -199,6 +199,18 @@ const PERMISSIONS = [
     action: 'update',
   },
   {
+    code: 'purchasing:invoice:scan',
+    name: 'Scan purchase invoice or receipt',
+    module: 'purchasing',
+    action: 'create',
+  },
+  {
+    code: 'purchasing:invoice:scan:apply',
+    name: 'Apply scanned invoice as purchase order',
+    module: 'purchasing',
+    action: 'create',
+  },
+  {
     code: 'purchasing:return:read',
     name: 'View purchase returns',
     module: 'purchasing',
