@@ -42,7 +42,7 @@ describe('VirtualGrid', () => {
 
   it('renders loading state', () => {
     const { container } = render(<VirtualGrid data={[]} columns={columns} loading />);
-    expect(container.textContent).toContain('common.loading');
+    expect(container.firstElementChild.getAttribute('aria-label')).toBe('common.loading');
   });
 
   it('renders small dataset without virtualization', () => {

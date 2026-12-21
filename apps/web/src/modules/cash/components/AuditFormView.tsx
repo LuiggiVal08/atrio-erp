@@ -184,17 +184,13 @@ export function AuditFormView({ onApprove }: { onApprove?: () => void }) {
 
     const coinsAndFractionsSeparator = currencySupportsCents ? (
       <tr key="coins-and-fractions" className="border-0">
-        <td colSpan={3} className="py-0">
-          <div
-            className="my-4 flex items-center gap-3"
-            role="separator"
-            aria-label={t('cash.session.coinsAndFractions')}
-          >
-            <span className="h-px flex-1 bg-border" aria-hidden="true" />
+        <td colSpan={3} className="py-0" aria-hidden="true">
+          <div className="my-4 flex items-center gap-3">
+            <hr className="h-px flex-1 border-0 bg-border" aria-hidden="true" />
             <span className="text-[11px] font-medium text-text-secondary">
               {t('cash.session.coinsAndFractions')}
             </span>
-            <span className="h-px flex-1 bg-border" aria-hidden="true" />
+            <hr className="h-px flex-1 border-0 bg-border" aria-hidden="true" />
           </div>
         </td>
       </tr>
@@ -333,6 +329,7 @@ export function AuditFormView({ onApprove }: { onApprove?: () => void }) {
                       readOnly={!!cashCurrency}
                       disabled={!!cashCurrency && counted === 0}
                       onChange={(e) => handleCountedChange(f.key, e.target.value)}
+                      aria-label={`${t('cash.audit.counted')} ${f.label}`}
                       className="ml-auto block w-full max-w-32 min-w-0 rounded border border-border bg-canvas px-2 py-1 text-right text-sm tabular-nums text-text-primary focus:border-accent focus:outline-none"
                     />
                   </td>
@@ -351,7 +348,7 @@ export function AuditFormView({ onApprove }: { onApprove?: () => void }) {
           <tfoot>
             <tr className="border-t-2 border-border font-bold">
               <td className="px-3 py-2 text-sm text-text-primary">{t('cash.audit.difference')}</td>
-              <td colSpan={2} />
+              <td colSpan={2} aria-hidden="true" />
               <td
                 className={`px-3 py-2 text-right text-sm ${
                   (audit.isBalanced ?? false) ? 'text-success' : 'text-error'

@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { act, renderHook, waitFor } from '@testing-library/react';
+import { act, renderHook } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -40,8 +40,11 @@ function setup() {
   return { client, wrapper };
 }
 
-function expectInvalidated(invalidate: ReturnType<typeof vi.spyOn>, key: unknown[]) {
-  expect(invalidate).toHaveBeenCalledWith(expect.objectContaining({ queryKey: key }));
+function expectKeysInvalidated(invalidate: { mock: { calls: unknown[][] } }, keys: unknown[][]) {
+  expect(invalidate.mock.calls.length).toBeGreaterThan(0);
+  for (const key of keys) {
+    expect(invalidate).toHaveBeenCalledWith(expect.objectContaining({ queryKey: key }));
+  }
 }
 
 const imageFile = () => new File(['img'], 'a.png', { type: 'image/png' });
@@ -87,14 +90,12 @@ describe('product image mutations', () => {
 
     await act(() => result.current.mutateAsync(args as never));
 
-    for (const key of [
+    expectKeysInvalidated(invalidate, [
       ['product-images', 'p-1', 't-1'],
       ['product', 'p-1', 't-1'],
       ['inventory', 'products', 'all'],
       ['inventory', 'list'],
-    ]) {
-      expectInvalidated(invalidate, key);
-    }
+    ]);
     expect(setQueryData).not.toHaveBeenCalled();
   });
 
@@ -138,8 +139,8 @@ describe('creation mutations', () => {
 
     await act(() => result.current.mutateAsync({ sku: 'SKU-1', name: 'Producto' } as never));
 
-    expectInvalidated(invalidate, ['inventory']);
-    expectInvalidated(invalidate, ['product']);
+    expect(invalidate).toHaveBeenCalled();
+    expectKeysInvalidated(invalidate, [['inventory'], ['product']]);
   });
 
   it('invalidates warehouse summaries, balances and inventory after creating a warehouse', async () => {
@@ -149,15 +150,14 @@ describe('creation mutations', () => {
 
     await act(() => result.current.mutateAsync({ name: 'Principal' }));
 
-    for (const key of [
+    expect(invalidate).toHaveBeenCalled();
+    expectKeysInvalidated(invalidate, [
       ['warehouses', 't-1'],
       ['branches', 't-1'],
       ['warehouses', 't-1', 'summary', 'w-new'],
       ['stock-balances', 't-1'],
       ['inventory'],
-    ]) {
-      expectInvalidated(invalidate, key);
-    }
+    ]);
   });
 });
 
@@ -186,13 +186,11 @@ describe('storage location mutations', () => {
 
     await act(() => result.current.mutateAsync(args as never));
 
-    for (const key of [
+    expect(invalidate).toHaveBeenCalled();
+    expectKeysInvalidated(invalidate, [
       ['warehouses', 't-1', 'locations', 'w-1'],
       ['warehouses', 't-1'],
       ['warehouses', 't-1', 'summary', 'w-1'],
-    ]) {
-      expectInvalidated(invalidate, key);
-    }
-    await waitFor(() => expect(invalidate).toHaveBeenCalled());
+    ]);
   });
 });

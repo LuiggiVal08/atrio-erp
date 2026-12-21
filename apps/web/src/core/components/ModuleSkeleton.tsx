@@ -6,12 +6,7 @@ interface ModuleLoadingScreenProps {
 
 export function ModuleSkeleton({ moduleName = 'módulo' }: ModuleLoadingScreenProps) {
   return (
-    <div
-      className="module-loading-enter h-full p-4"
-      role="status"
-      aria-live="polite"
-      aria-busy="true"
-    >
+    <output className="module-loading-enter block h-full p-4" aria-live="polite" aria-busy="true">
       <span className="sr-only">Cargando {moduleName}</span>
       <span className="sr-only">Preparando la pantalla</span>
       <div aria-hidden="true" className="mx-auto max-w-6xl space-y-4">
@@ -33,6 +28,6 @@ export function ModuleSkeleton({ moduleName = 'módulo' }: ModuleLoadingScreenPr
           </div>
         </div>
       </div>
-    </div>
+    </output>
   );
 }

@@ -183,7 +183,7 @@ async function selectProduct(drawer: HTMLElement, optionName: RegExp | string) {
   const user = userEvent.setup();
   const combo = within(drawer).getByRole('combobox', { name: 'Producto' });
   await user.click(combo);
-  await user.click(within(drawer).getByRole('option', { name: optionName }));
+  await user.click(within(drawer).getByRole('button', { name: optionName }));
 }
 
 beforeEach(() => {
@@ -259,9 +259,9 @@ describe('PriceListDetailView', () => {
 
     await user.click(combo);
 
-    const linked = within(drawer).getByRole('option', { name: /SKU-1 · Tubo PVC/ });
+    const linked = within(drawer).getByRole('button', { name: /SKU-1 · Tubo PVC/ });
     expect(within(linked).getByText('Vinculado al proveedor')).toBeTruthy();
-    expect(within(drawer).getByRole('option', { name: /SKU-3/ })).toBeTruthy();
+    expect(within(drawer).getByRole('button', { name: /SKU-3/ })).toBeTruthy();
   });
 
   it('prefills the presentation price from the last cost in the list currency', async () => {
@@ -270,7 +270,7 @@ describe('PriceListDetailView', () => {
 
     const user = userEvent.setup();
     await user.click(within(drawer).getByRole('combobox', { name: 'Producto' }));
-    await user.click(within(drawer).getByRole('option', { name: /SKU-1 · Tubo PVC/ }));
+    await user.click(within(drawer).getByRole('button', { name: /SKU-1 · Tubo PVC/ }));
 
     await waitFor(() =>
       expect((within(drawer).getByLabelText(/Precio unitario/) as HTMLInputElement).value).toBe(

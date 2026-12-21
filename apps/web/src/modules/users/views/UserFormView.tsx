@@ -73,7 +73,7 @@ export function UserFormView() {
       phone: existing.phone ?? '',
       roleIds: existing.roles?.map((ur) => ur.role.id) ?? [],
     });
-  }, [existing]);
+  }, [existing, form]);
 
   const toggleRole = (roleId: string) => {
     const current = form.getFieldValue('roleIds');

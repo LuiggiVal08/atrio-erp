@@ -22,8 +22,7 @@ export function TopProductsChart() {
 
   if (isLoading) {
     return (
-      <div
-        role="status"
+      <output
         aria-busy="true"
         className="flex h-full min-h-64 flex-col justify-center gap-3 rounded-xl border border-border bg-surface p-4"
       >
@@ -31,7 +30,7 @@ export function TopProductsChart() {
         {Array.from({ length: 6 }).map((_, i) => (
           <Skeleton key={i} variant="rect" height={12} width={`${90 - i * 8}%`} />
         ))}
-      </div>
+      </output>
     );
   }
 
@@ -51,10 +50,9 @@ export function TopProductsChart() {
 
   return (
     <div className="flex h-full min-h-64 flex-col gap-2">
-      <div
-        role="group"
+      <fieldset
         aria-label={t('reports.dashboard.topProductsMode')}
-        className="inline-flex shrink-0 self-start rounded-lg border border-border bg-surface p-0.5 text-xs"
+        className="m-0 inline-flex shrink-0 self-start border-0 rounded-lg border border-border bg-surface p-0.5 text-xs"
       >
         <button
           type="button"
@@ -72,7 +70,7 @@ export function TopProductsChart() {
         >
           {t('reports.dashboard.topProductsBottom')}
         </button>
-      </div>
+      </fieldset>
       <div className="min-h-0 flex-1">
         <ResponsiveContainer width="100%" height="100%">
           <BarChart

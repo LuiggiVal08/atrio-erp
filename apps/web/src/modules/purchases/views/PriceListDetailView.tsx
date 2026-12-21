@@ -399,7 +399,9 @@ export function PriceListDetailView() {
                       {t('purchasing.priceListLastCost')}
                     </th>
                     <th className="w-64 px-3 py-2 text-right">{t('purchasing.unitPrice')}</th>
-                    <th className="w-24 px-3 py-2" />
+                    <th className="w-24 px-3 py-2">
+                      <span className="sr-only">{t('common.actions')}</span>
+                    </th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-border">

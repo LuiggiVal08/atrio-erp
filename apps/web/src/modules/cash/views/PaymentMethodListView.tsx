@@ -259,7 +259,7 @@ export function PaymentMethodListView() {
       },
       { keepDefaultValues: true },
     );
-  }, [showForm, editingMethod]);
+  }, [showForm, editingMethod, form]);
 
   useEffect(() => {
     if (!showForm || editingMethod) return;

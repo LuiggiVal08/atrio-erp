@@ -178,7 +178,7 @@ describe('product detail and edit', () => {
     const brand = screen.getByRole('combobox', { name: 'Marca' });
     fireEvent.focus(brand);
     fireEvent.change(brand, { target: { value: 'bos' } });
-    fireEvent.click(await screen.findByRole('option', { name: 'Bosch' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Bosch' }));
 
     expect(await screen.findByText('B')).toBeDefined();
     expect(container.querySelector('img')).toBeNull();
@@ -191,7 +191,7 @@ describe('product detail and edit', () => {
     const brand = screen.getByRole('combobox', { name: 'Marca' });
     fireEvent.focus(brand);
     fireEvent.change(brand, { target: { value: 'bos' } });
-    fireEvent.click(await screen.findByRole('option', { name: 'Bosch' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Bosch' }));
 
     fireEvent.change(screen.getByLabelText('Stock mínimo'), { target: { value: '5' } });
     fireEvent.change(screen.getByLabelText('Precio'), { target: { value: '30' } });
@@ -328,7 +328,7 @@ describe('product with empty optional fields', () => {
     const brand = screen.getByRole('combobox', { name: 'Marca' });
     fireEvent.focus(brand);
     fireEvent.change(brand, { target: { value: 'tru' } });
-    fireEvent.click(await screen.findByRole('option', { name: 'Truper' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Truper' }));
 
     fireEvent.click(screen.getByRole('button', { name: 'Guardar' }));
     await waitFor(() =>

@@ -101,7 +101,7 @@ export function ProductImageGallery({
     event.target.value = '';
   };
 
-  const handleDrop = (event: React.DragEvent<HTMLDivElement>) => {
+  const handleDrop = (event: React.DragEvent<HTMLButtonElement>) => {
     event.preventDefault();
     setIsDragging(false);
     if (editable) addFiles(Array.from(event.dataTransfer.files));
@@ -145,7 +145,7 @@ export function ProductImageGallery({
     }
   };
 
-  const handleKeyDown = (event: React.KeyboardEvent<HTMLDivElement>) => {
+  const handleKeyDown = (event: React.KeyboardEvent<HTMLButtonElement>) => {
     if (!hasNavigation) return;
     if (event.key === 'ArrowRight') {
       event.preventDefault();
@@ -176,20 +176,10 @@ export function ProductImageGallery({
         </p>
       )}
 
-      <div
-        role="group"
+      <fieldset
         aria-roledescription="carousel"
         aria-label={t('inventory.product.images')}
-        tabIndex={0}
-        onKeyDown={handleKeyDown}
-        onDragOver={(event) => {
-          if (!editable) return;
-          event.preventDefault();
-          setIsDragging(true);
-        }}
-        onDragLeave={() => setIsDragging(false)}
-        onDrop={handleDrop}
-        className={`relative aspect-square overflow-hidden rounded-xl border bg-canvas transition-shadow ${
+        className={`m-0 relative aspect-square min-w-0 overflow-hidden rounded-xl border bg-canvas p-0 transition-shadow ${
           isDragging ? 'border-accent ring-2 ring-accent-glow' : 'border-border'
         }`}
       >
@@ -229,6 +219,7 @@ export function ProductImageGallery({
               <>
                 <button
                   type="button"
+                  onKeyDown={handleKeyDown}
                   onClick={() => goTo(index - 1)}
                   aria-label={t('inventory.product.previousImage')}
                   className={`absolute left-2 top-1/2 z-10 -translate-y-1/2 rounded-full p-1.5 transition-colors hover:bg-black/70 ${overlayChipClass}`}
@@ -237,6 +228,7 @@ export function ProductImageGallery({
                 </button>
                 <button
                   type="button"
+                  onKeyDown={handleKeyDown}
                   onClick={() => goTo(index + 1)}
                   aria-label={t('inventory.product.nextImage')}
                   className={`absolute right-2 top-1/2 z-10 -translate-y-1/2 rounded-full p-1.5 transition-colors hover:bg-black/70 ${overlayChipClass}`}
@@ -303,32 +295,35 @@ export function ProductImageGallery({
             )}
           </>
         ) : editable ? (
-          <div
-            role="button"
-            tabIndex={0}
+          <button
+            type="button"
             onClick={() => inputRef.current?.click()}
-            onKeyDown={(event) => {
-              if (event.key === 'Enter' || event.key === ' ') inputRef.current?.click();
+            onDragOver={(event) => {
+              event.preventDefault();
+              setIsDragging(true);
             }}
-            className="flex h-full cursor-pointer flex-col items-center justify-center gap-2 text-center text-text-secondary transition-colors hover:bg-surface-hover hover:text-text-primary"
+            onDragLeave={() => setIsDragging(false)}
+            onDrop={handleDrop}
+            className="flex h-full w-full cursor-pointer flex-col items-center justify-center gap-2 text-center text-text-secondary transition-colors hover:bg-surface-hover hover:text-text-primary"
           >
             <ImagePlus className="h-8 w-8 text-text-muted" />
             <span className="px-4 text-xs">{t('inventory.product.dropImages')}</span>
-          </div>
+          </button>
         ) : (
           <div className="flex h-full flex-col items-center justify-center gap-2 text-center text-text-muted">
             <ImageIcon className="h-8 w-8" />
             <span className="px-4 text-xs">{t('inventory.product.noImages')}</span>
           </div>
         )}
-      </div>
+      </fieldset>
 
       {editable && (
         <p className="mt-2 text-xs text-text-secondary">{t('inventory.product.imagesHint')}</p>
       )}
 
       {editable && remainingSlots > 0 && slides.length > 0 && (
-        <div
+        <button
+          type="button"
           onDragOver={(event) => {
             event.preventDefault();
             setIsDragging(true);
@@ -336,11 +331,6 @@ export function ProductImageGallery({
           onDragLeave={() => setIsDragging(false)}
           onDrop={handleDrop}
           onClick={() => inputRef.current?.click()}
-          role="button"
-          tabIndex={0}
-          onKeyDown={(event) => {
-            if (event.key === 'Enter' || event.key === ' ') inputRef.current?.click();
-          }}
           className={`mt-3 flex cursor-pointer items-center justify-center gap-2 rounded-lg border border-dashed px-3 py-3 text-xs transition-colors ${
             isDragging
               ? 'border-accent bg-accent-alpha text-text-primary'
@@ -349,7 +339,7 @@ export function ProductImageGallery({
         >
           <Upload className="h-4 w-4" />
           <span>{t('inventory.product.dropImages')}</span>
-        </div>
+        </button>
       )}
 
       {editable && !!pendingImages.length && (

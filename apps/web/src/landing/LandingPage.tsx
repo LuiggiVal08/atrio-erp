@@ -1864,18 +1864,19 @@ function LegalDialog({
         };
 
   return (
-    <div
+    <dialog
+      open
+      aria-modal="true"
+      aria-labelledby="legal-dialog-title"
       className="fixed inset-0 z-[80] flex items-end justify-center bg-black/60 p-4 md:items-center"
-      onMouseDown={(event) => {
-        if (event.target === event.currentTarget) onClose();
-      }}
     >
-      <div
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="legal-dialog-title"
-        className="w-full max-w-[640px] bg-surface p-6 md:p-8"
-      >
+      <button
+        type="button"
+        aria-label={es ? 'Cerrar' : 'Close'}
+        onClick={onClose}
+        className="absolute inset-0 h-full w-full cursor-default"
+      />
+      <div className="relative z-10 w-full max-w-[640px] bg-surface p-6 md:p-8">
         <div className="flex items-start justify-between gap-6">
           <h2
             id="legal-dialog-title"
@@ -1895,7 +1896,7 @@ function LegalDialog({
         </div>
         <p className="mt-6 text-[16px] leading-relaxed text-text-secondary">{content.body}</p>
       </div>
-    </div>
+    </dialog>
   );
 }
 

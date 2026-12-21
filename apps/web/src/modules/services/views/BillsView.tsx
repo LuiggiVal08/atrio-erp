@@ -48,7 +48,7 @@ export function BillsView() {
   const wallets = useWallets();
   const pay = usePayBill();
 
-  const bills = billsQuery.data ?? [];
+  const bills = useMemo(() => billsQuery.data ?? [], [billsQuery.data]);
   const currencyOptions = useMemo(() => getCurrencyOptions(locale || 'es'), [locale]);
   const registerOptions = (registers.data ?? []).map((r) => ({ value: r.id, label: r.name }));
   const bankOptions = (banks.data ?? []).map((b) => ({

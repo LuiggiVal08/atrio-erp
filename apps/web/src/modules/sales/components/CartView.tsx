@@ -41,15 +41,21 @@ export function CartView() {
               <th className="px-3 py-2 text-left font-medium">{t('sales.pos.quantity')}</th>
               <th className="px-3 py-2 text-left font-medium">{t('inventory.product.name')}</th>
               <th className="px-3 py-2 text-right font-medium">{t('sales.pos.price')}</th>
-              <th className="px-3 py-2 text-right font-medium">{t('sales.pos.subtotal')}</th>
-              <th className="w-10 px-3 py-2" />
+              <th className="px-3 py-2 text-left font-medium">{t('sales.pos.subtotal')}</th>
+              <th className="w-10 px-3 py-2">
+                <span className="sr-only">{t('common.actions')}</span>
+              </th>
             </tr>
           </thead>
           <tbody>
             {items.map((item) => (
               <tr key={item.id} className="border-b border-border hover:bg-surface-hover">
                 <td className="px-3 py-2">
+                  <label htmlFor={`quantity-${item.id}`} className="sr-only">
+                    {t('sales.pos.quantity')}
+                  </label>
                   <input
+                    id={`quantity-${item.id}`}
                     type="number"
                     min={1}
                     value={item.quantity}
@@ -72,6 +78,7 @@ export function CartView() {
                 <td className="px-3 py-2">
                   <button
                     onClick={() => removeItem(item.id)}
+                    aria-label={`${t('common.delete')} ${item.productName}`}
                     className="text-text-secondary hover:text-error"
                   >
                     <svg

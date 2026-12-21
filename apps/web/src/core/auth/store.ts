@@ -4,6 +4,7 @@ import { persist } from 'zustand/middleware';
 import { queryClient } from '@/core/lib/query-client';
 import { useTenantStore } from '@/core/tenant/store';
 import api from '@/shared/lib/api/client';
+import { logger } from '@/shared/lib/logger';
 
 export type AuthUser = {
   id: string;
@@ -96,7 +97,7 @@ export const useAuthStore = create<AuthState>()(
               headers: { Authorization: `Bearer ${token}` },
             })
             .catch((error: unknown) => {
-              console.error('[Auth] Server logout failed', error);
+              logger.error('[Auth] Server logout failed', error);
             });
         }
         void queryClient.cancelQueries();

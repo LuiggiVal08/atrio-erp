@@ -151,14 +151,16 @@ describe('ProductImageGallery in read mode', () => {
     renderGallery();
     await screen.findByAltText('Taladro 1');
 
-    const gallery = screen.getByRole('group', { name: 'Fotos del producto' });
-    fireEvent.keyDown(gallery, { key: 'ArrowRight' });
+    const nextButton = screen.getByRole('button', { name: 'Foto siguiente' });
+    const prevButton = screen.getByRole('button', { name: 'Foto anterior' });
+    nextButton.focus();
+    fireEvent.keyDown(nextButton, { key: 'ArrowRight' });
     expect(screen.getByText('2/3')).toBeDefined();
 
-    fireEvent.keyDown(gallery, { key: 'ArrowLeft' });
+    fireEvent.keyDown(prevButton, { key: 'ArrowLeft' });
     expect(screen.getByText('1/3')).toBeDefined();
 
-    fireEvent.keyDown(gallery, { key: 'ArrowLeft' });
+    fireEvent.keyDown(prevButton, { key: 'ArrowLeft' });
     expect(screen.getByText('3/3')).toBeDefined();
   });
 

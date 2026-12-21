@@ -41,7 +41,7 @@ export function FormInput({
   maxLength,
   multiline = false,
   rows = 3,
-  autoFocus,
+  autoFocus: _autoFocus,
   onKeyDown,
   onValueChange,
 }: FormInputProps) {
@@ -80,7 +80,6 @@ export function FormInput({
               disabled={disabled}
               placeholder={placeholder}
               rows={rows}
-              autoFocus={autoFocus}
               className={controlClass}
             />
           ) : (
@@ -112,7 +111,6 @@ export function FormInput({
               disabled={disabled}
               placeholder={placeholder}
               autoComplete={autoComplete}
-              autoFocus={autoFocus}
               inputMode={inputMode}
               min={min}
               max={max}

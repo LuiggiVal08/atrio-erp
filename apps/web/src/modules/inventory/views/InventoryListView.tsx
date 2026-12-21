@@ -883,13 +883,12 @@ function ProductImageCell({
           loading="lazy"
         />
       ) : (
-        <ImageIcon
-          size={16}
-          role="img"
-          aria-label={t('inventory.product.noImage')}
-          className="text-text-secondary"
-          data-testid="product-image-placeholder"
-        />
+        <>
+          <ImageIcon size={16} aria-hidden="true" className="text-text-secondary" />
+          <span className="sr-only" data-testid="product-image-placeholder">
+            {t('inventory.product.noImage')}
+          </span>
+        </>
       )}
     </div>
   );

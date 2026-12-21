@@ -218,7 +218,16 @@ export function PosKeyboardProvider({
 
     window.addEventListener('keydown', handler, true);
     return () => window.removeEventListener('keydown', handler, true);
-  }, [onSearchFocus, onCustomerSearch, onPay, onNewSale, onPrint, setFocusedZone, isProcessing]);
+  }, [
+    onSearchFocus,
+    onCustomerSearch,
+    onPay,
+    onNewSale,
+    onPrint,
+    setFocusedZone,
+    isProcessing,
+    onHelp,
+  ]);
 
   return <>{children}</>;
 }

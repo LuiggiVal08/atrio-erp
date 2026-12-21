@@ -129,12 +129,15 @@ async function openForm(form: (typeof forms)[number]) {
     fireEvent.change(screen.getByLabelText('Costo de compra'), { target: { value: '10' } });
     fireEvent.change(screen.getByLabelText('Precio de venta'), { target: { value: '5' } });
     const taxSelect = document.getElementById('product-tax');
-    if (taxSelect) {
-      await waitFor(() =>
-        expect(document.querySelector('#product-tax option[value="tax-1"]')).not.toBeNull(),
-      );
-      fireEvent.change(taxSelect, { target: { value: 'tax-1' } });
+    if (!(taxSelect instanceof HTMLSelectElement)) {
+      throw new Error('Expected product tax select');
     }
+    await waitFor(() => {
+      if (!document.querySelector('#product-tax option[value="tax-1"]')) {
+        throw new Error('Expected tax option');
+      }
+    });
+    fireEvent.change(taxSelect, { target: { value: 'tax-1' } });
     return sku;
   }
   const name = screen.getByPlaceholderText('Nombre de la sucursal');

@@ -26,14 +26,14 @@ describe('Skeleton', () => {
 describe('TableSkeleton', () => {
   it('renders the requested number of rows and columns', () => {
     const { container } = render(<TableSkeleton rows={3} columns={4} />);
-    const rows = container.querySelectorAll('[role="status"] > div');
+    const rows = container.querySelectorAll('output > div');
     expect(rows.length).toBe(3);
     expect(rows[0].querySelectorAll('.skeleton').length).toBe(4);
   });
 
   it('announces loading via the status role', () => {
     const { container } = render(<TableSkeleton />);
-    expect(container.querySelector('[role="status"]')?.getAttribute('aria-busy')).toBe('true');
+    expect(container.querySelector('output')?.getAttribute('aria-busy')).toBe('true');
   });
 });
 

@@ -279,7 +279,7 @@ export function BankAccountListView() {
       },
       { keepDefaultValues: true },
     );
-  }, [showForm, editing]);
+  }, [showForm, editing, form]);
 
   const refresh = async () => {
     await Promise.all([refetchAccounts(), refetchWallets()]);

@@ -66,7 +66,7 @@ export function WarehouseStockTab({
   if (isError && !summary) return readError;
   if (isLoading) {
     return (
-      <div role="status" aria-busy="true" className="grid gap-3">
+      <output aria-busy="true" className="block grid gap-3">
         <span className="sr-only">{t('common.loading')}</span>
         <div className="grid gap-3 sm:grid-cols-3">
           {Array.from({ length: 3 }).map((_, index) => (
@@ -74,7 +74,7 @@ export function WarehouseStockTab({
           ))}
         </div>
         <Skeleton variant="rect" height={220} />
-      </div>
+      </output>
     );
   }
 
@@ -89,11 +89,7 @@ export function WarehouseStockTab({
   return (
     <div className="grid gap-4">
       {isError && readError}
-      {isFetching && (
-        <p role="status" className="text-xs text-text-secondary">
-          {t('common.loading')}
-        </p>
-      )}
+      {isFetching && <output className="text-xs text-text-secondary">{t('common.loading')}</output>}
       <p className="text-xs text-text-secondary">
         {locale === 'en'
           ? 'Stock is recorded per warehouse, not per bin. Quantities mix product units without conversion; their sum is not a comparable physical quantity.'

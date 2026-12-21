@@ -26,7 +26,7 @@ export function PurchaseInvoiceListView() {
     return [...(invoices ?? [])].sort(
       (a: any, b: any) => dir * compareSortValues(a?.[sortColumn], b?.[sortColumn]),
     );
-  }, [invoices ?? [], sortColumn, sortDirection]);
+  }, [invoices, sortColumn, sortDirection]);
   const pagination = usePagination(sortedRows, { resetKey: `${sortColumn}|${sortDirection}` });
 
   const columns: GridColumn<PurchaseInvoice>[] = [

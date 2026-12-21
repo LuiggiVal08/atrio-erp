@@ -52,7 +52,7 @@ export function WarehouseDetailView() {
       code: warehouse?.code ?? '',
       branchId: warehouse?.branchId ?? '',
     }),
-    [warehouse?.id, warehouse?.name, warehouse?.code, warehouse?.branchId],
+    [warehouse?.name, warehouse?.code, warehouse?.branchId],
   );
 
   const form = useForm({
