@@ -39,7 +39,8 @@
     "socket.io-client": "^4.8.0",
     "zod": "4.6.7",
     "zustand": "^5.0.0",
-    "blobatar": "2.7.0"
+    "blobatar": "2.7.0",
+    "@react-spectrum/provider": "^3.0.0"
   },
   "devDependencies": {
     "@playwright/test": "^1.48.0",
