@@ -1216,6 +1216,10 @@ model Address {
   addressLine String       @map("address_line")
   reference   String?
   postalCode  String?      @map("postal_code")
+  latitude    Float?       @map("latitude")
+  longitude   Float?       @map("longitude")
+  geoPrecision GeoPrecision? @map("geo_precision")
+  geocodedAt  DateTime?    @map("geocoded_at")
   isPrimary   Boolean      @default(false) @map("is_primary")
   createdById String?      @map("created_by_id") @db.Uuid
   updatedById String?      @map("updated_by_id") @db.Uuid
@@ -3019,6 +3023,14 @@ enum AddressType {
   OTHER
 }
 
+enum GeoPrecision {
+  EXACT
+  CITY
+  STATE
+  MANUAL
+  NONE
+}
+
 model CountryDocumentType {
   country         String  @db.Char(2)
   type            String
@@ -3149,6 +3161,10 @@ model PartnerAddress {
   state       String
   country     String      @db.Char(2)
   postalCode  String?     @map("postal_code")
+  latitude    Float?      @map("latitude")
+  longitude   Float?      @map("longitude")
+  geoPrecision GeoPrecision? @map("geo_precision")
+  geocodedAt  DateTime?   @map("geocoded_at")
   isPrimary   Boolean     @default(false) @map("is_primary")
   createdById String      @map("created_by_id") @db.Uuid
   updatedById String      @map("updated_by_id") @db.Uuid
