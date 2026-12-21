@@ -84,10 +84,14 @@ describe('inventory summary cards', () => {
     ]);
     const bars = within(list).getAllByRole('listitem');
     expect(
-      parseFloat((bars[0].querySelector('[aria-label]')!.firstElementChild as HTMLElement).style.width),
+      parseFloat(
+        (bars[0].querySelector('[aria-label]')!.firstElementChild as HTMLElement).style.width,
+      ),
     ).toBeCloseTo((30000 / 45000) * 100);
     expect(
-      parseFloat((bars[1].querySelector('[aria-label]')!.firstElementChild as HTMLElement).style.width),
+      parseFloat(
+        (bars[1].querySelector('[aria-label]')!.firstElementChild as HTMLElement).style.width,
+      ),
     ).toBeCloseTo((10000 / 45000) * 100);
     expect(within(card).getByTitle('Herramientas')).toBeTruthy();
   });
