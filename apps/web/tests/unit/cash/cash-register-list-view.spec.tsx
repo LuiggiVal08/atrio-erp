@@ -133,11 +133,11 @@ vi.mock('@/core/components/Drawer', () => ({
     footer?: ReactNode;
   }) =>
     open ? (
-      <section role="dialog" aria-label={title}>
+      <dialog open aria-label={title}>
         <h2>{title}</h2>
         {children}
         {footer}
-      </section>
+      </dialog>
     ) : null,
 }));
 vi.mock('@/core/components/VirtualGrid', () => ({

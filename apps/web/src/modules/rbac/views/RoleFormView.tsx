@@ -66,7 +66,7 @@ export function RoleFormView() {
       description: existing.description ?? '',
       permissionIds: existing.permissions?.map((rp) => rp.permission.id) ?? [],
     });
-  }, [existing]);
+  }, [existing, form]);
 
   const togglePermission = (permId: string) => {
     const current = form.getFieldValue('permissionIds');

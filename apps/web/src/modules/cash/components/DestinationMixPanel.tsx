@@ -46,10 +46,9 @@ export function DestinationMixPanel() {
           </h2>
           <p className="mt-0.5 text-xs text-text-secondary">{t('cash.destinationMix.subtitle')}</p>
         </div>
-        <div
-          role="group"
+        <fieldset
           aria-label={t('cash.destinationMix.title')}
-          className="inline-flex shrink-0 rounded-lg border border-border bg-surface p-0.5 text-xs"
+          className="m-0 inline-flex shrink-0 rounded-lg border border-border bg-surface p-0.5 text-xs"
         >
           {PERIODS.map((period) => (
             <button
@@ -62,7 +61,7 @@ export function DestinationMixPanel() {
               {t(LABEL_KEYS[period])}
             </button>
           ))}
-        </div>
+        </fieldset>
       </div>
       <DestinationMixChart
         data={data}

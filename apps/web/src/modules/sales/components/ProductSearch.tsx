@@ -78,6 +78,8 @@ export function ProductSearch({ onSelect }: ProductSearchProps) {
         </svg>
         {searchQuery.length > 0 && (
           <button
+            type="button"
+            aria-label={t('common.clear')}
             onClick={() => {
               setSearchQuery('');
               setDebouncedQuery('');

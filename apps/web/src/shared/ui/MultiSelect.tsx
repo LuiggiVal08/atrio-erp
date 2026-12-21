@@ -88,55 +88,50 @@ export function MultiSelect({
 
   return (
     <div ref={containerRef} className={`relative ${className}`}>
-      <div
-        role="button"
-        tabIndex={disabled ? -1 : 0}
-        aria-label={ariaLabel}
-        aria-haspopup="listbox"
-        aria-expanded={open}
-        aria-disabled={disabled || undefined}
-        onClick={() => !disabled && setOpen((o) => !o)}
-        onKeyDown={(e) => {
-          if (disabled) return;
-          if (e.key === 'Enter' || e.key === ' ') {
-            e.preventDefault();
-            setOpen((o) => !o);
-          }
-        }}
-        className={`${triggerClass} ${disabled ? 'cursor-not-allowed opacity-50' : 'cursor-pointer'}`}
-      >
-        {selectedOptions.length === 0 ? (
-          <span className="px-1 text-text-secondary">{placeholder}</span>
-        ) : (
-          selectedOptions.map((opt) => (
-            <span key={opt.id} className={chipClass}>
-              {opt.label}
-              <button
-                type="button"
-                aria-label={`Quitar ${opt.label}`}
-                onClick={(e) => {
-                  e.stopPropagation();
-                  remove(opt.id);
-                }}
-                className="rounded-full text-accent/70 hover:text-accent focus:outline-none"
-              >
-                <X size={12} aria-hidden="true" />
-              </button>
-            </span>
-          ))
-        )}
-        <ChevronDown
-          size={14}
-          aria-hidden="true"
-          className={`ml-auto shrink-0 text-text-secondary transition-transform ${open ? 'rotate-180' : ''}`}
-        />
+      <div className={`${triggerClass} ${disabled ? 'cursor-not-allowed opacity-50' : ''}`}>
+        <div className="flex min-w-0 flex-1 flex-wrap items-center gap-1">
+          {selectedOptions.length === 0 ? (
+            <span className="px-1 text-text-secondary">{placeholder}</span>
+          ) : (
+            selectedOptions.map((opt) => (
+              <span key={opt.id} className={chipClass}>
+                {opt.label}
+                <button
+                  type="button"
+                  aria-label={`Quitar ${opt.label}`}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    remove(opt.id);
+                  }}
+                  className="rounded-full text-accent/70 hover:text-accent focus:outline-none"
+                >
+                  <X size={12} aria-hidden="true" />
+                </button>
+              </span>
+            ))
+          )}
+        </div>
+        <button
+          type="button"
+          aria-label={ariaLabel}
+          aria-haspopup="listbox"
+          aria-expanded={open}
+          disabled={disabled}
+          onClick={() => setOpen((o) => !o)}
+          className="ml-auto inline-flex shrink-0 items-center self-stretch pl-2"
+        >
+          <ChevronDown
+            size={14}
+            aria-hidden="true"
+            className={`text-text-secondary transition-transform ${open ? 'rotate-180' : ''}`}
+          />
+        </button>
       </div>
 
       {open && (
         <div className="mt-1 w-full overflow-hidden rounded-lg border border-border bg-surface shadow-lg">
           <div className="border-b border-border p-2">
             <input
-              autoFocus
               type="text"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
@@ -145,27 +140,27 @@ export function MultiSelect({
               className={searchClass}
             />
           </div>
-          <ul
-            role="listbox"
-            aria-multiselectable="true"
-            aria-label={ariaLabel}
-            className="max-h-60 overflow-auto p-1"
-          >
+          <ul aria-label={ariaLabel} className="max-h-60 overflow-auto p-1">
             {filteredOptions.length === 0 && (
               <li className="px-3 py-2 text-sm text-text-secondary">{emptyMessage}</li>
             )}
             {filteredOptions.map((opt) => {
               const selected = value.includes(opt.id);
               return (
-                <li key={opt.id} role="option" aria-selected={selected}>
-                  <button
-                    type="button"
-                    onClick={() => toggle(opt.id)}
-                    className={`flex w-full items-center gap-2 rounded px-3 py-1.5 text-left text-sm transition-colors hover:bg-surface-hover ${
+                <li key={opt.id}>
+                  <label
+                    className={`flex w-full cursor-pointer items-center gap-2 rounded px-3 py-1.5 text-left text-sm transition-colors hover:bg-surface-hover ${
                       selected ? 'bg-accent/10 font-semibold text-accent' : 'text-text-primary'
                     }`}
                   >
+                    <input
+                      type="checkbox"
+                      checked={selected}
+                      onChange={() => toggle(opt.id)}
+                      className="sr-only"
+                    />
                     <span
+                      aria-hidden="true"
                       className={`flex h-4 w-4 shrink-0 items-center justify-center rounded border ${
                         selected ? 'border-accent bg-accent text-on-accent' : 'border-border'
                       }`}
@@ -173,7 +168,7 @@ export function MultiSelect({
                       {selected && <Check size={12} aria-hidden="true" />}
                     </span>
                     <span className="truncate">{opt.label}</span>
-                  </button>
+                  </label>
                 </li>
               );
             })}

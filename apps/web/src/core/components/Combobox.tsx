@@ -157,8 +157,7 @@ export function Combobox({
       />
       <div className="absolute inset-y-0 right-2 flex items-center gap-0.5">
         {loading && (
-          <span
-            role="status"
+          <output
             aria-label={t('common.loading')}
             className="h-2 w-2 animate-pulse rounded-full bg-accent"
           />
@@ -203,7 +202,6 @@ export function Combobox({
         <ul
           ref={listRef}
           id={listId}
-          role="listbox"
           aria-label={ariaLabel}
           className="absolute left-0 right-0 top-full z-50 mt-1 max-h-56 overflow-y-auto rounded-lg border border-border bg-overlay py-1 shadow-xl shadow-black/30"
         >
@@ -218,24 +216,28 @@ export function Combobox({
                 key={option.id}
                 id={`${listId}-${option.id}`}
                 data-index={index}
-                role="option"
-                aria-selected={isSelected}
-                className={`flex cursor-pointer items-center justify-between gap-2 px-3 py-2 text-sm ${
-                  isActive ? 'bg-accent-alpha text-accent' : 'text-text-primary'
-                }`}
-                onMouseEnter={() => setActiveIndex(index)}
-                onMouseDown={(e) => e.preventDefault()}
-                onClick={() => select(option)}
+                className={isActive ? 'bg-accent-alpha' : ''}
               >
-                <span className="flex min-w-0 items-center gap-2">
-                  <span className="truncate">{option.name}</span>
-                  {option.badge && (
-                    <span className="shrink-0 rounded-full bg-accent-alpha px-1.5 py-0.5 text-[10px] text-accent">
-                      {option.badge}
-                    </span>
-                  )}
-                </span>
-                {isSelected && <Check size={14} aria-hidden="true" className="shrink-0" />}
+                <button
+                  type="button"
+                  aria-pressed={isSelected}
+                  className={`flex w-full cursor-pointer items-center justify-between gap-2 px-3 py-2 text-left text-sm ${
+                    isActive ? 'text-accent' : 'text-text-primary'
+                  }`}
+                  onMouseEnter={() => setActiveIndex(index)}
+                  onMouseDown={(e) => e.preventDefault()}
+                  onClick={() => select(option)}
+                >
+                  <span className="flex min-w-0 items-center gap-2">
+                    <span className="truncate">{option.name}</span>
+                    {option.badge && (
+                      <span className="shrink-0 rounded-full bg-accent-alpha px-1.5 py-0.5 text-[10px] text-accent">
+                        {option.badge}
+                      </span>
+                    )}
+                  </span>
+                  {isSelected && <Check size={14} aria-hidden="true" className="shrink-0" />}
+                </button>
               </li>
             );
           })}

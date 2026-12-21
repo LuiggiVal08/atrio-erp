@@ -8,7 +8,7 @@ import {
   Trash2,
   Wallet,
 } from 'lucide-react';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 import { useAuthStore } from '@/core/auth/store';
 import { Drawer } from '@/core/components/Drawer';
@@ -146,18 +146,21 @@ export function PaymentForm({ onConfirm, onCancel, isProcessing }: Props) {
   const { data: taxes = [] } = useTaxes();
   const tenantCountry = String(tenant?.country ?? '').toUpperCase();
   const igtfEligibleIssuer = tenantCountry === 'VE' && Boolean(tenant?.isSpecialTaxpayer);
-  const transactionTaxFor = (method?: CatalogPaymentMethod): number => {
-    if (!igtfEligibleIssuer || !method?.applyTransactionTax) return 0;
-    const tax = method.transactionTaxId
-      ? taxes.find((item) => item.id === method.transactionTaxId)
-      : taxes.find(
-          (item) =>
-            item.type === 'TRANSACTION_TAX' &&
-            (item.localCode === 'IGTF' || item.code === 'VE_IGTF_3'),
-        );
-    if (!tax || tax.type !== 'TRANSACTION_TAX' || !tax.isActive) return 0;
-    return Math.max(0, Number(tax.rate) || 0) / 100;
-  };
+  const transactionTaxFor = useCallback(
+    (method?: CatalogPaymentMethod): number => {
+      if (!igtfEligibleIssuer || !method?.applyTransactionTax) return 0;
+      const tax = method.transactionTaxId
+        ? taxes.find((item) => item.id === method.transactionTaxId)
+        : taxes.find(
+            (item) =>
+              item.type === 'TRANSACTION_TAX' &&
+              (item.localCode === 'IGTF' || item.code === 'VE_IGTF_3'),
+          );
+      if (!tax || tax.type !== 'TRANSACTION_TAX' || !tax.isActive) return 0;
+      return Math.max(0, Number(tax.rate) || 0) / 100;
+    },
+    [igtfEligibleIssuer, taxes],
+  );
   const setPaymentContext = usePosStore((state) => state.setPaymentContext);
   const tenantCurrencyQuery = useTenantCurrencies();
   const effectiveCurrencyQuery = useEffectiveCurrencies(branchId);
@@ -183,21 +186,32 @@ export function PaymentForm({ onConfirm, onCancel, isProcessing }: Props) {
       }),
     [acceptedCurrencyCodes, currencyOptions],
   );
-  const activeMethods = catalogMethods.filter((method) => method.isActive);
-  const catalogMethodFor = (row: PaymentDraft): CatalogPaymentMethod | undefined =>
-    activeMethods.find((method) => method.id === row.paymentMethodId);
+  const activeMethods = useMemo(
+    () => catalogMethods.filter((method) => method.isActive),
+    [catalogMethods],
+  );
+  const catalogMethodFor = useCallback(
+    (row: PaymentDraft): CatalogPaymentMethod | undefined =>
+      activeMethods.find((method) => method.id === row.paymentMethodId),
+    [activeMethods],
+  );
   const methodLabelFor = (row: PaymentDraft): string =>
     catalogMethodFor(row)?.name ??
     PAYMENT_METHODS.find((method) => method.id === row.method)?.label ??
     PAYMENT_METHODS[0].label;
   const editingIndex = rows.findIndex((row) => row.id === editingPaymentId);
   const editingRow = editingIndex >= 0 ? rows[editingIndex] : null;
-  const commissionRateForRow = (row: PaymentDraft): number =>
-    catalogMethodFor(row)?.commissionRate ?? 0;
-  const igtfRateForRow = (row: PaymentDraft): number =>
-    normalizeCurrency(row.currency) === normalizeCurrency(baseCurrency)
-      ? 0
-      : transactionTaxFor(catalogMethodFor(row));
+  const commissionRateForRow = useCallback(
+    (row: PaymentDraft): number => catalogMethodFor(row)?.commissionRate ?? 0,
+    [catalogMethodFor],
+  );
+  const igtfRateForRow = useCallback(
+    (row: PaymentDraft): number =>
+      normalizeCurrency(row.currency) === normalizeCurrency(baseCurrency)
+        ? 0
+        : transactionTaxFor(catalogMethodFor(row)),
+    [baseCurrency, transactionTaxFor, catalogMethodFor],
+  );
 
   const paymentSplits = useMemo(
     () =>
@@ -208,7 +222,7 @@ export function PaymentForm({ onConfirm, onCancel, isProcessing }: Props) {
           igtfRateForRow(row),
         ),
       ),
-    [rows, activeMethods, baseCurrency],
+    [rows, commissionRateForRow, igtfRateForRow],
   );
   const toDocument = documentToBaseRate > 0 ? 1 / documentToBaseRate : 1;
   const surchargeTotal = paymentSplits.reduce(
@@ -223,40 +237,46 @@ export function PaymentForm({ onConfirm, onCancel, isProcessing }: Props) {
   );
   const grandTotal = baseTotal + surchargeTotal + igtfTotal;
 
-  const rateOptions = (currency: string): RegisteredRateOption[] => {
-    const normalized = normalizeCurrency(currency);
-    const base = normalizeCurrency(baseCurrency);
-    if (normalized === base) return [];
-    return rates
-      .filter((rate) => Number(rate.rate) > 0)
-      .map((rate) => {
-        const from = normalizeCurrency(rate.fromCurrency);
-        const to = normalizeCurrency(rate.toCurrency);
-        if (from === normalized && to === base) {
-          return {
-            id: rate.id,
-            rate: Number(rate.rate),
-            label: `${Number(rate.rate).toFixed(2)} · ${from}/${to}`,
-          };
-        }
-        if (from === base && to === normalized) {
-          return {
-            id: rate.id,
-            rate: 1 / Number(rate.rate),
-            label: `${(1 / Number(rate.rate)).toFixed(2)} · ${normalized}/${base} (inversa)`,
-          };
-        }
-        return null;
-      })
-      .filter((option): option is RegisteredRateOption => option !== null);
-  };
+  const rateOptions = useCallback(
+    (currency: string): RegisteredRateOption[] => {
+      const normalized = normalizeCurrency(currency);
+      const base = normalizeCurrency(baseCurrency);
+      if (normalized === base) return [];
+      return rates
+        .filter((rate) => Number(rate.rate) > 0)
+        .map((rate) => {
+          const from = normalizeCurrency(rate.fromCurrency);
+          const to = normalizeCurrency(rate.toCurrency);
+          if (from === normalized && to === base) {
+            return {
+              id: rate.id,
+              rate: Number(rate.rate),
+              label: `${Number(rate.rate).toFixed(2)} · ${from}/${to}`,
+            };
+          }
+          if (from === base && to === normalized) {
+            return {
+              id: rate.id,
+              rate: 1 / Number(rate.rate),
+              label: `${(1 / Number(rate.rate)).toFixed(2)} · ${normalized}/${base} (inversa)`,
+            };
+          }
+          return null;
+        })
+        .filter((option): option is RegisteredRateOption => option !== null);
+    },
+    [baseCurrency, rates],
+  );
 
-  const findRegisteredRate = (currency: string): { rate: string; id?: string } => {
-    const normalized = normalizeCurrency(currency);
-    if (normalized === normalizeCurrency(baseCurrency)) return { rate: '1' };
-    const option = rateOptions(currency)[0];
-    return option ? { rate: String(option.rate), id: option.id } : { rate: '' };
-  };
+  const findRegisteredRate = useCallback(
+    (currency: string): { rate: string; id?: string } => {
+      const normalized = normalizeCurrency(currency);
+      if (normalized === normalizeCurrency(baseCurrency)) return { rate: '1' };
+      const option = rateOptions(currency)[0];
+      return option ? { rate: String(option.rate), id: option.id } : { rate: '' };
+    },
+    [baseCurrency, rateOptions],
+  );
 
   const baseSurchargeTotal = surchargeTotal;
   const summary = summarizePayments(
@@ -269,76 +289,92 @@ export function PaymentForm({ onConfirm, onCancel, isProcessing }: Props) {
     igtfRateForRow,
   );
 
-  const catalogPatch = (row: PaymentDraft, method: CatalogPaymentMethod): Partial<PaymentDraft> => {
-    const kind = METHOD_FOR_CATALOG_TYPE[method.type] ?? row.method;
-    const destinationType = method.destinationType ?? DESTINATION_FOR_METHOD[kind];
-    const destinationId =
-      destinationType === 'BANK_ACCOUNT'
-        ? (method.defaultAccountId ?? '')
-        : destinationType === 'WALLET'
-          ? (method.defaultWalletId ?? '')
-          : '';
-    const bankAccount =
-      destinationType === 'BANK_ACCOUNT'
-        ? bankAccounts.find((account) => account.id === destinationId)
-        : undefined;
-    const wallet =
-      destinationType === 'WALLET' ? wallets.find((item) => item.id === destinationId) : undefined;
-    const destinationCurrency =
-      destinationType === 'CASH_DRAWER'
-        ? undefined
-        : (bankAccount?.currency ??
-          wallet?.currency ??
-          method.defaultDestinationCurrency ??
-          undefined);
-    const currency = normalizeCurrency(destinationCurrency || documentCurrency);
-    const registered = findRegisteredRate(currency);
-    const targetExchangeRate = Number(registered.rate) > 0 ? Number(registered.rate) : 1;
-    const targetIgtfRate =
-      normalizeCurrency(currency) !== normalizeCurrency(baseCurrency)
-        ? transactionTaxFor(method)
-        : 0;
-    const otherApplied = rows.reduce((sum, candidate) => {
-      if (candidate.id === row.id) return sum;
-      return (
-        sum +
-        summarizePayments(
-          [candidate],
-          0,
-          baseCurrency,
-          baseCurrency,
-          1,
-          commissionRateForRow,
-          igtfRateForRow,
-        ).applied
-      );
-    }, 0);
-    const remainingDebt = Math.max(0, round2(baseTotal - otherApplied));
-    const debtInTarget = suggestDebtAmount(remainingDebt, targetExchangeRate);
-    const commissionRate = Math.max(0, Number(method.commissionRate) || 0);
-    const suggestedAmount =
-      debtInTarget > 0
-        ? round2(
-            debtInTarget +
-              round2(debtInTarget * commissionRate) +
-              round2(debtInTarget * targetIgtfRate),
-          )
-        : 0;
+  const catalogPatch = useCallback(
+    (row: PaymentDraft, method: CatalogPaymentMethod): Partial<PaymentDraft> => {
+      const kind = METHOD_FOR_CATALOG_TYPE[method.type] ?? row.method;
+      const destinationType = method.destinationType ?? DESTINATION_FOR_METHOD[kind];
+      const destinationId =
+        destinationType === 'BANK_ACCOUNT'
+          ? (method.defaultAccountId ?? '')
+          : destinationType === 'WALLET'
+            ? (method.defaultWalletId ?? '')
+            : '';
+      const bankAccount =
+        destinationType === 'BANK_ACCOUNT'
+          ? bankAccounts.find((account) => account.id === destinationId)
+          : undefined;
+      const wallet =
+        destinationType === 'WALLET'
+          ? wallets.find((item) => item.id === destinationId)
+          : undefined;
+      const destinationCurrency =
+        destinationType === 'CASH_DRAWER'
+          ? undefined
+          : (bankAccount?.currency ??
+            wallet?.currency ??
+            method.defaultDestinationCurrency ??
+            undefined);
+      const currency = normalizeCurrency(destinationCurrency || documentCurrency);
+      const registered = findRegisteredRate(currency);
+      const targetExchangeRate = Number(registered.rate) > 0 ? Number(registered.rate) : 1;
+      const targetIgtfRate =
+        normalizeCurrency(currency) !== normalizeCurrency(baseCurrency)
+          ? transactionTaxFor(method)
+          : 0;
+      const otherApplied = rows.reduce((sum, candidate) => {
+        if (candidate.id === row.id) return sum;
+        return (
+          sum +
+          summarizePayments(
+            [candidate],
+            0,
+            baseCurrency,
+            baseCurrency,
+            1,
+            commissionRateForRow,
+            igtfRateForRow,
+          ).applied
+        );
+      }, 0);
+      const remainingDebt = Math.max(0, round2(baseTotal - otherApplied));
+      const debtInTarget = suggestDebtAmount(remainingDebt, targetExchangeRate);
+      const commissionRate = Math.max(0, Number(method.commissionRate) || 0);
+      const suggestedAmount =
+        debtInTarget > 0
+          ? round2(
+              debtInTarget +
+                round2(debtInTarget * commissionRate) +
+                round2(debtInTarget * targetIgtfRate),
+            )
+          : 0;
 
-    return {
-      method: kind,
-      paymentMethodId: method.id,
-      currency,
-      exchangeRate: registered.rate || '1',
-      registeredRate: registered.rate || '1',
-      currencyRateId: registered.id,
-      rateReason: '',
-      destinationType,
-      destinationId,
-      bankName: bankAccount?.bankName ?? '',
-      amount: suggestedAmount > 0 ? suggestedAmount.toFixed(2) : row.amount,
-    };
-  };
+      return {
+        method: kind,
+        paymentMethodId: method.id,
+        currency,
+        exchangeRate: registered.rate || '1',
+        registeredRate: registered.rate || '1',
+        currencyRateId: registered.id,
+        rateReason: '',
+        destinationType,
+        destinationId,
+        bankName: bankAccount?.bankName ?? '',
+        amount: suggestedAmount > 0 ? suggestedAmount.toFixed(2) : row.amount,
+      };
+    },
+    [
+      bankAccounts,
+      wallets,
+      documentCurrency,
+      baseCurrency,
+      findRegisteredRate,
+      transactionTaxFor,
+      commissionRateForRow,
+      igtfRateForRow,
+      rows,
+      baseTotal,
+    ],
+  );
 
   const applyCatalogMethod = (row: PaymentDraft, method: CatalogPaymentMethod) => {
     updateRow(row.id, catalogPatch(row, method));
@@ -373,7 +409,7 @@ export function PaymentForm({ onConfirm, onCancel, isProcessing }: Props) {
     setRows((current) =>
       current.map((row) => (row.paymentMethodId ? row : { ...row, ...catalogPatch(row, initial) })),
     );
-  }, [activeMethods]);
+  }, [activeMethods, catalogPatch]);
 
   const changeRateFromBase = (currency: string): number => {
     const target = normalizeCurrency(currency);
@@ -538,7 +574,7 @@ export function PaymentForm({ onConfirm, onCancel, isProcessing }: Props) {
         currencyRateId: registered.id,
       })),
     );
-  }, [documentCurrency]);
+  }, [documentCurrency, findRegisteredRate]);
 
   useEffect(() => {
     setRows((current) =>
@@ -553,7 +589,7 @@ export function PaymentForm({ onConfirm, onCancel, isProcessing }: Props) {
         };
       }),
     );
-  }, [baseCurrency, rates]);
+  }, [baseCurrency, rates, findRegisteredRate]);
 
   useEffect(() => {
     const first = rows[0];
@@ -903,26 +939,6 @@ export function PaymentForm({ onConfirm, onCancel, isProcessing }: Props) {
     });
   };
 
-  const handleKeyDown = (e: React.KeyboardEvent) => {
-    if (e.key !== 'Enter' || e.shiftKey) return;
-    if (editingPaymentId) {
-      e.preventDefault();
-      e.stopPropagation();
-      savePaymentEditor();
-      return;
-    }
-    if (changeDrawerOpen) {
-      e.preventDefault();
-      e.stopPropagation();
-      closeChangeDrawer();
-      return;
-    }
-    const tag = (e.target as HTMLElement).tagName;
-    if (tag === 'BUTTON' || tag === 'SELECT' || tag === 'TEXTAREA') return;
-    e.preventDefault();
-    handleCobrar();
-  };
-
   const renderPaymentEditor = (row: PaymentDraft, index: number) => {
     const receivedBase = paymentBaseAmount(row) / documentToBaseRate;
     const selectedMethod = catalogMethodFor(row);
@@ -1176,7 +1192,7 @@ export function PaymentForm({ onConfirm, onCancel, isProcessing }: Props) {
   };
 
   return (
-    <div onKeyDown={handleKeyDown} className="flex min-h-0 flex-1 flex-col">
+    <div className="flex min-h-0 flex-1 flex-col">
       <div className="min-h-0 flex-1 space-y-3 overflow-y-auto px-6 py-4">
         {rows.length === 0 && (
           <div className="rounded-xl border border-dashed border-border-light px-4 py-8 text-center">
@@ -1589,9 +1605,9 @@ export function PaymentForm({ onConfirm, onCancel, isProcessing }: Props) {
             })}
           </div>
           {needsDetailedChange && !hasDetailedBreakdown && (
-            <p role="status" className="text-xs text-warning">
+            <output className="text-xs text-warning">
               Registra los billetes que vas a entregar o usa «Sugerir billetes».
-            </p>
+            </output>
           )}
           {hasDetailedBreakdown && !changeLinesValid && (
             <p role="alert" className="text-xs text-error">

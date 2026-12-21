@@ -131,6 +131,7 @@ export function ReportHistoryView() {
                         <button
                           onClick={() => handleDownload(entry.id)}
                           disabled={downloading === entry.id}
+                          aria-label="Descargar"
                           className="rounded-lg p-1.5 text-text-secondary hover:bg-surface-hover hover:text-accent disabled:opacity-50"
                           title="Descargar"
                         >

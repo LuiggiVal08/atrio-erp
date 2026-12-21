@@ -25,6 +25,8 @@ export interface ProductHit {
   inventoryBehavior: ProductInventoryBehavior;
   blockOnNoStock: boolean;
   taxRate: number;
+  imageUrl?: string | null;
+  imageStorageKey?: string | null;
 }
 
 export interface CustomerHit {
@@ -148,10 +150,12 @@ export function toProductHit(raw: any, pricing?: PricingCurrency, catalogRate = 
     inventoryBehavior: raw.inventoryBehavior ?? (raw.isService ? 'SERVICE' : 'RESALE'),
     blockOnNoStock: raw.blockOnNoStock ?? true,
     taxRate: Number(raw.taxRate ?? 0),
+    imageUrl: raw.imageUrl ?? null,
+    imageStorageKey: raw.imageStorageKey ?? null,
   };
 }
 
-export function useProductSearch(query: string) {
+export function useProductSearch(query: string, warehouseId?: string) {
   const pricingQuery = usePricingCurrency();
   const ratesQuery = useCurrencyRates();
   const tenantBaseCurrency = useBaseCurrency();
@@ -165,10 +169,11 @@ export function useProductSearch(query: string) {
   const catalogRate = resolvedRate ?? 1;
 
   return useQuery<ProductHit[]>({
-    queryKey: ['pos-product-search', query, currency, catalogRate],
+    queryKey: ['pos-product-search', query, currency, catalogRate, warehouseId],
     queryFn: async () => {
       if (!query || query.length < 1) return [];
       const params = new URLSearchParams({ search: query, limit: '20', sellableOnly: 'true' });
+      if (warehouseId) params.append('warehouseId', warehouseId);
       const res = await api.get(`/inventory/products?${params}`);
       const products = res.data?.data || res.data?.items || res.data || [];
       return products.map((p: any) => toProductHit(p, pricing, catalogRate));

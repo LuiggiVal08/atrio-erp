@@ -178,7 +178,7 @@ export function CategoryListView() {
             <FormInput
               form={editForm}
               name="name"
-              autoFocus
+
               onKeyDown={(event) => {
                 if (event.key === 'Enter') {
                   event.preventDefault();

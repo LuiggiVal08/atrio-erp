@@ -167,9 +167,8 @@ export function CurrencyRateHistoryChart({
             {t('localization.currencyRate.historyChartDescription')}
           </p>
         </div>
-        <div
-          className="flex flex-wrap gap-1"
-          role="group"
+        <fieldset
+          className="m-0 flex flex-wrap gap-1 border-0 p-0"
           aria-label={t('localization.currencyRate.historyRangeLabel')}
         >
           {RANGE_OPTIONS.map((option) => (
@@ -187,7 +186,7 @@ export function CurrencyRateHistoryChart({
               {t(option.labelKey)}
             </button>
           ))}
-        </div>
+        </fieldset>
       </div>
 
       {selectedRange === 'custom' && (
@@ -252,9 +251,8 @@ export function CurrencyRateHistoryChart({
           {t('localization.currencyRate.historyNoData')}
         </p>
       ) : (
-        <div
-          className="mt-4 h-64 min-w-0"
-          role="img"
+        <figure
+          className="m-0 mt-4 h-64 min-w-0"
           aria-label={t('localization.currencyRate.historyChartTitle')}
         >
           <ResponsiveContainer width="100%" height="100%">
@@ -308,7 +306,7 @@ export function CurrencyRateHistoryChart({
               ))}
             </LineChart>
           </ResponsiveContainer>
-        </div>
+        </figure>
       )}
     </section>
   );

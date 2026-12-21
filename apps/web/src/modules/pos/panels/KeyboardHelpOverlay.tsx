@@ -44,18 +44,17 @@ const GROUPS = [
 
 export function KeyboardHelpOverlay({ onClose }: Props) {
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/50"
-      onClick={onClose}
-      onKeyDown={(e) => {
-        if (e.key === 'Escape') onClose();
-      }}
-      tabIndex={-1}
-    >
-      <div
-        className="max-h-[80vh] w-full max-w-lg overflow-y-auto rounded-lg bg-surface p-6 shadow-lg"
-        onClick={(e) => e.stopPropagation()}
-      >
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50">
+      <button
+        type="button"
+        aria-label="Cerrar"
+        className="absolute inset-0 h-full w-full cursor-default"
+        onClick={onClose}
+        onKeyDown={(e) => {
+          if (e.key === 'Escape') onClose();
+        }}
+      />
+      <div className="relative max-h-[80vh] w-full max-w-lg overflow-y-auto rounded-lg bg-surface p-6 shadow-lg">
         <div className="mb-4 flex items-center justify-between">
           <h2 className="text-lg font-semibold text-text-primary">Atajos de teclado</h2>
           <button

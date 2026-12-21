@@ -80,10 +80,7 @@ describe('customer search criteria', () => {
       '12345678',
       'V-12345678',
     ]) {
-      expect(
-        rankCustomers([pedro], query).map((c) => c.id),
-        query,
-      ).toEqual(['3']);
+      expect(rankCustomers([pedro], query).map((c) => c.id)).toEqual(['3']);
     }
   });
 });

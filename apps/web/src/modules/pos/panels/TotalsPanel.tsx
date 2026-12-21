@@ -15,11 +15,7 @@ export function TotalsPanel() {
   if (cart.length === 0) return null;
 
   return (
-    <div
-      role="region"
-      aria-label="Totales"
-      className="border-t border-featured-border bg-featured px-4 py-3"
-    >
+    <section aria-label="Totales" className="border-t border-featured-border bg-featured px-4 py-3">
       <div className="w-full space-y-1">
         <div className="flex items-center justify-between text-sm text-text-secondary">
           <span>Subtotal</span>
@@ -47,6 +43,6 @@ export function TotalsPanel() {
           </span>
         </div>
       </div>
-    </div>
+    </section>
   );
 }

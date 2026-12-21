@@ -278,9 +278,9 @@ export function BranchDetailView() {
               </div>
             )}
             {warehousesQuery.isFetching && warehouses.length > 0 && (
-              <p role="status" className="mb-3 text-xs text-text-secondary">
+              <output className="mb-3 block text-xs text-text-secondary">
                 {t('common.loading')}
-              </p>
+              </output>
             )}
             {warehousesLoading ? (
               <div className="grid gap-2">

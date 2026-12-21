@@ -103,10 +103,9 @@ export function CashTurnSummary({
         <h3 className="text-sm font-semibold text-text-primary">
           Resumen por moneda (Estado del turno)
         </h3>
-        <div
-          role="group"
+        <fieldset
           aria-label="Tipo de movimientos"
-          className="inline-flex shrink-0 rounded-lg border border-border bg-surface p-0.5 text-xs"
+          className="m-0 inline-flex shrink-0 rounded-lg border border-border bg-surface p-0.5 text-xs"
         >
           <button
             type="button"
@@ -124,7 +123,7 @@ export function CashTurnSummary({
           >
             Digital
           </button>
-        </div>
+        </fieldset>
       </div>
       <div className="overflow-x-auto">
         {movementGroup === 'digital' ? (

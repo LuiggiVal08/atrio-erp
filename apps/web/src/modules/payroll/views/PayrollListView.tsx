@@ -318,13 +318,13 @@ export function PayrollListView({ mode = 'process' }: { mode?: 'process' | 'hist
                       {p.notes || '-'}
                     </td>
                     <td className="px-4 py-3 text-right">
-                      <div
-                        className="flex items-center justify-end gap-1"
-                        onClick={(e) => e.stopPropagation()}
-                      >
+                      <div className="flex items-center justify-end gap-1">
                         {p.status !== 'CLOSED' && (
                           <button
-                            onClick={() => navigate(`/employees/process/${p.id}`)}
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              navigate(`/employees/process/${p.id}`);
+                            }}
                             className="rounded-lg border border-border px-2.5 py-1 text-[10px] font-medium text-text-secondary hover:bg-surface-hover disabled:opacity-50"
                           >
                             {t('payroll.review')}

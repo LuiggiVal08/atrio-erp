@@ -6,9 +6,11 @@ import { useCashRegisters } from '@/modules/cash/hooks/useCashRegisters';
 import { usePosSessions } from '@/modules/sales/hooks/usePosSessions';
 import { scannerEngine, audioService, ScannerProvider } from '@/platform/interaction';
 import { useReferenceCurrency } from '@/shared/hooks/useReferenceCurrency';
+import { logger } from '@/shared/lib/logger';
 
 import { FocusTargets, focusManager } from '../focus/focus-manager';
 import { useFocus } from '../focus/useFocus';
+import { useReleaseReservationsBySession } from '../hooks/usePosWarehouseStock';
 import { formatMoney } from '../lib/format';
 import { CartPanel } from '../panels/CartPanel';
 import { CustomerPanel } from '../panels/CustomerPanel';
@@ -31,6 +33,7 @@ export function PosShell() {
   const resetSale = usePosStore((s) => s.resetSale);
   const openSession = usePosStore((s) => s.openSession);
   const closeSession = usePosStore((s) => s.closeSession);
+  const { mutateAsync: releaseReservationsBySession } = useReleaseReservationsBySession();
 
   const { user } = useAuthStore();
   const { data: sessions, isLoading: sessionsLoading } = usePosSessions(!!user);
@@ -100,12 +103,20 @@ export function PosShell() {
     navigate('/pos/payment');
   }, [navigate]);
 
-  const handleNewSale = useCallback(() => {
+  const handleNewSale = useCallback(async () => {
+    if (session?.id) {
+      try {
+        await releaseReservationsBySession(session.id);
+      } catch (error) {
+        logger.error('Failed to release reservations:', error);
+      }
+    }
+    usePosStore.getState().releaseAllReservations();
     resetSale();
     usePosStore.getState().setSearchQuery('');
     focusManager.clearHistory();
     focusSearch();
-  }, [resetSale, focusSearch]);
+  }, [resetSale, focusSearch, session, releaseReservationsBySession]);
 
   const handleHelp = useCallback(() => {
     setHelpOpen(true);
@@ -211,8 +222,7 @@ export function PaymentBar({
   const currency = useReferenceCurrency();
 
   return (
-    <div
-      role="region"
+    <section
       aria-label="Barra de cobro"
       className="flex shrink-0 items-center justify-between gap-4 border-t border-border px-4 py-3"
     >
@@ -238,7 +248,7 @@ export function PaymentBar({
           <kbd className="rounded bg-white/15 px-1.5 py-0.5 text-[10px] font-medium">F8</kbd>
         </button>
       </div>
-    </div>
+    </section>
   );
 }
 

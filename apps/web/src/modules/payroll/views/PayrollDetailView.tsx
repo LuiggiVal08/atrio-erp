@@ -282,9 +282,9 @@ export function PayrollDetailView() {
           registers.length === 0 &&
           period.status === 'LOCKED' &&
           paymentMethod === 'cash' && (
-            <p role="status" className="text-xs text-text-secondary">
+            <output className="block text-xs text-text-secondary">
               {t('payroll.noCashRegisters')}
-            </p>
+            </output>
           )}
         {period.status === 'LOCKED' && registers.length > 0 && paymentMethod === 'cash' && (
           <p className="text-xs text-text-secondary">{t('payroll.cashSessionRequired')}</p>
@@ -293,9 +293,9 @@ export function PayrollDetailView() {
           bankAccounts.filter((account) => account.isActive).length === 0 &&
           period.status === 'LOCKED' &&
           paymentMethod === 'bank' && (
-            <p role="status" className="text-xs text-text-secondary">
+            <output className="block text-xs text-text-secondary">
               {t('payroll.noBankAccounts')}
-            </p>
+            </output>
           )}
 
         <section className="grid gap-4 border-b border-border pb-5 sm:grid-cols-2 lg:grid-cols-4">
@@ -563,7 +563,10 @@ export function PayrollDetailView() {
                       </td>
                       <td className="px-4 py-3">
                         <details className="group">
-                          <summary className="cursor-pointer text-accent underline underline-offset-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent">
+                          <summary
+                            aria-label={t('payroll.viewLines')}
+                            className="cursor-pointer text-accent underline underline-offset-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
+                          >
                             {t('payroll.viewLines')}
                           </summary>
                           <ul className="mt-2 min-w-56 space-y-1 text-[10px] text-text-secondary">

@@ -37,8 +37,7 @@ export function SalesTrendChart() {
 
   if (isLoading) {
     return (
-      <div
-        role="status"
+      <output
         aria-busy="true"
         className="flex h-full min-h-64 items-end gap-2 rounded-xl border border-border bg-surface p-4"
       >
@@ -46,7 +45,7 @@ export function SalesTrendChart() {
         {Array.from({ length: 8 }).map((_, i) => (
           <Skeleton key={i} variant="rect" className="flex-1" height={`${30 + ((i * 37) % 60)}%`} />
         ))}
-      </div>
+      </output>
     );
   }
 

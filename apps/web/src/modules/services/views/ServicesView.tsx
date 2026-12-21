@@ -58,7 +58,7 @@ export function ServicesView() {
   const createService = useCreateService();
   const createBill = useCreateBill();
   const currencyOptions = useMemo(() => getCurrencyOptions(locale || 'es'), [locale]);
-  const services = servicesQuery.data ?? [];
+  const services = useMemo(() => servicesQuery.data ?? [], [servicesQuery.data]);
 
   const branchOptions = useMemo(
     () => [

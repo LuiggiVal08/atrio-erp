@@ -62,7 +62,12 @@ export function DocumentStateBadge({
       </button>
       {open && allowedActions && (
         <>
-          <div className="fixed inset-0 z-10" onClick={() => setOpen(false)} />
+          <button
+            type="button"
+            aria-label="Cerrar menú"
+            className="fixed inset-0 z-10 cursor-default"
+            onClick={() => setOpen(false)}
+          />
           <div className="absolute left-0 top-full z-20 mt-1 w-40 rounded-lg border border-border bg-surface py-1 shadow-lg">
             {allowedActions.map((action) => (
               <button

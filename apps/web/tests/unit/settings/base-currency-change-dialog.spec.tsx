@@ -20,9 +20,9 @@ const mocks = vi.hoisted(() => ({
 vi.mock('@/core/components/Modal', () => ({
   Modal: ({ open, title, children }: { open: boolean; title: string; children: React.ReactNode }) =>
     open ? (
-      <div role="dialog" aria-label={title}>
+      <dialog open aria-label={title}>
         {children}
-      </div>
+      </dialog>
     ) : null,
 }));
 

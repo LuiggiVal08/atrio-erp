@@ -18,7 +18,7 @@ export function TableSkeleton({
   const { t } = useTranslation();
 
   return (
-    <div role="status" aria-busy="true" className={className}>
+    <output aria-busy="true" className={className ? `block ${className}` : 'block'}>
       <span className="sr-only">{t('common.loading')}</span>
       {Array.from({ length: rows }).map((_, row) => (
         <div
@@ -31,6 +31,6 @@ export function TableSkeleton({
           ))}
         </div>
       ))}
-    </div>
+    </output>
   );
 }

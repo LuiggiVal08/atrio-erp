@@ -527,7 +527,6 @@ export function LoginView() {
                       className="h-[48px] w-full rounded-lg border border-border-light bg-overlay pl-11 pr-4 text-[15px] text-text-primary placeholder:text-text-muted focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/25"
                       required
                       autoComplete="organization"
-                      autoFocus
                       aria-describedby="tenant-status"
                       aria-invalid={Boolean(fieldErrors.tenant)}
                     />
@@ -604,7 +603,6 @@ export function LoginView() {
                     className="h-[48px] w-full rounded-lg border border-border-light bg-overlay px-4 text-[15px] text-text-primary placeholder:text-text-muted focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/25"
                     required
                     autoComplete="email"
-                    autoFocus
                     aria-invalid={Boolean(fieldErrors.email)}
                     aria-describedby={fieldErrors.email ? 'email-error' : undefined}
                   />

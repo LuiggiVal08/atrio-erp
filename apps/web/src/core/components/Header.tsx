@@ -176,7 +176,12 @@ export function Header() {
           </button>
           {profileOpen && (
             <>
-              <div className="fixed inset-0 z-40" onClick={() => setProfileOpen(false)} />
+              <button
+                type="button"
+                aria-label="Cerrar menú"
+                className="fixed inset-0 z-40 cursor-default"
+                onClick={() => setProfileOpen(false)}
+              />
               <div
                 role="menu"
                 className="absolute right-0 top-full z-50 mt-2 w-60 overflow-hidden rounded-2xl border border-border/80 bg-overlay/95 p-1.5 shadow-2xl backdrop-blur-xl"

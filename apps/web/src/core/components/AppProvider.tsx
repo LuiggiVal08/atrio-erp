@@ -8,6 +8,7 @@ import { useAuthStore } from '@/core/auth/store';
 import { queryClient } from '@/core/lib/query-client';
 import { useThemeStore } from '@/core/store/theme-store';
 import api, { refreshAccessToken } from '@/shared/lib/api/client';
+import { logger } from '@/shared/lib/logger';
 
 interface AppProviderProps {
   children: React.ReactNode;
@@ -67,7 +68,7 @@ export function AppProvider({ children }: AppProviderProps) {
             useAuthStore.getState().logout(false);
             return;
           }
-          console.error('[Auth] Scheduled token refresh failed', error);
+          logger.error('[Auth] Scheduled token refresh failed', error);
         });
       },
       Math.max(0, expiresAt - Date.now() - 60_000),
