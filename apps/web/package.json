@@ -40,7 +40,13 @@
     "zod": "4.6.7",
     "zustand": "^5.0.0",
     "blobatar": "2.7.0",
-    "@react-spectrum/provider": "^3.0.0"
+    "@react-spectrum/provider": "^3.0.0",
+    "leaflet": "^1.9.4",
+    "leaflet.heat": "^0.2.0",
+    "leaflet.markercluster": "^1.5.3",
+    "react-leaflet": "^5.0.0",
+    "@types/leaflet": "^1.9.8",
+    "@types/leaflet.markercluster": "^1.5.1"
   },
   "devDependencies": {
     "@playwright/test": "^1.48.0",
