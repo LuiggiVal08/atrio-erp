@@ -95,27 +95,30 @@ export class AuditInterceptor implements NestInterceptor {
     return before$.pipe(
       switchMap((before) =>
         next.handle().pipe(
-          tap(async (responseBody) => {
-            try {
-              if (!user) return;
-              const finalEntityId = this.resolveEntityId(responseBody, request.params) ?? entityId;
-              await this.prisma.auditLog.create({
-                data: {
-                  entityType: route.entityType,
-                  entityId: finalEntityId,
-                  resource: route.resource,
-                  action: this.mapMethodToAction(method),
-                  before,
-                  after: responseBody ? this.sanitize(responseBody) : null,
-                  userId: user.id,
-                  tenantId: user.effectiveTenantId,
-                  ipAddress: ip,
-                  userAgent: headers['user-agent']?.substring(0, 255) || null,
-                },
-              });
-            } catch (error) {
-              console.error('Audit log failed:', error);
-            }
+          tap((responseBody) => {
+            void (async () => {
+              try {
+                if (!user) return;
+                const finalEntityId =
+                  this.resolveEntityId(responseBody, request.params) ?? entityId;
+                await this.prisma.auditLog.create({
+                  data: {
+                    entityType: route.entityType,
+                    entityId: finalEntityId,
+                    resource: route.resource,
+                    action: this.mapMethodToAction(method),
+                    before,
+                    after: responseBody ? this.sanitize(responseBody) : null,
+                    userId: user.id,
+                    tenantId: user.effectiveTenantId,
+                    ipAddress: ip,
+                    userAgent: headers['user-agent']?.substring(0, 255) || null,
+                  },
+                });
+              } catch (error) {
+                console.error('Audit log failed:', error);
+              }
+            })();
           }),
         ),
       ),

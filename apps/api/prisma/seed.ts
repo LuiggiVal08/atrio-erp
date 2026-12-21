@@ -3356,6 +3356,6 @@ main()
     console.error('Error durante la ejecución del seed:', e);
     process.exit(1);
   })
-  .finally(async () => {
-    await prisma.$disconnect();
+  .finally(() => {
+    void prisma.$disconnect();
   });

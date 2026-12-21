@@ -1,4 +1,4 @@
-import { Drawer as HeroDrawer } from '@heroui/react';
+import { Drawer as HeroDrawer, useOverlayState } from '@heroui/react';
 import { X } from 'lucide-react';
 import type { ReactNode } from 'react';
 
@@ -15,14 +15,15 @@ interface DrawerProps {
 
 export function Drawer({ open, onClose, title, children, footer, icon }: DrawerProps) {
   const { t } = useTranslation();
+  const state = useOverlayState({
+    isOpen: open,
+    onOpenChange: (isOpen) => {
+      if (!isOpen) onClose();
+    },
+  });
 
   return (
-    <HeroDrawer.Root
-      isOpen={open}
-      onOpenChange={(nextOpen) => {
-        if (!nextOpen) onClose();
-      }}
-    >
+    <HeroDrawer.Root isOpen={state.isOpen} onOpenChange={state.setOpen}>
       <HeroDrawer.Backdrop className="bg-black/60 backdrop-blur-sm">
         <HeroDrawer.Content placement="right">
           <HeroDrawer.Dialog
