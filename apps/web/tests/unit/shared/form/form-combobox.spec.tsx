@@ -32,7 +32,7 @@ describe('FormCombobox', () => {
     );
 
     await user.click(screen.getByRole('combobox', { name: 'Categoría' }));
-    await user.click(screen.getByRole('option', { name: 'Herramientas' }));
+    await user.click(screen.getByRole('button', { name: 'Herramientas' }));
 
     expect(screen.getByTestId('value-categoryId').textContent).toBe('"cat-2"');
   });
@@ -67,7 +67,7 @@ describe('FormCombobox', () => {
     await user.type(combo, 'P-999');
 
     expect(onSearch).toHaveBeenCalledWith('P-999');
-    expect(screen.getByRole('option', { name: /Producto remoto/ })).toBeTruthy();
+    expect(screen.getByRole('button', { name: /Producto remoto/ })).toBeTruthy();
     expect(screen.getByText('Vinculado al proveedor')).toBeTruthy();
     expect(screen.getByRole('status')).toBeTruthy();
   });
