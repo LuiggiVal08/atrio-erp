@@ -20,7 +20,11 @@ export async function startVeAgentStub(options: VeAgentStubOptions = {}) {
   const responses = new Map<string, Record<string, unknown>>();
   const serial = options.serial ?? 'Z1B8099999';
 
-  const server = createServer(async (req, res) => {
+  const server = createServer((req, res) => {
+    void handleVeAgentRequest(req, res);
+  });
+
+  async function handleVeAgentRequest(req: IncomingMessage, res: ServerResponse): Promise<void> {
     const body = await readBody(req);
     requests.push({
       method: req.method ?? 'GET',
@@ -66,7 +70,7 @@ export async function startVeAgentStub(options: VeAgentStubOptions = {}) {
     }
 
     return json(res, 404, { error: 'not found' });
-  });
+  }
 
   await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', () => resolve()));
   const address = server.address();
