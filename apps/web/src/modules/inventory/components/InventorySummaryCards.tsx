@@ -33,12 +33,12 @@ export function InventorySummaryCards() {
 
   if (isPending) {
     return (
-      <div role="status" className={kpiGridClassName}>
+      <output className={kpiGridClassName}>
         <span className="sr-only">{t('inventory.summary.loading')}</span>
         {[0, 1, 2].map((i) => (
           <CardSkeleton key={i} className="h-[165px]" lines={4} />
         ))}
-      </div>
+      </output>
     );
   }
 
@@ -148,17 +148,13 @@ export function InventorySummaryCards() {
                       </span>
                     </div>
                     <div className="mt-1 flex items-center gap-2">
-                      <div
-                        role="img"
+                      <figure
                         aria-label={`${name}: ${Math.round(pct)}%`}
                         className="h-[4px] min-w-0 flex-1 overflow-hidden rounded-full bg-[rgba(255,255,255,0.08)]"
+                        style={{ backgroundColor: color }}
                       >
-                        <AnimatedBar
-                          value={pct}
-                          className="h-full rounded-full"
-                          style={{ backgroundColor: color }}
-                        />
-                      </div>
+                        <AnimatedBar value={pct} className="h-full rounded-full" />
+                      </figure>
                       <span className="w-8 shrink-0 text-right text-[9px] tabular-nums text-text-secondary">
                         {Math.round(pct)}%
                       </span>
@@ -192,8 +188,7 @@ export function InventorySummaryCards() {
               </p>
             </div>
             <div className="mt-auto flex flex-1 flex-col justify-end space-y-[8px] pt-[8px]">
-              <div
-                role="img"
+              <figure
                 aria-label={healthBarLabel}
                 className="flex h-[6px] w-full gap-0.5 overflow-hidden rounded-full bg-[rgba(255,255,255,0.08)]"
               >
@@ -205,7 +200,7 @@ export function InventorySummaryCards() {
                     style={{ backgroundColor: s.color }}
                   />
                 ))}
-              </div>
+              </figure>
               <div className="grid grid-cols-3 gap-[8px]">
                 {healthSegments.map((s) => (
                   <div key={s.key}>
