@@ -93,7 +93,10 @@ export class CreateInvoiceScanUseCase {
       // Concurrent upload with same content: unique (tenantId, dedupeKey) wins.
       if (error?.code === 'P2002') {
         const raced = await this.scans.findByDedupeKey(tenantId, dedupeKey);
-        if (raced) return raced;
+        if (raced) {
+          await this.storage.delete(tenantId, storageKey).catch(() => undefined);
+          return raced;
+        }
       }
       throw error;
     }
