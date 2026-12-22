@@ -17,6 +17,12 @@ export interface ApplyInvoiceScanResult {
   documentId: string;
 }
 
+interface ApplyInvoiceScanStoredResult {
+  scan: ReturnType<InvoiceScan['toJSON']>;
+  purchaseOrderId: string;
+  documentId: string;
+}
+
 @Injectable()
 export class ApplyInvoiceScanUseCase {
   constructor(
@@ -58,8 +64,15 @@ export class ApplyInvoiceScanUseCase {
     };
     const claimed = await this.idempotency.claim(claim);
     if (claimed.replay) {
-      const replay = OperationIdempotencyService.parseResult<ApplyInvoiceScanResult>(claimed.resultRef);
-      if (replay) return replay;
+      const replay = OperationIdempotencyService.parseResult<ApplyInvoiceScanStoredResult>(claimed.resultRef);
+      if (replay) {
+        const replayScan = await this.scans.findById(tenantId, scanId);
+        return {
+          scan: replayScan ?? scan,
+          purchaseOrderId: replay.purchaseOrderId,
+          documentId: replay.documentId,
+        };
+      }
 
       // Crash-recovery: PO may exist but scan wasn't marked APPLIED.
       const existingOrder = await this.prisma.purchaseOrder.findFirst({
@@ -74,7 +87,14 @@ export class ApplyInvoiceScanUseCase {
           error: null,
         });
         const result = { scan: healed, purchaseOrderId: existingOrder.id, documentId: existingOrder.documentId };
-        await this.idempotency.complete(claim, JSON.stringify(result));
+        await this.idempotency.complete(
+          claim,
+          JSON.stringify({
+            scan: healed.toJSON(),
+            purchaseOrderId: result.purchaseOrderId,
+            documentId: result.documentId,
+          } satisfies ApplyInvoiceScanStoredResult),
+        );
         return result;
       }
       await this.idempotency.release(claim);
@@ -285,7 +305,14 @@ export class ApplyInvoiceScanUseCase {
       });
 
       const result = { scan: updated, purchaseOrderId: order.id, documentId };
-      await this.idempotency.complete(claim, JSON.stringify(result));
+      await this.idempotency.complete(
+        claim,
+        JSON.stringify({
+          scan: updated.toJSON(),
+          purchaseOrderId: order.id,
+          documentId,
+        } satisfies ApplyInvoiceScanStoredResult),
+      );
       return result;
     } catch (error) {
       // Release only when no result was persisted; keeps retries possible on transient failures.
