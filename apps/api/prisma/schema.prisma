@@ -286,6 +286,20 @@ enum ReportExecutionStatus {
   FAILED
 }
 
+enum InvoiceScanStatus {
+  PENDING
+  PROCESSING
+  READY_FOR_REVIEW
+  FAILED
+  APPLIED
+  DISCARDED
+}
+
+enum InvoiceScanSourceType {
+  INVOICE
+  RECEIPT
+}
+
 model Document {
   id                  String               @id @default(uuid()) @db.Uuid
   tenantId            String               @map("tenant_id") @db.Uuid
@@ -330,6 +344,7 @@ model Document {
   salesInvoices    SalesInvoice[]
   purchaseInvoices PurchaseInvoice[]
   purchaseOrders   PurchaseOrder[]
+  invoiceScans     InvoiceScan[]
 
   @@unique([tenantId, documentNumber])
   @@index([tenantId, status])
@@ -699,6 +714,7 @@ model Tenant {
   services                 Service[]
   serviceBills             ServiceBill[]
   notifications            Notification[]
+  invoiceScans             InvoiceScan[]
 
   @@map("tenants")
 }
@@ -752,6 +768,7 @@ model User {
   dashboardWidgets              DashboardWidget[]        @relation("dashboard_widget_user")
   partnersCreated               Partner[]                @relation("PartnerCreatedBy")
   partnersUpdated               Partner[]                @relation("PartnerUpdatedBy")
+  invoiceScans                  InvoiceScan[]            @relation("InvoiceScanCreatedBy")
   contactsCreated               Contact[]                @relation("ContactCreatedBy")
   contactsUpdated               Contact[]                @relation("ContactUpdatedBy")
   partnerAddressesCreated       PartnerAddress[]         @relation("PartnerAddressCreatedBy")
@@ -786,6 +803,7 @@ model File {
   productFile   ProductFile?
   brandLogo     ProductBrand?
   categoryImage ProductCategory?
+  invoiceScans  InvoiceScan[]
 
   @@unique([tenantId, id])
   @@index([tenantId, deletedAt, createdAt(sort: Desc)])
@@ -3266,6 +3284,36 @@ model Notification {
   @@unique([tenantId, dedupeKey])
   @@index([tenantId, category, createdAt(sort: Desc)])
   @@map("notifications")
+}
+
+model InvoiceScan {
+  id                String                @id @default(uuid(7)) @db.Uuid
+  tenantId          String                @map("tenant_id") @db.Uuid
+  fileId            String                @map("file_id") @db.Uuid
+  status            InvoiceScanStatus     @default(PENDING)
+  sourceType        InvoiceScanSourceType @default(INVOICE) @map("source_type")
+  provider          String?
+  model             String?
+  rawExtraction     Json?                 @map("raw_extraction")
+  normalizedDraft   Json?                 @map("normalized_draft")
+  confidence        Float?
+  error             String?
+  dedupeKey         String                @map("dedupe_key")
+  appliedDocumentId String?               @map("applied_document_id") @db.Uuid
+  createdById       String                @map("created_by_id") @db.Uuid
+  createdAt         DateTime              @default(now()) @map("created_at")
+  updatedAt         DateTime              @updatedAt @map("updated_at")
+  deletedAt         DateTime?             @map("deleted_at")
+
+  tenant          Tenant    @relation(fields: [tenantId], references: [id])
+  file            File      @relation(fields: [fileId], references: [id], onDelete: Restrict)
+  createdBy       User      @relation("InvoiceScanCreatedBy", fields: [createdById], references: [id])
+  appliedDocument Document? @relation(fields: [appliedDocumentId], references: [id], onDelete: SetNull)
+
+  @@unique([tenantId, dedupeKey])
+  @@index([tenantId, status, createdAt(sort: Desc)])
+  @@index([tenantId, fileId])
+  @@map("invoice_scans")
 }
 
 enum FiscalDocumentStatus {

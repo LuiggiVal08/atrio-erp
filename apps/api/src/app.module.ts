@@ -21,6 +21,7 @@ import { FiscalModule } from './modules/fiscal/fiscal.module';
 import { GeoModule } from './modules/geo/geo.module';
 import { HealthModule } from './modules/health/infrastructure/health.module';
 import { InventoryModule } from './modules/inventory/inventory.module';
+import { InvoiceIngestionModule } from './modules/invoice-ingestion/invoice-ingestion.module';
 import { LocalizationModule } from './modules/localization/localization.module';
 import { NotificationsModule } from './modules/notifications/notifications.module';
 import { OrganizationModule } from './modules/organization/infrastructure/organization.module';
@@ -61,6 +62,7 @@ import { UserModule } from './modules/user/infrastructure/user.module';
     SalesModule,
     PosModule,
     PurchasingModule,
+    InvoiceIngestionModule,
     ServicesModule,
     NotificationsModule,
     FiscalModule,
