@@ -1,6 +1,7 @@
 import { Module } from '@nestjs/common';
 
 import { OperationIdempotencyService } from '@/common/idempotency/operation-idempotency.service';
+import { AIProvidersModule } from '@/core/ai-providers/infrastructure/ai-providers.module';
 import { NotificationsModule } from '@/modules/notifications/notifications.module';
 import { PurchasingModule } from '@/modules/purchasing/purchasing.module';
 
@@ -12,19 +13,19 @@ import { INVOICE_FILES_REPOSITORY } from './domain/invoice-file.repository.inter
 import { INVOICE_SCANS_REPOSITORY } from './domain/invoice-scan.repository.interface';
 import { VISION_EXTRACTION_ADAPTER } from './domain/vision-extraction.adapter';
 import { InvoiceIngestionController } from './infrastructure/invoice-ingestion.controller';
+import { AIProviderVisionAdapter } from './infrastructure/ai-provider-vision.adapter';
 import { InvoiceStorageService } from './infrastructure/invoice-storage.service';
-import { OpenAiCompatibleVisionAdapter } from './infrastructure/openai-compatible-vision.adapter';
 import { PrismaInvoiceFilesRepository } from './infrastructure/prisma-invoice-files.repository';
 import { PrismaInvoiceScanRepository } from './infrastructure/prisma-invoice-scan.repository';
 import { InvoiceScanProcessor } from './jobs/invoice-scan.processor';
 
 @Module({
-  imports: [NotificationsModule, PurchasingModule],
+  imports: [NotificationsModule, PurchasingModule, AIProvidersModule],
   controllers: [InvoiceIngestionController],
   providers: [
     { provide: INVOICE_SCANS_REPOSITORY, useClass: PrismaInvoiceScanRepository },
     { provide: INVOICE_FILES_REPOSITORY, useClass: PrismaInvoiceFilesRepository },
-    { provide: VISION_EXTRACTION_ADAPTER, useClass: OpenAiCompatibleVisionAdapter },
+    { provide: VISION_EXTRACTION_ADAPTER, useClass: AIProviderVisionAdapter },
     OperationIdempotencyService,
     InvoiceStorageService,
     InvoiceNormalizationService,
