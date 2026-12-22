@@ -112,7 +112,14 @@ export class ApplyInvoiceScanUseCase {
         select: { id: true, documentId: true },
       });
       const result = { scan: fresh, purchaseOrderId: existing?.id ?? '', documentId: fresh.data.appliedDocumentId };
-      await this.idempotency.complete(claim, JSON.stringify(result));
+      await this.idempotency.complete(
+        claim,
+        JSON.stringify({
+          scan: fresh.toJSON(),
+          purchaseOrderId: result.purchaseOrderId,
+          documentId: result.documentId,
+        } satisfies ApplyInvoiceScanStoredResult),
+      );
       return result;
     }
     if (!fresh.canApply()) {
