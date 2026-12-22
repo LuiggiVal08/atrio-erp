@@ -45,6 +45,7 @@ const industries: Industry[] = [
     pillEs: 'Lotes y vencimientos',
     pillEn: 'Lots and expirations',
     icon: Pill,
+    img: '/img/farmacias.jfif',
   },
   {
     id: 'panaderia',
