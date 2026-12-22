@@ -79,9 +79,8 @@ export function Faq({ locale }: { locale: Locale }) {
                 <div
                   className="overflow-hidden"
                   style={{
-                    display: 'grid',
-                    gridTemplateRows: open ? '1fr' : '0fr',
-                    transition: 'grid-template-rows 0.32s ease',
+                    maxHeight: open ? 500 : 0,
+                    transition: 'max-height 0.35s ease',
                   }}
                 >
                   <div className="pb-5 text-sm text-gray-600 dark:text-slate-400 leading-relaxed">
