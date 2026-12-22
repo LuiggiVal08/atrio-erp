@@ -183,7 +183,31 @@ export function Contacto({ locale }: { locale: Locale }) {
               <span
                 aria-hidden="true"
                 className="send-illustration mt-4 block h-[160px] w-[240px] text-text-secondary"
-              />
+              >
+                <svg
+                  className="block h-full w-full mx-auto"
+                  viewBox="0 0 240 160"
+                  fill="none"
+                  xmlns="http://www.w3.org/2000/svg"
+                >
+                  <rect width="240" height="160" rx="12" fill="currentColor" opacity="0.08" />
+                  <path
+                    d="M40 40h160v80H40z"
+                    stroke="currentColor"
+                    strokeWidth="2"
+                    strokeLinejoin="round"
+                    opacity="0.3"
+                  />
+                  <path
+                    d="M40 40L120 80L40 120"
+                    stroke="currentColor"
+                    strokeWidth="2"
+                    strokeLinecap="round"
+                    opacity="0.5"
+                  />
+                  <circle cx="120" cy="80" r="6" fill="currentColor" opacity="0.6" />
+                </svg>
+              </span>
             </div>
 
             <form onSubmit={handleSubmit} aria-busy={submitting} className="space-y-4">
