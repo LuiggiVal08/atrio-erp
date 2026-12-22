@@ -106,7 +106,7 @@ export class CreateInvoiceScanUseCase {
         'scan',
         { scanId: scan.data.id, tenantId },
         {
-          jobId: `invoice-scan:${scan.data.id}`,
+          jobId: `invoice-scan-${scan.data.id}`,
           attempts: 3,
           backoff: { type: 'exponential', delay: 5000 },
           removeOnComplete: 100,
