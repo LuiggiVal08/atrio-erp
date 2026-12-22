@@ -167,6 +167,40 @@ describe('ApplyInvoiceScanUseCase', () => {
     expect(result).toMatchObject({ purchaseOrderId: 'po-1', documentId: 'doc-1' });
   });
 
+  it('handles replay path via idempotency claim', async () => {
+    idempotency.claim.mockResolvedValue({
+      replay: true,
+      resultRef: JSON.stringify({ scan: { id: 'scan-1', status: 'APPLIED' }, purchaseOrderId: 'po-1', documentId: 'doc-1' }),
+    });
+    scans.findById.mockResolvedValueOnce(buildScan('READY_FOR_REVIEW', draft))
+                  .mockResolvedValueOnce(buildScan('APPLIED', draft));
+
+    const result = await useCase.execute('tenant-1', 'scan-1', 'user-1');
+
+    expect(purchaseOrders.create).not.toHaveBeenCalled();
+    expect(idempotency.complete).not.toHaveBeenCalled();
+    expect(result).toMatchObject({ purchaseOrderId: 'po-1', documentId: 'doc-1' });
+  });
+
+  it('handles crash-recovery path via idempotency claim with null resultRef', async () => {
+    idempotency.claim.mockResolvedValue({
+      replay: true,
+      resultRef: null,
+    });
+    scans.findById.mockResolvedValue(buildScan('READY_FOR_REVIEW', draft));
+    prisma.purchaseOrder.findFirst.mockResolvedValue({ id: 'po-1', documentId: 'doc-1' });
+
+    const result = await useCase.execute('tenant-1', 'scan-1', 'user-1');
+
+    expect(scans.update).toHaveBeenCalledWith('tenant-1', 'scan-1', {
+      status: 'APPLIED',
+      appliedDocumentId: 'doc-1',
+      error: null,
+    });
+    expect(idempotency.complete).toHaveBeenCalled();
+    expect(result).toMatchObject({ purchaseOrderId: 'po-1', documentId: 'doc-1' });
+  });
+
   it('is idempotent for an already applied scan', async () => {
     const applied = new InvoiceScan({
       ...buildScan('APPLIED', draft).data,
@@ -178,6 +212,48 @@ describe('ApplyInvoiceScanUseCase', () => {
     const result = await useCase.execute('tenant-1', 'scan-1', 'user-1');
 
     expect(purchaseOrders.create).not.toHaveBeenCalled();
+    expect(result).toMatchObject({ purchaseOrderId: 'po-1', documentId: 'doc-1' });
+  });
+
+  it('returns replayed result when idempotency claim is a replay', async () => {
+    const ready = buildScan('READY_FOR_REVIEW', draft);
+    const applied = new InvoiceScan({
+      ...buildScan('APPLIED', draft).data,
+      appliedDocumentId: 'doc-1',
+    });
+    scans.findById.mockResolvedValueOnce(ready).mockResolvedValueOnce(applied);
+    idempotency.claim.mockResolvedValue({
+      replay: true,
+      resultRef: JSON.stringify({
+        scan: { id: 'scan-1', status: 'APPLIED' },
+        purchaseOrderId: 'po-1',
+        documentId: 'doc-1',
+      }),
+    });
+
+    const result = await useCase.execute('tenant-1', 'scan-1', 'user-1');
+
+    expect(purchaseOrders.create).not.toHaveBeenCalled();
+    expect(idempotency.complete).not.toHaveBeenCalled();
+    expect(result).toMatchObject({ purchaseOrderId: 'po-1', documentId: 'doc-1' });
+    expect(result.scan.data.status).toBe('APPLIED');
+  });
+
+  it('recovers a crashed apply when PO exists but scan was not marked applied', async () => {
+    const ready = buildScan('READY_FOR_REVIEW', draft);
+    scans.findById.mockResolvedValue(ready);
+    idempotency.claim.mockResolvedValue({ replay: true, resultRef: null });
+    prisma.purchaseOrder.findFirst.mockResolvedValue({ id: 'po-1', documentId: 'doc-1' });
+
+    const result = await useCase.execute('tenant-1', 'scan-1', 'user-1');
+
+    expect(purchaseOrders.create).not.toHaveBeenCalled();
+    expect(scans.update).toHaveBeenCalledWith('tenant-1', 'scan-1', {
+      status: 'APPLIED',
+      appliedDocumentId: 'doc-1',
+      error: null,
+    });
+    expect(idempotency.complete).toHaveBeenCalled();
     expect(result).toMatchObject({ purchaseOrderId: 'po-1', documentId: 'doc-1' });
   });
 });
