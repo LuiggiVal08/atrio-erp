@@ -6,16 +6,19 @@ interface Props {
   isLoading?: boolean;
 }
 
+const moneyFormatter = new Intl.NumberFormat('en-US', {
+  style: 'currency',
+  currency: 'USD',
+  maximumFractionDigits: 0,
+});
+const numberFormatter = new Intl.NumberFormat('es-VE');
+
 function formatMoney(value: number): string {
-  return new Intl.NumberFormat('en-US', {
-    style: 'currency',
-    currency: 'USD',
-    maximumFractionDigits: 0,
-  }).format(value);
+  return moneyFormatter.format(value);
 }
 
 function formatMetric(value: number, metric: CommercialMapMetric): string {
-  if (metric === 'orders') return `${new Intl.NumberFormat('es-VE').format(value)} órdenes`;
+  if (metric === 'orders') return `${numberFormatter.format(value)} órdenes`;
   return formatMoney(value);
 }
 

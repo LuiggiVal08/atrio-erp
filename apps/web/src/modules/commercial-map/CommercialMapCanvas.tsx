@@ -43,8 +43,10 @@ function escapeHtml(text: string): string {
   return div.innerHTML;
 }
 
+const numberFormatter = new Intl.NumberFormat('es-VE');
+
 function formatNumber(value: number): string {
-  return new Intl.NumberFormat('es-VE').format(value);
+  return numberFormatter.format(value);
 }
 
 // ── Tile layer base que reacciona al tema ──

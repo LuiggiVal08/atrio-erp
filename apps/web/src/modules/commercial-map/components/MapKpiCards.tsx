@@ -5,16 +5,19 @@ interface Props {
   isLoading?: boolean;
 }
 
+const numberFormatter = new Intl.NumberFormat('es-VE');
+const moneyFormatter = new Intl.NumberFormat('en-US', {
+  style: 'currency',
+  currency: 'USD',
+  maximumFractionDigits: 0,
+});
+
 function formatNumber(value: number): string {
-  return new Intl.NumberFormat('es-VE').format(value);
+  return numberFormatter.format(value);
 }
 
 function formatMoney(value: number): string {
-  return new Intl.NumberFormat('en-US', {
-    style: 'currency',
-    currency: 'USD',
-    maximumFractionDigits: 0,
-  }).format(value);
+  return moneyFormatter.format(value);
 }
 
 function Card({

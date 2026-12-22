@@ -62,12 +62,39 @@ export function CommercialMapView() {
 
   const data = query.data;
 
+  const isInitialLoading = query.isPending && !data;
+  const errorMessage =
+    (query.error as { response?: { data?: { message?: string } } })?.response?.data?.message ||
+    'No se pudo cargar el mapa comercial';
+
+  let mapContent = (
+    <div className="flex h-full min-h-[420px] items-center justify-center text-sm text-text-secondary">
+      Sin datos para mostrar.
+    </div>
+  );
+  if (isInitialLoading) {
+    mapContent = (
+      <div className="flex h-full min-h-[420px] items-center justify-center text-sm text-text-secondary">
+        Cargando mapa comercial…
+      </div>
+    );
+  } else if (data) {
+    mapContent = (
+      <CommercialMapCanvas
+        branches={layers.branches ? data.branches : []}
+        vendors={layers.vendors ? data.vendors : []}
+        clients={layers.clients ? data.clients : []}
+        heatmap={layers.heatmap ? data.heatmap : []}
+        showHeatmap={layers.heatmap}
+        withoutLocation={data.summary.withoutLocation}
+      />
+    );
+  }
+
   return (
     <div className="flex h-full min-h-0 flex-col gap-4 p-4">
       <MapHeader />
-
-      <MapKpiCards summary={data?.summary} isLoading={query.isPending && !data} />
-
+      <MapKpiCards summary={data?.summary} isLoading={isInitialLoading} />
       <MapControls
         layers={layers}
         metric={metric}
@@ -76,49 +103,26 @@ export function CommercialMapView() {
         onMetricChange={setMetric}
         onPeriodChange={setPeriod}
       />
-
       {query.isError && (
         <div className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">
-          {(query.error as { response?: { data?: { message?: string } } })?.response?.data
-            ?.message || 'No se pudo cargar el mapa comercial'}
+          {errorMessage}
         </div>
       )}
-
       <div className="grid min-h-0 flex-1 grid-cols-1 gap-4 xl:grid-cols-[minmax(0,1fr)_340px]">
         <div className="relative min-h-[420px] overflow-hidden rounded-xl border border-border bg-surface">
-          {query.isPending && !data ? (
-            <div className="flex h-full min-h-[420px] items-center justify-center text-sm text-text-secondary">
-              Cargando mapa comercial…
-            </div>
-          ) : data ? (
-            <CommercialMapCanvas
-              branches={layers.branches ? data.branches : []}
-              vendors={layers.vendors ? data.vendors : []}
-              clients={layers.clients ? data.clients : []}
-              heatmap={layers.heatmap ? data.heatmap : []}
-              showHeatmap={layers.heatmap}
-              withoutLocation={data.summary.withoutLocation}
-            />
-          ) : (
-            <div className="flex h-full min-h-[420px] items-center justify-center text-sm text-text-secondary">
-              Sin datos para mostrar.
-            </div>
-          )}
-
+          {mapContent}
           {query.isFetching && data && (
             <div className="absolute right-3 top-3 rounded-md border border-border bg-surface/90 px-2 py-1 text-xs text-text-secondary shadow-sm">
               Actualizando…
             </div>
           )}
         </div>
-
         <ZoneAnalysisPanel
           ranking={data?.zoneRanking ?? []}
           metric={metric}
-          isLoading={query.isPending && !data}
+          isLoading={isInitialLoading}
         />
       </div>
-
       <div className="flex items-center justify-between gap-3 rounded-lg border border-border bg-surface px-4 py-2 text-sm text-text-secondary">
         <div className="flex flex-wrap items-center gap-3">
           <span className="font-medium text-text-primary">
