@@ -118,6 +118,20 @@ describe('ApplyInvoiceScanUseCase', () => {
     );
   });
 
+  it('refuses to apply when matched product is not linked to supplier', async () => {
+    scans.findById.mockResolvedValue(buildScan('READY_FOR_REVIEW', draft));
+    prisma.product.findMany.mockResolvedValue([
+      { id: 'product-1', primarySupplierId: 'other-supplier', name: 'Tornillo' },
+    ]);
+    prisma.productSupplier.findMany.mockResolvedValue([]);
+
+    await expect(useCase.execute('tenant-1', 'scan-1', 'user-1')).rejects.toThrow(
+      /not linked to the selected supplier/,
+    );
+    expect(purchaseOrders.create).not.toHaveBeenCalled();
+    expect(idempotency.release).toHaveBeenCalled();
+  });
+
   it('creates a draft purchase order with the matched lines and marks the scan applied', async () => {
     scans.findById.mockResolvedValue(buildScan('READY_FOR_REVIEW', draft));
 
