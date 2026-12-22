@@ -140,7 +140,7 @@ export function Contacto({ locale }: { locale: Locale }) {
   );
 
   const inputClass =
-    'w-full px-3.5 py-2.5 rounded-xl text-sm border border-gray-200 dark:border-white/10 bg-gray-50 dark:bg-obsidian-900 text-gray-900 dark:text-white outline-none focus:border-emerald-500 transition-colors';
+    'h-[52px] w-full bg-canvas px-4 text-[16px] text-text-primary outline-none transition-colors duration-150 placeholder:text-text-muted focus-visible:ring-2 focus-visible:ring-focus';
 
   return (
     <section id="contacto" className="py-16 sm:py-24 px-4 sm:px-6 lg:px-8 border-t border-gray-200/70 dark:border-white/[0.06]">
@@ -210,7 +210,7 @@ export function Contacto({ locale }: { locale: Locale }) {
                 <div>
                   <label
                     htmlFor="contact-name"
-                    className="block text-xs font-semibold text-gray-700 dark:text-slate-300 mb-1.5"
+                    className="mb-1 block text-[14px] text-text-secondary"
                   >
                     {es ? 'Tu nombre' : 'Your name'}
                   </label>
@@ -228,7 +228,7 @@ export function Contacto({ locale }: { locale: Locale }) {
                 <div>
                   <label
                     htmlFor="contact-email"
-                    className="block text-xs font-semibold text-gray-700 dark:text-slate-300 mb-1.5"
+                    className="mb-1 block text-[14px] text-text-secondary"
                   >
                     {es ? 'Correo electrónico' : 'Email'}
                   </label>
@@ -248,7 +248,7 @@ export function Contacto({ locale }: { locale: Locale }) {
                 <div>
                   <label
                     htmlFor="contact-company"
-                    className="block text-xs font-semibold text-gray-700 dark:text-slate-300 mb-1.5"
+                    className="mb-1 block text-[14px] text-text-secondary"
                   >
                     {es ? 'Nombre de la empresa' : 'Company name'}
                   </label>
@@ -266,7 +266,7 @@ export function Contacto({ locale }: { locale: Locale }) {
                 <div>
                   <label
                     htmlFor="contact-message"
-                    className="block text-xs font-semibold text-gray-700 dark:text-slate-300 mb-1.5"
+                    className="mb-1 block text-[14px] text-text-secondary"
                   >
                     {es ? 'Tu mensaje' : 'Your message'}
                   </label>
@@ -278,7 +278,7 @@ export function Contacto({ locale }: { locale: Locale }) {
                     aria-describedby="contact-message-hint"
                     value={form.message}
                     onChange={(event) => updateField('message', event.target.value)}
-                    className={`${inputClass} resize-none`}
+                    className={`${inputClass} h-auto resize-none py-3`}
                     placeholder={
                       es
                         ? 'Ej.: vendo en mostrador, manejo insumos y quiero controlar caja e inventario.'
@@ -292,7 +292,7 @@ export function Contacto({ locale }: { locale: Locale }) {
                 <button
                   type="submit"
                   disabled={submitting}
-                  className="w-full py-3 rounded-xl text-sm font-semibold bg-emerald-500 text-obsidian-950 hover:bg-emerald-400 shadow-lg shadow-emerald-500/20 transition-all cursor-pointer disabled:opacity-60"
+                  className="flex h-[56px] w-full items-center justify-center gap-2 bg-accent text-[16px] font-medium text-on-accent transition-[background-color,transform] duration-150 hover:bg-accent-hover active:scale-[0.98] disabled:opacity-60"
                 >
                   {submitting ? (
                     es ? (
@@ -319,7 +319,7 @@ export function Contacto({ locale }: { locale: Locale }) {
                     role={error ? 'alert' : 'status'}
                     aria-live="polite"
                     aria-atomic="true"
-                    className="p-3.5 rounded-xl border border-emerald-500/30 bg-emerald-500/10 text-xs font-semibold text-emerald-700 dark:text-emerald-300 text-center"
+                    className="text-[14px] text-text-secondary"
                   >
                     {error || (es ? 'Mensaje enviado.' : 'Message sent.')}
                   </p>
