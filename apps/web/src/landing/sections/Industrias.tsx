@@ -1,7 +1,19 @@
 import type { Locale } from './types';
 import { Store, Wrench, Pill, Coffee, Settings, Building2 } from 'lucide-react';
 
-const industries = [
+type Industry = {
+  id: string;
+  titleEs: string;
+  titleEn: string;
+  detailEs: string;
+  detailEn: string;
+  pillEs: string;
+  pillEn: string;
+  icon: typeof Store | typeof Wrench | typeof Pill | typeof Coffee | typeof Settings | typeof Building2;
+  img?: string;
+};
+
+const industries: Industry[] = [
   {
     id: 'retail',
     titleEs: 'Retail y Minimarkets',
@@ -11,6 +23,7 @@ const industries = [
     pillEs: 'Multimoneda',
     pillEn: 'Multi-currency',
     icon: Store,
+    img: '/img/grocery.jpg',
   },
   {
     id: 'ferreteria',
@@ -21,6 +34,7 @@ const industries = [
     pillEs: 'Códigos y medidas',
     pillEn: 'Codes and measures',
     icon: Wrench,
+    img: '/img/hardware.jpg',
   },
   {
     id: 'farmacia',
@@ -41,6 +55,7 @@ const industries = [
     pillEs: 'Control de mermas',
     pillEn: 'Waste control',
     icon: Coffee,
+    img: '/img/bakery.jpg',
   },
   {
     id: 'taller',
@@ -51,6 +66,7 @@ const industries = [
     pillEs: 'Servicios y repuestos',
     pillEn: 'Services and parts',
     icon: Settings,
+    img: '/img/workshop.jpg',
   },
   {
     id: 'distribuidora',
@@ -61,8 +77,9 @@ const industries = [
     pillEs: 'Multi-tenant',
     pillEn: 'Multi-tenant',
     icon: Building2,
+    img: '/img/wholesale.jpg',
   },
-] as const;
+];
 
 export function Industrias({ locale }: { locale: Locale }) {
   const es = locale === 'es';
@@ -88,21 +105,37 @@ export function Industrias({ locale }: { locale: Locale }) {
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
           {industries.map((ind) => {
             const Icon = ind.icon;
+            const hasImg = !!ind.img;
             return (
               <div
                 key={ind.id}
-                className="p-6 rounded-3xl border border-gray-200/80 dark:border-white/[0.08] bg-white dark:bg-obsidian-850 hover:border-emeraldbrand-500/30 transition-all flex flex-col justify-between gap-5"
+                className={
+                  'p-6 rounded-3xl border border-gray-200/80 dark:border-white/[0.08] hover:border-emeraldbrand-500/30 transition-all flex flex-col justify-between gap-5 relative overflow-hidden' +
+                  (hasImg
+                    ? ' bg-gray-100 dark:bg-obsidian-950'
+                    : ' bg-white dark:bg-obsidian-850')
+                }
+                style={{
+                  backgroundImage: ind.img ? `url(${ind.img})` : undefined,
+                  backgroundSize: 'cover',
+                  backgroundPosition: 'center',
+                }}
               >
-                <div>
+                {hasImg && (
+                  <div className="absolute inset-0 bg-black/[0.55] dark:bg-black/[0.65]" />
+                )}
+                <div className="relative z-10">
                   <div className="w-11 h-11 rounded-2xl bg-emeraldbrand-500/10 text-emeraldbrand-600 dark:text-emeraldbrand-400 flex items-center justify-center mb-4">
                     <Icon className="w-5 h-5" />
                   </div>
-                  <h3 className="text-lg font-bold text-gray-900 dark:text-white">{es ? ind.titleEs : ind.titleEn}</h3>
-                  <p className="text-sm text-gray-600 dark:text-slate-400 mt-1.5">
+                  <h3 className={`text-lg font-bold ${hasImg ? 'text-white' : 'text-gray-900 dark:text-white'}`}>
+                    {es ? ind.titleEs : ind.titleEn}
+                  </h3>
+                  <p className={`text-sm ${hasImg ? 'text-slate-200' : 'text-gray-600 dark:text-slate-400'} mt-1.5`}>
                     {es ? ind.detailEs : ind.detailEn}
                   </p>
                 </div>
-                <span className="self-start text-[11px] font-semibold px-2.5 py-1 rounded-full bg-emeraldbrand-500/10 text-emeraldbrand-700 dark:text-emeraldbrand-300 border border-emeraldbrand-500/20">
+                <span className="self-start relative z-10 text-[11px] font-semibold px-2.5 py-1 rounded-full bg-emeraldbrand-500/10 text-emeraldbrand-700 dark:text-emeraldbrand-300 border border-emeraldbrand-500/20">
                   {es ? ind.pillEs : ind.pillEn}
                 </span>
               </div>
