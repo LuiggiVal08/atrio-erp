@@ -63,19 +63,42 @@ describe('CommercialMapService', () => {
         legalName: 'Cliente Sin Geo',
         firstName: null,
         lastName: null,
-        address: { latitude: null, longitude: null, geoPrecision: null, addressLine: null, city: null, state: null },
+        address: {
+          latitude: null,
+          longitude: null,
+          geoPrecision: null,
+          addressLine: null,
+          city: null,
+          state: null,
+        },
       },
     ]);
     prismaMock.salesInvoice.findMany.mockResolvedValue([
       {
         id: 's1',
         total: 100,
-        client: { address: { latitude: 10.48, longitude: -66.87, city: 'Caracas', state: 'DC', cityId: null } },
+        client: {
+          address: {
+            latitude: 10.48,
+            longitude: -66.87,
+            city: 'Caracas',
+            state: 'DC',
+            cityId: null,
+          },
+        },
       },
       {
         id: 's2',
         total: 50,
-        client: { address: { latitude: 10.48, longitude: -66.87, city: 'Caracas', state: 'DC', cityId: null } },
+        client: {
+          address: {
+            latitude: 10.48,
+            longitude: -66.87,
+            city: 'Caracas',
+            state: 'DC',
+            cityId: null,
+          },
+        },
       },
     ]);
     prismaMock.warehouse.groupBy.mockResolvedValue([{ branchId: 'b1', _count: { _all: 2 } }]);
@@ -93,7 +116,11 @@ describe('CommercialMapService', () => {
     expect(result.summary.clientsGeoCount).toBe(1);
     expect(result.summary.clientsWithoutLocation).toBe(1);
     expect(result.summary.withoutLocation).toBe(4);
-    expect(result.summary.topSalesFlow).toMatchObject({ zoneLabel: 'Caracas / DC', value: 150, percent: 100 });
+    expect(result.summary.topSalesFlow).toMatchObject({
+      zoneLabel: 'Caracas / DC',
+      value: 150,
+      percent: 100,
+    });
     expect(result.zoneRanking[0]).toMatchObject({ rank: 1, zoneLabel: 'Caracas / DC', value: 150 });
     expect(result.branches[0]).toMatchObject({
       id: 'b1',
@@ -114,7 +141,9 @@ describe('CommercialMapService', () => {
     prismaMock.address.count.mockResolvedValue(0);
     prismaMock.partnerAddress.count.mockResolvedValue(0);
 
-    const result = await service.getCommercialMap('tenant-1', { layers: 'branches,vendors,clients,heatmap' } as any);
+    const result = await service.getCommercialMap('tenant-1', {
+      layers: 'branches,vendors,clients,heatmap',
+    } as any);
 
     expect(result.summary.totalPoints).toBe(0);
     expect(result.summary.topSalesFlow).toBeNull();

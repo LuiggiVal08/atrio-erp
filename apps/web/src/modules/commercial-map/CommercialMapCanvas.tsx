@@ -86,13 +86,7 @@ function ThemedTileLayer({ base }: { base: 'dark' | 'light' }) {
 
 type ClusterKind = 'vendor' | 'client';
 
-function MarkerClusterLayer({
-  points,
-  kind,
-}: {
-  points: MapPoint[];
-  kind: ClusterKind;
-}) {
+function MarkerClusterLayer({ points, kind }: { points: MapPoint[]; kind: ClusterKind }) {
   const map = useMap();
   const groupRef = useRef<L.LayerGroup | null>(null);
 
@@ -196,9 +190,7 @@ function HeatValueLabels({ cells, visible }: { cells: HeatmapCell[]; visible: bo
     if (!visible || cells.length === 0) return;
 
     const group = L.layerGroup();
-    const top = [...cells]
-      .sort((a, b) => (b.count || b.value) - (a.count || a.value))
-      .slice(0, 12);
+    const top = [...cells].sort((a, b) => (b.count || b.value) - (a.count || a.value)).slice(0, 12);
 
     for (const cell of top) {
       const label = formatNumber(cell.count || Math.round(cell.value));
@@ -262,7 +254,10 @@ export function CommercialMapCanvas({
 }: CommercialMapCanvasProps) {
   const navigate = useNavigate();
   const base = getBaseFromDom();
-  const allPoints = useMemo(() => [...branches, ...vendors, ...clients], [branches, vendors, clients]);
+  const allPoints = useMemo(
+    () => [...branches, ...vendors, ...clients],
+    [branches, vendors, clients],
+  );
   const containerStyle: CSSProperties = { height: '100%', width: '100%' };
 
   return (
@@ -283,7 +278,12 @@ export function CommercialMapCanvas({
                 key={`radius-${branch.id}`}
                 center={[branch.lat, branch.lng]}
                 radius={branch.coverageRadiusMeters ?? 3000}
-                pathOptions={{ color: '#10b981', fillColor: '#10b981', fillOpacity: 0.08, weight: 1 }}
+                pathOptions={{
+                  color: '#10b981',
+                  fillColor: '#10b981',
+                  fillOpacity: 0.08,
+                  weight: 1,
+                }}
               />
             ) : null,
           )}

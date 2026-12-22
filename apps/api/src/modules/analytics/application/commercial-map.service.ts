@@ -284,7 +284,8 @@ export class CommercialMapService {
       lng: number,
       value: number,
     ) => {
-      const key = cityId ?? `${(city ?? '').trim().toLowerCase()}|${(state ?? '').trim().toLowerCase()}`;
+      const key =
+        cityId ?? `${(city ?? '').trim().toLowerCase()}|${(state ?? '').trim().toLowerCase()}`;
       const existing = cityGroups.get(key);
       if (existing) {
         existing.count += 1;

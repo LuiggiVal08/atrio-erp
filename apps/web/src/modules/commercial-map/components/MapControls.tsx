@@ -33,7 +33,10 @@ export function MapControls({
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
         <span className="text-xs font-medium uppercase tracking-wide text-text-muted">Capas</span>
         {LAYER_LABELS.map(({ key, label }) => (
-          <label key={key} className="inline-flex cursor-pointer items-center gap-2 text-sm text-text-secondary">
+          <label
+            key={key}
+            className="inline-flex cursor-pointer items-center gap-2 text-sm text-text-secondary"
+          >
             <input
               type="checkbox"
               checked={layers[key]}
@@ -47,7 +50,9 @@ export function MapControls({
 
       <div className="flex flex-wrap items-center gap-3">
         <label className="flex items-center gap-2 text-sm text-text-secondary">
-          <span className="text-xs font-medium uppercase tracking-wide text-text-muted">Ver por</span>
+          <span className="text-xs font-medium uppercase tracking-wide text-text-muted">
+            Ver por
+          </span>
           <select
             value={metric}
             onChange={(e) => onMetricChange(e.target.value as CommercialMapMetric)}
@@ -59,7 +64,9 @@ export function MapControls({
         </label>
 
         <label className="flex items-center gap-2 text-sm text-text-secondary">
-          <span className="text-xs font-medium uppercase tracking-wide text-text-muted">Período</span>
+          <span className="text-xs font-medium uppercase tracking-wide text-text-muted">
+            Período
+          </span>
           <select
             value={period}
             onChange={(e) => onPeriodChange(e.target.value as CommercialMapPeriod)}

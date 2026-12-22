@@ -7,6 +7,7 @@ import {
   FileText,
   UserCog,
   BarChart3,
+  Globe,
   Shield,
   Package,
   ScrollText,

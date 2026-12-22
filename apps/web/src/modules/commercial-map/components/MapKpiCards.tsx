@@ -32,7 +32,11 @@ function Card({
     <div className="rounded-xl border border-border bg-surface px-4 py-4 shadow-sm">
       <p className="text-xs font-medium uppercase tracking-wide text-text-muted">{label}</p>
       <div className="mt-2 text-2xl font-semibold text-text-primary">
-        {loading ? <span className="inline-block h-7 w-20 animate-pulse rounded bg-surface-secondary" /> : value}
+        {loading ? (
+          <span className="inline-block h-7 w-20 animate-pulse rounded bg-surface-secondary" />
+        ) : (
+          value
+        )}
       </div>
       <p className="mt-1 text-xs text-text-secondary">{loading ? 'Cargando…' : hint}</p>
     </div>
@@ -46,13 +50,21 @@ export function MapKpiCards({ summary, isLoading }: Props) {
       <Card
         label="Sucursales"
         value={formatNumber(summary?.branchesCount ?? 0)}
-        hint={summary?.branchesCount ? 'Sucursales activas geolocalizadas' : 'Sin sucursales geolocalizadas'}
+        hint={
+          summary?.branchesCount
+            ? 'Sucursales activas geolocalizadas'
+            : 'Sin sucursales geolocalizadas'
+        }
         loading={isLoading}
       />
       <Card
         label="Proveedores"
         value={formatNumber(summary?.vendorsCount ?? 0)}
-        hint={summary?.vendorsCount ? `${formatNumber(summary.vendorsCount)} activos en el mapa` : 'Sin proveedores geolocalizados'}
+        hint={
+          summary?.vendorsCount
+            ? `${formatNumber(summary.vendorsCount)} activos en el mapa`
+            : 'Sin proveedores geolocalizados'
+        }
         loading={isLoading}
       />
       <Card
@@ -70,7 +82,11 @@ export function MapKpiCards({ summary, isLoading }: Props) {
       <Card
         label="Mayor Flujo de Ventas"
         value={top ? top.zoneLabel : 'Sin datos'}
-        hint={top ? `${top.percent.toFixed(1)}% · ${formatMoney(top.value)}` : 'Sin ventas geolocalizadas en el período'}
+        hint={
+          top
+            ? `${top.percent.toFixed(1)}% · ${formatMoney(top.value)}`
+            : 'Sin ventas geolocalizadas en el período'
+        }
         loading={isLoading}
       />
     </div>

@@ -1,5 +1,5 @@
-import { useEffect, useMemo, useState } from 'react';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
+import { useEffect, useMemo, useState } from 'react';
 
 import { useSidebarStore } from '@/core/store/sidebar-store';
 import api from '@/shared/lib/api/client';
@@ -125,10 +125,15 @@ export function CommercialMapView() {
             {data?.summary.totalPoints ?? 0} puntos en el mapa
           </span>
           <span className="text-text-muted">
-            Modo: {data?.summary.mode === 'aggregated' ? 'Agrupado por ciudad' : 'Agrupamiento (clusters)'}
+            Modo:{' '}
+            {data?.summary.mode === 'aggregated'
+              ? 'Agrupado por ciudad'
+              : 'Agrupamiento (clusters)'}
           </span>
         </div>
-        <span className="text-text-muted">Período: últimos {period === '30d' ? '30' : period === '90d' ? '90' : '365'} días</span>
+        <span className="text-text-muted">
+          Período: últimos {period === '30d' ? '30' : period === '90d' ? '90' : '365'} días
+        </span>
       </div>
     </div>
   );
