@@ -130,6 +130,38 @@ export class ApplyInvoiceScanUseCase {
       );
     }
 
+    const productIds = [...new Set(lines.map((l) => l.matchedProductId as string))];
+    const [products, supplierLinks] = await Promise.all([
+      this.prisma.product.findMany({
+        where: { tenantId, id: { in: productIds }, isActive: true, deletedAt: null },
+        select: { id: true, primarySupplierId: true, name: true },
+      }),
+      this.prisma.productSupplier.findMany({
+        where: { productId: { in: productIds }, partnerId: draft.supplier.matchedPartnerId, isActive: true },
+        select: { productId: true },
+      }),
+    ]);
+    const productById = new Map(products.map((p) => [p.id, p]));
+    const linked = new Set(supplierLinks.map((l) => l.productId));
+    const missingProducts = productIds.filter((id) => !productById.has(id));
+    if (missingProducts.length > 0) {
+      await this.idempotency.release(claim);
+      throw new UnprocessableEntityException(
+        `Matched product(s) not found or inactive: ${missingProducts.join(', ')}`,
+      );
+    }
+    const notSupplied = productIds.filter((id) => {
+      const product = productById.get(id);
+      return !linked.has(id) && product?.primarySupplierId !== draft.supplier.matchedPartnerId;
+    });
+    if (notSupplied.length > 0) {
+      const names = notSupplied.map((id) => productById.get(id)?.name ?? id).join(', ');
+      await this.idempotency.release(claim);
+      throw new UnprocessableEntityException(
+        `Matched product(s) are not linked to the selected supplier: ${names}. Link them in the product supplier catalog before applying.`,
+      );
+    }
+
     const tenant = await this.prisma.tenant.findUnique({
       where: { id: tenantId },
       select: { baseCurrency: true, defaultWarehouseId: true },
@@ -146,6 +178,7 @@ export class ApplyInvoiceScanUseCase {
       )?.id;
 
     if (!resolvedWarehouseId) {
+      await this.idempotency.release(claim);
       throw new UnprocessableEntityException(
         'A warehouse is required to apply the invoice scan.',
       );

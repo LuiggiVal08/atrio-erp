@@ -67,6 +67,12 @@ describe('ApplyInvoiceScanUseCase', () => {
       tenant: { findUnique: jest.fn().mockResolvedValue({ baseCurrency: 'VES', defaultWarehouseId: 'wh-1' }) },
       warehouse: { findFirst: jest.fn().mockResolvedValue({ id: 'wh-1' }) },
       purchaseOrder: { findFirst: jest.fn(), findUnique: jest.fn() },
+      product: {
+        findMany: jest.fn().mockResolvedValue([{ id: 'product-1', primarySupplierId: 'partner-1', name: 'Tornillo' }]),
+      },
+      productSupplier: {
+        findMany: jest.fn().mockResolvedValue([{ productId: 'product-1' }]),
+      },
     };
     idempotency = {
       claim: jest.fn().mockResolvedValue({ replay: false, resultRef: null }),

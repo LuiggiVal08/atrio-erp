@@ -134,7 +134,7 @@ export class InvoiceIngestionController {
   }
 
   @Post(':id/discard')
-  @RequirePermission('purchasing:invoice:scan:apply')
+  @RequirePermission('purchasing:invoice:scan:discard')
   @ApiOperation({ summary: 'Discard an invoice scan' })
   async discard(@Param('id', ParseUUIDPipe) id: string, @CurrentUser() user: any) {
     const scan = await this.discardScan.execute(this.tenantId(user), id);

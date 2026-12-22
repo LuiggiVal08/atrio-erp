@@ -211,6 +211,12 @@ const PERMISSIONS = [
     action: 'create',
   },
   {
+    code: 'purchasing:invoice:scan:discard',
+    name: 'Discard scanned invoice',
+    module: 'purchasing',
+    action: 'update',
+  },
+  {
     code: 'purchasing:return:read',
     name: 'View purchase returns',
     module: 'purchasing',
