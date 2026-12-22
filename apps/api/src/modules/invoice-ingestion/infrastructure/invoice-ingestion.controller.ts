@@ -94,11 +94,12 @@ export class InvoiceIngestionController {
   @RequirePermission('purchasing:invoice:scan')
   @ApiOperation({ summary: 'List invoice scans for the current tenant' })
   async list(@CurrentUser() user: any, @Query() query: ListInvoiceScansDto) {
-    return this.scans.list(this.tenantId(user), {
+    const result = await this.scans.list(this.tenantId(user), {
       status: query.status,
       limit: query.limit,
       offset: query.offset,
     });
+    return { items: result.items.map((item) => item.toJSON()), total: result.total };
   }
 
   @Get(':id')
