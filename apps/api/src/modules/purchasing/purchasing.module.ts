@@ -55,7 +55,7 @@ import { SupplierProductPriceController } from './infrastructure/supplier-produc
     { provide: PURCHASING_REPOSITORY, useClass: PrismaPurchasingRepository },
     { provide: 'PriceListRepository', useClass: PrismaPriceListRepository },
   ],
-  exports: [PURCHASING_REPOSITORY, 'PriceListRepository'],
+  exports: [PURCHASING_REPOSITORY, 'PriceListRepository', PurchaseOrderService],
 })
 export class PurchasingModule implements OnModuleInit, OnModuleDestroy {
   private readonly logger = new Logger(PurchasingModule.name);

@@ -14,6 +14,7 @@ import { Global, Module } from '@nestjs/common';
       { name: 'report-export' },
       { name: 'report-cleanup' },
       { name: 'report-schedule' },
+      { name: 'invoice-scan' },
     ),
   ],
   exports: [BullModule],
