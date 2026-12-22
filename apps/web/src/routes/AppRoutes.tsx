@@ -187,7 +187,7 @@ export function AppRoutes() {
       {
         id: 'commercial-map',
         label: 'sidebar.commercialMap.label',
-        icon: BarChart3,
+        icon: Globe,
         route: '/commercial-map',
         permissions: ['commercial-map:view'],
       },

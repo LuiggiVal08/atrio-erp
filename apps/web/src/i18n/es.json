@@ -231,6 +231,9 @@
     },
     "reorder-points": {
       "label": "Puntos de reorden"
+    },
+    "commercialMap": {
+      "label": "Mapa comercial"
     }
   },
   "document": {
