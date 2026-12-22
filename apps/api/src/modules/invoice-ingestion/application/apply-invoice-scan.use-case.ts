@@ -134,7 +134,14 @@ export class ApplyInvoiceScanUseCase {
     const [products, supplierLinks] = await Promise.all([
       this.prisma.product.findMany({
         where: { tenantId, id: { in: productIds }, isActive: true, deletedAt: null },
-        select: { id: true, primarySupplierId: true, name: true },
+        select: {
+          id: true,
+          primarySupplierId: true,
+          name: true,
+          baseUnit: true,
+          purchaseUnit: true,
+          conversionFactor: true,
+        },
       }),
       this.prisma.productSupplier.findMany({
         where: { productId: { in: productIds }, partnerId: draft.supplier.matchedPartnerId, isActive: true },
@@ -233,16 +240,28 @@ export class ApplyInvoiceScanUseCase {
       supplierTaxIdType: draft.supplier.taxIdType ?? undefined,
       supplierNotes: `AI invoice scan ${scanId}`,
       internalNotes: `AI invoice scan ${scanId}`,
-      lines: lines.map((line) => ({
-        productId: line.matchedProductId as string,
-        warehouseId: resolvedWarehouseId,
-        quantity: line.quantity as number,
-        unitCost: line.unitPrice as number,
-        taxRate: line.taxRate ?? 0,
-        description: line.description ?? undefined,
-        priceSource: 'MANUAL' as const,
-        note: `AI invoice scan ${scanId}`,
-      })),
+      lines: lines.map((line) => {
+        const product = productById.get(line.matchedProductId as string);
+        const unitOfMeasure = product?.purchaseUnit || product?.baseUnit || undefined;
+        const conversionFactor =
+          unitOfMeasure && unitOfMeasure === product?.baseUnit
+            ? 1
+            : unitOfMeasure && unitOfMeasure === product?.purchaseUnit
+              ? Number(product?.conversionFactor ?? 1)
+              : undefined;
+        return {
+          productId: line.matchedProductId as string,
+          warehouseId: resolvedWarehouseId,
+          quantity: line.quantity as number,
+          unitCost: line.unitPrice as number,
+          taxRate: line.taxRate ?? 0,
+          description: line.description ?? undefined,
+          unitOfMeasure,
+          conversionFactor,
+          priceSource: 'MANUAL' as const,
+          note: `AI invoice scan ${scanId}`,
+        };
+      }),
     });
 
     const documentId =
