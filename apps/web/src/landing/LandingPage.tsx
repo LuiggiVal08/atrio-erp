@@ -126,7 +126,7 @@ export function LandingPage() {
   const dismissCookies = useCallback(() => setCookiesVisible(false), []);
 
   return (
-    <div className="min-h-[100svh] bg-canvas font-sans text-text-primary antialiased">
+    <div className="min-h-[100svh] bg-stonewash-50 text-gray-900 antialiased dark:bg-obsidian-900 dark:text-slate-50">
       <style>{`
         section[id] { scroll-margin-top: 24px; }
         .reveal { opacity: 0; transform: translateY(18px); transition: opacity 600ms ease, transform 600ms ease; }
@@ -170,7 +170,7 @@ export function LandingPage() {
         <Faq locale={locale} />
         <Contacto locale={locale} />
       </main>
-      <Footer locale={locale} onNav={onNav} onLegal={setLegal} />
+      <Footer locale={locale} />
       {cookiesVisible && (
         <CookieBanner locale={locale} onLegal={setLegal} onDismiss={dismissCookies} />
       )}

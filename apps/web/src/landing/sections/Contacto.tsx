@@ -10,13 +10,6 @@ import {
 
 import type { Locale } from './types';
 
-type FormData = {
-  name: string;
-  email: string;
-  company: string;
-  message: string;
-};
-
 function Reveal({
   children,
   className = '',
@@ -65,7 +58,7 @@ function Reveal({
 
 export function Contacto({ locale }: { locale: Locale }) {
   const es = locale === 'es';
-  const [form, setForm] = useState<FormData>({ name: '', email: '', company: '', message: '' });
+  const [form, setForm] = useState({ name: '', email: '', company: '', message: '' });
   const [sent, setSent] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
@@ -80,7 +73,7 @@ export function Contacto({ locale }: { locale: Locale }) {
     [],
   );
 
-  const updateField = useCallback((field: keyof FormData, value: string) => {
+  const updateField = useCallback((field: keyof typeof form, value: string) => {
     setForm((current) => ({ ...current, [field]: value }));
     setError('');
     setSent(false);
@@ -154,7 +147,7 @@ export function Contacto({ locale }: { locale: Locale }) {
       <div className="max-w-7xl mx-auto">
         <Reveal>
           <div className="rounded-3xl border border-gray-200/90 dark:border-white/[0.09] bg-white dark:bg-obsidian-850 shadow-2xl overflow-hidden grid grid-cols-1 lg:grid-cols-12">
-            {/* Left: info column */}
+            {/* Left info column (from HTML reference) */}
             <div className="lg:col-span-5 p-8 sm:p-10 bg-stonewash-100/70 dark:bg-obsidian-900/90 border-b lg:border-b-0 lg:border-r border-gray-200/80 dark:border-white/[0.08] flex flex-col justify-between gap-8">
               <div>
                 <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border border-emerald-500/20 mb-4">
@@ -211,11 +204,14 @@ export function Contacto({ locale }: { locale: Locale }) {
               </div>
             </div>
 
-            {/* Right: form column (ContactSection logic verbatim) */}
+            {/* Right: form column — ContactSection form verbatim (untouched logic/classes) */}
             <div className="lg:col-span-7 p-8 sm:p-10">
               <form onSubmit={handleSubmit} aria-busy={submitting} className="space-y-4">
                 <div>
-                  <label htmlFor="contact-name" className="mb-1 block text-[14px] text-text-secondary">
+                  <label
+                    htmlFor="contact-name"
+                    className="mb-1 block text-[14px] text-text-secondary"
+                  >
                     {es ? 'Tu nombre' : 'Your name'}
                   </label>
                   <input
@@ -230,7 +226,10 @@ export function Contacto({ locale }: { locale: Locale }) {
                   />
                 </div>
                 <div>
-                  <label htmlFor="contact-email" className="mb-1 block text-[14px] text-text-secondary">
+                  <label
+                    htmlFor="contact-email"
+                    className="mb-1 block text-[14px] text-text-secondary"
+                  >
                     {es ? 'Correo electrónico' : 'Email'}
                   </label>
                   <input
@@ -247,7 +246,10 @@ export function Contacto({ locale }: { locale: Locale }) {
                   />
                 </div>
                 <div>
-                  <label htmlFor="contact-company" className="mb-1 block text-[14px] text-text-secondary">
+                  <label
+                    htmlFor="contact-company"
+                    className="mb-1 block text-[14px] text-text-secondary"
+                  >
                     {es ? 'Nombre de la empresa' : 'Company name'}
                   </label>
                   <input
@@ -262,7 +264,10 @@ export function Contacto({ locale }: { locale: Locale }) {
                   />
                 </div>
                 <div>
-                  <label htmlFor="contact-message" className="mb-1 block text-[14px] text-text-secondary">
+                  <label
+                    htmlFor="contact-message"
+                    className="mb-1 block text-[14px] text-text-secondary"
+                  >
                     {es ? 'Tu mensaje' : 'Your message'}
                   </label>
                   <textarea
@@ -303,7 +308,7 @@ export function Contacto({ locale }: { locale: Locale }) {
                     )
                   ) : (
                     <>
-                      {es ? 'Enviar mensaje' : 'Send message'}
+                      {es ? 'Enviar solicitud de demo' : 'Request demo'}
                       <Send size={16} aria-hidden="true" />
                     </>
                   )}

@@ -59,14 +59,15 @@ export function Faq({ locale }: { locale: Locale }) {
               <div key={index} className="faq-item" data-index={index}>
                 <button
                   type="button"
-                  className="faq-trigger w-full py-5 flex items-center justify-between gap-4 text-left cursor-pointer transition-colors"
+                  className="w-full py-5 flex items-center justify-between gap-4 text-left cursor-pointer transition-colors"
                   onClick={() => setOpenIndex(open ? -1 : index)}
                 >
                   <span className="text-sm sm:text-base font-semibold text-gray-900 dark:text-white">
                     {es ? faq.qEs : faq.qEn}
                   </span>
                   <svg
-                    className={`faq-chevron w-4 h-4 text-gray-500 dark:text-slate-400 shrink-0 transition-transform duration-280 ${open ? 'rotate-180' : ''}`}
+                    className="w-4 h-4 text-gray-500 dark:text-slate-400 shrink-0 transition-transform duration-280"
+                    style={{ transform: open ? 'rotate(180deg)' : 'rotate(0deg)' }}
                     viewBox="0 0 24 24"
                     fill="none"
                     stroke="currentColor"
@@ -75,8 +76,15 @@ export function Faq({ locale }: { locale: Locale }) {
                     <path d="m6 9 6 6 6-6" />
                   </svg>
                 </button>
-                <div className={`faq-content ${open ? 'open' : ''}`}>
-                  <div className="faq-inner pb-5 text-sm text-gray-600 dark:text-slate-400 leading-relaxed">
+                <div
+                  className="overflow-hidden"
+                  style={{
+                    display: 'grid',
+                    gridTemplateRows: open ? '1fr' : '0fr',
+                    transition: 'grid-template-rows 0.32s ease',
+                  }}
+                >
+                  <div className="pb-5 text-sm text-gray-600 dark:text-slate-400 leading-relaxed">
                     {es ? faq.aEs : faq.aEn}
                   </div>
                 </div>

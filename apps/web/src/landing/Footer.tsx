@@ -1,8 +1,5 @@
 import { X } from 'lucide-react';
 import { useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
-
-import { BrandLockup } from '@/shared/ui/BrandLockup';
 
 type Locale = 'es' | 'en';
 type LegalKind = 'terms' | 'privacy';
@@ -231,107 +228,82 @@ export function LegalDialog({
 
 export default function Footer({
   locale,
-  onNav,
-  onLegal,
 }: {
   locale: Locale;
-  onNav: (href: string) => void;
-  onLegal: (kind: LegalKind) => void;
 }) {
   const es = locale === 'es';
-  const linkClass =
-    'inline-flex min-h-[44px] items-center text-[16px] text-text-secondary transition-colors duration-150 hover:text-accent';
-  const explore = [
-    { href: '#modules', es: 'Capacidades', en: 'Capabilities' },
-    { href: '#workflow', es: 'Flujo', en: 'Workflow' },
-    { href: '#industries', es: 'Industrias', en: 'Industries' },
-    { href: '#faq', es: 'Preguntas', en: 'FAQ' },
-  ];
 
   return (
-    <footer className="bg-surface px-6 pb-10 pt-[12svh] md:px-10">
-      <div className="grid gap-12 md:grid-cols-12 md:gap-6">
-        <div className="md:col-span-5">
-          <BrandLockup />
-          <p className="mt-6 max-w-[36ch] text-[16px] leading-normal text-text-secondary">
-            {es
-              ? 'ERP para mostrador: caja, inventario, productos y servicios en una sola operación.'
-              : 'Counter ERP: till, inventory, products, and services in one operation.'}
-          </p>
-        </div>
-        <nav aria-label={es ? 'Explorar' : 'Explore'} className="md:col-span-3 md:col-start-7">
-          <p className="font-brand text-[16px] font-bold text-text-primary">
-            {es ? 'Explorar' : 'Explore'}
-          </p>
-          <ul className="mt-5 space-y-1">
-            {explore.map((link) => (
-              <li key={link.href}>
-                <a
-                  href={link.href}
-                  onClick={(event) => {
-                    event.preventDefault();
-                    onNav(link.href);
-                  }}
-                  className={linkClass}
-                >
-                  {es ? link.es : link.en}
-                </a>
-              </li>
-            ))}
-          </ul>
-        </nav>
-        <nav aria-label={es ? 'Acceso' : 'Access'} className="md:col-span-3 md:col-start-10">
-          <p className="font-brand text-[16px] font-bold text-text-primary">
-            {es ? 'Acceso' : 'Access'}
-          </p>
-          <ul className="mt-5 space-y-1">
-            <li>
-              <a
-                href="#contacto"
-                onClick={(event) => {
-                  event.preventDefault();
-                  onNav('#contacto');
-                }}
-                className={linkClass}
-              >
-                {es ? 'Contacto' : 'Contact'}
-              </a>
-            </li>
-            <li>
-              <Link to="/login" className={linkClass}>
-                {es ? 'Iniciar sesión' : 'Sign in'}
-              </Link>
-            </li>
-            <li>
-              <a href="mailto:support@atrioerp.com" className={linkClass}>
-                {es ? 'Soporte' : 'Support'}
-              </a>
-            </li>
-          </ul>
-        </nav>
-      </div>
-      <div className="mt-16 bg-border-light p-px">
-        <div className="bg-surface" />
-      </div>
-      <div className="mt-6 flex flex-col gap-3 text-[14px] text-text-secondary md:flex-row md:items-center md:justify-between">
-        <span>© {new Date().getFullYear()} Odalx</span>
-        <div className="flex flex-wrap gap-x-6">
-          <button
-            type="button"
-            onClick={() => onLegal('terms')}
-            className="inline-flex min-h-[44px] items-center transition-colors hover:text-accent"
-          >
-            {es ? 'Términos y condiciones' : 'Terms and conditions'}
-          </button>
-          <button
-            type="button"
-            onClick={() => onLegal('privacy')}
-            className="inline-flex min-h-[44px] items-center transition-colors hover:text-accent"
-          >
-            {es ? 'Política de privacidad' : 'Privacy policy'}
+    <footer className="pt-16 pb-10 px-4 sm:px-6 lg:px-8 border-t border-gray-200/70 dark:border-white/[0.06] bg-stonewash-100/50 dark:bg-obsidian-950">
+      <div className="max-w-7xl mx-auto">
+        {/* Top CTA Row */}
+        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-6 mb-10">
+          <h2 className="max-w-xl text-2xl sm:text-4xl font-extrabold tracking-tight text-gray-900 dark:text-white">
+            {es ? 'No vuelvas a decir "no hay sistema" ni "se agotó" jamás.' : 'Never say "no system" or "sold out" ever again.'}
+          </h2>
+          <button type="button" className="shrink-0 px-6 py-3 rounded-xl text-sm font-semibold bg-gray-900 text-white hover:bg-gray-800 dark:bg-emeraldbrand-500 dark:text-obsidian-950 dark:hover:bg-emeraldbrand-400 transition-colors cursor-pointer">
+            {es ? 'Solicitar demo' : 'Request demo'}
           </button>
         </div>
-        <span>{es ? 'Atrio ERP para mostrador' : 'Atrio ERP for the counter'}</span>
+
+        {/* Oversized Branding Banner + Barcode Strip */}
+        <div className="rounded-3xl overflow-hidden border border-gray-200/90 dark:border-white/[0.09] bg-gradient-to-r from-emerald-100/80 via-stonewash-50 to-orange-100/70 dark:from-obsidian-850 dark:via-obsidian-900 dark:to-emerald-950/30 pt-8 sm:pt-12">
+          <div className="px-6 text-center select-none">
+            <div className="text-[20vw] sm:text-[130px] lg:text-[175px] font-black tracking-[-0.04em] leading-[0.84] text-gray-900 dark:text-emerald-200/95">
+              ATRIO
+            </div>
+          </div>
+          {/* Barcode Strip */}
+          <div className="mt-6 relative h-14 sm:h-16 w-full flex items-center justify-center overflow-hidden text-gray-900 dark:text-emerald-400/70">
+            <div className="barcode-strip absolute inset-0 opacity-90" />
+            <span className="relative z-10 px-4 py-1 rounded bg-white/95 dark:bg-obsidian-950/95 text-[10px] sm:text-xs font-mono font-bold tracking-[0.2em] text-gray-900 dark:text-emerald-300 border border-gray-200 dark:border-white/10">
+              ATRIO ERP • FISCAL & STOCK SYSTEM
+            </span>
+          </div>
+        </div>
+
+        {/* 4-Column Footer Links */}
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-8 py-12 text-sm">
+          <div>
+            <h4 className="font-bold text-gray-900 dark:text-white mb-3">{es ? 'Producto' : 'Product'}</h4>
+            <ul className="space-y-2 text-gray-600 dark:text-slate-400">
+              <li><a href="#dashboard" className="hover:text-emeraldbrand-600 dark:hover:text-emeraldbrand-400 transition-colors">{es ? 'Caja rápida' : 'Fast cash'}</a></li>
+              <li><a href="#dashboard" className="hover:text-emeraldbrand-600 dark:hover:text-emeraldbrand-400 transition-colors">{es ? 'Inventario' : 'Inventory'}</a></li>
+              <li><a href="#modulos" className="hover:text-emeraldbrand-600 dark:hover:text-emeraldbrand-400 transition-colors">{es ? 'Facturación' : 'Invoicing'}</a></li>
+              <li><a href="#precios" className="hover:text-emeraldbrand-600 dark:hover:text-emeraldbrand-400 transition-colors">{es ? 'Precios' : 'Pricing'}</a></li>
+            </ul>
+          </div>
+          <div>
+            <h4 className="font-bold text-gray-900 dark:text-white mb-3">{es ? 'Módulos' : 'Modules'}</h4>
+            <ul className="space-y-2 text-gray-600 dark:text-slate-400">
+              <li><a href="#modulos" className="hover:text-emeraldbrand-600 dark:hover:text-emeraldbrand-400 transition-colors">{es ? 'Multimoneda' : 'Multi-currency'}</a></li>
+              <li><a href="#modulos" className="hover:text-emeraldbrand-600 dark:hover:text-emeraldbrand-400 transition-colors">{es ? 'Tasa BCV' : 'BCV Rate'}</a></li>
+              <li><a href="#modulos" className="hover:text-emeraldbrand-600 dark:hover:text-emeraldbrand-400 transition-colors">{es ? 'Multi-tenant' : 'Multi-tenant'}</a></li>
+              <li><a href="#modulos" className="hover:text-emeraldbrand-600 dark:hover:text-emeraldbrand-400 transition-colors">{es ? 'Reportes' : 'Reports'}</a></li>
+            </ul>
+          </div>
+          <div>
+            <h4 className="font-bold text-gray-900 dark:text-white mb-3">{es ? 'Soporte' : 'Support'}</h4>
+            <ul className="space-y-2 text-gray-600 dark:text-slate-400">
+              <li><a href="#faq" className="hover:text-emeraldbrand-600 dark:hover:text-emeraldbrand-400 transition-colors">{es ? 'Preguntas frecuentes' : 'FAQ'}</a></li>
+              <li><a href="javascript:void(0)" className="hover:text-emeraldbrand-600 dark:hover:text-emeraldbrand-400 transition-colors">{es ? 'Solicitar demo' : 'Request demo'}</a></li>
+              <li><a href="javascript:void(0)" className="hover:text-emeraldbrand-600 dark:hover:text-emeraldbrand-400 transition-colors">{es ? 'Centro de ayuda' : 'Help center'}</a></li>
+            </ul>
+          </div>
+          <div>
+            <h4 className="font-bold text-gray-900 dark:text-white mb-3">{es ? 'Legal' : 'Legal'}</h4>
+            <ul className="space-y-2 text-gray-600 dark:text-slate-400">
+              <li><a href="javascript:void(0)" className="hover:text-emeraldbrand-600 dark:hover:text-emeraldbrand-400 transition-colors">{es ? 'Términos de servicio' : 'Terms of service'}</a></li>
+              <li><a href="javascript:void(0)" className="hover:text-emeraldbrand-600 dark:hover:text-emeraldbrand-400 transition-colors">{es ? 'Política de privacidad' : 'Privacy policy'}</a></li>
+              <li><a href="javascript:void(0)" className="hover:text-emeraldbrand-600 dark:hover:text-emeraldbrand-400 transition-colors">{es ? 'Seguridad de datos' : 'Data security'}</a></li>
+            </ul>
+          </div>
+        </div>
+
+        <div className="pt-6 border-t border-gray-200/80 dark:border-white/[0.06] flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-gray-500 dark:text-slate-500">
+          <p>© 2026 Atrio ERP. Todos los derechos reservados.</p>
+          <p>{es ? 'Hecho para comercios en Venezuela y Colombia.' : 'Made for businesses in Venezuela and Colombia.'}</p>
+        </div>
       </div>
     </footer>
   );
