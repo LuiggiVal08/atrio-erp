@@ -250,12 +250,48 @@ body {
   }
 }
 
+@keyframes floatSlow {
+  0%,
+  100% {
+    transform: translateY(0px) rotate(-2deg);
+  }
+  50% {
+    transform: translateY(-8px) rotate(-2deg);
+  }
+}
+
+@keyframes chipFloat {
+  0%,
+  100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-5px);
+  }
+}
+
 .animate-slide-in {
   animation: slideIn 0.2s ease-out;
 }
 
 .animate-fade-in {
   animation: fadeIn 0.15s ease-out;
+}
+
+.animate-float-slow {
+  animation: floatSlow 6s ease-in-out infinite;
+}
+
+.animate-chip-float {
+  animation: chipFloat 4.5s ease-in-out infinite;
+}
+
+.animate-chip-float-1 {
+  animation: chipFloat 4.5s ease-in-out 0.4s infinite;
+}
+
+.animate-chip-float-2 {
+  animation: chipFloat 4.5s ease-in-out 0.8s infinite;
 }
 
 .module-loading-enter {
@@ -268,7 +304,11 @@ body {
 
 @media (prefers-reduced-motion: reduce) {
   .module-loading-enter,
-  .module-loading-spinner {
+  .module-loading-spinner,
+  .animate-float-slow,
+  .animate-chip-float,
+  .animate-chip-float-1,
+  .animate-chip-float-2 {
     animation: none;
   }
 }

@@ -1,10 +1,12 @@
-import { Moon, Send, Sun, X } from 'lucide-react';
+import { Send, X } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 
-import { useThemeStore, type ThemeMode } from '@/core/store/theme-store';
+import { useThemeStore } from '@/core/store/theme-store';
 import { getCurrencySymbol } from '@/shared/lib/currency';
 import { BrandLockup } from '@/shared/ui/BrandLockup';
+
+import { Header } from './Header';
 
 type Locale = 'es' | 'en';
 type LegalKind = 'terms' | 'privacy';
@@ -21,8 +23,6 @@ function hasCookieConsent() {
     return false;
   }
 }
-
-const HERO_IMAGES = ['/img/office.webp', '/img/2office.webp', '/img/3office.webp'];
 
 const PAINS = [
   {
@@ -164,7 +164,7 @@ const MODULE_BLOCKS = [
     painEs:
       'Si la caja se cuadra al final del día "más o menos", el negocio pierde visibilidad: no sabes qué entró, qué salió ni dónde se fue la diferencia.',
     painEn:
-      'If the register is balanced "more or less" at day end, the business loses visibility: you don’t know what came in, what went out, or where the difference went.',
+      'If the register is balanced "more or less" at day end, the business loses visibility: you don\'t know what came in, what went out, or where the difference went.',
   },
   {
     id: 'purchasing',
@@ -184,7 +184,7 @@ const MODULE_BLOCKS = [
     painEs:
       'Cuando transformas insumos sin registrar consumo y salida, no sabes cuánto te cuesta producir ni si la venta realmente dejó ganancia.',
     painEn:
-      'When you transform inputs without recording consumption and output, you don’t know what production costs or whether the sale actually made profit.',
+      "When you transform inputs without recording consumption and output, you don't know what production costs or whether the sale actually made profit.",
   },
   {
     id: 'hr',
@@ -394,138 +394,43 @@ function Reveal({
   );
 }
 
-function TopBar({
-  locale,
-  setLocale,
-  mode,
-  setMode,
-  onNav,
-}: {
-  locale: Locale;
-  setLocale: (locale: Locale) => void;
-  mode: ThemeMode;
-  setMode: (mode: ThemeMode) => void;
-  onNav: (href: string) => void;
-}) {
-  const [scrolled, setScrolled] = useState(false);
-  const isDark =
-    mode === 'dark' ||
-    (mode === 'system' && window.matchMedia('(prefers-color-scheme: dark)').matches);
-  const es = locale === 'es';
-
-  useEffect(() => {
-    const onScroll = () => setScrolled(window.scrollY > 12);
-    onScroll();
-    window.addEventListener('scroll', onScroll, { passive: true });
-    return () => window.removeEventListener('scroll', onScroll);
-  }, []);
-
-  return (
-    <header
-      className={`fixed inset-x-0 top-0 z-50 transition-colors duration-200 ${
-        scrolled ? 'bg-canvas/95' : 'bg-transparent'
-      }`}
-    >
-      <div
-        className={`flex items-center justify-between px-6 transition-[padding] duration-200 md:px-10 ${
-          scrolled ? 'py-4' : 'py-8'
-        }`}
-      >
-        <BrandLockup />
-        <div className="flex items-center gap-2">
-          <Link
-            to="/login"
-            className={`hidden min-h-[44px] items-center px-4 text-[14px] font-medium transition-colors duration-150 md:inline-flex ${
-              scrolled
-                ? 'text-text-primary hover:text-accent'
-                : 'bg-black/45 text-white/90 hover:text-white'
-            }`}
-          >
-            {es ? 'Iniciar sesión' : 'Sign in'}
-          </Link>
-          <a
-            href="#contact"
-            onClick={(event) => {
-              event.preventDefault();
-              onNav('#contact');
-            }}
-            className={`hidden min-h-[44px] items-center px-4 text-[14px] font-medium transition-colors duration-150 md:inline-flex ${
-              scrolled
-                ? 'bg-accent text-on-accent hover:bg-accent-hover'
-                : 'bg-black/45 text-white/90 hover:text-white'
-            }`}
-          >
-            {es ? 'Contáctanos' : 'Contact us'}
-          </a>
-          <div className="inline-flex items-center gap-1 bg-black/45 text-[14px] font-medium text-white/85">
-            <button
-              type="button"
-              onClick={() => setLocale(locale === 'es' ? 'en' : 'es')}
-              aria-label={locale === 'es' ? 'Switch to English' : 'Cambiar a español'}
-              className="inline-flex min-h-[44px] items-center justify-center px-4 transition-colors duration-150 hover:text-white"
-            >
-              {locale.toUpperCase()}
-            </button>
-            <button
-              type="button"
-              onClick={() => setMode(isDark ? 'light' : 'dark')}
-              aria-label={isDark ? 'Usar tema claro' : 'Usar tema oscuro'}
-              className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center px-4 transition-colors duration-150 hover:text-white"
-            >
-              {isDark ? (
-                <Moon size={15} aria-hidden="true" />
-              ) : (
-                <Sun size={15} aria-hidden="true" />
-              )}
-            </button>
-          </div>
-        </div>
-      </div>
-      {scrolled && (
-        <span aria-hidden="true" className="absolute inset-x-0 bottom-0 h-[1px] bg-border-light" />
-      )}
-    </header>
-  );
-}
-
 function Hero({
   locale,
-  amount,
   onNav,
   cookiesVisible,
 }: {
   locale: Locale;
-  amount: string;
   onNav: (href: string) => void;
   cookiesVisible: boolean;
 }) {
   const es = locale === 'es';
-  const total = formatMoney(readAmount(amount), locale);
-  const [activeImage, setActiveImage] = useState(0);
-
-  useEffect(() => {
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-    const timer = window.setInterval(
-      () => setActiveImage((current) => (current + 1) % HERO_IMAGES.length),
-      5500,
-    );
-    return () => window.clearInterval(timer);
-  }, []);
 
   return (
-    <section className="relative grid min-h-svh grid-cols-1 md:grid-cols-2">
+    <section className="relative flex min-h-svh flex-row flex-nowrap items-center justify-center overflow-hidden">
+      {/* Background image only on right half, fading to left */}
       <div
-        className={`order-1 flex flex-col px-6 pb-14 md:order-1 md:px-10 md:pb-20 ${
-          cookiesVisible ? 'justify-start pt-[240px]' : 'justify-end pt-20'
-        }`}
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0"
+        style={{
+          backgroundImage: 'url("/img/3office.webp")',
+          backgroundSize: 'contain',
+          backgroundPosition: 'center right',
+          backgroundRepeat: 'no-repeat',
+          maskImage: 'linear-gradient(to left, black 0%, transparent 60%)',
+          WebkitMaskImage: 'linear-gradient(to left, black 0%, transparent 60%)',
+        }}
+      />
+
+      <div
+        className={`flex flex-col flex-1 max-w-fit ${cookiesVisible ? 'justify-start pt-[240px]' : 'justify-end pt-20'}`}
       >
-        <h1 className="max-w-[18ch] font-brand text-[40px] font-extrabold leading-[1.05] tracking-tight text-text-primary md:text-[48px]">
+        <h1 className="max-w-[15ch] font-brand text-[40px] font-extrabold leading-[1.05] tracking-tight text-text-primary md:text-[48px]">
           {es ? 'Una venta, todo conectado' : 'One sale, everything connected'}
         </h1>
         <p className="mt-5 max-w-[44ch] text-[16px] leading-normal text-text-primary">
           {es
-            ? 'Atrio ERP conecta caja, inventario, productos y servicios en una sola operación de mostrador.'
-            : 'Atrio ERP connects till, inventory, products and services in one counter operation.'}
+            ? 'Atrio ERP conecta caja, inventario, productos y servicios en una sola operación de mostrador, con facturación multimoneda y control fiscal en tiempo real.'
+            : 'Atrio ERP connects till, inventory, products and services in one counter operation, with multi-currency invoicing and real-time fiscal control.'}
         </p>
         <div className="mt-8 flex flex-wrap items-center gap-4">
           <a
@@ -534,9 +439,9 @@ function Hero({
               event.preventDefault();
               onNav('#contact');
             }}
-            className="inline-flex h-[44px] w-fit items-center justify-center bg-accent px-6 text-[16px] font-medium text-on-accent transition-[background-color,transform] duration-150 hover:bg-accent-hover active:scale-[0.98]"
+            className="inline-flex h-[44px] items-center justify-center bg-[#10b981] px-6 text-[16px] font-medium text-white transition-[background-color,transform] duration-150 hover:bg-[#0e9f7e] active:scale-[0.98] rounded-full"
           >
-            {es ? 'Contáctanos' : 'Contact us'}
+            {es ? 'Comenzar ahora →' : 'Get started →'}
           </a>
           <a
             href="#workflow"
@@ -544,79 +449,229 @@ function Hero({
               event.preventDefault();
               onNav('#workflow');
             }}
-            className="inline-flex min-h-[44px] w-fit items-center text-[16px] text-text-primary underline-offset-4 transition-colors duration-150 hover:text-accent hover:underline"
+            className="inline-flex h-[44px] items-center justify-center border border-white/20 bg-transparent px-6 text-[16px] font-medium text-white transition-[background-color,border-color] duration-150 hover:bg-white/5 rounded-full"
           >
             {es ? 'Ver cómo funciona' : 'See how it works'}
           </a>
         </div>
-        <p className="mt-6 max-w-[44ch] text-[14px] leading-normal text-text-secondary">
-          {es
-            ? 'Multi-tenant y multimoneda. Configuración operativa y fiscal según país y localización activa.'
-            : 'Multi-tenant and multi-currency. Operational and fiscal setup depends on country and active localization.'}
-        </p>
+        <div className="mt-6 flex flex-wrap items-center gap-4 text-[14px] text-text-secondary">
+          {['Multi-tenant y multimoneda', 'Modo offline disponible', 'Tasa BCV integrada'].map(
+            (txt, i) => (
+              <span key={i} className="flex items-center gap-1.5">
+                <span className="text-[#12b79a]">✓</span> {txt}
+              </span>
+            ),
+          )}
+        </div>
       </div>
 
       <Reveal
-        className="relative order-2 flex min-h-[58svh] items-center justify-center px-6 py-24 md:order-2 md:min-h-0"
+        className="relative flex min-h-[58svh] items-center justify-center py-24 flex-1 max-w-fit"
         delay={120}
       >
-        {HERO_IMAGES.map((src, index) => (
-          <span
-            key={src}
-            aria-hidden="true"
-            className={`absolute inset-0 bg-cover bg-center bg-no-repeat transition-opacity duration-700 ${
-              index === activeImage ? 'opacity-100' : 'opacity-0'
-            }`}
-            style={{ backgroundImage: `url(${src})` }}
-          />
-        ))}
-        <span aria-hidden="true" className="absolute inset-0 z-10 bg-black/55" />
-        <div className="absolute inset-x-6 bottom-6 z-20 md:inset-x-10 md:bottom-10">
-          <div className="bg-border-light p-px">
-            <div data-ui className="bg-canvas px-5 py-5 md:px-7 md:py-6">
-              <p className="text-[32px] font-medium tabular-nums text-text-primary md:text-[40px]">
-                {total}
-              </p>
-              <p className="mt-2 text-[14px] tabular-nums text-text-secondary">
-                {es
-                  ? 'Operación de ejemplo #2026-1148 · 12:42'
-                  : 'Example operation #2026-1148 · 12:42'}
-              </p>
-              <div className="mt-6 grid gap-4 md:grid-cols-3">
-                {[
-                  { label: es ? 'Caja' : 'Cash', value: es ? 'Registrado' : 'Recorded' },
-                  { label: es ? 'Inventario' : 'Inventory', value: es ? 'Descontado' : 'Reduced' },
-                  { label: es ? 'Factura' : 'Invoice', value: es ? 'Emitida' : 'Issued' },
-                ].map((item) => (
+        <div className="relative w-full max-w-fit mx-auto">
+          {/* ===== CONTENEDOR FLOTANTE PRINCIPAL (Demo con chips internos) ===== */}
+          <div className="relative mx-auto w-full max-w-[680px]" style={{ maxWidth: '500px' }}>
+            {/* 1. Contenedor con perspectiva nativa de Tailwind v4 */}
+            <div className="flex items-center justify-center perspective-normal">
+              {/* 2. Contenedor de la demo - fondo y blur en hijo absoluto con z-index -1 */}
+              <div
+                className="
+                relative
+                p-2
+                transform-3d -rotate-y-20 rotate-x-5
+                transition-all duration-500 ease-out
+                hover:-rotate-y-10 hover:rotate-x-2 hover:scale-[1.02]
+              "
+              >
+                {/* Fondo, blur y rounded en hijo absoluto con z-index -1 */}
+                <div className="pointer-events-none absolute inset-0 rounded-[22px] bg-[#1a1f26]/40 backdrop-blur-xl -z-10" />
+
+                {/* Halo / resplandor trasero (Glow) */}
+                <div className="pointer-events-none absolute -inset-6 rounded-3xl bg-emerald-500/15 blur-3xl" />
+
+                {/* Contenedor interno: demo + chips timeline */}
+                <div className="relative flex flex-col">
+                  {/* 3. Captura del sistema - max-w-500, sin marco ni sombra viselaje */}
+                  <img
+                    src="/img/capture-pos.png"
+                    alt={es ? 'Demo de Caja Rápida en Atrio ERP' : 'Atrio ERP Caja Rápida demo'}
+                    className="relative block w-full max-w-[500px] aspect-[4/3] rounded-[14px] object-fill"
+                    loading="lazy"
+                    decoding="async"
+                  />
+
+                  {/* ===== CHIPS TIMELINE (absolute, bottom-right del marco, gap-8) ===== */}
                   <div
-                    key={item.label}
-                    className="flex items-baseline justify-between gap-3 md:block"
+                    className="relative flex flex-col items-center gap-0 mt-4 pb-4"
+                    style={{
+                      padding: 0,
+                      gap: '8px',
+                      position: 'absolute',
+                      bottom: 'calc(50% - 250px)',
+                      right: 'calc(50% - 90px)',
+                    }}
                   >
-                    <p className="text-[14px] text-text-secondary">{item.label}</p>
-                    <p className="mt-1 text-[14px] text-text-primary md:mt-2">
-                      <span
-                        aria-hidden="true"
-                        className="mr-2 inline-block size-1.5 rounded-full bg-success align-middle"
-                      />
-                      {item.value}
-                    </p>
+                    {/* Línea vertical conectora (timeline) */}
+                    <div className="absolute left-1/2 top-0 bottom-0 w-[2px] -translate-x-1/2 bg-gradient-to-b from-emerald-400/60 via-emerald-500/80 to-emerald-400/60" />
+
+                    {/* Chip 1: Caja registrada */}
+                    <div className="relative z-10 w-full max-w-[280px]">
+                      <div
+                        className="flex items-center gap-3 rounded-full border border-emerald-400/30 px-4 py-1 backdrop-blur-md shadow-lg"
+                        style={{
+                          backgroundColor:
+                            'color-mix(in oklab, var(--color-emerald-500) 10%, transparent)',
+                        }}
+                      >
+                        <div className="flex h-8 w-8 items-center justify-center rounded-full bg-emerald-500/20">
+                          <span
+                            className="h-2.5 w-2.5 rounded-full bg-emerald-400"
+                            aria-hidden="true"
+                          />
+                        </div>
+                        <div className="flex-1 text-left">
+                          <p className="text-xs font-medium text-emerald-50">
+                            {es ? 'Caja registrada' : 'Cash recorded'}
+                          </p>
+                        </div>
+                      </div>
+                    </div>
+
+                    {/* Chip 2: Stock descontado (-1) */}
+                    <div className="relative z-10 w-full max-w-[280px]">
+                      <div
+                        className="flex items-center gap-3 rounded-full border border-emerald-400/30 px-4 py-1 backdrop-blur-md shadow-lg"
+                        style={{
+                          backgroundColor:
+                            'color-mix(in oklab, var(--color-emerald-500) 10%, transparent)',
+                        }}
+                      >
+                        <div className="flex h-8 w-8 items-center justify-center rounded-full bg-emerald-500/20">
+                          <span
+                            className="h-2.5 w-2.5 rounded-full bg-emerald-400"
+                            aria-hidden="true"
+                          />
+                        </div>
+                        <div className="flex-1 text-left">
+                          <p className="text-xs font-medium text-emerald-50">
+                            {es ? 'Stock descontado (-1)' : 'Stock reduced (-1)'}
+                          </p>
+                        </div>
+                      </div>
+                    </div>
+
+                    {/* Chip 3: Comprobante emitido */}
+                    <div className="relative z-10 w-full max-w-[280px]">
+                      <div
+                        className="flex items-center gap-3 rounded-full border border-emerald-400/30 px-4 py-1 backdrop-blur-md shadow-lg"
+                        style={{
+                          backgroundColor:
+                            'color-mix(in oklab, var(--color-emerald-500) 10%, transparent)',
+                        }}
+                      >
+                        <div className="flex h-8 w-8 items-center justify-center rounded-full bg-emerald-500/20">
+                          <span
+                            className="h-2.5 w-2.5 rounded-full bg-emerald-400"
+                            aria-hidden="true"
+                          />
+                        </div>
+                        <div className="flex-1 text-left">
+                          <p className="text-xs font-medium text-emerald-50">
+                            {es ? 'Comprobante emitido' : 'Receipt issued'}
+                          </p>
+                        </div>
+                      </div>
+                    </div>
                   </div>
-                ))}
+
+                  {/* ===== PAYMENT CARD (absolute, middle-right, glass effect) ===== */}
+                  <div
+                    className="absolute right-0 top-1/2 -translate-y-1/2 translate-x-2/4 z-20 w-[280px]"
+                    style={{ width: 'auto' }}
+                  >
+                    <div
+                      className="relative rounded-2xl border border-white/10 bg-[#0f1419]/80 px-5 py-5 backdrop-blur-2xl shadow-[0_25px_50px_rgba(0,0,0,0.6)] ring-1 ring-emerald-400/20"
+                      style={{
+                        gap: '6px',
+                        padding: '12px',
+                        display: 'flex',
+                        flexDirection: 'column',
+                      }}
+                    >
+                      {/* Total amount - large */}
+                      <div className="mb-4" style={{ marginBottom: 0 }}>
+                        <p
+                          className="font-bold leading-tight tabular-nums text-[36px] text-white"
+                          style={{ fontSize: '20px', fontWeight: 400, textAlign: 'center' }}
+                        >
+                          US$ 30.16
+                        </p>
+                      </div>
+
+                      {/* Operation # */}
+                      <div className="mb-4 text-sm text-text-secondary" style={{ marginBottom: 0 }}>
+                        <span
+                          className="font-medium text-text-primary"
+                          style={{ fontSize: '10px' }}
+                        >
+                          Operación #2026-1148
+                        </span>
+                      </div>
+
+                      {/* Pagado badge - button style */}
+                      <div className="mb-4" style={{ marginBottom: 0 }}>
+                        <span
+                          className="bg-emerald-500 font-bold gap-2 h-8 inline-flex items-center px-3 py-1 rounded-full shadow-lg text-[11px] text-white"
+                          style={{ width: '100%', textAlign: 'center', justifyContent: 'center' }}
+                        >
+                          <span className="h-2 w-2 rounded-full bg-white/30" aria-hidden="true" />
+                          Pagado
+                        </span>
+                      </div>
+
+                      {/* Foreign exchange rate */}
+                      <div
+                        className="mb-4 p-3 rounded-xl border border-white/5 bg-white/5"
+                        style={{ marginBottom: 0, padding: 0 }}
+                      >
+                        <div
+                          className="flex items-center justify-between gap-4 text-sm"
+                          style={{ display: 'flex', justifyContent: 'space-between' }}
+                        >
+                          <div
+                            className="flex-1"
+                            style={{
+                              fontSize: '10px',
+                              display: 'flex',
+                              justifyContent: 'space-between',
+                            }}
+                          >
+                            <p
+                              className="text-text-secondary text-[11px] uppercase tracking-wider mb-0.5"
+                              style={{ fontSize: 'unset' }}
+                            >
+                              {es ? 'Tasa BCV' : 'BCV Rate'}
+                            </p>
+                            <p className="font-medium text-white">36.50 Bs.</p>
+                          </div>
+                        </div>
+                      </div>
+
+                      {/* Total at exchange rate */}
+                      <div className="pt-3 border-t border-white/10" style={{ paddingTop: 0 }}>
+                        <div
+                          className="flex items-center justify-between"
+                          style={{ display: 'flex', justifyContent: 'flex-end' }}
+                        >
+                          <span className="text-lg font-bold text-emerald-400">1,100.84 Bs.</span>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
               </div>
             </div>
-          </div>
-          <div className="mt-4 flex justify-end">
-            <span className="flex gap-2">
-              {HERO_IMAGES.map((src, index) => (
-                <span
-                  key={src}
-                  aria-hidden="true"
-                  className={`h-[3px] w-8 transition-colors duration-300 ${
-                    index === activeImage ? 'bg-white' : 'bg-white/40'
-                  }`}
-                />
-              ))}
-            </span>
           </div>
         </div>
       </Reveal>
@@ -1223,7 +1278,7 @@ function IndustriesSection({ locale, onNav }: { locale: Locale; onNav: (href: st
           <p className="max-w-[60ch] text-[15px] leading-normal text-text-secondary">
             {es
               ? '¿Tu rubro no aparece? Si vendes en mostrador, compras insumos, elaboras o prestas servicios, conversemos.'
-              : 'Don’t see your business? If you sell at a counter, buy inputs, make products, or provide services, let’s talk.'}
+              : "Don't see your business? If you sell at a counter, buy inputs, make products, or provide services, let's talk."}
           </p>
           <a
             href="#contact"
@@ -1864,19 +1919,18 @@ function LegalDialog({
         };
 
   return (
-    <dialog
-      open
-      aria-modal="true"
-      aria-labelledby="legal-dialog-title"
+    <div
       className="fixed inset-0 z-[80] flex items-end justify-center bg-black/60 p-4 md:items-center"
+      onMouseDown={(event) => {
+        if (event.target === event.currentTarget) onClose();
+      }}
     >
-      <button
-        type="button"
-        aria-label={es ? 'Cerrar' : 'Close'}
-        onClick={onClose}
-        className="absolute inset-0 h-full w-full cursor-default"
-      />
-      <div className="relative z-10 w-full max-w-[640px] bg-surface p-6 md:p-8">
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="legal-dialog-title"
+        className="w-full max-w-[640px] bg-surface p-6 md:p-8"
+      >
         <div className="flex items-start justify-between gap-6">
           <h2
             id="legal-dialog-title"
@@ -1896,7 +1950,7 @@ function LegalDialog({
         </div>
         <p className="mt-6 text-[16px] leading-relaxed text-text-secondary">{content.body}</p>
       </div>
-    </dialog>
+    </div>
   );
 }
 
@@ -2108,9 +2162,9 @@ export function LandingPage() {
       >
         {locale === 'es' ? 'Saltar al contenido' : 'Skip to content'}
       </a>
-      <TopBar locale={locale} setLocale={setLocale} mode={mode} setMode={setMode} onNav={onNav} />
+      <Header locale={locale} setLocale={setLocale} mode={mode} setMode={setMode} onNav={onNav} />
       <main id="landing-main">
-        <Hero locale={locale} amount={amount} onNav={onNav} cookiesVisible={cookiesVisible} />
+        <Hero locale={locale} onNav={onNav} cookiesVisible={cookiesVisible} />
         <PainPointsSection locale={locale} />
         <FeaturesSection locale={locale} />
         <IndustriesSection locale={locale} onNav={onNav} />
