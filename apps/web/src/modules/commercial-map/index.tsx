@@ -16,20 +16,84 @@ import type {
   MapLayersState,
 } from './types';
 
-function periodToRange(period: CommercialMapPeriod): { from: string; to: string } {
-  const to = new Date();
-  const from = new Date(to);
-  const days = period === '30d' ? 30 : period === '90d' ? 90 : 365;
-  from.setDate(to.getDate() - days);
-  return { from: from.toISOString(), to: to.toISOString() };
-}
-
 const DEFAULT_LAYERS: MapLayersState = {
   branches: true,
   vendors: true,
   clients: true,
   heatmap: true,
 };
+
+const PERIOD_DAYS: Record<CommercialMapPeriod, number> = {
+  '30d': 30,
+  '90d': 90,
+  '365d': 365,
+};
+
+function periodToRange(period: CommercialMapPeriod): { from: string; to: string } {
+  const to = new Date();
+  const from = new Date(to);
+  from.setDate(to.getDate() - PERIOD_DAYS[period]);
+  return { from: from.toISOString(), to: to.toISOString() };
+}
+
+function useCommercialMapQuery(
+  layers: MapLayersState,
+  metric: CommercialMapMetric,
+  period: CommercialMapPeriod,
+) {
+  const { from, to } = useMemo(() => periodToRange(period), [period]);
+  const layersParam = useMemo(() => {
+    const selected = (Object.keys(layers) as Array<keyof MapLayersState>).filter((k) => layers[k]);
+    return selected.length > 0 ? selected.join(',') : 'branches,vendors,clients,heatmap';
+  }, [layers]);
+
+  return useQuery<CommercialMapResponse>({
+    queryKey: ['commercial-map', { layers: layersParam, metric, from, to }],
+    queryFn: async () => {
+      const res = await api.get<CommercialMapResponse>('/analytics/commercial-map', {
+        params: { layers: layersParam, metric, from, to, mode: 'clusters' },
+      });
+      return res.data;
+    },
+    staleTime: 30_000,
+    placeholderData: keepPreviousData,
+  });
+}
+
+function MapContent({
+  data,
+  layers,
+  isInitialLoading,
+}: {
+  data?: CommercialMapResponse;
+  layers: MapLayersState;
+  isInitialLoading: boolean;
+}) {
+  if (isInitialLoading) {
+    return (
+      <div className="flex h-full min-h-[420px] items-center justify-center text-sm text-text-secondary">
+        Cargando mapa comercial…
+      </div>
+    );
+  }
+  if (!data) {
+    return (
+      <div className="flex h-full min-h-[420px] items-center justify-center text-sm text-text-secondary">
+        Sin datos para mostrar.
+      </div>
+    );
+  }
+  return (
+    <CommercialMapCanvas
+      branches={layers.branches ? data.branches : []}
+      vendors={layers.vendors ? data.vendors : []}
+      clients={layers.clients ? data.clients : []}
+      heatmap={layers.heatmap ? data.heatmap : []}
+      showHeatmap={layers.heatmap}
+      withoutLocation={data.summary.withoutLocation}
+    />
+  );
+}
 
 export function CommercialMapView() {
   const { setActiveModule } = useSidebarStore();
@@ -41,55 +105,12 @@ export function CommercialMapView() {
     setActiveModule('commercial-map');
   }, [setActiveModule]);
 
-  const { from, to } = useMemo(() => periodToRange(period), [period]);
-
-  const layersParam = useMemo(() => {
-    const selected = (Object.keys(layers) as Array<keyof MapLayersState>).filter((k) => layers[k]);
-    return selected.length > 0 ? selected.join(',') : 'branches,vendors,clients,heatmap';
-  }, [layers]);
-
-  const query = useQuery<CommercialMapResponse>({
-    queryKey: ['commercial-map', { layers: layersParam, metric, from, to }],
-    queryFn: async () => {
-      const res = await api.get<CommercialMapResponse>('/analytics/commercial-map', {
-        params: { layers: layersParam, metric, from, to, mode: 'clusters' },
-      });
-      return res.data;
-    },
-    staleTime: 30_000,
-    placeholderData: keepPreviousData,
-  });
-
+  const query = useCommercialMapQuery(layers, metric, period);
   const data = query.data;
-
   const isInitialLoading = query.isPending && !data;
   const errorMessage =
     (query.error as { response?: { data?: { message?: string } } })?.response?.data?.message ||
     'No se pudo cargar el mapa comercial';
-
-  let mapContent = (
-    <div className="flex h-full min-h-[420px] items-center justify-center text-sm text-text-secondary">
-      Sin datos para mostrar.
-    </div>
-  );
-  if (isInitialLoading) {
-    mapContent = (
-      <div className="flex h-full min-h-[420px] items-center justify-center text-sm text-text-secondary">
-        Cargando mapa comercial…
-      </div>
-    );
-  } else if (data) {
-    mapContent = (
-      <CommercialMapCanvas
-        branches={layers.branches ? data.branches : []}
-        vendors={layers.vendors ? data.vendors : []}
-        clients={layers.clients ? data.clients : []}
-        heatmap={layers.heatmap ? data.heatmap : []}
-        showHeatmap={layers.heatmap}
-        withoutLocation={data.summary.withoutLocation}
-      />
-    );
-  }
 
   return (
     <div className="flex h-full min-h-0 flex-col gap-4 p-4">
@@ -110,7 +131,7 @@ export function CommercialMapView() {
       )}
       <div className="grid min-h-0 flex-1 grid-cols-1 gap-4 xl:grid-cols-[minmax(0,1fr)_340px]">
         <div className="relative min-h-[420px] overflow-hidden rounded-xl border border-border bg-surface">
-          {mapContent}
+          <MapContent data={data} layers={layers} isInitialLoading={isInitialLoading} />
           {query.isFetching && data && (
             <div className="absolute right-3 top-3 rounded-md border border-border bg-surface/90 px-2 py-1 text-xs text-text-secondary shadow-sm">
               Actualizando…
@@ -135,9 +156,7 @@ export function CommercialMapView() {
               : 'Agrupamiento (clusters)'}
           </span>
         </div>
-        <span className="text-text-muted">
-          Período: últimos {period === '30d' ? '30' : period === '90d' ? '90' : '365'} días
-        </span>
+        <span className="text-text-muted">Período: últimos {PERIOD_DAYS[period]} días</span>
       </div>
     </div>
   );
