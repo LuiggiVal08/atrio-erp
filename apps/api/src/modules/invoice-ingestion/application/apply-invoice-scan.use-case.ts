@@ -220,72 +220,78 @@ export class ApplyInvoiceScanUseCase {
         ? draft.invoice.exchangeRate
         : undefined;
 
-    const order = await this.purchaseOrders.create({
-      tenantId,
-      createdById: userId,
-      vendorId: draft.supplier.matchedPartnerId,
-      subtotal,
-      taxAmount,
-      total,
-      currency,
-      status: 'draft',
-      issueDate,
-      expectedDate,
-      manualRate: exchangeRate,
-      rateReason: exchangeRate ? 'AI invoice scan (review required)' : undefined,
-      supplierQuoteReference:
-        draft.invoice?.invoiceNumber?.trim() || `invoice-scan:${scanId}`,
-      supplierTaxIdValue: draft.supplier.taxId ?? undefined,
-      supplierTaxIdCountry: draft.supplier.taxIdCountry ?? undefined,
-      supplierTaxIdType: draft.supplier.taxIdType ?? undefined,
-      supplierNotes: `AI invoice scan ${scanId}`,
-      internalNotes: `AI invoice scan ${scanId}`,
-      lines: lines.map((line) => {
-        const product = productById.get(line.matchedProductId as string);
-        const unitOfMeasure = product?.purchaseUnit || product?.baseUnit || undefined;
-        const conversionFactor =
-          unitOfMeasure && unitOfMeasure === product?.baseUnit
-            ? 1
-            : unitOfMeasure && unitOfMeasure === product?.purchaseUnit
-              ? Number(product?.conversionFactor ?? 1)
-              : undefined;
-        return {
-          productId: line.matchedProductId as string,
-          warehouseId: resolvedWarehouseId,
-          quantity: line.quantity as number,
-          unitCost: line.unitPrice as number,
-          taxRate: line.taxRate ?? 0,
-          description: line.description ?? undefined,
-          unitOfMeasure,
-          conversionFactor,
-          priceSource: 'MANUAL' as const,
-          note: `AI invoice scan ${scanId}`,
-        };
-      }),
-    });
+    try {
+      const order = await this.purchaseOrders.create({
+        tenantId,
+        createdById: userId,
+        vendorId: draft.supplier.matchedPartnerId,
+        subtotal,
+        taxAmount,
+        total,
+        currency,
+        status: 'draft',
+        issueDate,
+        expectedDate,
+        manualRate: exchangeRate,
+        rateReason: exchangeRate ? 'AI invoice scan (review required)' : undefined,
+        supplierQuoteReference:
+          draft.invoice?.invoiceNumber?.trim() || `invoice-scan:${scanId}`,
+        supplierTaxIdValue: draft.supplier.taxId ?? undefined,
+        supplierTaxIdCountry: draft.supplier.taxIdCountry ?? undefined,
+        supplierTaxIdType: draft.supplier.taxIdType ?? undefined,
+        supplierNotes: `AI invoice scan ${scanId}`,
+        internalNotes: `AI invoice scan ${scanId}`,
+        lines: lines.map((line) => {
+          const product = productById.get(line.matchedProductId as string);
+          const unitOfMeasure = product?.purchaseUnit || product?.baseUnit || undefined;
+          const conversionFactor =
+            unitOfMeasure && unitOfMeasure === product?.baseUnit
+              ? 1
+              : unitOfMeasure && unitOfMeasure === product?.purchaseUnit
+                ? Number(product?.conversionFactor ?? 1)
+                : undefined;
+          return {
+            productId: line.matchedProductId as string,
+            warehouseId: resolvedWarehouseId,
+            quantity: line.quantity as number,
+            unitCost: line.unitPrice as number,
+            taxRate: line.taxRate ?? 0,
+            description: line.description ?? undefined,
+            unitOfMeasure,
+            conversionFactor,
+            priceSource: 'MANUAL' as const,
+            note: `AI invoice scan ${scanId}`,
+          };
+        }),
+      });
 
-    const documentId =
-      (order as { documentId?: string }).documentId ??
-      (
-        await this.prisma.purchaseOrder.findFirst({
-          where: { id: order.id, tenantId },
-          select: { documentId: true },
-        })
-      )?.documentId;
+      const documentId =
+        (order as { documentId?: string }).documentId ??
+        (
+          await this.prisma.purchaseOrder.findFirst({
+            where: { id: order.id, tenantId },
+            select: { documentId: true },
+          })
+        )?.documentId;
 
-    if (!documentId) {
-      throw new UnprocessableEntityException('Purchase order was created without a document');
+      if (!documentId) {
+        throw new UnprocessableEntityException('Purchase order was created without a document');
+      }
+
+      const updated = await this.scans.update(tenantId, scanId, {
+        status: 'APPLIED',
+        appliedDocumentId: documentId,
+        error: null,
+      });
+
+      const result = { scan: updated, purchaseOrderId: order.id, documentId };
+      await this.idempotency.complete(claim, JSON.stringify(result));
+      return result;
+    } catch (error) {
+      // Release only when no result was persisted; keeps retries possible on transient failures.
+      await this.idempotency.release(claim).catch(() => undefined);
+      throw error;
     }
-
-    const updated = await this.scans.update(tenantId, scanId, {
-      status: 'APPLIED',
-      appliedDocumentId: documentId,
-      error: null,
-    });
-
-    const result = { scan: updated, purchaseOrderId: order.id, documentId };
-    await this.idempotency.complete(claim, JSON.stringify(result));
-    return result;
   }
 
   private safeDate(value: unknown): string | null {
