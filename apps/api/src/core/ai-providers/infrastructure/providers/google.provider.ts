@@ -26,6 +26,7 @@ type GoogleRole = 'user' | 'model';
 export class GoogleProvider implements AIProvider {
   private readonly logger = new Logger(GoogleProvider.name);
   readonly config: AIProviderConfig;
+  private readonly configured: boolean;
 
   constructor(config: AIProviderConfig) {
     this.config = {
@@ -40,11 +41,7 @@ export class GoogleProvider implements AIProvider {
       location: config.location ?? process.env.AI_VERTEX_LOCATION,
       credentials: config.credentials ?? process.env.AI_VERTEX_CREDENTIALS,
     };
-    if (!this.config.apiKey && !this.config.credentials) {
-      throw new Error(
-        'AI_VISION_API_KEY or AI_VERTEX_CREDENTIALS is not configured for google provider',
-      );
-    }
+    this.configured = Boolean(this.config.apiKey || this.config.credentials);
   }
 
   private isVertex(): boolean {
@@ -119,6 +116,12 @@ export class GoogleProvider implements AIProvider {
   }
 
   async chat(input: AIChatInput): Promise<AIChatResult> {
+    if (!this.configured) {
+      throw new Error(
+        'AI_VISION_API_KEY or AI_VERTEX_CREDENTIALS is not configured for google provider',
+      );
+    }
+
     const contents = input.messages.map((m) => ({
       role: this.mapRole(m.role),
       parts: [{ text: m.content }],
@@ -151,6 +154,12 @@ export class GoogleProvider implements AIProvider {
   }
 
   async vision(input: AIVisionInput): Promise<AIVisionResult> {
+    if (!this.configured) {
+      throw new Error(
+        'AI_VISION_API_KEY or AI_VERTEX_CREDENTIALS is not configured for google provider',
+      );
+    }
+
     const base64 = input.buffer.toString('base64');
     const contents = [
       {

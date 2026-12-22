@@ -26,6 +26,7 @@ Reglas: fechas en ISO (YYYY-MM-DD); monedas en ISO 4217 (VES, USD, COP); número
 export class OpenAICompatibleProvider implements AIProvider {
   private readonly logger = new Logger(OpenAICompatibleProvider.name);
   readonly config: AIProviderConfig;
+  private readonly configured: boolean;
 
   constructor(config: AIProviderConfig) {
     this.config = {
@@ -34,13 +35,14 @@ export class OpenAICompatibleProvider implements AIProvider {
       apiKey: config.apiKey ?? process.env.AI_VISION_API_KEY,
       model: config.model ?? process.env.AI_VISION_MODEL ?? DEFAULT_MODEL,
     };
-    if (!this.config.baseUrl) {
-      throw new Error('AI_VISION_BASE_URL is not configured for openai-compatible provider');
-    }
+    this.configured = Boolean(this.config.baseUrl);
   }
 
   private baseURL(): string {
-    return this.config.baseUrl!.replace(/\/$/, '');
+    if (!this.configured || !this.config.baseUrl) {
+      throw new Error('AI_VISION_BASE_URL is not configured for openai-compatible provider');
+    }
+    return this.config.baseUrl.replace(/\/$/, '');
   }
 
   private headers(): Record<string, string> {

@@ -1,9 +1,8 @@
-import { Global, Module } from '@nestjs/common';
+import { Module } from '@nestjs/common';
 
 import { AI_PROVIDER } from '../domain/ai-provider.interface';
 import { AIProviderFactory } from './ai-provider.factory';
 
-@Global()
 @Module({
   providers: [
     AIProviderFactory,
