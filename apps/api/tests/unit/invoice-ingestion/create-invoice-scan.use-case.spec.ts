@@ -60,7 +60,7 @@ describe('CreateInvoiceScanUseCase', () => {
     expect(queue.add).toHaveBeenCalledWith(
       'scan',
       { scanId: 'scan-1', tenantId: 'tenant-1' },
-      expect.objectContaining({ jobId: 'invoice-scan:scan-1', attempts: 3 }),
+      expect.objectContaining({ jobId: 'invoice-scan-scan-1', attempts: 3 }),
     );
     expect(scan.data.id).toBe('scan-1');
   });

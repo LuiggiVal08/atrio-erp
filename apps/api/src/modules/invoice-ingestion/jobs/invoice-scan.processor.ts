@@ -93,7 +93,9 @@ export class InvoiceScanProcessor extends WorkerHost {
       const attempts = job.opts.attempts ?? 1;
       const isFinalAttempt = job.attemptsMade + 1 >= attempts;
 
-      this.logger.error(`Invoice scan ${scanId} failed (attempt ${job.attemptsMade + 1}/${attempts})`);
+      this.logger.error(
+        `Invoice scan ${scanId} failed (attempt ${job.attemptsMade + 1}/${attempts})`,
+      );
 
       if (isFinalAttempt) {
         await this.scans.update(tenantId, scanId, {
@@ -110,20 +112,14 @@ export class InvoiceScanProcessor extends WorkerHost {
     }
   }
 
-  private async notify(
-    tenantId: string,
-    scanId: string,
-    kind: 'ready' | 'failed',
-  ): Promise<void> {
+  private async notify(tenantId: string, scanId: string, kind: 'ready' | 'failed'): Promise<void> {
     try {
       await this.notifications.record({
         tenantId,
         category: 'SYSTEM',
         type: kind === 'ready' ? 'INVOICE_SCAN_READY' : 'INVOICE_SCAN_FAILED',
         titleKey:
-          kind === 'ready'
-            ? 'notifications.invoiceScan.ready'
-            : 'notifications.invoiceScan.failed',
+          kind === 'ready' ? 'notifications.invoiceScan.ready' : 'notifications.invoiceScan.failed',
         params: { scanId },
         entityType: 'invoice_scan',
         entityId: scanId,
@@ -131,7 +127,7 @@ export class InvoiceScanProcessor extends WorkerHost {
         dedupeKey: `invoice-scan:${scanId}:${kind}`,
         severity: kind === 'ready' ? 'INFO' : 'CRITICAL',
       });
-    } catch (error) {
+    } catch {
       this.logger.warn(`Could not record invoice scan notification: ${scanId}`);
     }
   }

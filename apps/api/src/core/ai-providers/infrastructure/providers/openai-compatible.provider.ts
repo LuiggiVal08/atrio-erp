@@ -70,7 +70,9 @@ export class OpenAICompatibleProvider implements AIProvider {
       });
       if (!response.ok) {
         const bodyText = await response.text().catch(() => '');
-        throw new Error(`OpenAI-compatible provider responded ${response.status}: ${bodyText.slice(0, 200)}`);
+        throw new Error(
+          `OpenAI-compatible provider responded ${response.status}: ${bodyText.slice(0, 200)}`,
+        );
       }
       const payload = await response.json();
       const content = payload.choices?.[0]?.message?.content ?? '';
@@ -119,7 +121,9 @@ export class OpenAICompatibleProvider implements AIProvider {
       });
       if (!response.ok) {
         const bodyText = await response.text().catch(() => '');
-        throw new Error(`OpenAI-compatible provider responded ${response.status}: ${bodyText.slice(0, 200)}`);
+        throw new Error(
+          `OpenAI-compatible provider responded ${response.status}: ${bodyText.slice(0, 200)}`,
+        );
       }
       const payload = await response.json();
       const content = payload.choices?.[0]?.message?.content;

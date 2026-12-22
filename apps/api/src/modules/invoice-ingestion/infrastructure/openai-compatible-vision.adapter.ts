@@ -84,7 +84,11 @@ export class OpenAiCompatibleVisionAdapter implements VisionExtractionAdapter {
   }
 
   private parseJson(content: string): Record<string, unknown> {
-    const trimmed = content.trim().replace(/^```(?:json)?/i, '').replace(/```$/, '').trim();
+    const trimmed = content
+      .trim()
+      .replace(/^```(?:json)?/i, '')
+      .replace(/```$/, '')
+      .trim();
     try {
       const parsed = JSON.parse(trimmed);
       if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {

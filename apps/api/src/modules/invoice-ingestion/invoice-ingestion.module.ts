@@ -12,8 +12,8 @@ import { InvoiceNormalizationService } from './application/invoice-normalization
 import { INVOICE_FILES_REPOSITORY } from './domain/invoice-file.repository.interface';
 import { INVOICE_SCANS_REPOSITORY } from './domain/invoice-scan.repository.interface';
 import { VISION_EXTRACTION_ADAPTER } from './domain/vision-extraction.adapter';
-import { InvoiceIngestionController } from './infrastructure/invoice-ingestion.controller';
 import { AIProviderVisionAdapter } from './infrastructure/ai-provider-vision.adapter';
+import { InvoiceIngestionController } from './infrastructure/invoice-ingestion.controller';
 import { InvoiceStorageService } from './infrastructure/invoice-storage.service';
 import { PrismaInvoiceFilesRepository } from './infrastructure/prisma-invoice-files.repository';
 import { PrismaInvoiceScanRepository } from './infrastructure/prisma-invoice-scan.repository';

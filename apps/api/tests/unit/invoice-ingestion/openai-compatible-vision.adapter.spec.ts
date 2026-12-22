@@ -57,9 +57,7 @@ describe('OpenAiCompatibleVisionAdapter', () => {
     expect((init as any).headers.Authorization).toBe('Bearer test-key');
     const body = JSON.parse((init as any).body);
     expect(body.model).toBe('nemotron-3.5-super-vl');
-    expect(body.messages[1].content[1].image_url.url).toBe(
-      'data:application/pdf;base64,JVBERg==',
-    );
+    expect(body.messages[1].content[1].image_url.url).toBe('data:application/pdf;base64,JVBERg==');
 
     expect(result.provider).toBe('openai-compatible');
     expect(result.model).toBe('nemotron-3.5-super-vl');
@@ -84,9 +82,11 @@ describe('OpenAiCompatibleVisionAdapter', () => {
   });
 
   it('throws when the content is not valid JSON', async () => {
-    global.fetch = jest.fn().mockResolvedValue(
-      jsonResponse({ choices: [{ message: { content: 'not json at all' } }] }),
-    ) as unknown as typeof fetch;
+    global.fetch = jest
+      .fn()
+      .mockResolvedValue(
+        jsonResponse({ choices: [{ message: { content: 'not json at all' } }] }),
+      ) as unknown as typeof fetch;
 
     await expect(adapter.extract(input)).rejects.toThrow(/invalid JSON/);
   });

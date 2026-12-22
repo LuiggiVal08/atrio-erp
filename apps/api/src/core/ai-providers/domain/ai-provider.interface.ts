@@ -5,9 +5,9 @@ export interface AIProviderConfig {
   baseUrl?: string;
   apiKey?: string;
   model?: string;
-  projectId?: string;        // Vertex: GCP project
-  location?: string;         // Vertex: region (us-central1, etc.)
-  credentials?: string;      // Vertex: JSON credentials (base64 o raw)
+  projectId?: string; // Vertex: GCP project
+  location?: string; // Vertex: region (us-central1, etc.)
+  credentials?: string; // Vertex: JSON credentials (base64 o raw)
 }
 
 export interface AIMessage {

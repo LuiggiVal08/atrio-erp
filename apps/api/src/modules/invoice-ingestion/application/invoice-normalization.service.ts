@@ -215,9 +215,7 @@ export class InvoiceNormalizationService {
     if (lastComma > -1 && lastDot > -1) {
       // Whichever separator comes last is the decimal one.
       text =
-        lastComma > lastDot
-          ? text.replace(/\./g, '').replace(',', '.')
-          : text.replace(/,/g, '');
+        lastComma > lastDot ? text.replace(/\./g, '').replace(',', '.') : text.replace(/,/g, '');
     } else if (lastComma > -1) {
       const decimals = text.length - lastComma - 1;
       // Money uses two decimals; a single three-digit group is a thousands separator.

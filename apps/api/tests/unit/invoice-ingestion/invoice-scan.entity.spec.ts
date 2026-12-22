@@ -1,4 +1,7 @@
-import { InvoiceScan, InvoiceScanData } from '../../../src/modules/invoice-ingestion/domain/invoice-scan.entity';
+import {
+  InvoiceScan,
+  InvoiceScanData,
+} from '../../../src/modules/invoice-ingestion/domain/invoice-scan.entity';
 
 function buildScan(overrides: Partial<InvoiceScanData> = {}): InvoiceScan {
   return new InvoiceScan({

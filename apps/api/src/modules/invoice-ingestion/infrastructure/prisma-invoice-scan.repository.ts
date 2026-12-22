@@ -28,7 +28,9 @@ export class PrismaInvoiceScanRepository implements InvoiceScanRepository {
   }
 
   async findById(tenantId: string, id: string): Promise<InvoiceScan | null> {
-    const row = await this.prisma.invoiceScan.findFirst({ where: { id, tenantId, deletedAt: null } });
+    const row = await this.prisma.invoiceScan.findFirst({
+      where: { id, tenantId, deletedAt: null },
+    });
     return row ? this.map(row) : null;
   }
 
@@ -39,11 +41,7 @@ export class PrismaInvoiceScanRepository implements InvoiceScanRepository {
     return row ? this.map(row) : null;
   }
 
-  async update(
-    tenantId: string,
-    id: string,
-    data: UpdateInvoiceScanInput,
-  ): Promise<InvoiceScan> {
+  async update(tenantId: string, id: string, data: UpdateInvoiceScanInput): Promise<InvoiceScan> {
     const existing = await this.prisma.invoiceScan.findFirst({
       where: { id, tenantId, deletedAt: null },
       select: { id: true },
@@ -58,9 +56,7 @@ export class PrismaInvoiceScanRepository implements InvoiceScanRepository {
         ...(data.status !== undefined ? { status: data.status } : {}),
         ...(data.provider !== undefined ? { provider: data.provider } : {}),
         ...(data.model !== undefined ? { model: data.model } : {}),
-        ...(data.rawExtraction !== undefined
-          ? { rawExtraction: data.rawExtraction as any }
-          : {}),
+        ...(data.rawExtraction !== undefined ? { rawExtraction: data.rawExtraction as any } : {}),
         ...(data.normalizedDraft !== undefined
           ? { normalizedDraft: data.normalizedDraft as any }
           : {}),

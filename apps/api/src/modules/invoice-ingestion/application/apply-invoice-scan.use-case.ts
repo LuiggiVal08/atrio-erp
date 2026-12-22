@@ -1,15 +1,20 @@
-import { Inject, Injectable, NotFoundException, UnprocessableEntityException } from '@nestjs/common';
+import {
+  Inject,
+  Injectable,
+  NotFoundException,
+  UnprocessableEntityException,
+} from '@nestjs/common';
 
 import { OperationIdempotencyService } from '@/common/idempotency/operation-idempotency.service';
 import { PrismaService } from '@/infrastructure/database/prisma.service';
 import { PurchaseOrderService } from '@/modules/purchasing/application/purchase-order.service';
 
-import { NormalizedDraft } from './invoice-normalization.service';
 import { InvoiceScan } from '../domain/invoice-scan.entity';
 import {
   INVOICE_SCANS_REPOSITORY,
   InvoiceScanRepository,
 } from '../domain/invoice-scan.repository.interface';
+import { NormalizedDraft } from './invoice-normalization.service';
 
 export interface ApplyInvoiceScanResult {
   scan: InvoiceScan;
@@ -60,11 +65,17 @@ export class ApplyInvoiceScanUseCase {
       tenantId,
       operationType: 'invoice-scan-apply',
       operationId: scanId,
-      payloadHash: OperationIdempotencyService.hashPayload({ scanId, tenantId, warehouseId: warehouseId ?? null }),
+      payloadHash: OperationIdempotencyService.hashPayload({
+        scanId,
+        tenantId,
+        warehouseId: warehouseId ?? null,
+      }),
     };
     const claimed = await this.idempotency.claim(claim);
     if (claimed.replay) {
-      const replay = OperationIdempotencyService.parseResult<ApplyInvoiceScanStoredResult>(claimed.resultRef);
+      const replay = OperationIdempotencyService.parseResult<ApplyInvoiceScanStoredResult>(
+        claimed.resultRef,
+      );
       if (replay) {
         const replayScan = await this.scans.findById(tenantId, scanId);
         return {
@@ -86,7 +97,11 @@ export class ApplyInvoiceScanUseCase {
           appliedDocumentId: existingOrder.documentId,
           error: null,
         });
-        const result = { scan: healed, purchaseOrderId: existingOrder.id, documentId: existingOrder.documentId };
+        const result = {
+          scan: healed,
+          purchaseOrderId: existingOrder.id,
+          documentId: existingOrder.documentId,
+        };
         await this.idempotency.complete(
           claim,
           JSON.stringify({
@@ -111,7 +126,11 @@ export class ApplyInvoiceScanUseCase {
         where: { tenantId, documentId: fresh.data.appliedDocumentId },
         select: { id: true, documentId: true },
       });
-      const result = { scan: fresh, purchaseOrderId: existing?.id ?? '', documentId: fresh.data.appliedDocumentId };
+      const result = {
+        scan: fresh,
+        purchaseOrderId: existing?.id ?? '',
+        documentId: fresh.data.appliedDocumentId,
+      };
       await this.idempotency.complete(
         claim,
         JSON.stringify({
@@ -171,7 +190,11 @@ export class ApplyInvoiceScanUseCase {
         },
       }),
       this.prisma.productSupplier.findMany({
-        where: { productId: { in: productIds }, partnerId: draft.supplier.matchedPartnerId, isActive: true },
+        where: {
+          productId: { in: productIds },
+          partnerId: draft.supplier.matchedPartnerId,
+          isActive: true,
+        },
         select: { productId: true },
       }),
     ]);
@@ -213,9 +236,7 @@ export class ApplyInvoiceScanUseCase {
 
     if (!resolvedWarehouseId) {
       await this.idempotency.release(claim);
-      throw new UnprocessableEntityException(
-        'A warehouse is required to apply the invoice scan.',
-      );
+      throw new UnprocessableEntityException('A warehouse is required to apply the invoice scan.');
     }
 
     const computedSubtotal = lines.reduce(
@@ -223,11 +244,15 @@ export class ApplyInvoiceScanUseCase {
       0,
     );
     const subtotal =
-      draft.totals?.subtotal != null && Number.isFinite(draft.totals.subtotal) && draft.totals.subtotal > 0
+      draft.totals?.subtotal != null &&
+      Number.isFinite(draft.totals.subtotal) &&
+      draft.totals.subtotal > 0
         ? draft.totals.subtotal
         : computedSubtotal;
     const taxAmount =
-      draft.totals?.taxAmount != null && Number.isFinite(draft.totals.taxAmount) && draft.totals.taxAmount >= 0
+      draft.totals?.taxAmount != null &&
+      Number.isFinite(draft.totals.taxAmount) &&
+      draft.totals.taxAmount >= 0
         ? draft.totals.taxAmount
         : 0;
     const computedTotal = subtotal + taxAmount;
@@ -236,9 +261,12 @@ export class ApplyInvoiceScanUseCase {
         ? draft.totals.total
         : computedTotal;
     const currencyRaw = (draft.invoice?.currency ?? tenant?.baseCurrency ?? 'VES').toUpperCase();
-    const currency = /^[A-Z]{3}$/.test(currencyRaw) ? currencyRaw : (tenant?.baseCurrency ?? 'VES').toUpperCase();
+    const currency = /^[A-Z]{3}$/.test(currencyRaw)
+      ? currencyRaw
+      : (tenant?.baseCurrency ?? 'VES').toUpperCase();
 
-    const issueDate = this.safeDate(draft.invoice?.issueDate) ?? new Date().toISOString().slice(0, 10);
+    const issueDate =
+      this.safeDate(draft.invoice?.issueDate) ?? new Date().toISOString().slice(0, 10);
     const expectedDate = this.safeDate(draft.invoice?.dueDate) ?? undefined;
     const exchangeRate =
       draft.invoice?.exchangeRate != null &&
@@ -261,8 +289,7 @@ export class ApplyInvoiceScanUseCase {
         expectedDate,
         manualRate: exchangeRate,
         rateReason: exchangeRate ? 'AI invoice scan (review required)' : undefined,
-        supplierQuoteReference:
-          draft.invoice?.invoiceNumber?.trim() || `invoice-scan:${scanId}`,
+        supplierQuoteReference: draft.invoice?.invoiceNumber?.trim() || `invoice-scan:${scanId}`,
         supplierTaxIdValue: draft.supplier.taxId ?? undefined,
         supplierTaxIdCountry: draft.supplier.taxIdCountry ?? undefined,
         supplierTaxIdType: draft.supplier.taxIdType ?? undefined,

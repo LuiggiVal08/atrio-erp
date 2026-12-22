@@ -1,8 +1,8 @@
 import { Injectable, Logger } from '@nestjs/common';
 
 import { AIProvider } from '../domain/ai-provider.interface';
-import { OpenAICompatibleProvider } from './providers/openai-compatible.provider';
 import { GoogleProvider } from './providers/google.provider';
+import { OpenAICompatibleProvider } from './providers/openai-compatible.provider';
 
 export type AIProviderName = 'openai-compatible' | 'google' | 'vertex';
 
@@ -40,7 +40,9 @@ export class AIProviderFactory {
         throw new Error(`Unknown AI provider: ${providerName}`);
     }
 
-    this.logger.log(`AI provider initialized: ${providerName} (model: ${config.model ?? 'default'})`);
+    this.logger.log(
+      `AI provider initialized: ${providerName} (model: ${config.model ?? 'default'})`,
+    );
     return this.instance;
   }
 

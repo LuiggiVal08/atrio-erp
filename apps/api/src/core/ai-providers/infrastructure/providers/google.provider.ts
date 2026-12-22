@@ -30,7 +30,10 @@ export class GoogleProvider implements AIProvider {
   constructor(config: AIProviderConfig) {
     this.config = {
       provider: config.provider ?? 'google',
-      baseUrl: config.baseUrl ?? process.env.AI_VISION_BASE_URL ?? 'https://generativelanguage.googleapis.com/v1beta',
+      baseUrl:
+        config.baseUrl ??
+        process.env.AI_VISION_BASE_URL ??
+        'https://generativelanguage.googleapis.com/v1beta',
       apiKey: config.apiKey ?? process.env.AI_VISION_API_KEY,
       model: config.model ?? process.env.AI_VISION_MODEL ?? 'gemini-3.5-flash-lite',
       projectId: config.projectId ?? process.env.AI_VERTEX_PROJECT_ID,
@@ -38,7 +41,9 @@ export class GoogleProvider implements AIProvider {
       credentials: config.credentials ?? process.env.AI_VERTEX_CREDENTIALS,
     };
     if (!this.config.apiKey && !this.config.credentials) {
-      throw new Error('AI_VISION_API_KEY or AI_VERTEX_CREDENTIALS is not configured for google provider');
+      throw new Error(
+        'AI_VISION_API_KEY or AI_VERTEX_CREDENTIALS is not configured for google provider',
+      );
     }
   }
 
@@ -68,7 +73,7 @@ export class GoogleProvider implements AIProvider {
     return `${base}${endpoint}`;
   }
 
-  private async request(path: string, body: unknown, useApiKey: boolean): Promise<any> {
+  private async request(path: string, body: unknown): Promise<any> {
     const url = this.buildUrl(path);
     const headers: Record<string, string> = { 'Content-Type': 'application/json' };
 
@@ -79,11 +84,7 @@ export class GoogleProvider implements AIProvider {
       }
     } else {
       // Generative Language: key como query param
-      const separator = url.includes('?') ? '&' : '?';
-      // La key ya puede estar en la URL si el usuario la puso en baseUrl; si no, la agregamos.
-      if (this.config.apiKey && !url.includes('key=')) {
-        // key se agrega en el fetch como query param separado abajo
-      }
+      // La key se agrega en el fetch como query param separado abajo
     }
 
     // Construir URL final con key para Generative Language
@@ -132,7 +133,7 @@ export class GoogleProvider implements AIProvider {
     };
 
     const model = this.config.model!;
-    const data = await this.request(`/models/${model}:generateContent`, body, true);
+    const data = await this.request(`/models/${model}:generateContent`, body);
 
     const text = data.candidates?.[0]?.content?.parts?.[0]?.text ?? '';
     return {
@@ -171,7 +172,7 @@ export class GoogleProvider implements AIProvider {
     };
 
     const model = this.config.model!;
-    const data = await this.request(`/models/${model}:generateContent`, body, true);
+    const data = await this.request(`/models/${model}:generateContent`, body);
 
     const text = data.candidates?.[0]?.content?.parts?.[0]?.text;
     if (!text) {

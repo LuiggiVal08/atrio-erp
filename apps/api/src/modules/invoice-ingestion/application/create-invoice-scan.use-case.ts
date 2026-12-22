@@ -1,13 +1,14 @@
-import { BadRequestException, Inject, Injectable } from '@nestjs/common';
-import { InjectQueue } from '@nestjs/bullmq';
-import { Queue } from 'bullmq';
 import { createHash, randomUUID } from 'crypto';
 
-import { InvoiceScan, InvoiceScanSourceType } from '../domain/invoice-scan.entity';
+import { InjectQueue } from '@nestjs/bullmq';
+import { BadRequestException, Inject, Injectable } from '@nestjs/common';
+import { Queue } from 'bullmq';
+
 import {
   INVOICE_FILES_REPOSITORY,
   InvoiceFilesRepository,
 } from '../domain/invoice-file.repository.interface';
+import { InvoiceScan, InvoiceScanSourceType } from '../domain/invoice-scan.entity';
 import {
   INVOICE_SCANS_REPOSITORY,
   InvoiceScanRepository,

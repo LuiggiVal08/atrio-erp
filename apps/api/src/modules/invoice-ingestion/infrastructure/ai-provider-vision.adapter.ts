@@ -1,11 +1,12 @@
 import { Injectable, Logger, Inject } from '@nestjs/common';
 
+import { AI_PROVIDER, AIProvider } from '@/core/ai-providers/domain/ai-provider.interface';
+
 import {
   VisionExtractionAdapter,
   VisionExtractionInput,
   VisionExtractionResult,
 } from '../domain/vision-extraction.adapter';
-import { AI_PROVIDER, AIProvider } from '@/core/ai-providers/domain/ai-provider.interface';
 
 @Injectable()
 export class AIProviderVisionAdapter implements VisionExtractionAdapter {
@@ -23,13 +24,19 @@ export class AIProviderVisionAdapter implements VisionExtractionAdapter {
     // Intentar parsear el texto como JSON (el modelo debería devolver JSON puro)
     let fields: Record<string, unknown>;
     try {
-      const trimmed = result.text.trim().replace(/^```(?:json)?/i, '').replace(/```$/, '').trim();
+      const trimmed = result.text
+        .trim()
+        .replace(/^```(?:json)?/i, '')
+        .replace(/```$/, '')
+        .trim();
       fields = JSON.parse(trimmed);
       if (!fields || typeof fields !== 'object' || Array.isArray(fields)) {
         throw new Error('Vision provider did not return a JSON object');
       }
     } catch (error) {
-      this.logger.warn(`Failed to parse vision response as JSON: ${(error as Error).message}. Raw: ${result.text.slice(0, 200)}`);
+      this.logger.warn(
+        `Failed to parse vision response as JSON: ${(error as Error).message}. Raw: ${result.text.slice(0, 200)}`,
+      );
       fields = { _raw_text: result.text, _parse_error: true };
     }
 

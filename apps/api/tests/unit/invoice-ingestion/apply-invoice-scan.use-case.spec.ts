@@ -60,15 +60,25 @@ describe('ApplyInvoiceScanUseCase', () => {
   beforeEach(() => {
     scans = {
       findById: jest.fn(),
-      update: jest.fn().mockImplementation(async (tenantId, id, data) => buildScan(data.status, draft)),
+      update: jest
+        .fn()
+        .mockImplementation(async (tenantId, id, data) => buildScan(data.status, draft)),
     };
     purchaseOrders = { create: jest.fn().mockResolvedValue({ id: 'po-1', documentId: 'doc-1' }) };
     prisma = {
-      tenant: { findUnique: jest.fn().mockResolvedValue({ baseCurrency: 'VES', defaultWarehouseId: 'wh-1' }) },
+      tenant: {
+        findUnique: jest
+          .fn()
+          .mockResolvedValue({ baseCurrency: 'VES', defaultWarehouseId: 'wh-1' }),
+      },
       warehouse: { findFirst: jest.fn().mockResolvedValue({ id: 'wh-1' }) },
       purchaseOrder: { findFirst: jest.fn(), findUnique: jest.fn() },
       product: {
-        findMany: jest.fn().mockResolvedValue([{ id: 'product-1', primarySupplierId: 'partner-1', name: 'Tornillo' }]),
+        findMany: jest
+          .fn()
+          .mockResolvedValue([
+            { id: 'product-1', primarySupplierId: 'partner-1', name: 'Tornillo' },
+          ]),
       },
       productSupplier: {
         findMany: jest.fn().mockResolvedValue([{ productId: 'product-1' }]),
@@ -170,10 +180,15 @@ describe('ApplyInvoiceScanUseCase', () => {
   it('handles replay path via idempotency claim', async () => {
     idempotency.claim.mockResolvedValue({
       replay: true,
-      resultRef: JSON.stringify({ scan: { id: 'scan-1', status: 'APPLIED' }, purchaseOrderId: 'po-1', documentId: 'doc-1' }),
+      resultRef: JSON.stringify({
+        scan: { id: 'scan-1', status: 'APPLIED' },
+        purchaseOrderId: 'po-1',
+        documentId: 'doc-1',
+      }),
     });
-    scans.findById.mockResolvedValueOnce(buildScan('READY_FOR_REVIEW', draft))
-                  .mockResolvedValueOnce(buildScan('APPLIED', draft));
+    scans.findById
+      .mockResolvedValueOnce(buildScan('READY_FOR_REVIEW', draft))
+      .mockResolvedValueOnce(buildScan('APPLIED', draft));
 
     const result = await useCase.execute('tenant-1', 'scan-1', 'user-1');
 

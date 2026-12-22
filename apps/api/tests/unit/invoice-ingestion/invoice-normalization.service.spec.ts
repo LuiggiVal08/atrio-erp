@@ -54,9 +54,7 @@ describe('InvoiceNormalizationService', () => {
   });
 
   it('falls back to a name match when the tax id is unknown', async () => {
-    prisma.partner.findFirst
-      .mockResolvedValueOnce(null)
-      .mockResolvedValueOnce({ id: 'partner-2' });
+    prisma.partner.findFirst.mockResolvedValueOnce(null).mockResolvedValueOnce({ id: 'partner-2' });
 
     const draft = await service.normalize(
       'tenant-1',
