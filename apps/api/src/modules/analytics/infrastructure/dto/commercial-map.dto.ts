@@ -51,6 +51,11 @@ export interface MapPointDto {
   address?: string;
   city?: string;
   state?: string;
+  warehousesCount?: number;
+  nearbyClientsCount?: number;
+  linkedVendorsCount?: number;
+  coverageLabel?: 'Alta' | 'Media' | 'Baja' | 'N/D';
+  coverageRadiusMeters?: number;
 }
 
 export interface HeatmapCellDto {
@@ -63,14 +68,37 @@ export interface HeatmapCellDto {
   value: number;
 }
 
+export interface ZoneRankingItemDto {
+  rank: number;
+  zoneLabel: string;
+  city?: string;
+  state?: string;
+  percent: number;
+  value: number;
+}
+
+export interface TopSalesFlowDto {
+  zoneLabel: string;
+  city?: string;
+  state?: string;
+  value: number;
+  percent: number;
+}
+
 export interface CommercialMapResponseDto {
   branches: MapPointDto[];
   vendors: MapPointDto[];
   clients: MapPointDto[];
   heatmap: HeatmapCellDto[];
+  zoneRanking: ZoneRankingItemDto[];
   summary: {
     totalPoints: number;
     mode: CommercialMapMode;
     withoutLocation: number;
+    branchesCount: number;
+    vendorsCount: number;
+    clientsGeoCount: number;
+    clientsWithoutLocation: number;
+    topSalesFlow: TopSalesFlowDto | null;
   };
 }
