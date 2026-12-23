@@ -86,7 +86,7 @@ export function Industrias({ locale }: { locale: Locale }) {
   const es = locale === 'es';
 
   return (
-    <section id="industrias" className="py-16 sm:py-24 px-4 sm:px-6 lg:px-8 border-t border-gray-200/70 dark:border-white/[0.06]">
+    <section id="industrias" className="py-16 sm:py-24 px-4 sm:px-6 lg:px-8 ">
       <div className="max-w-7xl mx-auto">
         <div className="max-w-2xl mb-12">
           <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-emeraldbrand-500/10 text-emeraldbrand-700 dark:text-emeraldbrand-300 border border-emeraldbrand-500/20 mb-4">

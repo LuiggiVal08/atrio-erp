@@ -158,7 +158,7 @@ export function LandingPage() {
   const dismissCookies = useCallback(() => setCookiesVisible(false), []);
 
   return (
-    <div className="min-h-[100svh] bg-stonewash-50 text-gray-900 antialiased dark:bg-obsidian-900 dark:text-slate-50">
+    <div className="min-h-[100svh] bg-stonewash-50 text-gray-900 antialiased dark:bg-obsidian-900 dark:text-slate-50 overflow-x-hidden">
       <style>{`
         section[id] { scroll-margin-top: 100px; }
         .reveal { opacity: 0; transform: translateY(18px); transition: opacity 600ms ease, transform 600ms ease; }

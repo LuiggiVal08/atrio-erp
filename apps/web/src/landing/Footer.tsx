@@ -236,7 +236,7 @@ export default function Footer({
   const openDemo = useDemoModalStore((state) => state.openDemo);
 
   return (
-    <footer className="pt-16 pb-10 px-4 sm:px-6 lg:px-8 border-t border-gray-200/70 dark:border-white/[0.06] bg-stonewash-100/50 dark:bg-obsidian-950">
+    <footer className="pt-16 pb-10 px-4 sm:px-6 lg:px-8  bg-stonewash-100/50 dark:bg-obsidian-950">
       <div className="max-w-7xl mx-auto">
         {/* Top CTA Row */}
         <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-6 mb-10">

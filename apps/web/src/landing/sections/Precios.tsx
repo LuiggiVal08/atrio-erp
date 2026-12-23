@@ -6,7 +6,7 @@ export function Precios({ locale }: { locale: Locale }) {
   const openDemo = useDemoModalStore((s) => s.openDemo);
 
   return (
-    <section id="precios" className="py-16 sm:py-24 px-4 sm:px-6 lg:px-8 border-t border-gray-200/70 dark:border-white/[0.06]">
+    <section id="precios" className="py-16 sm:py-24 px-4 sm:px-6 lg:px-8 ">
       <div className="max-w-7xl mx-auto">
         <div className="max-w-xl mb-12">
           <h2 className="text-3xl sm:text-4xl font-extrabold tracking-tight text-gray-900 dark:text-white">
