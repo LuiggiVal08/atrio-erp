@@ -160,7 +160,7 @@ export function LandingPage() {
   return (
     <div className="min-h-[100svh] bg-stonewash-50 text-gray-900 antialiased dark:bg-obsidian-900 dark:text-slate-50">
       <style>{`
-        section[id] { scroll-margin-top: 24px; }
+        section[id] { scroll-margin-top: 80px; }
         .reveal { opacity: 0; transform: translateY(18px); transition: opacity 600ms ease, transform 600ms ease; }
         .reveal.is-visible { opacity: 1; transform: none; }
         .step-enter { animation: step-enter 320ms ease both; }
