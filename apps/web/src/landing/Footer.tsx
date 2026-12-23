@@ -292,16 +292,16 @@ export default function Footer({
             <h4 className="font-bold text-gray-900 dark:text-white mb-3">{es ? 'Soporte' : 'Support'}</h4>
             <ul className="space-y-2 text-gray-600 dark:text-slate-400">
               <li><a href="#faq" className="hover:text-emeraldbrand-600 dark:hover:text-emeraldbrand-400 transition-colors">{es ? 'Preguntas frecuentes' : 'FAQ'}</a></li>
-              <li><a href="javascript:void(0)" className="hover:text-emeraldbrand-600 dark:hover:text-emeraldbrand-400 transition-colors">{es ? 'Solicitar demo' : 'Request demo'}</a></li>
-              <li><a href="javascript:void(0)" className="hover:text-emeraldbrand-600 dark:hover:text-emeraldbrand-400 transition-colors">{es ? 'Centro de ayuda' : 'Help center'}</a></li>
+              <li><button type="button" className="hover:text-emeraldbrand-600 dark:hover:text-emeraldbrand-400 transition-colors">{es ? 'Solicitar demo' : 'Request demo'}</button></li>
+              <li><button type="button" className="hover:text-emeraldbrand-600 dark:hover:text-emeraldbrand-400 transition-colors">{es ? 'Centro de ayuda' : 'Help center'}</button></li>
             </ul>
           </div>
           <div>
             <h4 className="font-bold text-gray-900 dark:text-white mb-3">{es ? 'Legal' : 'Legal'}</h4>
             <ul className="space-y-2 text-gray-600 dark:text-slate-400">
-              <li><a href="javascript:void(0)" className="hover:text-emeraldbrand-600 dark:hover:text-emeraldbrand-400 transition-colors">{es ? 'Términos de servicio' : 'Terms of service'}</a></li>
-              <li><a href="javascript:void(0)" className="hover:text-emeraldbrand-600 dark:hover:text-emeraldbrand-400 transition-colors">{es ? 'Política de privacidad' : 'Privacy policy'}</a></li>
-              <li><a href="javascript:void(0)" className="hover:text-emeraldbrand-600 dark:hover:text-emeraldbrand-400 transition-colors">{es ? 'Seguridad de datos' : 'Data security'}</a></li>
+              <li><button type="button" className="hover:text-emeraldbrand-600 dark:hover:text-emeraldbrand-400 transition-colors">{es ? 'Términos de servicio' : 'Terms of service'}</button></li>
+              <li><button type="button" className="hover:text-emeraldbrand-600 dark:hover:text-emeraldbrand-400 transition-colors">{es ? 'Política de privacidad' : 'Privacy policy'}</button></li>
+              <li><button type="button" className="hover:text-emeraldbrand-600 dark:hover:text-emeraldbrand-400 transition-colors">{es ? 'Seguridad de datos' : 'Data security'}</button></li>
             </ul>
           </div>
         </div>
