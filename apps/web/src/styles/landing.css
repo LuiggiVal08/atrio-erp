@@ -25,6 +25,19 @@
   --color-emeraldbrand-700: #047857;
 }
 
+/* Semantic accent surfaces for landing anchor/highlight cards */
+:root {
+  --landing-accent-surface: #11241e; /* deep green-graphite, used for dark anchor cards in both themes */
+  --landing-accent-surface-soft: #ecfdf5; /* emerald-tinted highlight (light) */
+  --landing-accent-border: rgba(5, 150, 105, 0.35);
+}
+
+.dark {
+  --landing-accent-surface: #11241e;
+  --landing-accent-surface-soft: #112a22; /* greenish dark highlight */
+  --landing-accent-border: rgba(16, 185, 129, 0.4);
+}
+
 /* Transiciones suaves globales para cambio de tema */
 body,
 header,

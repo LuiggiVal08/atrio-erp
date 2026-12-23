@@ -79,10 +79,10 @@ export function Dashboard({ locale }: { locale: Locale }) {
   return (
     <section id="dashboard" className="py-8 sm:py-12 px-4 sm:px-6 lg:px-8">
       <div className="max-w-7xl mx-auto">
-        <div className="rounded-3xl border border-gray-200/90 dark:border-white/[0.09] bg-white dark:bg-obsidian-850 shadow-2xl shadow-black/[0.07] dark:shadow-black/60 overflow-hidden">
+        <div className="rounded-3xl border border-gray-200/90 dark:border-white/[0.09] bg-white dark:bg-[#0f1917] shadow-2xl shadow-black/[0.07] dark:shadow-black/60 overflow-hidden">
           <div className="grid grid-cols-1 lg:grid-cols-12 min-h-[540px]">
             {/* Sidebar */}
-            <aside className="lg:col-span-2 border-b lg:border-b-0 lg:border-r border-gray-200/80 dark:border-white/[0.08] bg-gray-50/70 dark:bg-obsidian-900/80 p-4 flex flex-col justify-between gap-4">
+            <aside className="lg:col-span-2 border-b lg:border-b-0 lg:border-r border-gray-200/80 dark:border-white/[0.08] bg-gray-50/70 dark:bg-[#0b1413]/90 p-4 flex flex-col justify-between gap-4">
               <div>
                 <div className="flex items-center gap-2.5 px-2 py-1.5 mb-5">
                   <div className="w-7 h-7 rounded-lg bg-emeraldbrand-500/15 border border-emeraldbrand-500/30 flex items-center justify-center text-emeraldbrand-600 dark:text-emeraldbrand-400">
@@ -110,7 +110,7 @@ export function Dashboard({ locale }: { locale: Locale }) {
                 </nav>
               </div>
 
-              <div className="hidden lg:block p-3 rounded-2xl border border-gray-200/80 dark:border-white/[0.08] bg-white dark:bg-obsidian-850 text-[11px]">
+              <div className="hidden lg:block p-3 rounded-2xl border border-gray-200/80 dark:border-white/[0.08] bg-white dark:bg-[#0f1917] text-[11px]">
                 <p className="text-gray-500 dark:text-slate-400">{es ? 'Tasa oficial BCV' : 'Official BCV rate'}</p>
                 <p className="text-sm font-extrabold text-emeraldbrand-600 dark:text-emeraldbrand-400 mt-0.5">
                   36.50 Bs. / USD
@@ -133,29 +133,29 @@ export function Dashboard({ locale }: { locale: Locale }) {
                     {es ? 'Vista activa: ' : 'Active view: '}<strong className="text-gray-800 dark:text-slate-200">{activeTab}</strong>
                   </p>
                 </div>
-                <button type="button" className="px-4 py-2 rounded-xl text-xs font-semibold border border-gray-200 dark:border-white/10 bg-gray-50 dark:bg-white/[0.04] text-gray-700 dark:text-slate-200 hover:border-emeraldbrand-500/40 transition-colors cursor-pointer">
+                <button type="button" className="px-4 py-2 rounded-xl text-xs font-semibold border border-gray-200 dark:border-white/10 bg-gray-50 dark:bg-[#10201d] text-gray-700 dark:text-slate-200 hover:border-emeraldbrand-500/40 transition-colors cursor-pointer">
                   {es ? 'Solicitar demo en vivo' : 'Request live demo'}
                 </button>
               </div>
 
               {/* 4 KPI Cards */}
               <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
-                <div className="p-4 rounded-2xl border border-gray-200/80 dark:border-white/[0.08] bg-gray-50/60 dark:bg-obsidian-900/70">
+                <div className="p-4 rounded-2xl border border-gray-200/80 dark:border-white/[0.08] bg-gray-50/60 dark:bg-[#0f1917]">
                   <p className="text-[11px] font-medium text-gray-500 dark:text-slate-400">{es ? 'Ventas Hoy' : 'Sales Today'}</p>
                   <p className="text-2xl font-extrabold text-gray-900 dark:text-white mt-1">US$ 1,240</p>
                   <p className="text-[11px] font-semibold text-emeraldbrand-600 dark:text-emeraldbrand-400 mt-1">+12.4% vs. ayer</p>
                 </div>
-                <div className="p-4 rounded-2xl border border-gray-200/80 dark:border-white/[0.08] bg-gray-50/60 dark:bg-obsidian-900/70">
+                <div className="p-4 rounded-2xl border border-gray-200/80 dark:border-white/[0.08] bg-gray-50/60 dark:bg-[#0f1917]">
                   <p className="text-[11px] font-medium text-gray-500 dark:text-slate-400">{es ? 'Operaciones' : 'Operations'}</p>
                   <p className="text-2xl font-extrabold text-gray-900 dark:text-white mt-1">42</p>
                   <p className="text-[11px] text-gray-500 dark:text-slate-400 mt-1">Ticket prom. US$ 29.52</p>
                 </div>
-                <div className="p-4 rounded-2xl border border-gray-200/80 dark:border-white/[0.08] bg-gray-50/60 dark:bg-obsidian-900/70">
+                <div className="p-4 rounded-2xl border border-gray-200/80 dark:border-white/[0.08] bg-gray-50/60 dark:bg-[#0f1917]">
                   <p className="text-[11px] font-medium text-gray-500 dark:text-slate-400">{es ? 'Tasa BCV' : 'BCV Rate'}</p>
                   <p className="text-2xl font-extrabold text-emeraldbrand-600 dark:text-emeraldbrand-400 mt-1">36.50 Bs.</p>
                   <p className="text-[11px] text-gray-500 dark:text-slate-400 mt-1">{es ? 'Sincronizada hoy' : 'Synced today'}</p>
                 </div>
-                <div className="p-4 rounded-2xl border border-gray-200/80 dark:border-white/[0.08] bg-gray-50/60 dark:bg-obsidian-900/70">
+                <div className="p-4 rounded-2xl border border-gray-200/80 dark:border-white/[0.08] bg-gray-50/60 dark:bg-[#0f1917]">
                   <p className="text-[11px] font-medium text-gray-500 dark:text-slate-400">{es ? 'Stock en Alerta' : 'Low Stock Alert'}</p>
                   <p className="text-2xl font-extrabold text-rose-600 dark:text-rose-400 mt-1">3</p>
                   <p className="text-[11px] text-gray-500 dark:text-slate-400 mt-1">{es ? 'Requieren reposición' : 'Need restock'}</p>
@@ -165,7 +165,7 @@ export function Dashboard({ locale }: { locale: Locale }) {
               {/* Chart + Suggested Stock Order */}
               <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
                 {/* Area Chart */}
-                <div className="lg:col-span-8 p-5 rounded-2xl border border-gray-200/80 dark:border-white/[0.08] bg-gray-50/50 dark:bg-obsidian-900/60">
+                <div className="lg:col-span-8 p-5 rounded-2xl border border-gray-200/80 dark:border-white/[0.08] bg-gray-50/50 dark:bg-[#0f1917]">
                   <div className="flex items-start justify-between gap-2 mb-4">
                     <div>
                       <p className="text-xs font-medium text-gray-500 dark:text-slate-400">{es ? 'Ventas del día' : 'Sales today'}</p>
@@ -222,9 +222,9 @@ export function Dashboard({ locale }: { locale: Locale }) {
 
               {/* Live Stock Table */}
               <div className="rounded-2xl border border-gray-200/80 dark:border-white/[0.08] overflow-hidden">
-                <div className="px-4 py-3 bg-gray-50/70 dark:bg-obsidian-900/70 border-b border-gray-200/80 dark:border-white/[0.08] flex flex-wrap items-center justify-between gap-3">
+                <div className="px-4 py-3 bg-gray-50/70 dark:bg-[#0f1917] border-b border-gray-200/80 dark:border-white/[0.08] flex flex-wrap items-center justify-between gap-3">
                   <h3 className="text-xs font-bold text-gray-900 dark:text-white">{es ? 'Stock y Caja en Tiempo Real' : 'Stock and Cash in Real Time'}</h3>
-                  <div className="inline-flex items-center gap-1 p-1 rounded-full bg-gray-200/70 dark:bg-obsidian-950/70 text-[11px]">
+                  <div className="inline-flex items-center gap-1 p-1 rounded-full bg-gray-200/70 dark:bg-[#0a1413] text-[11px]">
                     {FILTER_KEYS.map((f) => {
                       const active = filter === f;
                       return (
@@ -235,8 +235,8 @@ export function Dashboard({ locale }: { locale: Locale }) {
                           onClick={() => setFilter(f)}
                           className={`filter-pill px-3 py-1 rounded-full font-medium cursor-pointer transition-colors ${
                             active
-                              ? 'bg-white dark:bg-obsidian-700 text-gray-900 dark:text-white shadow-sm font-semibold'
-                              : 'bg-gray-50/30 dark:bg-obsidian-900/50 text-gray-600 dark:text-slate-400 font-medium'
+                              ? 'bg-white dark:bg-[#16302b] text-gray-900 dark:text-white shadow-sm font-semibold'
+                              : 'bg-gray-50/30 dark:bg-[#0f1917] text-gray-600 dark:text-slate-400 font-medium'
                           }`}
                         >
                           {es ? f : f === 'Todo' ? 'All' : f === 'Bajo' ? 'Low' : f === 'Moderado' ? 'Moderate' : 'Normal'}
@@ -247,7 +247,7 @@ export function Dashboard({ locale }: { locale: Locale }) {
                 </div>
                 <div className="overflow-x-auto">
                   <table className="w-full text-left text-xs">
-                    <thead className="bg-gray-50/50 dark:bg-obsidian-900/40 text-gray-500 dark:text-slate-400 border-b border-gray-200/70 dark:border-white/[0.06]">
+                    <thead className="bg-gray-50/50 dark:bg-[#0f1917]/80 text-gray-500 dark:text-slate-400 border-b border-gray-200/70 dark:border-white/[0.06]">
                       <tr>
                         <th className="py-2.5 px-4 font-semibold">{es ? 'Producto' : 'Product'}</th>
                         <th className="py-2.5 px-4 font-semibold text-center">{es ? 'Stock' : 'Stock'}</th>

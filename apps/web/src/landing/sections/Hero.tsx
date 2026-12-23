@@ -77,7 +77,7 @@ export function Hero({ locale }: { locale: Locale }) {
           {/* Right Column: Floating Glassmorphism Status Chips */}
           <div className="lg:col-span-5 flex flex-col gap-3.5 items-start lg:items-end justify-center pt-2 lg:pt-0">
             {/* Chip 1 */}
-            <div className="animate-float-1 w-full sm:w-auto sm:min-w-[265px] lg:mr-8 flex items-center gap-3 px-4 py-3.5 rounded-2xl backdrop-blur-xl bg-white/80 dark:bg-obsidian-800/75 border border-gray-200/80 dark:border-white/[0.12] shadow-lg shadow-black/[0.05] dark:shadow-black/40">
+            <div className="animate-float-1 w-full sm:w-auto sm:min-w-[265px] lg:mr-8 flex items-center gap-3 px-4 py-3.5 rounded-2xl backdrop-blur-xl bg-white/80 dark:bg-[#0d1916]/80 border border-gray-200/80 dark:border-emeraldbrand-400/20 shadow-lg shadow-black/[0.05] dark:shadow-black/40">
               <div className="w-9 h-9 rounded-xl bg-emeraldbrand-500/15 text-emeraldbrand-600 dark:text-emeraldbrand-400 flex items-center justify-center shrink-0">
                 <CreditCard className="w-4 h-4" />
               </div>
@@ -93,7 +93,7 @@ export function Hero({ locale }: { locale: Locale }) {
             </div>
 
             {/* Chip 2 */}
-            <div className="animate-float-2 w-full sm:w-auto sm:min-w-[265px] flex items-center gap-3 px-4 py-3.5 rounded-2xl backdrop-blur-xl bg-white/80 dark:bg-obsidian-800/75 border border-gray-200/80 dark:border-white/[0.12] shadow-lg shadow-black/[0.05] dark:shadow-black/40">
+            <div className="animate-float-2 w-full sm:w-auto sm:min-w-[265px] flex items-center gap-3 px-4 py-3.5 rounded-2xl backdrop-blur-xl bg-white/80 dark:bg-[#0d1916]/80 border border-gray-200/80 dark:border-emeraldbrand-400/20 shadow-lg shadow-black/[0.05] dark:shadow-black/40">
               <div className="w-9 h-9 rounded-xl bg-amber-500/15 text-amber-600 dark:text-amber-400 flex items-center justify-center shrink-0">
                 <PackageMinus className="w-4 h-4" />
               </div>
@@ -111,7 +111,7 @@ export function Hero({ locale }: { locale: Locale }) {
             </div>
 
             {/* Chip 3 */}
-            <div className="animate-float-3 w-full sm:w-auto sm:min-w-[265px] lg:mr-12 flex items-center gap-3 px-4 py-3.5 rounded-2xl backdrop-blur-xl bg-white/80 dark:bg-obsidian-800/75 border border-gray-200/80 dark:border-white/[0.12] shadow-lg shadow-black/[0.05] dark:shadow-black/40">
+            <div className="animate-float-3 w-full sm:w-auto sm:min-w-[265px] lg:mr-12 flex items-center gap-3 px-4 py-3.5 rounded-2xl backdrop-blur-xl bg-white/80 dark:bg-[#0d1916]/80 border border-gray-200/80 dark:border-emeraldbrand-400/20 shadow-lg shadow-black/[0.05] dark:shadow-black/40">
               <div className="w-9 h-9 rounded-xl bg-emeraldbrand-500/15 text-emeraldbrand-600 dark:text-emeraldbrand-400 flex items-center justify-center shrink-0">
                 <FileCheck2 className="w-4 h-4" />
               </div>

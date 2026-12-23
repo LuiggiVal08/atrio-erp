@@ -67,14 +67,14 @@ export function TresPasos({ locale }: { locale: Locale }) {
                   className={`step-card w-full text-left p-5 rounded-2xl border transition-all cursor-pointer ${
                     active
                       ? 'active border-emeraldbrand-500/40 bg-emeraldbrand-50/50 dark:bg-emeraldbrand-500/[0.08]'
-                      : 'border-gray-200/80 dark:border-white/[0.08] bg-white dark:bg-obsidian-850 hover:border-emeraldbrand-500/30'
+                      : 'border-gray-200/80 dark:border-white/10 bg-white dark:bg-[#0f1917] hover:border-emeraldbrand-500/30'
                   }`}
                 >
                   <div className="flex items-center justify-between gap-2 mb-1.5">
                     <span className={`text-xs font-bold tracking-wide ${active ? 'text-emeraldbrand-700 dark:text-emeraldbrand-400' : 'text-gray-500 dark:text-slate-400'}`}>
                       {`0${idx + 1} • ${es ? ['MOSTRADOR', 'INVENTARIO', 'CONTROL FISCAL'][idx] : ['COUNTER', 'INVENTORY', 'FISCAL CONTROL'][idx]}`}
                     </span>
-                    <span className="text-[11px] font-mono px-2 py-0.5 rounded-full bg-gray-100 dark:bg-obsidian-900/70 text-gray-600 dark:text-slate-300 border border-gray-200 dark:border-white/10">
+                    <span className="text-[11px] font-mono px-2 py-0.5 rounded-full bg-gray-100 dark:bg-[#0f1917] text-gray-600 dark:text-slate-300 border border-gray-200 dark:border-white/10">
                       {step.duration}
                     </span>
                   </div>

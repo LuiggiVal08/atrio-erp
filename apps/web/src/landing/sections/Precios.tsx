@@ -29,7 +29,7 @@ export function Precios({ locale }: { locale: Locale }) {
 
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6 items-stretch">
           {/* Plan Básico */}
-          <div className="p-7 rounded-3xl border border-gray-200 dark:border-white/[0.08] bg-white dark:bg-obsidian-850 flex flex-col justify-between">
+          <div className="p-7 rounded-3xl border border-slate-200/90 dark:border-white/10 bg-white dark:bg-[#101615] flex flex-col justify-between">
             <div>
               <h3 className="text-base font-bold text-gray-900 dark:text-white">{es ? 'Básico' : 'Basic'}</h3>
               <p className="text-xs text-gray-500 dark:text-slate-400 mt-1">{es ? 'Ideal para validar tu primer mostrador.' : 'Ideal to validate your first counter.'}</p>
@@ -49,22 +49,22 @@ export function Precios({ locale }: { locale: Locale }) {
           </div>
 
           {/* Plan Profesional (Destacado) */}
-          <div className="relative p-7 rounded-3xl border-2 border-emeraldbrand-500 bg-emeraldbrand-50/40 dark:bg-obsidian-800 shadow-xl shadow-emeraldbrand-500/10 dark:shadow-emeraldbrand-500/5 flex flex-col justify-between">
+          <div className="relative p-7 rounded-3xl border-2 border-emeraldbrand-600/35 dark:border-emeraldbrand-500/40 bg-emeraldbrand-50 dark:bg-[var(--landing-accent-surface-soft)] shadow-xl shadow-emeraldbrand-600/10 dark:shadow-emeraldbrand-500/10 flex flex-col justify-between">
             <span className="absolute -top-3.5 right-6 px-3 py-1 rounded-full text-[11px] font-bold bg-emeraldbrand-500 text-obsidian-950 uppercase tracking-wide">
               {es ? 'Más popular' : 'Most popular'}
             </span>
             <div>
               <h3 className="text-base font-bold text-gray-900 dark:text-white">{es ? 'Profesional' : 'Professional'}</h3>
-              <p className="text-xs text-gray-600 dark:text-slate-400 mt-1">{es ? 'Todo lo necesario para operar con control fiscal.' : 'Everything needed to operate with fiscal control.'}</p>
+              <p className="text-xs text-gray-600 dark:text-slate-300 mt-1">{es ? 'Todo lo necesario para operar con control fiscal.' : 'Everything needed to operate with fiscal control.'}</p>
               <div className="mt-6 flex items-baseline gap-1">
                 <span className="text-4xl font-extrabold text-gray-900 dark:text-white">$39</span>
                 <span className="text-sm text-gray-500 dark:text-slate-400">/mes</span>
               </div>
               <ul className="mt-6 space-y-3 text-sm text-gray-700 dark:text-slate-200">
-                <li className="flex items-center gap-2.5"><span className="text-emeraldbrand-500">✓</span> {es ? 'Multimoneda' : 'Multi-currency'}</li>
-                <li className="flex items-center gap-2.5"><span className="text-emeraldbrand-500">✓</span> {es ? 'Inventario avanzado' : 'Advanced inventory'}</li>
-                <li className="flex items-center gap-2.5"><span className="text-emeraldbrand-500">✓</span> {es ? 'Facturación fiscal' : 'Fiscal invoicing'}</li>
-                <li className="flex items-center gap-2.5"><span className="text-emeraldbrand-500">✓</span> {es ? 'Control de tasa BCV' : 'BCV rate control'}</li>
+                <li className="flex items-center gap-2.5"><span className="text-emeraldbrand-600 dark:text-emeraldbrand-400">✓</span> {es ? 'Multimoneda' : 'Multi-currency'}</li>
+                <li className="flex items-center gap-2.5"><span className="text-emeraldbrand-600 dark:text-emeraldbrand-400">✓</span> {es ? 'Inventario avanzado' : 'Advanced inventory'}</li>
+                <li className="flex items-center gap-2.5"><span className="text-emeraldbrand-600 dark:text-emeraldbrand-400">✓</span> {es ? 'Facturación fiscal' : 'Fiscal invoicing'}</li>
+                <li className="flex items-center gap-2.5"><span className="text-emeraldbrand-600 dark:text-emeraldbrand-400">✓</span> {es ? 'Control de tasa BCV' : 'BCV rate control'}</li>
               </ul>
             </div>
             <button type="button" onClick={openDemo} className="mt-8 w-full py-2.5 rounded-xl text-sm font-semibold bg-gray-900 text-white hover:bg-gray-800 dark:bg-emeraldbrand-500 dark:text-obsidian-950 dark:hover:bg-emeraldbrand-400 transition-colors cursor-pointer">
@@ -73,7 +73,7 @@ export function Precios({ locale }: { locale: Locale }) {
           </div>
 
           {/* Plan Enterprise */}
-          <div className="p-7 rounded-3xl border border-gray-200 dark:border-white/[0.08] bg-white dark:bg-obsidian-850 flex flex-col justify-between">
+          <div className="p-7 rounded-3xl border border-slate-200/90 dark:border-white/10 bg-white dark:bg-[#101615] flex flex-col justify-between">
             <div>
               <h3 className="text-base font-bold text-gray-900 dark:text-white">{es ? 'Enterprise' : 'Enterprise'}</h3>
               <p className="text-xs text-gray-500 dark:text-slate-400 mt-1">{es ? 'Para cadenas y operaciones multi-sede.' : 'For chains and multi-site operations.'}</p>
