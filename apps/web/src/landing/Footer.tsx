@@ -1,5 +1,6 @@
 import { X } from 'lucide-react';
 import { useEffect, useState } from 'react';
+import { useDemoModalStore } from '@/landing/store/demo-modal-store';
 
 type Locale = 'es' | 'en';
 type LegalKind = 'terms' | 'privacy';
@@ -232,6 +233,7 @@ export default function Footer({
   locale: Locale;
 }) {
   const es = locale === 'es';
+  const openDemo = useDemoModalStore((state) => state.openDemo);
 
   return (
     <footer className="pt-16 pb-10 px-4 sm:px-6 lg:px-8 border-t border-gray-200/70 dark:border-white/[0.06] bg-stonewash-100/50 dark:bg-obsidian-950">
@@ -241,7 +243,11 @@ export default function Footer({
           <h2 className="max-w-xl text-2xl sm:text-4xl font-extrabold tracking-tight text-gray-900 dark:text-white">
             {es ? 'No vuelvas a decir "no hay sistema" ni "se agotó" jamás.' : 'Never say "no system" or "sold out" ever again.'}
           </h2>
-          <button type="button" className="shrink-0 px-6 py-3 rounded-xl text-sm font-semibold bg-gray-900 text-white hover:bg-gray-800 dark:bg-emeraldbrand-500 dark:text-obsidian-950 dark:hover:bg-emeraldbrand-400 transition-colors cursor-pointer">
+          <button
+            type="button"
+            className="shrink-0 px-6 py-3 rounded-xl text-sm font-semibold bg-emeraldbrand-500 text-obsidian-950 hover:bg-emeraldbrand-400 transition-colors cursor-pointer"
+            onClick={openDemo}
+          >
             {es ? 'Solicitar demo' : 'Request demo'}
           </button>
         </div>

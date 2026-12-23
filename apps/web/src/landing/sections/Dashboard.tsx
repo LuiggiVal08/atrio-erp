@@ -236,7 +236,7 @@ export function Dashboard({ locale }: { locale: Locale }) {
                           className={`filter-pill px-3 py-1 rounded-full font-medium cursor-pointer transition-colors ${
                             active
                               ? 'bg-white dark:bg-obsidian-700 text-gray-900 dark:text-white shadow-sm font-semibold'
-                              : 'text-gray-600 dark:text-slate-400 font-medium'
+                              : 'bg-gray-50/30 dark:bg-obsidian-900/50 text-gray-600 dark:text-slate-400 font-medium'
                           }`}
                         >
                           {es ? f : f === 'Todo' ? 'All' : f === 'Bajo' ? 'Low' : f === 'Moderado' ? 'Moderate' : 'Normal'}

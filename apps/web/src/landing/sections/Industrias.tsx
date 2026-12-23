@@ -123,16 +123,16 @@ export function Industrias({ locale }: { locale: Locale }) {
                 }}
               >
                 {hasImg && (
-                  <div className="absolute inset-0 bg-black/[0.55] dark:bg-black/[0.65]" />
+                  <div className="absolute inset-0 bg-white/[0.72] dark:bg-black/[0.65]" />
                 )}
                 <div className="relative z-10">
                   <div className="w-11 h-11 rounded-2xl bg-emeraldbrand-500/10 text-emeraldbrand-600 dark:text-emeraldbrand-400 flex items-center justify-center mb-4">
                     <Icon className="w-5 h-5" />
                   </div>
-                  <h3 className={`text-lg font-bold ${hasImg ? 'text-white' : 'text-gray-900 dark:text-white'}`}>
+                  <h3 className="text-lg font-bold text-gray-900 dark:text-white">
                     {es ? ind.titleEs : ind.titleEn}
                   </h3>
-                  <p className={`text-sm ${hasImg ? 'text-slate-200' : 'text-gray-600 dark:text-slate-400'} mt-1.5`}>
+                  <p className="text-sm text-gray-700 dark:text-slate-200 mt-1.5">
                     {es ? ind.detailEs : ind.detailEn}
                   </p>
                 </div>

@@ -55,7 +55,7 @@ export function Hero({ locale }: { locale: Locale }) {
               </button>
               <a
                 href="#tres-pasos"
-                className="inline-flex items-center gap-2 px-6 py-3 rounded-full text-sm font-semibold border border-gray-300 dark:border-white/15 bg-white/70 dark:bg-white/[0.04] text-gray-800 dark:text-slate-100 hover:bg-white dark:hover:bg-white/[0.08] backdrop-blur-md transition-all"
+                className="inline-flex items-center gap-2 px-6 py-3 rounded-full text-sm font-semibold border border-gray-300 dark:border-white/15 bg-white/70 dark:bg-white/[0.04] text-gray-800 dark:text-slate-100 hover:bg-white dark:hover:bg-white/[0.12] dark:hover:border-white/[0.20] backdrop-blur-md transition-all"
               >
                 {es ? 'Ver cómo funciona' : 'See how it works'}
               </a>
