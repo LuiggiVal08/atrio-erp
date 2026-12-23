@@ -195,17 +195,29 @@ export function LandingPage() {
       <main id="landing-main">
         <Hero locale={locale} />
         <Dashboard locale={locale} />
-        <hr className="border-slate-200/80 dark:border-white/10 my-0" />
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+  <hr className="border-slate-400/60 dark:border-white/10 my-0" />
+</div>
         <TresPasos locale={locale} />
-        <hr className="border-slate-200/80 dark:border-white/10 my-0" />
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+  <hr className="border-slate-400/60 dark:border-white/10 my-0" />
+</div>
         <Industrias locale={locale} />
-        <hr className="border-slate-200/80 dark:border-white/10 my-0" />
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+  <hr className="border-slate-400/60 dark:border-white/10 my-0" />
+</div>
         <Modulos locale={locale} />
-        <hr className="border-slate-200/80 dark:border-white/10 my-0" />
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+  <hr className="border-slate-400/60 dark:border-white/10 my-0" />
+</div>
         <Precios locale={locale} />
-        <hr className="border-slate-200/80 dark:border-white/10 my-0" />
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+  <hr className="border-slate-400/60 dark:border-white/10 my-0" />
+</div>
         <Faq locale={locale} />
-        <hr className="border-slate-200/80 dark:border-white/10 my-0" />
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+  <hr className="border-slate-400/60 dark:border-white/10 my-0" />
+</div>
         <Contacto locale={locale} />
       </main>
       <Footer locale={locale} />
