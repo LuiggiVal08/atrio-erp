@@ -10,7 +10,15 @@ export function Precios({ locale }: { locale: Locale }) {
       <div className="max-w-7xl mx-auto">
         <div className="max-w-xl mb-12">
           <h2 className="text-3xl sm:text-4xl font-extrabold tracking-tight text-gray-900 dark:text-white">
-            {es ? 'Precios por tienda.<br />Gratis para la primera.' : 'Pricing per store.<br />Free for the first one.'}
+            {es ? (
+              <>
+                Precios por tienda.<br /> Gratis para la primera.
+              </>
+            ) : (
+              <>
+                Pricing per store.<br /> Free for the first one.
+              </>
+            )}
           </h2>
           <p className="mt-3 text-base text-gray-600 dark:text-slate-400">
             {es
