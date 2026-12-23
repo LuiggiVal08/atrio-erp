@@ -1,7 +1,9 @@
-import type { Locale } from './types';
-import { useState } from 'react';
 import { PlayCircle, Play, Video } from 'lucide-react';
+import { useState } from 'react';
+
 import { useDemoModalStore } from '@/landing/store/demo-modal-store';
+
+import type { Locale } from './types';
 
 const stepData = [
   {
@@ -24,7 +26,8 @@ const stepData = [
     bar: 'atrio-erp.app/invoices — Paso 03',
     titleEs: 'Comprobante fiscal y tasa BCV',
     titleEn: 'Fiscal receipt and BCV rate',
-    descEs: 'Visualiza la emisión automática con IVA, correlativo fiscal y conversión en bolívares.',
+    descEs:
+      'Visualiza la emisión automática con IVA, correlativo fiscal y conversión en bolívares.',
     descEn: 'View automatic issuance with VAT, fiscal correlative and bolívar conversion.',
     duration: '0:50',
   },
@@ -71,7 +74,9 @@ export function TresPasos({ locale }: { locale: Locale }) {
                   }`}
                 >
                   <div className="flex items-center justify-between gap-2 mb-1.5">
-                    <span className={`text-xs font-bold tracking-wide ${active ? 'text-emeraldbrand-700 dark:text-emeraldbrand-400' : 'text-gray-500 dark:text-slate-400'}`}>
+                    <span
+                      className={`text-xs font-bold tracking-wide ${active ? 'text-emeraldbrand-700 dark:text-emeraldbrand-400' : 'text-gray-500 dark:text-slate-400'}`}
+                    >
                       {`0${idx + 1} • ${es ? ['MOSTRADOR', 'INVENTARIO', 'CONTROL FISCAL'][idx] : ['COUNTER', 'INVENTORY', 'FISCAL CONTROL'][idx]}`}
                     </span>
                     <span className="text-[11px] font-mono px-2 py-0.5 rounded-full bg-gray-100 dark:bg-[#0f1917] text-gray-600 dark:text-slate-300 border border-gray-200 dark:border-white/10">
@@ -98,7 +103,10 @@ export function TresPasos({ locale }: { locale: Locale }) {
                   <span className="w-2.5 h-2.5 rounded-full bg-rose-400/90" />
                   <span className="w-2.5 h-2.5 rounded-full bg-amber-400/90" />
                   <span className="w-2.5 h-2.5 rounded-full bg-emeraldbrand-400/90" />
-                  <span id="recordlyBarTitle" className="ml-3 text-xs font-medium text-gray-500 dark:text-slate-400 truncate">
+                  <span
+                    id="recordlyBarTitle"
+                    className="ml-3 text-xs font-medium text-gray-500 dark:text-slate-400 truncate"
+                  >
                     {stepData[activeStep].bar}
                   </span>
                 </div>
@@ -134,7 +142,10 @@ export function TresPasos({ locale }: { locale: Locale }) {
                     <Video className="w-3.5 h-3.5 text-emeraldbrand-400" />
                     1080p • 60fps
                   </span>
-                  <span id="recordlyDuration" className="px-2.5 py-1 rounded-full bg-black/50 border border-white/10 backdrop-blur-md">
+                  <span
+                    id="recordlyDuration"
+                    className="px-2.5 py-1 rounded-full bg-black/50 border border-white/10 backdrop-blur-md"
+                  >
                     {stepData[activeStep].duration}
                   </span>
                 </div>
@@ -146,5 +157,3 @@ export function TresPasos({ locale }: { locale: Locale }) {
     </section>
   );
 }
-
-

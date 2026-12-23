@@ -1,5 +1,6 @@
-import type { Locale } from './types';
 import { Store, Wrench, Pill, Coffee, Settings, Building2 } from 'lucide-react';
+
+import type { Locale } from './types';
 
 type Industry = {
   id: string;
@@ -9,7 +10,13 @@ type Industry = {
   detailEn: string;
   pillEs: string;
   pillEn: string;
-  icon: typeof Store | typeof Wrench | typeof Pill | typeof Coffee | typeof Settings | typeof Building2;
+  icon:
+    | typeof Store
+    | typeof Wrench
+    | typeof Pill
+    | typeof Coffee
+    | typeof Settings
+    | typeof Building2;
   img?: string;
 };
 
@@ -18,8 +25,10 @@ const industries: Industry[] = [
     id: 'retail',
     titleEs: 'Retail y Minimarkets',
     titleEn: 'Retail and Minimarkets',
-    detailEs: 'Cobro ágil con lector de código de barras, pagos mixtos y reposición inteligente de productos de alta rotación.',
-    detailEn: 'Fast checkout with barcode scanner, mixed payments and smart restocking of high-turnover products.',
+    detailEs:
+      'Cobro ágil con lector de código de barras, pagos mixtos y reposición inteligente de productos de alta rotación.',
+    detailEn:
+      'Fast checkout with barcode scanner, mixed payments and smart restocking of high-turnover products.',
     pillEs: 'Multimoneda',
     pillEn: 'Multi-currency',
     icon: Store,
@@ -29,8 +38,10 @@ const industries: Industry[] = [
     id: 'ferreteria',
     titleEs: 'Ferreterías y Repuestos',
     titleEn: 'Hardware and Parts Stores',
-    detailEs: 'Miles de referencias por código, marca o medida con actualización masiva de precios según la tasa del día.',
-    detailEn: 'Thousands of references by code, brand or size with bulk price updates according to the daily rate.',
+    detailEs:
+      'Miles de referencias por código, marca o medida con actualización masiva de precios según la tasa del día.',
+    detailEn:
+      'Thousands of references by code, brand or size with bulk price updates according to the daily rate.',
     pillEs: 'Códigos y medidas',
     pillEn: 'Codes and measures',
     icon: Wrench,
@@ -40,8 +51,10 @@ const industries: Industry[] = [
     id: 'farmacia',
     titleEs: 'Farmacias',
     titleEn: 'Pharmacies',
-    detailEs: 'Trazabilidad clara de medicamentos, alertas preventivas por fecha de vencimiento y comprobantes fiscales al día.',
-    detailEn: 'Clear medicine traceability, preventive expiry alerts and up-to-date fiscal receipts.',
+    detailEs:
+      'Trazabilidad clara de medicamentos, alertas preventivas por fecha de vencimiento y comprobantes fiscales al día.',
+    detailEn:
+      'Clear medicine traceability, preventive expiry alerts and up-to-date fiscal receipts.',
     pillEs: 'Lotes y vencimientos',
     pillEn: 'Lots and expirations',
     icon: Pill,
@@ -51,8 +64,10 @@ const industries: Industry[] = [
     id: 'panaderia',
     titleEs: 'Panaderías y Cafeterías',
     titleEn: 'Bakeries and Cafeterias',
-    detailEs: 'Ventas rápidas en hora pico, cierre de turno por cajero y seguimiento diario de insumos y merma.',
-    detailEn: 'Fast sales at peak hours, shift closing by cashier and daily tracking of inputs and waste.',
+    detailEs:
+      'Ventas rápidas en hora pico, cierre de turno por cajero y seguimiento diario de insumos y merma.',
+    detailEn:
+      'Fast sales at peak hours, shift closing by cashier and daily tracking of inputs and waste.',
     pillEs: 'Control de mermas',
     pillEn: 'Waste control',
     icon: Coffee,
@@ -62,7 +77,8 @@ const industries: Industry[] = [
     id: 'taller',
     titleEs: 'Servicios y Talleres',
     titleEn: 'Workshops and Services',
-    detailEs: 'Combina mano de obra y repuestos en una misma factura manteniendo el historial de cada cliente.',
+    detailEs:
+      'Combina mano de obra y repuestos en una misma factura manteniendo el historial de cada cliente.',
     detailEn: 'Combines labor and parts in one invoice while keeping each client history.',
     pillEs: 'Servicios y repuestos',
     pillEn: 'Services and parts',
@@ -73,8 +89,10 @@ const industries: Industry[] = [
     id: 'distribuidora',
     titleEs: 'Distribuidoras Multi-sucursal',
     titleEn: 'Multi-branch Distributors',
-    detailEs: 'Centraliza depósitos, traslados y reportes de rentabilidad por sede bajo una sola arquitectura multi-tenant.',
-    detailEn: 'Centralizes deposits, transfers and profitability reports by branch under a single multi-tenant architecture.',
+    detailEs:
+      'Centraliza depósitos, traslados y reportes de rentabilidad por sede bajo una sola arquitectura multi-tenant.',
+    detailEn:
+      'Centralizes deposits, transfers and profitability reports by branch under a single multi-tenant architecture.',
     pillEs: 'Multi-tenant',
     pillEn: 'Multi-tenant',
     icon: Building2,
@@ -94,7 +112,9 @@ export function Industrias({ locale }: { locale: Locale }) {
             {es ? 'Comercios que usan Atrio' : 'Businesses using Atrio'}
           </span>
           <h2 className="text-3xl sm:text-4xl font-extrabold tracking-tight text-gray-900 dark:text-white">
-            {es ? 'Diseñado para las industrias reales de tu ciudad' : 'Designed for the real industries in your city'}
+            {es
+              ? 'Diseñado para las industrias reales de tu ciudad'
+              : 'Designed for the real industries in your city'}
           </h2>
           <p className="mt-3 text-base text-gray-600 dark:text-slate-400">
             {es
@@ -112,9 +132,7 @@ export function Industrias({ locale }: { locale: Locale }) {
                 key={ind.id}
                 className={
                   'p-6 rounded-3xl border border-gray-200/80 dark:border-white/[0.08] hover:border-emeraldbrand-500/30 transition-all flex flex-col justify-between gap-5 relative overflow-hidden' +
-                  (hasImg
-                    ? ' bg-gray-100 dark:bg-obsidian-950'
-                    : ' bg-white dark:bg-obsidian-850')
+                  (hasImg ? ' bg-gray-100 dark:bg-obsidian-950' : ' bg-white dark:bg-obsidian-850')
                 }
                 style={{
                   backgroundImage: ind.img ? `url(${ind.img})` : undefined,

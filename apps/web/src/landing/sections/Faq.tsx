@@ -1,5 +1,6 @@
-import type { Locale } from './types';
 import { useState } from 'react';
+
+import type { Locale } from './types';
 
 const faqs = [
   {
@@ -95,4 +96,3 @@ export function Faq({ locale }: { locale: Locale }) {
     </section>
   );
 }
-

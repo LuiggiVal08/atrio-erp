@@ -44,7 +44,11 @@ header,
 section,
 footer,
 .theme-transition {
-  transition: background-color 0.3s ease, border-color 0.3s ease, color 0.3s ease, box-shadow 0.3s ease;
+  transition:
+    background-color 0.3s ease,
+    border-color 0.3s ease,
+    color 0.3s ease,
+    box-shadow 0.3s ease;
 }
 
 /* Animación flotante sutil para los chips del Hero */
@@ -111,28 +115,14 @@ footer,
 
 /* Fondo degradado ambiental sutil en el Hero */
 .hero-glow-dark {
-  background: radial-gradient(
-      ellipse 65% 55% at 78% 18%,
-      rgba(16, 185, 129, 0.14),
-      transparent 70%
-    ),
-    radial-gradient(
-      ellipse 45% 40% at 15% 10%,
-      rgba(52, 211, 153, 0.06),
-      transparent 65%
-    );
+  background:
+    radial-gradient(ellipse 65% 55% at 78% 18%, rgba(16, 185, 129, 0.14), transparent 70%),
+    radial-gradient(ellipse 45% 40% at 15% 10%, rgba(52, 211, 153, 0.06), transparent 65%);
 }
 .hero-glow-light {
-  background: radial-gradient(
-      ellipse 70% 55% at 80% 15%,
-      rgba(16, 185, 129, 0.18),
-      transparent 70%
-    ),
-    radial-gradient(
-      ellipse 50% 45% at 20% 5%,
-      rgba(254, 215, 170, 0.28),
-      transparent 65%
-    );
+  background:
+    radial-gradient(ellipse 70% 55% at 80% 15%, rgba(16, 185, 129, 0.18), transparent 70%),
+    radial-gradient(ellipse 50% 45% at 20% 5%, rgba(254, 215, 170, 0.28), transparent 65%);
 }
 
 /* Máscara para la textura financiera en perspectiva del Hero */

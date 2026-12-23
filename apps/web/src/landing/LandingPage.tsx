@@ -2,10 +2,9 @@ import { X } from 'lucide-react';
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
 
 import { useThemeStore } from '@/core/store/theme-store';
-import { useDemoModalStore } from './store/demo-modal-store';
 
-import { Header } from './Header';
 import Footer, { CookieBanner, LegalDialog } from './Footer';
+import { Header } from './Header';
 import {
   Contacto,
   Dashboard,
@@ -16,6 +15,7 @@ import {
   Precios,
   TresPasos,
 } from './sections';
+import { useDemoModalStore } from './store/demo-modal-store';
 
 import '@/styles/landing.css';
 
@@ -192,33 +192,41 @@ export function LandingPage() {
       >
         {locale === 'es' ? 'Saltar al contenido' : 'Skip to content'}
       </a>
-      <Header locale={locale} setLocale={setLocale} mode={mode} setMode={setMode} onNav={onNav} activeSection={activeSection} onNavLinkClick={setActiveSection} />
+      <Header
+        locale={locale}
+        setLocale={setLocale}
+        mode={mode}
+        setMode={setMode}
+        onNav={onNav}
+        activeSection={activeSection}
+        onNavLinkClick={setActiveSection}
+      />
       <main id="landing-main">
         <Hero locale={locale} />
         <Dashboard locale={locale} />
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-  <hr className="border-slate-400/60 dark:border-white/10 my-0" />
-</div>
+          <hr className="border-slate-400/60 dark:border-white/10 my-0" />
+        </div>
         <TresPasos locale={locale} />
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-  <hr className="border-slate-400/60 dark:border-white/10 my-0" />
-</div>
+          <hr className="border-slate-400/60 dark:border-white/10 my-0" />
+        </div>
         <Industrias locale={locale} />
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-  <hr className="border-slate-400/60 dark:border-white/10 my-0" />
-</div>
+          <hr className="border-slate-400/60 dark:border-white/10 my-0" />
+        </div>
         <Modulos locale={locale} />
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-  <hr className="border-slate-400/60 dark:border-white/10 my-0" />
-</div>
+          <hr className="border-slate-400/60 dark:border-white/10 my-0" />
+        </div>
         <Precios locale={locale} />
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-  <hr className="border-slate-400/60 dark:border-white/10 my-0" />
-</div>
+          <hr className="border-slate-400/60 dark:border-white/10 my-0" />
+        </div>
         <Faq locale={locale} />
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-  <hr className="border-slate-400/60 dark:border-white/10 my-0" />
-</div>
+          <hr className="border-slate-400/60 dark:border-white/10 my-0" />
+        </div>
         <Contacto locale={locale} />
       </main>
       <Footer locale={locale} />
@@ -238,7 +246,10 @@ export function LandingPage() {
         >
           <div className="w-full max-w-md rounded-3xl border border-gray-200 dark:border-white/10 bg-white dark:bg-obsidian-850 p-6 shadow-2xl">
             <div className="flex items-center justify-between mb-4">
-              <h3 id="demo-dialog-title" className="text-lg font-bold text-gray-900 dark:text-white">
+              <h3
+                id="demo-dialog-title"
+                className="text-lg font-bold text-gray-900 dark:text-white"
+              >
                 {es ? 'Solicitar demo de Atrio ERP' : 'Request Atrio ERP demo'}
               </h3>
               <button
@@ -278,8 +289,13 @@ export function LandingPage() {
               </form>
             )}
             {demoSent && (
-              <p id="demo-success-msg" className="mt-3 text-xs font-medium text-emerald-600 dark:text-emerald-400 text-center">
-                {es ? '¡Solicitud recibida! Te contactaremos muy pronto.' : 'Request received! We will contact you shortly.'}
+              <p
+                id="demo-success-msg"
+                className="mt-3 text-xs font-medium text-emerald-600 dark:text-emerald-400 text-center"
+              >
+                {es
+                  ? '¡Solicitud recibida! Te contactaremos muy pronto.'
+                  : 'Request received! We will contact you shortly.'}
               </p>
             )}
           </div>

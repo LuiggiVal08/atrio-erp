@@ -1,5 +1,6 @@
 import { X } from 'lucide-react';
 import { useEffect, useState } from 'react';
+
 import { useDemoModalStore } from '@/landing/store/demo-modal-store';
 
 type Locale = 'es' | 'en';
@@ -106,7 +107,9 @@ export function CookieBanner({
               />
             </div>
             <div className="flex items-center gap-2">
-              <span className="text-[14px] text-text-primary">{es ? 'Analíticas' : 'Analytics'}</span>
+              <span className="text-[14px] text-text-primary">
+                {es ? 'Analíticas' : 'Analytics'}
+              </span>
               <ConsentSwitch
                 checked={analytics}
                 label={es ? 'Cookies analíticas' : 'Analytics cookies'}
@@ -208,7 +211,10 @@ export function LegalDialog({
         className="w-full max-w-[640px] bg-surface p-6 md:p-8"
       >
         <div className="flex items-start justify-between gap-6">
-          <h2 id="legal-dialog-title" className="font-brand text-[28px] font-bold leading-tight text-text-primary">
+          <h2
+            id="legal-dialog-title"
+            className="font-brand text-[28px] font-bold leading-tight text-text-primary"
+          >
             {content.title}
           </h2>
           <button
@@ -227,11 +233,7 @@ export function LegalDialog({
   );
 }
 
-export default function Footer({
-  locale,
-}: {
-  locale: Locale;
-}) {
+export default function Footer({ locale }: { locale: Locale }) {
   const es = locale === 'es';
   const openDemo = useDemoModalStore((state) => state.openDemo);
 
@@ -241,7 +243,9 @@ export default function Footer({
         {/* Top CTA Row */}
         <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-6 mb-10">
           <h2 className="max-w-xl text-2xl sm:text-4xl font-extrabold tracking-tight text-gray-900 dark:text-white">
-            {es ? 'No vuelvas a decir "no hay sistema" ni "se agotó" jamás.' : 'Never say "no system" or "sold out" ever again.'}
+            {es
+              ? 'No vuelvas a decir "no hay sistema" ni "se agotó" jamás.'
+              : 'Never say "no system" or "sold out" ever again.'}
           </h2>
           <button
             type="button"
@@ -271,44 +275,154 @@ export default function Footer({
         {/* 4-Column Footer Links */}
         <div className="grid grid-cols-2 md:grid-cols-4 gap-8 py-12 text-sm">
           <div>
-            <h4 className="font-bold text-gray-900 dark:text-white mb-3">{es ? 'Producto' : 'Product'}</h4>
+            <h4 className="font-bold text-gray-900 dark:text-white mb-3">
+              {es ? 'Producto' : 'Product'}
+            </h4>
             <ul className="space-y-2 text-gray-600 dark:text-slate-400">
-              <li><a href="#dashboard" className="hover:text-emeraldbrand-600 dark:hover:text-emeraldbrand-400 transition-colors">{es ? 'Caja rápida' : 'Fast cash'}</a></li>
-              <li><a href="#dashboard" className="hover:text-emeraldbrand-600 dark:hover:text-emeraldbrand-400 transition-colors">{es ? 'Inventario' : 'Inventory'}</a></li>
-              <li><a href="#modulos" className="hover:text-emeraldbrand-600 dark:hover:text-emeraldbrand-400 transition-colors">{es ? 'Facturación' : 'Invoicing'}</a></li>
-              <li><a href="#precios" className="hover:text-emeraldbrand-600 dark:hover:text-emeraldbrand-400 transition-colors">{es ? 'Precios' : 'Pricing'}</a></li>
+              <li>
+                <a
+                  href="#dashboard"
+                  className="hover:text-emeraldbrand-600 dark:hover:text-emeraldbrand-400 transition-colors"
+                >
+                  {es ? 'Caja rápida' : 'Fast cash'}
+                </a>
+              </li>
+              <li>
+                <a
+                  href="#dashboard"
+                  className="hover:text-emeraldbrand-600 dark:hover:text-emeraldbrand-400 transition-colors"
+                >
+                  {es ? 'Inventario' : 'Inventory'}
+                </a>
+              </li>
+              <li>
+                <a
+                  href="#modulos"
+                  className="hover:text-emeraldbrand-600 dark:hover:text-emeraldbrand-400 transition-colors"
+                >
+                  {es ? 'Facturación' : 'Invoicing'}
+                </a>
+              </li>
+              <li>
+                <a
+                  href="#precios"
+                  className="hover:text-emeraldbrand-600 dark:hover:text-emeraldbrand-400 transition-colors"
+                >
+                  {es ? 'Precios' : 'Pricing'}
+                </a>
+              </li>
             </ul>
           </div>
           <div>
-            <h4 className="font-bold text-gray-900 dark:text-white mb-3">{es ? 'Módulos' : 'Modules'}</h4>
+            <h4 className="font-bold text-gray-900 dark:text-white mb-3">
+              {es ? 'Módulos' : 'Modules'}
+            </h4>
             <ul className="space-y-2 text-gray-600 dark:text-slate-400">
-              <li><a href="#modulos" className="hover:text-emeraldbrand-600 dark:hover:text-emeraldbrand-400 transition-colors">{es ? 'Multimoneda' : 'Multi-currency'}</a></li>
-              <li><a href="#modulos" className="hover:text-emeraldbrand-600 dark:hover:text-emeraldbrand-400 transition-colors">{es ? 'Tasa BCV' : 'BCV Rate'}</a></li>
-              <li><a href="#modulos" className="hover:text-emeraldbrand-600 dark:hover:text-emeraldbrand-400 transition-colors">{es ? 'Multi-tenant' : 'Multi-tenant'}</a></li>
-              <li><a href="#modulos" className="hover:text-emeraldbrand-600 dark:hover:text-emeraldbrand-400 transition-colors">{es ? 'Reportes' : 'Reports'}</a></li>
+              <li>
+                <a
+                  href="#modulos"
+                  className="hover:text-emeraldbrand-600 dark:hover:text-emeraldbrand-400 transition-colors"
+                >
+                  {es ? 'Multimoneda' : 'Multi-currency'}
+                </a>
+              </li>
+              <li>
+                <a
+                  href="#modulos"
+                  className="hover:text-emeraldbrand-600 dark:hover:text-emeraldbrand-400 transition-colors"
+                >
+                  {es ? 'Tasa BCV' : 'BCV Rate'}
+                </a>
+              </li>
+              <li>
+                <a
+                  href="#modulos"
+                  className="hover:text-emeraldbrand-600 dark:hover:text-emeraldbrand-400 transition-colors"
+                >
+                  {es ? 'Multi-tenant' : 'Multi-tenant'}
+                </a>
+              </li>
+              <li>
+                <a
+                  href="#modulos"
+                  className="hover:text-emeraldbrand-600 dark:hover:text-emeraldbrand-400 transition-colors"
+                >
+                  {es ? 'Reportes' : 'Reports'}
+                </a>
+              </li>
             </ul>
           </div>
           <div>
-            <h4 className="font-bold text-gray-900 dark:text-white mb-3">{es ? 'Soporte' : 'Support'}</h4>
+            <h4 className="font-bold text-gray-900 dark:text-white mb-3">
+              {es ? 'Soporte' : 'Support'}
+            </h4>
             <ul className="space-y-2 text-gray-600 dark:text-slate-400">
-              <li><a href="#faq" className="hover:text-emeraldbrand-600 dark:hover:text-emeraldbrand-400 transition-colors">{es ? 'Preguntas frecuentes' : 'FAQ'}</a></li>
-              <li><button type="button" className="hover:text-emeraldbrand-600 dark:hover:text-emeraldbrand-400 transition-colors">{es ? 'Solicitar demo' : 'Request demo'}</button></li>
-              <li><button type="button" className="hover:text-emeraldbrand-600 dark:hover:text-emeraldbrand-400 transition-colors">{es ? 'Centro de ayuda' : 'Help center'}</button></li>
+              <li>
+                <a
+                  href="#faq"
+                  className="hover:text-emeraldbrand-600 dark:hover:text-emeraldbrand-400 transition-colors"
+                >
+                  {es ? 'Preguntas frecuentes' : 'FAQ'}
+                </a>
+              </li>
+              <li>
+                <button
+                  type="button"
+                  className="hover:text-emeraldbrand-600 dark:hover:text-emeraldbrand-400 transition-colors"
+                >
+                  {es ? 'Solicitar demo' : 'Request demo'}
+                </button>
+              </li>
+              <li>
+                <button
+                  type="button"
+                  className="hover:text-emeraldbrand-600 dark:hover:text-emeraldbrand-400 transition-colors"
+                >
+                  {es ? 'Centro de ayuda' : 'Help center'}
+                </button>
+              </li>
             </ul>
           </div>
           <div>
-            <h4 className="font-bold text-gray-900 dark:text-white mb-3">{es ? 'Legal' : 'Legal'}</h4>
+            <h4 className="font-bold text-gray-900 dark:text-white mb-3">
+              {es ? 'Legal' : 'Legal'}
+            </h4>
             <ul className="space-y-2 text-gray-600 dark:text-slate-400">
-              <li><button type="button" className="hover:text-emeraldbrand-600 dark:hover:text-emeraldbrand-400 transition-colors">{es ? 'Términos de servicio' : 'Terms of service'}</button></li>
-              <li><button type="button" className="hover:text-emeraldbrand-600 dark:hover:text-emeraldbrand-400 transition-colors">{es ? 'Política de privacidad' : 'Privacy policy'}</button></li>
-              <li><button type="button" className="hover:text-emeraldbrand-600 dark:hover:text-emeraldbrand-400 transition-colors">{es ? 'Seguridad de datos' : 'Data security'}</button></li>
+              <li>
+                <button
+                  type="button"
+                  className="hover:text-emeraldbrand-600 dark:hover:text-emeraldbrand-400 transition-colors"
+                >
+                  {es ? 'Términos de servicio' : 'Terms of service'}
+                </button>
+              </li>
+              <li>
+                <button
+                  type="button"
+                  className="hover:text-emeraldbrand-600 dark:hover:text-emeraldbrand-400 transition-colors"
+                >
+                  {es ? 'Política de privacidad' : 'Privacy policy'}
+                </button>
+              </li>
+              <li>
+                <button
+                  type="button"
+                  className="hover:text-emeraldbrand-600 dark:hover:text-emeraldbrand-400 transition-colors"
+                >
+                  {es ? 'Seguridad de datos' : 'Data security'}
+                </button>
+              </li>
             </ul>
           </div>
         </div>
 
         <div className="pt-6 border-t border-gray-200/80 dark:border-white/[0.06] flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-gray-500 dark:text-slate-500">
           <p>© 2026 Atrio ERP. Todos los derechos reservados.</p>
-          <p>{es ? 'Hecho para comercios en Venezuela y Colombia.' : 'Made for businesses in Venezuela and Colombia.'}</p>
+          <p>
+            {es
+              ? 'Hecho para comercios en Venezuela y Colombia.'
+              : 'Made for businesses in Venezuela and Colombia.'}
+          </p>
         </div>
       </div>
     </footer>

@@ -1,6 +1,8 @@
-import type { Locale } from './types';
 import { CreditCard, PackageMinus, FileCheck2, Check } from 'lucide-react';
+
 import { useDemoModalStore } from '@/landing/store/demo-modal-store';
+
+import type { Locale } from './types';
 
 export function Hero({ locale }: { locale: Locale }) {
   const es = locale === 'es';
@@ -35,7 +37,8 @@ export function Hero({ locale }: { locale: Locale }) {
             </div>
 
             <h1 className="text-4xl sm:text-5xl lg:text-6xl font-extrabold tracking-tight leading-[1.06] text-gray-900 dark:text-white">
-              {es ? 'Una venta,' : 'One sale,'}<br className="hidden sm:block" />
+              {es ? 'Una venta,' : 'One sale,'}
+              <br className="hidden sm:block" />
               {es ? 'todo conectado' : 'everything connected'}
             </h1>
 
