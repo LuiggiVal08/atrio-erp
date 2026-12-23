@@ -245,7 +245,7 @@ export default function Footer({
           </h2>
           <button
             type="button"
-            className="shrink-0 px-6 py-3 rounded-xl text-sm font-semibold bg-emeraldbrand-500 text-obsidian-950 hover:bg-emeraldbrand-400 shadow-lg shadow-emeraldbrand-500/20 transition-colors cursor-pointer dark:bg-emerald-400 dark:text-[#06130e]"
+            className="shrink-0 px-6 py-3 rounded-xl text-sm font-semibold bg-emerald-400 text-[#06130e] hover:bg-emerald-300 dark:hover:bg-emerald-300 shadow-lg shadow-emeraldbrand-500/20 transition-colors cursor-pointer"
             onClick={openDemo}
           >
             {es ? 'Solicitar demo' : 'Request demo'}

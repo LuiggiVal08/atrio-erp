@@ -156,7 +156,7 @@ export function Contacto({ locale }: { locale: Locale }) {
           />
           <span
             aria-hidden="true"
-            className="absolute left-[46%] top-7 hidden h-[calc(100%-3.5rem)] w-0 border-l-[3px] border-dotted border-canvas md:block"
+            className="absolute left-[46%] top-7 hidden h-[calc(100%-3.5rem)] w-0 border-l-[3px] border-dotted border-gray-400/50 dark:border-white/10 md:block"
           />
           <div className="grid gap-10 md:grid-cols-2 md:gap-12">
             <div className="flex flex-col justify-between">
@@ -182,7 +182,7 @@ export function Contacto({ locale }: { locale: Locale }) {
               </p>
               <span
                 aria-hidden="true"
-                className="send-illustration mt-4 block h-[160px] w-[240px] text-text-secondary"
+                className="send-illustration mt-4 block h-[160px] w-[240px] text-gray-600 dark:text-slate-400"
               >
                 <img src="/img/send.svg" alt="" className="block h-full w-full mx-auto" />
               </span>
