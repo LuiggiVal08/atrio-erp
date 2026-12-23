@@ -8,7 +8,7 @@ type Locale = 'es' | 'en';
 type ThemeMode = 'light' | 'dark' | 'system';
 
 const NAV_LINKS: Array<{ key: string; href: string; es: string; en: string }> = [
-  { key: 'producto', href: '#modules', es: 'Producto', en: 'Product' },
+  { key: 'producto', href: '#dashboard', es: 'Producto', en: 'Product' },
   { key: 'industrias', href: '#industrias', es: 'Industrias', en: 'Industries' },
   { key: 'modulos', href: '#modulos', es: 'Módulos', en: 'Modules' },
   { key: 'precios', href: '#precios', es: 'Precios', en: 'Pricing' },
@@ -22,6 +22,7 @@ export function Header({
   setMode,
   onNav,
   activeSection,
+  onNavLinkClick,
 }: {
   locale: Locale;
   setLocale: (locale: Locale) => void;
@@ -29,6 +30,7 @@ export function Header({
   setMode: (mode: ThemeMode) => void;
   onNav: (href: string) => void;
   activeSection: string | null;
+  onNavLinkClick: (key: string) => void;
 }) {
   const es = locale === 'en' ? false : true;
   const headerRef = useRef<HTMLDivElement>(null);
@@ -109,6 +111,7 @@ export function Header({
                 onClick={(event) => {
                   event.preventDefault();
                   onNav(link.href);
+                  onNavLinkClick(link.key);
                 }}
                 className={`relative z-10 transition-colors duration-150 text-[14px] font-medium px-2 py-1.5 rounded-md ${
                   activeSection === link.key

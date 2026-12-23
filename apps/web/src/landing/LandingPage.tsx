@@ -191,7 +191,7 @@ export function LandingPage() {
       >
         {locale === 'es' ? 'Saltar al contenido' : 'Skip to content'}
       </a>
-      <Header locale={locale} setLocale={setLocale} mode={mode} setMode={setMode} onNav={onNav} activeSection={activeSection} />
+      <Header locale={locale} setLocale={setLocale} mode={mode} setMode={setMode} onNav={onNav} activeSection={activeSection} onNavLinkClick={setActiveSection} />
       <main id="landing-main">
         <Hero locale={locale} />
         <Dashboard locale={locale} />
