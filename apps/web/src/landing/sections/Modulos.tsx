@@ -81,12 +81,12 @@ export function Modulos({ locale }: { locale: Locale }) {
             </div>
             <div className="p-3.5 rounded-2xl bg-white dark:bg-[#0d1415] border border-gray-200 dark:border-white/10 flex items-end justify-between gap-2 h-24">
               <svg className="w-full h-full" viewBox="0 0 100 100" preserveAspectRatio="none">
-              <rect x="0" width="16.67" height="42%" fill="#cbd5e1" rx="4" />
-              <rect x="16.67" width="16.67" height="60%" fill="#cbd5e1" rx="4" />
-              <rect x="33.34" width="16.67" height="52%" fill="#cbd5e1" rx="4" />
-              <rect x="50.01" width="16.67" height="78%" fill="#cbd5e1" rx="4" />
-              <rect x="66.68" width="16.67" height="92%" fill="#f59e0b" rx="4" />
-              <rect x="83.35" width="16.67" height="66%" fill="#cbd5e1" rx="4" />
+              <rect x="0" y="100" width="16.67" height="-42" fill="#cbd5e1" rx="4" />
+              <rect x="16.67" y="100" width="16.67" height="-60" fill="#cbd5e1" rx="4" />
+              <rect x="33.34" y="100" width="16.67" height="-52" fill="#cbd5e1" rx="4" />
+              <rect x="50.01" y="100" width="16.67" height="-78" fill="#cbd5e1" rx="4" />
+              <rect x="66.68" y="100" width="16.67" height="-92" fill="#f59e0b" rx="4" />
+              <rect x="83.35" y="100" width="16.67" height="-66" fill="#cbd5e1" rx="4" />
               <polyline points="8.33,58 25,40 41.67,48 58.34,22 75.01,8 91.67,34" stroke="#10b981" strokeWidth="2" fill="none" />
               </svg>
 </div>
@@ -114,14 +114,14 @@ export function Modulos({ locale }: { locale: Locale }) {
           </div>
 
           {/* Bottom Row: Card 5 Multi-tenant & reportes (Span 2, Highlighted Dark) */}
-          <div className="md:col-span-2 p-7 rounded-3xl border border-emeraldbrand-500/25 bg-emeraldbrand-50/40 text-gray-900 dark:bg-[#0f241e] dark:text-white dark:border-emeraldbrand-500/35 shadow-xl shadow-black/[0.04] dark:shadow-black/40">
+          <div className="md:col-span-2 p-7 rounded-3xl border border-emeraldbrand-500/25 bg-[#0f241e] text-white dark:bg-[#0f241e] dark:text-white border-emeraldbrand-500/35 shadow-xl shadow-black/[0.04] dark:shadow-black/40">
             <div className="pointer-events-none absolute -right-12 -top-12 w-64 h-64 rounded-full bg-emeraldbrand-500/15 blur-3xl" />
             <div className="relative max-w-md">
-              <span className="inline-flex items-center px-2.5 py-1 rounded-full text-[11px] font-semibold bg-emeraldbrand-500/15 text-emeraldbrand-700 dark:text-emeraldbrand-300 border border-emeraldbrand-500/25 mb-4">
+              <span className="inline-flex items-center px-2.5 py-1 rounded-full text-[11px] font-semibold bg-emeraldbrand-500/15 text-emeraldbrand-300 border border-emeraldbrand-500/25 mb-4">
                 {es ? 'Multi-tenant & reportes' : 'Multi-tenant & reports'}
               </span>
-              <h3 className="text-2xl font-bold tracking-tight text-gray-900 dark:text-white">{es ? 'Controla todas tus sucursales desde un solo panel' : 'Control all your branches from one panel'}</h3>
-              <p className="text-sm text-gray-600 dark:text-slate-300 mt-2">
+              <h3 className="text-2xl font-bold tracking-tight text-white">{es ? 'Controla todas tus sucursales desde un solo panel' : 'Control all your branches from one panel'}</h3>
+              <p className="text-sm text-slate-300 mt-2">
                 {es
                   ? 'Compara rentabilidad por sede, detecta mermas a tiempo y consolida tu cierre contable diario en minutos.'
                   : 'Compare profitability by branch, detect waste on time and consolidate your daily accounting close in minutes.'}
