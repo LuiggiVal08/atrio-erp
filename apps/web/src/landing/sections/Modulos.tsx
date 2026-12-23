@@ -81,12 +81,12 @@ export function Modulos({ locale }: { locale: Locale }) {
             </div>
             <div className="p-3.5 rounded-2xl bg-white dark:bg-[#0d1415] border border-gray-200 dark:border-white/10 flex items-end justify-between gap-2 h-24">
               <svg className="w-full h-full" viewBox="0 0 100 100" preserveAspectRatio="none">
-              <rect x="0" y="100" width="16.67" height="-42" fill="#cbd5e1" rx="4" />
-              <rect x="16.67" y="100" width="16.67" height="-60" fill="#cbd5e1" rx="4" />
-              <rect x="33.34" y="100" width="16.67" height="-52" fill="#cbd5e1" rx="4" />
-              <rect x="50.01" y="100" width="16.67" height="-78" fill="#cbd5e1" rx="4" />
-              <rect x="66.68" y="100" width="16.67" height="-92" fill="#f59e0b" rx="4" />
-              <rect x="83.35" y="100" width="16.67" height="-66" fill="#cbd5e1" rx="4" />
+              <rect x="0" y="58" width="16.67" height="42" fill="#cbd5e1" rx="4" />
+              <rect x="16.67" y="40" width="16.67" height="60" fill="#cbd5e1" rx="4" />
+              <rect x="33.34" y="48" width="16.67" height="52" fill="#cbd5e1" rx="4" />
+              <rect x="50.01" y="22" width="16.67" height="78" fill="#cbd5e1" rx="4" />
+              <rect x="66.68" y="8" width="16.67" height="92" fill="#f59e0b" rx="4" />
+              <rect x="83.35" y="34" width="16.67" height="66" fill="#cbd5e1" rx="4" />
               <polyline points="8.33,58 25,40 41.67,48 58.34,22 75.01,8 91.67,34" stroke="#10b981" strokeWidth="2" fill="none" />
               </svg>
 </div>
