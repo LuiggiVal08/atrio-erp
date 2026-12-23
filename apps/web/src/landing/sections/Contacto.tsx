@@ -140,23 +140,23 @@ export function Contacto({ locale }: { locale: Locale }) {
   );
 
   const inputClass =
-    'h-[52px] w-full bg-canvas px-4 text-[16px] text-text-primary outline-none transition-colors duration-150 placeholder:text-text-muted focus-visible:ring-2 focus-visible:ring-focus';
+    'h-[52px] w-full bg-canvas px-4 text-[16px] text-text-primary border border-gray-200 dark:border-white/10 outline-none transition-colors duration-150 placeholder:text-text-muted focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:border-emerald-500';
 
   return (
     <section id="contacto" className="bg-canvas px-6 pb-[14svh] pt-[10svh] md:px-10">
       <Reveal>
-        <div className="relative mx-auto max-w-[1040px] bg-surface px-6 py-12 md:px-10 md:py-14">
+        <div className="relative mx-auto max-w-[1040px] bg-surface rounded-3xl border border-gray-200/80 dark:border-white/[0.08] shadow-sm px-6 py-12 md:px-10 md:py-14">
           <span
             aria-hidden="true"
-            className="absolute left-[46%] top-0 hidden h-7 w-7 -translate-x-1/2 -translate-y-1/2 rounded-full bg-canvas md:block"
+            className="absolute left-[46%] top-0 hidden h-7 w-7 -translate-x-1/2 -translate-y-1/2 rounded-full bg-canvas dark:ring-1 dark:ring-white/5 md:block"
           />
           <span
             aria-hidden="true"
-            className="absolute bottom-0 left-[46%] hidden h-7 w-7 -translate-x-1/2 translate-y-1/2 rounded-full bg-canvas md:block"
+            className="absolute bottom-0 left-[46%] hidden h-7 w-7 -translate-x-1/2 translate-y-1/2 rounded-full bg-canvas dark:ring-1 dark:ring-white/5 md:block"
           />
           <span
             aria-hidden="true"
-            className="absolute left-[46%] top-7 hidden h-[calc(100%-3.5rem)] w-0 border-l-[3px] border-dotted border-gray-400/50 dark:border-white/10 md:block"
+            className="absolute left-[46%] top-7 hidden h-[calc(100%-3.5rem)] w-0 border-l-[1.5px] border-dotted border-gray-400/30 dark:border-white/10 md:block"
           />
           <div className="grid gap-10 md:grid-cols-2 md:gap-12">
             <div className="flex flex-col justify-between">
@@ -175,14 +175,14 @@ export function Contacto({ locale }: { locale: Locale }) {
                 </a>
                 .
               </p>
-              <p className="mt-4 text-[14px] leading-normal text-text-secondary">
+              <p className="mt-4 text-[14px] leading-normal text-text-secondary max-w-[38ch]">
                 {es
-                  ? 'El modelo comercial está en definición. Usaremos tu mensaje para entender tu caso y responderte con el siguiente paso adecuado.'
-                  : 'The commercial model is being defined. We will use your message to understand your case and respond with the right next step.'}
+                  ? 'Respondemos en menos de 24 h. La demo incluye un recorrido por caja, inventario y facturación fiscal.'
+                  : 'We reply in under 24 h. The demo includes a walkthrough of cash, inventory, and fiscal invoicing.'}
               </p>
               <span
                 aria-hidden="true"
-                className="send-illustration mt-4 block h-[160px] w-[240px] text-gray-600 dark:text-slate-400"
+                className="send-illustration mt-4 block h-[160px] w-[240px] text-gray-600 dark:text-emerald-400/35"
               >
                 <img src="/img/send.svg" alt="" className="block h-full w-full mx-auto" />
               </span>
@@ -290,7 +290,7 @@ export function Contacto({ locale }: { locale: Locale }) {
                   )
                 ) : (
                   <>
-                    {es ? 'Enviar solicitud de demo' : 'Request demo'}
+                    {es ? 'Solicitar demo' : 'Send message'}
                     <Send size={16} aria-hidden="true" />
                   </>
                 )}

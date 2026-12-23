@@ -245,7 +245,7 @@ export default function Footer({
           </h2>
           <button
             type="button"
-            className="shrink-0 px-6 py-3 rounded-xl text-sm font-semibold bg-emerald-400 text-[#06130e] hover:bg-emerald-300 dark:hover:bg-emerald-300 shadow-lg shadow-emeraldbrand-500/20 transition-colors cursor-pointer"
+            className="shrink-0 px-5 py-2.5 rounded-xl text-sm font-semibold bg-emerald-400 text-[#06130e] hover:bg-emerald-300 dark:hover:bg-emerald-300 shadow-lg shadow-emeraldbrand-500/20 transition-colors cursor-pointer"
             onClick={openDemo}
           >
             {es ? 'Solicitar demo' : 'Request demo'}
@@ -253,7 +253,7 @@ export default function Footer({
         </div>
 
         {/* Oversized Branding Banner + Barcode Strip */}
-        <div className="rounded-3xl overflow-hidden border border-gray-300/90 dark:border-white/[0.12] bg-gradient-to-r from-emerald-100 via-stonewash-100/70 to-orange-100/80 dark:from-obsidian-850 dark:via-obsidian-900 dark:to-emerald-950/30 pt-8 sm:pt-12">
+        <div className="rounded-3xl overflow-hidden border border-gray-300/90 dark:border-white/[0.12] bg-gradient-to-r from-emerald-50 via-stonewash-50 to-emerald-50 dark:from-[#132a24] dark:via-[#0b1512]/90 dark:to-[#132a24] pt-8 sm:pt-12 pb-4">
           <div className="px-6 text-center select-none">
             <div className="text-[20vw] sm:text-[130px] lg:text-[175px] font-black tracking-[-0.04em] leading-[0.84] text-gray-900 dark:text-emerald-200/95">
               ATRIO
@@ -262,7 +262,7 @@ export default function Footer({
           {/* Barcode Strip */}
           <div className="mt-6 relative h-14 sm:h-16 w-full flex items-center justify-center overflow-hidden text-gray-900 dark:text-emerald-400/85">
             <div className="barcode-strip absolute inset-0 opacity-90" />
-            <span className="relative z-10 px-4 py-1 rounded bg-white/95 dark:bg-obsidian-950/95 text-[10px] sm:text-xs font-mono font-bold tracking-[0.2em] text-gray-900 dark:text-emerald-300 border border-gray-200 dark:border-white/10">
+            <span className="relative z-10 px-4 py-1.5 rounded bg-emerald-50/40 dark:bg-[#091210]/85 text-[10px] sm:text-xs font-mono font-bold tracking-[0.2em] text-gray-900 dark:text-emerald-100/75 border border-emerald-200 dark:border-emerald-400/20">
               ATRIO ERP • FISCAL & STOCK SYSTEM
             </span>
           </div>
