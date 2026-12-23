@@ -90,7 +90,7 @@ export function Header({
             {/* Active section indicator box */}
             {indicator && activeSection && (
               <span
-                className="absolute top-0 bottom-0 z-0 rounded-xl bg-stonewash-100 dark:bg-obsidian-900 border border-gray-200/50 dark:border-white/10 shadow-lg transition-all duration-300 ease-out py-1.5"
+                className="absolute top-0 bottom-0 z-0 rounded-xl bg-stonewash-200 dark:bg-obsidian-800 border border-gray-300/80 dark:border-white/20 shadow-lg transition-all duration-300 ease-out py-1.5"
                 style={{
                   left: `${indicator.left}px`,
                   width: `${indicator.width}px`,
