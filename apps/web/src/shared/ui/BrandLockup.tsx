@@ -1,14 +1,7 @@
-const buildFilter = (variant: 'isologo' | 'logotipo', edgeColor: string) => {
-  const edge = `color-mix(in srgb, ${edgeColor} 30%, transparent)`;
+const buildFilter = (variant: 'isologo' | 'logotipo') => {
   const elevation = 'drop-shadow(0 12px 40px rgba(0,0,0,0.22))';
   if (variant === 'isologo') return elevation;
-  return [
-    `drop-shadow(0.75px 0 0 ${edge})`,
-    `drop-shadow(-0.75px 0 0 ${edge})`,
-    `drop-shadow(0 0.75px 0 ${edge})`,
-    `drop-shadow(0 -0.75px 0 ${edge})`,
-    elevation,
-  ].join(' ');
+  return elevation;
 };
 
 interface BrandLockupProps {
@@ -30,7 +23,7 @@ export function BrandLockup({ showErp = true, className = '' }: BrandLockupProps
           alt=""
           aria-hidden="true"
           draggable={false}
-          style={{ filter: buildFilter('isologo', 'currentColor') }}
+          style={{ filter: buildFilter('isologo') }}
           className={`object-contain`}
         />
       </span>
@@ -39,7 +32,7 @@ export function BrandLockup({ showErp = true, className = '' }: BrandLockupProps
         alt=""
         aria-hidden="true"
         draggable={false}
-        style={{ filter: buildFilter('logotipo', 'currentColor') }}
+        style={{ filter: buildFilter('logotipo') }}
         className={`w-auto shrink-0 object-contain h-5`}
       />
       {showErp ? <span className={`leading-none `}>ERP</span> : null}

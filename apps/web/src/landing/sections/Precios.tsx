@@ -49,8 +49,8 @@ export function Precios({ locale }: { locale: Locale }) {
           </div>
 
           {/* Plan Profesional (Destacado) */}
-          <div className="relative p-7 rounded-3xl border-2 border-emeraldbrand-600/35 dark:border-emeraldbrand-500/40 bg-emeraldbrand-50 dark:bg-[var(--landing-accent-surface-soft)] shadow-xl shadow-emeraldbrand-600/10 dark:shadow-emeraldbrand-500/10 flex flex-col justify-between">
-            <span className="absolute -top-3.5 right-6 px-3 py-1 rounded-full text-[11px] font-bold bg-emeraldbrand-500 text-obsidian-950 uppercase tracking-wide">
+          <div className="relative p-7 rounded-3xl border border-emerald-600/50 dark:ring-1 ring-emerald-400/60 dark:border-emerald-400 bg-emerald-50/30 dark:bg-[#0d1d18] shadow-xl shadow-emerald-600/10 dark:shadow-emerald-500/10 flex flex-col justify-between">
+            <span className="absolute -top-3.5 right-6 px-3 py-1 rounded-full text-[11px] font-bold bg-emerald-500 text-emerald-950 uppercase tracking-wide">
               {es ? 'Más popular' : 'Most popular'}
             </span>
             <div>
@@ -67,7 +67,7 @@ export function Precios({ locale }: { locale: Locale }) {
                 <li className="flex items-center gap-2.5"><span className="text-emeraldbrand-600 dark:text-emeraldbrand-400">✓</span> {es ? 'Control de tasa BCV' : 'BCV rate control'}</li>
               </ul>
             </div>
-            <button type="button" onClick={openDemo} className="mt-8 w-full py-2.5 rounded-xl text-sm font-semibold bg-gray-900 text-white hover:bg-gray-800 dark:bg-emeraldbrand-500 dark:text-obsidian-950 dark:hover:bg-emeraldbrand-400 transition-colors cursor-pointer">
+            <button type="button" onClick={openDemo} className="mt-8 w-full py-2.5 rounded-xl text-sm font-semibold bg-emerald-400 text-[#06130e] hover:bg-emerald-300 dark:hover:bg-emerald-300 transition-colors cursor-pointer">
               {es ? 'Elegir plan' : 'Choose plan'}
             </button>
           </div>
