@@ -255,7 +255,7 @@ export default function Footer({
         {/* Oversized Branding Banner + Barcode Strip */}
         <div className="rounded-3xl overflow-hidden border border-gray-300/90 dark:border-white/[0.12] bg-gradient-to-r from-emerald-50 via-stonewash-50 to-emerald-50 dark:from-[#132a24] dark:via-[#0b1512]/90 dark:to-[#132a24] pt-8 sm:pt-12 pb-4">
           <div className="px-6 text-center select-none">
-            <div className="text-[clamp(2.5rem,12vw,4rem)] font-black tracking-[-0.04em] leading-[0.84] text-gray-900 dark:text-emerald-200/95">
+            <div className="text-[clamp(2.5rem,15vw,4rem)] font-black tracking-[-0.04em] leading-[0.84] text-gray-900 dark:text-emerald-200/95">
               ATRIO
             </div>
           </div>
