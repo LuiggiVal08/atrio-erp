@@ -67,7 +67,7 @@ export function TresPasos({ locale }: { locale: Locale }) {
                   className={`step-card w-full text-left p-5 rounded-2xl border transition-all cursor-pointer ${
                     active
                       ? 'active border-emeraldbrand-500/40 bg-emeraldbrand-50/50 dark:bg-emeraldbrand-500/[0.08]'
-                      : 'border-gray-200/80 dark:border-white/10 bg-white dark:bg-[#0f1917] hover:border-emeraldbrand-500/30'
+                      : 'bg-gray-50 dark:bg-[#0d1314] border-gray-200 dark:border-white/10 hover:border-emeraldbrand-500/30'
                   }`}
                 >
                   <div className="flex items-center justify-between gap-2 mb-1.5">
@@ -91,7 +91,7 @@ export function TresPasos({ locale }: { locale: Locale }) {
 
           {/* Right: Recordly Video Embed Frame */}
           <div className="lg:col-span-7">
-            <div className="rounded-3xl border border-gray-200 dark:border-white/10 bg-white dark:bg-obsidian-850 shadow-2xl shadow-black/10 dark:shadow-black/50 overflow-hidden">
+            <div className="rounded-3xl border border-emerald-500/20 bg-[#0c1614] shadow-2xl overflow-hidden">
               {/* Browser / macOS Top Bar */}
               <div className="px-4 py-3 border-b border-gray-200/80 dark:border-white/[0.08] bg-gray-50 dark:bg-obsidian-900/90 flex items-center justify-between gap-3">
                 <div className="flex items-center gap-1.5">
@@ -109,7 +109,7 @@ export function TresPasos({ locale }: { locale: Locale }) {
               </div>
 
               {/* Video Viewport */}
-              <div className="relative aspect-video bg-obsidian-950 flex flex-col items-center justify-center p-6 text-center overflow-hidden">
+              <div className="relative aspect-video bg-[#0c1614] border border-emerald-500/20 flex flex-col items-center justify-center p-6 text-center overflow-hidden">
                 <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_center,rgba(16,185,129,0.16),transparent_70%)]" />
 
                 <div className="relative z-10 flex flex-col items-center max-w-md">
