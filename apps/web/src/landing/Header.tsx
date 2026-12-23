@@ -9,11 +9,18 @@ type ThemeMode = 'light' | 'dark' | 'system';
 
 const NAV_LINKS: Array<{ key: string; href: string; es: string; en: string }> = [
   { key: 'producto', href: '#modules', es: 'Producto', en: 'Product' },
-  { key: 'industrias', href: '#industries', es: 'Industrias', en: 'Industries' },
-  { key: 'modulos', href: '#modules', es: 'Módulos', en: 'Modules' },
-  { key: 'precios', href: '#modules', es: 'Precios', en: 'Pricing' },
+  { key: 'industrias', href: '#industrias', es: 'Industrias', en: 'Industries' },
+  { key: 'modulos', href: '#modulos', es: 'Módulos', en: 'Modules' },
+  { key: 'precios', href: '#precios', es: 'Precios', en: 'Pricing' },
   { key: 'preguntas', href: '#faq', es: 'Preguntas', en: 'FAQ' },
 ];
+
+function getIndicatorTransform(activeKey: string): string {
+  const index = NAV_LINKS.findIndex((link) => link.key === activeKey);
+  if (index === -1) return '0';
+  // Cada link ocupa aproximadamente 80px (gap-6 + ancho del texto)
+  return `${index * 80}px`;
+}
 
 export function Header({
   locale,
@@ -21,12 +28,14 @@ export function Header({
   mode,
   setMode,
   onNav,
+  activeSection,
 }: {
   locale: Locale;
   setLocale: (locale: Locale) => void;
   mode: ThemeMode;
   setMode: (mode: ThemeMode) => void;
   onNav: (href: string) => void;
+  activeSection: string | null;
 }) {
   const es = locale === 'en' ? false : true;
   const headerRef = useRef<HTMLDivElement>(null);
@@ -58,18 +67,33 @@ export function Header({
 
           {/* Center: Navigation (desktop only) */}
           <nav
-            className="hidden md:flex items-center gap-6 text-[14px] font-medium"
+            className="hidden md:flex items-center gap-1 relative"
             aria-label="Navegación principal"
           >
+            {/* Active section indicator box */}
+            <span
+              className={`absolute top-0 bottom-0 z-0 rounded-xl bg-stonewash-100/80 dark:bg-obsidian-900/80 border border-gray-200/50 dark:border-white/10 shadow-sm transition-all duration-300 ease-out px-3 py-1.5 ${
+                activeSection ? 'opacity-100' : 'opacity-0'
+              }`}
+              style={{
+                transform: activeSection ? `translateX(${getIndicatorTransform(activeSection)})` : 'translateX(0)',
+              }}
+            />
+
             {NAV_LINKS.map((link) => (
               <a
                 key={link.key}
                 href={link.href}
+                data-key={link.key}
                 onClick={(event) => {
                   event.preventDefault();
                   onNav(link.href);
                 }}
-                className="transition-colors duration-150 hover:text-accent text-text-secondary"
+                className={`relative z-10 transition-colors duration-150 text-[14px] font-medium ${
+                  activeSection === link.key
+                    ? 'text-text-primary'
+                    : 'text-text-secondary hover:text-text-primary'
+                }`}
               >
                 {es ? link.es : link.en}
               </a>
@@ -78,7 +102,25 @@ export function Header({
 
           {/* Right: Actions */}
           <div className="flex items-center gap-3 shrink-0">
-            {/* Theme toggle */}
+            {/* Sign in link */}
+            <Link
+              to="/login"
+              className="hidden min-h-[40px] items-center px-3 text-[14px] font-medium text-text-secondary hover:text-text-primary transition-colors md:inline-flex"
+            >
+              {es ? 'Iniciar sesión' : 'Sign in'}
+            </Link>
+
+            {/* Language selector */}
+            <button
+              type="button"
+              onClick={handleLocaleChange}
+              aria-label={locale === 'es' ? 'Switch to English' : 'Cambiar a español'}
+              className="min-h-[40px] min-w-[40px] items-center justify-center rounded-full bg-surface hover:bg-surface-hover px-3 text-[13px] font-medium text-text-secondary transition-colors"
+            >
+              {locale.toUpperCase()}
+            </button>
+
+            {/* Theme toggle (moved next to language selector) */}
             <button
               type="button"
               onClick={handleModeChange}
@@ -100,24 +142,6 @@ export function Header({
               )}
             </button>
 
-            {/* Sign in link */}
-            <Link
-              to="/login"
-              className="hidden min-h-[40px] items-center px-3 text-[14px] font-medium text-text-secondary hover:text-text-primary transition-colors md:inline-flex"
-            >
-              {es ? 'Iniciar sesión' : 'Sign in'}
-            </Link>
-
-            {/* Language selector */}
-            <button
-              type="button"
-              onClick={handleLocaleChange}
-              aria-label={locale === 'es' ? 'Switch to English' : 'Cambiar a español'}
-              className="min-h-[40px] min-w-[40px] items-center justify-center rounded-full bg-surface hover:bg-surface-hover px-3 text-[13px] font-medium text-text-secondary transition-colors"
-            >
-              {locale.toUpperCase()}
-            </button>
-
             {/* CTA demo - using theme accent color */}
             <a
               href="#contact"
@@ -130,8 +154,17 @@ export function Header({
               {es ? 'Solicitar demo' : 'Request demo'}
             </a>
 
-            {/* Mobile fallback: theme + language + demo */}
+            {/* Mobile fallback: language + theme + demo */}
             <div className="md:hidden flex items-center gap-2">
+              <button
+                type="button"
+                onClick={handleLocaleChange}
+                aria-label={locale === 'es' ? 'Switch to English' : 'Cambiar a español'}
+                className="min-h-[40px] min-w-[40px] items-center justify-center rounded-full bg-surface hover:bg-surface-hover px-3 text-[13px] font-medium text-text-secondary"
+              >
+                {locale.toUpperCase()}
+              </button>
+
               <button
                 type="button"
                 onClick={handleModeChange}
@@ -152,14 +185,7 @@ export function Header({
                   <Moon className="w-5 h-5 text-text-primary" aria-hidden="true" />
                 )}
               </button>
-              <button
-                type="button"
-                onClick={handleLocaleChange}
-                aria-label={locale === 'es' ? 'Switch to English' : 'Cambiar a español'}
-                className="min-h-[40px] min-w-[40px] items-center justify-center rounded-full bg-surface hover:bg-surface-hover px-3 text-[13px] font-medium text-text-secondary"
-              >
-                {locale.toUpperCase()}
-              </button>
+
               <a
                 href="#contact"
                 onClick={(event) => {

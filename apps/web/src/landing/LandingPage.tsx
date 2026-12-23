@@ -45,6 +45,16 @@ function useLocale() {
   return { locale, setLocale };
 }
 
+const SECTION_TO_NAV_KEY: Record<string, string | null> = {
+  dashboard: 'producto',
+  'tres-pasos': null,
+  industrias: 'industrias',
+  modulos: 'modulos',
+  precios: 'precios',
+  faq: 'preguntas',
+  contacto: null,
+};
+
 export function LandingPage() {
   const { locale, setLocale } = useLocale();
   const { mode, setMode } = useThemeStore();
@@ -53,6 +63,7 @@ export function LandingPage() {
   const [legal, setLegal] = useState<LegalKind | null>(null);
   const [cookiesVisible, setCookiesVisible] = useState(() => !hasCookieConsent());
   const [demoSent, setDemoSent] = useState(false);
+  const [activeSection, setActiveSection] = useState<string | null>(null);
 
   useEffect(() => {
     if (!legal) return;
@@ -95,6 +106,27 @@ export function LandingPage() {
       window.removeEventListener('popstate', syncFromUrl);
     };
   }, [scrollToHash]);
+
+  useEffect(() => {
+    const observer = new IntersectionObserver(
+      (entries) => {
+        const visible = entries
+          .filter((entry) => entry.isIntersecting)
+          .sort((a, b) => b.intersectionRatio - a.intersectionRatio)[0];
+        if (visible) {
+          const id = visible.target.getAttribute('id');
+          if (id) {
+            const navKey = SECTION_TO_NAV_KEY[id];
+            setActiveSection(navKey ?? null);
+          }
+        }
+      },
+      { rootMargin: '-100px 0% -70% 0%', threshold: 0.1 },
+    );
+
+    document.querySelectorAll('section[id]').forEach((el) => observer.observe(el));
+    return () => observer.disconnect();
+  }, []);
 
   const onNav = useCallback(
     (href: string) => {
@@ -159,7 +191,7 @@ export function LandingPage() {
       >
         {locale === 'es' ? 'Saltar al contenido' : 'Skip to content'}
       </a>
-      <Header locale={locale} setLocale={setLocale} mode={mode} setMode={setMode} onNav={onNav} />
+      <Header locale={locale} setLocale={setLocale} mode={mode} setMode={setMode} onNav={onNav} activeSection={activeSection} />
       <main id="landing-main">
         <Hero locale={locale} />
         <Dashboard locale={locale} />
