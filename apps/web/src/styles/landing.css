@@ -16,9 +16,13 @@
   --color-stonewash-100: #eaece4;
   --color-stonewash-200: #dcdfd4;
 
+  --color-emeraldbrand-50: #ecfdf5;
+  --color-emeraldbrand-200: #a7f3d0;
+  --color-emeraldbrand-300: #6ee7b7;
   --color-emeraldbrand-400: #34d399;
   --color-emeraldbrand-500: #10b981;
   --color-emeraldbrand-600: #059669;
+  --color-emeraldbrand-700: #047857;
 }
 
 /* Transiciones suaves globales para cambio de tema */

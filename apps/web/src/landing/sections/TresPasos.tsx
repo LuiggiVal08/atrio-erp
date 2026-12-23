@@ -64,7 +64,7 @@ export function TresPasos({ locale }: { locale: Locale }) {
                   type="button"
                   data-step={String(idx)}
                   onClick={() => setActiveStep(idx)}
-                  className={`step-card w-full text-left p-5 rounded-2xl transition-all cursor-pointer ${
+                  className={`step-card w-full text-left p-5 rounded-2xl border transition-all cursor-pointer ${
                     active
                       ? 'active border-emeraldbrand-500/40 bg-emeraldbrand-50/50 dark:bg-emeraldbrand-500/[0.08]'
                       : 'border-gray-200/80 dark:border-white/[0.08] bg-white dark:bg-obsidian-850 hover:border-emeraldbrand-500/30'

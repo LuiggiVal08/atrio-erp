@@ -65,7 +65,7 @@ export function Dashboard({ locale }: { locale: Locale }) {
   const filtered = filter === 'Todo' ? stockItems : stockItems.filter((item) => item.status === filter);
 
   const tabClass = (_t: (typeof tabs)[number], active: boolean) =>
-    `sidebar-tab shrink-0 flex items-center gap-2.5 px-3 py-2.5 rounded-xl font-medium transition-colors cursor-pointer ${
+    `sidebar-tab shrink-0 flex items-center gap-2.5 px-3 py-2.5 rounded-xl border font-medium transition-colors cursor-pointer ${
       active
         ? 'active bg-emeraldbrand-500/15 text-emeraldbrand-700 dark:text-emeraldbrand-300 border-emeraldbrand-500/20 font-semibold'
         : 'border-transparent text-gray-600 dark:text-slate-400 hover:bg-gray-200/60 dark:hover:bg-white/[0.04]'

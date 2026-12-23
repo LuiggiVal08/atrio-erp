@@ -49,7 +49,7 @@ export function Precios({ locale }: { locale: Locale }) {
           </div>
 
           {/* Plan Profesional (Destacado) */}
-          <div className="relative p-7 rounded-3xl border-2 border-emeraldbrand-500 bg-emeraldbrand-50/40 dark:bg-obsidian-800 shadow-xl shadow-emeraldbrand-500/10 flex flex-col justify-between">
+          <div className="relative p-7 rounded-3xl border-2 border-emeraldbrand-500 bg-emeraldbrand-50/40 dark:bg-obsidian-800 shadow-xl shadow-emeraldbrand-500/10 dark:shadow-emeraldbrand-500/5 flex flex-col justify-between">
             <span className="absolute -top-3.5 right-6 px-3 py-1 rounded-full text-[11px] font-bold bg-emeraldbrand-500 text-obsidian-950 uppercase tracking-wide">
               {es ? 'Más popular' : 'Most popular'}
             </span>

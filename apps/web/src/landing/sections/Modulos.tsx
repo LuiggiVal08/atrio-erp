@@ -111,14 +111,14 @@ export function Modulos({ locale }: { locale: Locale }) {
           </div>
 
           {/* Bottom Row: Card 5 Multi-tenant & reportes (Span 2, Highlighted Dark) */}
-          <div className="md:col-span-2 p-7 rounded-3xl border border-emeraldbrand-500/20 bg-obsidian-900 text-white relative overflow-hidden flex flex-col justify-between gap-6">
+          <div className="md:col-span-2 p-7 rounded-3xl border border-emeraldbrand-500/20 bg-obsidian-900 dark:bg-obsidian-800 text-white relative overflow-hidden flex flex-col justify-between gap-6 shadow-lg shadow-black/10 dark:shadow-black/30">
             <div className="pointer-events-none absolute -right-12 -top-12 w-64 h-64 rounded-full bg-emeraldbrand-500/15 blur-3xl" />
             <div className="relative max-w-md">
               <span className="inline-flex items-center px-2.5 py-1 rounded-full text-[11px] font-semibold bg-emeraldbrand-500/15 text-emeraldbrand-300 border border-emeraldbrand-500/25 mb-4">
                 {es ? 'Multi-tenant & reportes' : 'Multi-tenant & reports'}
               </span>
-              <h3 className="text-2xl font-bold tracking-tight">{es ? 'Controla todas tus sucursales desde un solo panel' : 'Control all your branches from one panel'}</h3>
-              <p className="text-sm text-slate-400 mt-2">
+              <h3 className="text-2xl font-bold tracking-tight text-white">{es ? 'Controla todas tus sucursales desde un solo panel' : 'Control all your branches from one panel'}</h3>
+              <p className="text-sm text-slate-300 dark:text-slate-400 mt-2">
                 {es
                   ? 'Compara rentabilidad por sede, detecta mermas a tiempo y consolida tu cierre contable diario en minutos.'
                   : 'Compare profitability by branch, detect waste on time and consolidate your daily accounting close in minutes.'}
@@ -127,7 +127,7 @@ export function Modulos({ locale }: { locale: Locale }) {
             <div className="relative flex flex-wrap items-end justify-between gap-6 pt-2">
               <div>
                 <p className="text-4xl sm:text-5xl font-black tracking-tight text-amber-300 dark:text-emeraldbrand-400">38%</p>
-                <p className="text-xs font-medium text-slate-400 mt-1">{es ? 'mejora en eficiencia operativa' : 'operational efficiency improvement'}</p>
+                <p className="text-xs font-medium text-slate-300 dark:text-slate-400 mt-1">{es ? 'mejora en eficiencia operativa' : 'operational efficiency improvement'}</p>
               </div>
               <svg className="w-48 sm:w-64 h-16 text-emeraldbrand-400" viewBox="0 0 240 60" fill="none">
                 <path d="M4 50 C40 46 70 28 110 34 C150 40 185 14 236 10" stroke="currentColor" strokeWidth="3" strokeLinecap="round" />
