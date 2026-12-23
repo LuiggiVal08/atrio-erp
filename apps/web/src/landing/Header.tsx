@@ -1,5 +1,5 @@
 import { Moon, Sun } from 'lucide-react';
-import { useCallback, useRef } from 'react';
+import { useCallback, useRef, useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 
 import { BrandLockup } from '@/shared/ui/BrandLockup';
@@ -14,13 +14,6 @@ const NAV_LINKS: Array<{ key: string; href: string; es: string; en: string }> = 
   { key: 'precios', href: '#precios', es: 'Precios', en: 'Pricing' },
   { key: 'preguntas', href: '#faq', es: 'Preguntas', en: 'FAQ' },
 ];
-
-function getIndicatorTransform(activeKey: string): string {
-  const index = NAV_LINKS.findIndex((link) => link.key === activeKey);
-  if (index === -1) return '0';
-  // Cada link ocupa aproximadamente 80px (gap-6 + ancho del texto)
-  return `${index * 80}px`;
-}
 
 export function Header({
   locale,
@@ -39,6 +32,8 @@ export function Header({
 }) {
   const es = locale === 'en' ? false : true;
   const headerRef = useRef<HTMLDivElement>(null);
+  const navRefs = useRef<Record<string, HTMLAnchorElement | null>>({});
+  const [indicator, setIndicator] = useState<{ left: number; width: number } | null>(null);
 
   const handleLocaleChange = useCallback(() => {
     setLocale(locale === 'es' ? 'en' : 'es');
@@ -58,6 +53,28 @@ export function Header({
     mode === 'dark' ||
     (mode === 'system' && window.matchMedia('(prefers-color-scheme: dark)').matches);
 
+  useEffect(() => {
+    if (!activeSection) {
+      setIndicator(null);
+      return;
+    }
+    const el = navRefs.current[activeSection];
+    if (!el) {
+      setIndicator(null);
+      return;
+    }
+    const rect = el.getBoundingClientRect();
+    const navRect = el.parentElement?.getBoundingClientRect();
+    if (!navRect) {
+      setIndicator(null);
+      return;
+    }
+    setIndicator({
+      left: rect.left - navRect.left,
+      width: rect.width,
+    });
+  }, [activeSection]);
+
   return (
     <header ref={headerRef} className="fixed inset-x-0 top-0 z-50 px-6 md:px-10 pt-4">
       <div className="mx-auto max-w-[1280px]">
@@ -67,29 +84,33 @@ export function Header({
 
           {/* Center: Navigation (desktop only) */}
           <nav
-            className="hidden md:flex items-center gap-1 relative"
+            className="hidden md:flex items-center gap-4 relative"
             aria-label="Navegación principal"
           >
             {/* Active section indicator box */}
-            <span
-              className={`absolute top-0 bottom-0 z-0 rounded-xl bg-stonewash-100/80 dark:bg-obsidian-900/80 border border-gray-200/50 dark:border-white/10 shadow-sm transition-all duration-300 ease-out px-3 py-1.5 ${
-                activeSection ? 'opacity-100' : 'opacity-0'
-              }`}
-              style={{
-                transform: activeSection ? `translateX(${getIndicatorTransform(activeSection)})` : 'translateX(0)',
-              }}
-            />
+            {indicator && activeSection && (
+              <span
+                className="absolute top-0 bottom-0 z-0 rounded-xl bg-stonewash-100 dark:bg-obsidian-900 border border-gray-200/50 dark:border-white/10 shadow-lg transition-all duration-300 ease-out py-1.5"
+                style={{
+                  left: `${indicator.left}px`,
+                  width: `${indicator.width}px`,
+                }}
+              />
+            )}
 
             {NAV_LINKS.map((link) => (
               <a
                 key={link.key}
+                ref={(el) => {
+                  navRefs.current[link.key] = el;
+                }}
                 href={link.href}
                 data-key={link.key}
                 onClick={(event) => {
                   event.preventDefault();
                   onNav(link.href);
                 }}
-                className={`relative z-10 transition-colors duration-150 text-[14px] font-medium ${
+                className={`relative z-10 transition-colors duration-150 text-[14px] font-medium px-2 py-1.5 rounded-md ${
                   activeSection === link.key
                     ? 'text-text-primary'
                     : 'text-text-secondary hover:text-text-primary'
