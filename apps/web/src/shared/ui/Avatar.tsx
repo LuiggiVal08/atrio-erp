@@ -1,4 +1,4 @@
-import { blobatar } from '@/shared/lib/blobatar-blob';
+import { blobatar } from 'blobatar/blob';
 
 type AvatarProps = {
   name: string;

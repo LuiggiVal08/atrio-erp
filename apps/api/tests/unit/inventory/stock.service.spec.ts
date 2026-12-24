@@ -64,6 +64,8 @@ describe('StockService', () => {
     countProductsByCategoryIds: jest.fn(),
     countChildCategories: jest.fn(),
     findLowStock: jest.fn(),
+    reserveStock: jest.fn(),
+    releaseStockReservation: jest.fn(),
   };
 
   beforeEach(() => {

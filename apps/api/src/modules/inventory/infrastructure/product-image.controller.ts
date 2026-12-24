@@ -228,6 +228,32 @@ export class ProductImageController {
     );
   }
 
+  @Get(':id/first-image-url')
+  @RequirePermission('inventory:product:read')
+  @ApiOperation({ summary: 'Get the URL of the first product image' })
+  async firstImageUrl(@Param('id') id: string, @CurrentUser() user: AuthUser) {
+    const product = await this.prisma.product.findFirst({
+      where: { id, tenantId: user.tenantId, deletedAt: null },
+    });
+    if (!product) throw new NotFoundException('Product not found');
+
+    const firstFile = await this.prisma.productFile.findFirst({
+      where: { productId: id, tenantId: user.tenantId, file: { deletedAt: null } },
+      include: { file: true },
+      orderBy: { file: { createdAt: 'asc' } },
+    });
+
+    if (firstFile?.file) {
+      return { url: await this.storage.getSignedUrl(user.tenantId, firstFile.file.storageKey) };
+    }
+
+    if (product.imageUrl) {
+      return { url: product.imageUrl };
+    }
+
+    return { url: null };
+  }
+
   @Delete(':id/images/:fileId')
   @RequirePermission('inventory:product:update')
   @ApiOperation({ summary: 'Delete a product image' })

@@ -244,6 +244,15 @@ export class AdjustStockDto {
   @ValidateIf((_, value) => value !== undefined) @IsNumber() @Min(0) expectedQuantity?: number;
 }
 
+export class ReserveStockDto {
+  @IsOptional()
+  @ValidateIf((_, value) => value !== null && value !== undefined)
+  @IsUUID()
+  posSessionId?: string | null;
+  @IsNumber() @IsPositive() quantity!: number;
+  @IsOptional() @Type(() => Number) @IsInt() @Min(1) @Max(1440) ttlMinutes?: number;
+}
+
 export class CreateTransferDto {
   @IsUUID() fromWarehouseId!: string;
   @IsUUID() toWarehouseId!: string;
