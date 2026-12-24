@@ -1,3 +1,5 @@
+import { useEffect, useRef } from 'react';
+
 import { useGeoCities, useGeoCountries, useGeoStates } from '@/shared/hooks/useGeo';
 import { LocationPickerMap } from '@/shared/ui/LocationPickerMap';
 
@@ -54,8 +56,45 @@ export function AddressInput({
     ? countriesQuery.data
     : [{ iso2: value.country, name: value.country, emoji: null, phonecode: null, currency: null }];
 
-  const stateOptions = statesQuery.data ?? [];
-  const cityOptions = citiesQuery.data ?? [];
+  const stateOptionsRef = useRef(statesQuery.data ?? []);
+  const cityOptionsRef = useRef(citiesQuery.data ?? []);
+  const prevStateRef = useRef(value.state);
+  const prevCityRef = useRef(value.city);
+
+  if (statesQuery.data) stateOptionsRef.current = statesQuery.data;
+  if (citiesQuery.data) cityOptionsRef.current = citiesQuery.data;
+
+  const stateOptions = stateOptionsRef.current;
+  const cityOptions = cityOptionsRef.current;
+
+  // Auto-resolve stateCode from catalog when state changes as free text
+  useEffect(() => {
+    if (
+      !stateOptions.length ||
+      !value.state ||
+      value.stateCode ||
+      prevStateRef.current === value.state
+    )
+      return;
+    prevStateRef.current = value.state;
+    const matchingState = stateOptions.find(
+      (s) => s.name.toLowerCase() === value.state.toLowerCase(),
+    );
+    if (matchingState) {
+      onChange({ ...value, stateCode: matchingState.code, state: matchingState.name });
+    }
+  }, [value.state, value.country, stateOptions, value.stateCode, onChange, value]);
+
+  // Auto-resolve cityId from catalog when city changes as free text
+  useEffect(() => {
+    if (!cityOptions.length || !value.city || value.cityId || prevCityRef.current === value.city)
+      return;
+    prevCityRef.current = value.city;
+    const matchingCity = cityOptions.find((c) => c.name.toLowerCase() === value.city.toLowerCase());
+    if (matchingCity) {
+      onChange({ ...value, cityId: matchingCity.id, city: matchingCity.name });
+    }
+  }, [value.city, value.stateCode, cityOptions, value.cityId, onChange, value]);
 
   const useCurrentLocation = () => {
     if (typeof navigator === 'undefined' || !navigator.geolocation) return;
