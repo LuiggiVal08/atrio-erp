@@ -17,7 +17,7 @@ import type {
   CommercialMapResponse,
   MapLayersState,
 } from './types';
-import { buildCommercialMapParams, DEFAULT_LAYERS } from './utils';
+import { buildCommercialMapParams, DEFAULT_LAYERS, filterGeolocated } from './utils';
 
 const PERIOD_DAYS: Record<CommercialMapPeriod, number> = {
   '30d': 30,
@@ -54,10 +54,10 @@ function MapContent({
   }
   return (
     <CommercialMapCanvas
-      branches={layers.branches ? data.branches : []}
-      vendors={layers.vendors ? data.vendors : []}
-      clients={layers.clients ? data.clients : []}
-      heatmap={layers.heatmap ? data.heatmap : []}
+      branches={layers.branches ? filterGeolocated(data.branches) : []}
+      vendors={layers.vendors ? filterGeolocated(data.vendors) : []}
+      clients={layers.clients ? filterGeolocated(data.clients) : []}
+      heatmap={layers.heatmap ? filterGeolocated(data.heatmap) : []}
       showHeatmap={layers.heatmap}
       withoutLocation={data.summary.withoutLocation}
       radiusKm={radiusKm}

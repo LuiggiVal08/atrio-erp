@@ -379,54 +379,58 @@ export class CommercialMapService {
     );
 
     // Enriquecimiento de sucursales sobre branchRowsForResponse
-    const enrichedBranchPoints: MapPointDto[] = branchRowsForResponse.map((b: any) => {
-      // nearbyClientsCount: clientPoints SIN filtrar por branch que estén dentro del radiusKm
-      let nearbyClientsCount = 0;
-      for (const cp of clientPointsRaw) {
-        if (cp == null) continue;
-        const pLat = cp.lat;
-        const pLng = cp.lng;
-        const pCity = cp.city;
-        const pState = cp.state;
-        if (b.addressRef?.latitude != null && b.addressRef?.longitude != null) {
-          if (haversineKm(b.addressRef.latitude, b.addressRef.longitude, pLat, pLng) <= radiusKm) {
-            nearbyClientsCount++;
-          }
-        } else {
-          if (zoneKey(pCity, pState) === zoneKey(b.city, b.state)) {
-            nearbyClientsCount++;
+    const enrichedBranchPoints: MapPointDto[] = branchRowsForResponse
+      .map((b: any) => {
+        // nearbyClientsCount: clientPoints SIN filtrar por branch que estén dentro del radiusKm
+        let nearbyClientsCount = 0;
+        for (const cp of clientPointsRaw) {
+          if (cp == null) continue;
+          const pLat = cp.lat;
+          const pLng = cp.lng;
+          const pCity = cp.city;
+          const pState = cp.state;
+          if (b.addressRef?.latitude != null && b.addressRef?.longitude != null) {
+            if (
+              haversineKm(b.addressRef.latitude, b.addressRef.longitude, pLat, pLng) <= radiusKm
+            ) {
+              nearbyClientsCount++;
+            }
+          } else {
+            if (zoneKey(pCity, pState) === zoneKey(b.city, b.state)) {
+              nearbyClientsCount++;
+            }
           }
         }
-      }
 
-      // nearbyVendorsCount: vendorPoints sin filtrar
-      const nearbyVendorsCount = vendorPoints.length;
+        // nearbyVendorsCount: vendorPoints sin filtrar
+        const nearbyVendorsCount = vendorPoints.length;
 
-      const coverageRadiusMeters = radiusKm * 1000;
-      const coverageLabel = coverageForNearbyClients(nearbyClientsCount);
+        const coverageRadiusMeters = radiusKm * 1000;
+        const coverageLabel = coverageForNearbyClients(nearbyClientsCount);
 
-      return mapPoint(
-        b.id,
-        b.name,
-        b.addressRef?.latitude ?? null,
-        b.addressRef?.longitude ?? null,
-        'branch',
-        {
-          precision: b.addressRef?.geoPrecision ?? null,
-          address: b.address,
-          city: b.city,
-          state: b.state,
-          value: nearbyClientsCount,
-          warehousesCount: warehouseCountByBranch.get(b.id) ?? 0,
-          nearbyClientsCount,
-          linkedVendorsCount: nearbyVendorsCount,
-          coverageLabel,
-          coverageRadiusMeters,
-          code: b.code ?? undefined,
-          managerName: b.managerEmployeeId ? managerNameById.get(b.managerEmployeeId) : undefined,
-        },
-      )!;
-    });
+        return mapPoint(
+          b.id,
+          b.name,
+          b.addressRef?.latitude ?? null,
+          b.addressRef?.longitude ?? null,
+          'branch',
+          {
+            precision: b.addressRef?.geoPrecision ?? null,
+            address: b.address,
+            city: b.city,
+            state: b.state,
+            value: nearbyClientsCount,
+            warehousesCount: warehouseCountByBranch.get(b.id) ?? 0,
+            nearbyClientsCount,
+            linkedVendorsCount: nearbyVendorsCount,
+            coverageLabel,
+            coverageRadiusMeters,
+            code: b.code ?? undefined,
+            managerName: b.managerEmployeeId ? managerNameById.get(b.managerEmployeeId) : undefined,
+          },
+        );
+      })
+      .filter((point): point is MapPointDto => point !== null);
 
     // Zonas/heatmap/ranking (h)
     const cityGroups = new Map<

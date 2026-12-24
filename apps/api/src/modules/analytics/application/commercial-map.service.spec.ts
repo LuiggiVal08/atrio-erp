@@ -260,6 +260,37 @@ describe('CommercialMapService', () => {
     expect(prismaMock.client.findMany).toHaveBeenCalled();
   });
 
+  it('omits branches without coordinates instead of returning null entries', async () => {
+    prismaMock.branch.findMany.mockResolvedValue([
+      {
+        id: 'b-no-geo',
+        name: 'Sede Sin Ubicación',
+        code: null,
+        managerEmployeeId: null,
+        address: 'Av Sin Geocodificar',
+        city: 'Caracas',
+        state: 'DC',
+        addressRef: null,
+      },
+    ]);
+    prismaMock.vendor.findMany.mockResolvedValue([]);
+    prismaMock.client.findMany.mockResolvedValue([]);
+    prismaMock.salesInvoice.findMany.mockResolvedValue([]);
+    prismaMock.warehouse.groupBy.mockResolvedValue([]);
+    prismaMock.address.count.mockResolvedValue(0);
+    prismaMock.partnerAddress.count.mockResolvedValue(0);
+
+    const result = await service.getCommercialMap('tenant-1', {
+      layers: 'branches,vendors,clients,heatmap',
+      metric: 'revenue',
+      mode: 'clusters',
+    } as any);
+
+    expect(result.branches).toEqual([]);
+    expect(result.summary.branchesCount).toBe(0);
+    expect(result.summary.totalPoints).toBe(0);
+  });
+
   it('supports clients metric aggregating by client count', async () => {
     prismaMock.branch.findMany.mockResolvedValue([]);
     prismaMock.vendor.findMany.mockResolvedValue([]);
