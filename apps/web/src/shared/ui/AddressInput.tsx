@@ -1,4 +1,5 @@
 import { useGeoCities, useGeoCountries, useGeoStates } from '@/shared/hooks/useGeo';
+import { LocationPickerMap } from '@/shared/ui/LocationPickerMap';
 
 interface AddressValues {
   country: string;
@@ -236,6 +237,21 @@ export function AddressInput({
           Usar mi ubicación
         </button>
       </div>
+      {(value.latitude != null || value.longitude != null) && (
+        <div className="mt-4">
+          <span className="mb-1 block text-xs font-medium text-text-secondary">
+            Ajustar ubicación en el mapa
+          </span>
+          <div className="rounded-lg border border-border overflow-hidden">
+            <LocationPickerMap
+              latitude={value.latitude}
+              longitude={value.longitude}
+              onChange={(lat, lng) => set({ latitude: lat, longitude: lng })}
+              disabled={disabled}
+            />
+          </div>
+        </div>
+      )}
       {error && <p className="mt-1 text-xs text-error">{error}</p>}
     </div>
   );
