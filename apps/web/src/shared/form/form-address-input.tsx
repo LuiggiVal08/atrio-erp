@@ -14,6 +14,8 @@ const emptyAddress: AddressValues = {
   addressLine: '',
   reference: '',
   postalCode: '',
+  latitude: undefined,
+  longitude: undefined,
 };
 
 export function FormAddressInput({

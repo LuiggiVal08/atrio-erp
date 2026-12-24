@@ -15,11 +15,15 @@ export interface GeoState {
   id: string;
   code: string;
   name: string;
+  latitude?: number | null;
+  longitude?: number | null;
 }
 
 export interface GeoCity {
   id: string;
   name: string;
+  latitude?: number | null;
+  longitude?: number | null;
 }
 
 function unwrap<T>(data: unknown): T[] {

@@ -32,6 +32,8 @@ export interface EmployeeAddressInput {
   addressLine: string;
   reference?: string;
   postalCode?: string;
+  latitude?: number;
+  longitude?: number;
 }
 
 export interface Employee {
@@ -57,6 +59,10 @@ export interface Employee {
     addressLine: string;
     reference: string | null;
     postalCode: string | null;
+    latitude?: number | null;
+    longitude?: number | null;
+    geoPrecision?: string | null;
+    geocodedAt?: string | null;
   } | null;
   emergencyContactName?: string | null;
   emergencyContactPhone?: string | null;

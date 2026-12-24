@@ -9,6 +9,8 @@ interface AddressValues {
   addressLine: string;
   reference?: string;
   postalCode?: string;
+  latitude?: number;
+  longitude?: number;
 }
 
 interface AddressInputProps {
@@ -24,6 +26,12 @@ const inputClass =
   'w-full rounded-lg border border-border bg-canvas px-3 py-2 text-sm text-text-primary focus:border-accent focus:outline-none placeholder:text-text-secondary';
 
 const MANUAL = '__manual__';
+
+function parseCoordinate(raw: string): number | undefined {
+  if (raw.trim() === '') return undefined;
+  const parsed = Number(raw);
+  return Number.isFinite(parsed) ? parsed : undefined;
+}
 
 export function AddressInput({
   value,
@@ -48,6 +56,19 @@ export function AddressInput({
   const stateOptions = statesQuery.data ?? [];
   const cityOptions = citiesQuery.data ?? [];
 
+  const useCurrentLocation = () => {
+    if (typeof navigator === 'undefined' || !navigator.geolocation) return;
+    navigator.geolocation.getCurrentPosition(
+      (position) => {
+        set({
+          latitude: Number(position.coords.latitude.toFixed(6)),
+          longitude: Number(position.coords.longitude.toFixed(6)),
+        });
+      },
+      () => undefined,
+    );
+  };
+
   return (
     <div className={className}>
       {label && (
@@ -65,6 +86,8 @@ export function AddressInput({
               stateCode: undefined,
               city: '',
               cityId: undefined,
+              latitude: undefined,
+              longitude: undefined,
             });
           }}
           className={inputClass}
@@ -89,6 +112,8 @@ export function AddressInput({
               state: state?.name ?? '',
               cityId: undefined,
               city: '',
+              latitude: state?.latitude ?? undefined,
+              longitude: state?.longitude ?? undefined,
             });
           }}
           className={inputClass}
@@ -109,7 +134,12 @@ export function AddressInput({
               return;
             }
             const city = cityOptions.find((item) => item.id === event.target.value);
-            set({ cityId: city?.id, city: city?.name ?? '' });
+            set({
+              cityId: city?.id,
+              city: city?.name ?? '',
+              latitude: city?.latitude ?? selectedState?.latitude ?? undefined,
+              longitude: city?.longitude ?? selectedState?.longitude ?? undefined,
+            });
           }}
           className={inputClass}
           disabled={disabled || !selectedState || citiesQuery.isPending}
@@ -171,6 +201,40 @@ export function AddressInput({
           className={inputClass}
           disabled={disabled}
         />
+      </div>
+      <div className="mt-2 grid grid-cols-1 gap-2 sm:grid-cols-3">
+        <input
+          type="number"
+          step="0.000001"
+          min={-90}
+          max={90}
+          aria-label="Latitud"
+          value={value.latitude ?? ''}
+          onChange={(event) => set({ latitude: parseCoordinate(event.target.value) })}
+          placeholder="Latitud (ej. 10.4806)"
+          className={inputClass}
+          disabled={disabled}
+        />
+        <input
+          type="number"
+          step="0.000001"
+          min={-180}
+          max={180}
+          aria-label="Longitud"
+          value={value.longitude ?? ''}
+          onChange={(event) => set({ longitude: parseCoordinate(event.target.value) })}
+          placeholder="Longitud (ej. -66.9036)"
+          className={inputClass}
+          disabled={disabled}
+        />
+        <button
+          type="button"
+          onClick={useCurrentLocation}
+          disabled={disabled}
+          className="rounded-lg border border-border bg-surface px-3 py-2 text-sm text-text-secondary transition-colors hover:bg-surface-secondary disabled:opacity-50"
+        >
+          Usar mi ubicación
+        </button>
       </div>
       {error && <p className="mt-1 text-xs text-error">{error}</p>}
     </div>

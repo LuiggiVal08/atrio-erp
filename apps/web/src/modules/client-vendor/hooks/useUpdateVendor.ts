@@ -38,6 +38,8 @@ export interface UpdateVendorInput {
     addressLine: string;
     reference?: string;
     postalCode?: string;
+    latitude?: number;
+    longitude?: number;
   } | null;
   contacts?: UpdateVendorContactInput[];
 }

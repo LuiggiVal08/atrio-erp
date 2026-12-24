@@ -116,6 +116,10 @@ export interface CreateAddressData {
   stateCode?: string | null;
   cityId?: string | null;
   postalCode?: string | null;
+  latitude?: number | null;
+  longitude?: number | null;
+  geoPrecision?: string | null;
+  geocodedAt?: Date | null;
   isPrimary?: boolean;
   createdById: string;
   updatedById: string;
@@ -131,6 +135,10 @@ export interface UpdateAddressData {
   stateCode?: string | null;
   cityId?: string | null;
   postalCode?: string | null;
+  latitude?: number | null;
+  longitude?: number | null;
+  geoPrecision?: string | null;
+  geocodedAt?: Date | null;
   isPrimary?: boolean;
   updatedById: string;
 }

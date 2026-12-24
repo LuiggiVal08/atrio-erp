@@ -317,6 +317,8 @@ describe('PartnerCompatibilityAdapter', () => {
           city: 'Caracas',
           addressLine: 'Av. Principal',
           reference: 'Torre A',
+          latitude: 10.4806,
+          longitude: -66.9036,
         },
       });
 
@@ -341,6 +343,8 @@ describe('PartnerCompatibilityAdapter', () => {
               city: 'Caracas',
               state: 'Miranda',
               country: 'VE',
+              latitude: 10.4806,
+              longitude: -66.9036,
               isPrimary: true,
             }),
           ],

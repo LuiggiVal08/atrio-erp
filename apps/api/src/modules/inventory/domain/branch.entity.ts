@@ -24,6 +24,10 @@ export class Branch {
       addressLine: string;
       reference: string | null;
       postalCode: string | null;
+      latitude?: number | null;
+      longitude?: number | null;
+      geoPrecision?: string | null;
+      geocodedAt?: Date | null;
     } | null = null,
   ) {}
 }

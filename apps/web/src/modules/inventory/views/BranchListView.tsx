@@ -66,6 +66,8 @@ export function BranchListView() {
         addressLine: '',
         reference: '',
         postalCode: '',
+        latitude: undefined,
+        longitude: undefined,
       },
       phone: '',
       managerEmployeeId: '',
@@ -88,6 +90,8 @@ export function BranchListView() {
                   addressLine: value.addressInput.addressLine.trim(),
                   reference: value.addressInput.reference.trim() || undefined,
                   postalCode: value.addressInput.postalCode.trim() || undefined,
+                  latitude: value.addressInput.latitude,
+                  longitude: value.addressInput.longitude,
                 },
               }
             : {}),

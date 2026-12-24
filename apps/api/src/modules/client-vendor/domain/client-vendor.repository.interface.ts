@@ -36,6 +36,8 @@ export interface VendorAddressInput {
   addressLine: string;
   reference?: string;
   postalCode?: string;
+  latitude?: number;
+  longitude?: number;
 }
 
 export type UpdateVendorData = Partial<

@@ -65,6 +65,8 @@ const emptyForm: EmployeeFormValues = {
     addressLine: '',
     reference: '',
     postalCode: '',
+    latitude: undefined,
+    longitude: undefined,
   },
   emergencyContactName: '',
   emergencyContactPhone: '',
@@ -106,6 +108,8 @@ function employeeAddressPayload(value: EmployeeFormValues) {
       addressLine,
       reference: value.addressInput.reference.trim() || undefined,
       postalCode: value.addressInput.postalCode.trim() || undefined,
+      latitude: value.addressInput.latitude,
+      longitude: value.addressInput.longitude,
     },
   };
 }
@@ -312,6 +316,8 @@ export function EmployeeFormView() {
           addressLine: employee.addressGeo?.addressLine ?? employee.address ?? '',
           reference: employee.addressGeo?.reference ?? '',
           postalCode: employee.addressGeo?.postalCode ?? '',
+          latitude: employee.addressGeo?.latitude ?? undefined,
+          longitude: employee.addressGeo?.longitude ?? undefined,
         },
         emergencyContactName: employee.emergencyContactName ?? '',
         emergencyContactPhone: employee.emergencyContactPhone ?? '',

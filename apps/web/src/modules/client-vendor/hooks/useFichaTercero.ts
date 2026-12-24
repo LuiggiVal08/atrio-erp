@@ -27,6 +27,10 @@ export interface ThirdPartyAddress {
   stateCode?: string | null;
   cityId?: string | null;
   postalCode?: string | null;
+  latitude?: number | null;
+  longitude?: number | null;
+  geoPrecision?: string | null;
+  geocodedAt?: string | null;
   isPrimary: boolean;
 }
 

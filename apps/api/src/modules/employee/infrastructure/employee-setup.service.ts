@@ -146,6 +146,10 @@ export class EmployeeSetupService {
                   addressLine: addressInput.addressLine.trim(),
                   reference: addressInput.reference?.trim() || null,
                   postalCode: addressInput.postalCode?.trim() || null,
+                  latitude: resolvedAddress.latitude,
+                  longitude: resolvedAddress.longitude,
+                  geoPrecision: resolvedAddress.geoPrecision,
+                  geocodedAt: resolvedAddress.geocodedAt,
                 },
               });
               addressId = address.id;

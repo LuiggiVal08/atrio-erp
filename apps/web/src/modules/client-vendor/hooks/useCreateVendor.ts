@@ -26,6 +26,8 @@ export function useCreateVendor() {
         addressLine: string;
         reference?: string;
         postalCode?: string;
+        latitude?: number;
+        longitude?: number;
       };
       ownerIsPrimary?: boolean;
       commercialName?: string;

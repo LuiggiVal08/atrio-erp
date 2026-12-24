@@ -100,6 +100,10 @@ export interface AddressRelation {
   stateCode?: string | null;
   cityId?: string | null;
   postalCode?: string | null;
+  latitude?: number | null;
+  longitude?: number | null;
+  geoPrecision?: string | null;
+  geocodedAt?: Date | null;
   isPrimary: boolean;
   deletedAt?: Date | null;
 }

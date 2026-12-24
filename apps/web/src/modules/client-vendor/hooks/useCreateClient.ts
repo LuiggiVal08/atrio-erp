@@ -27,6 +27,8 @@ export function useCreateClient() {
         addressLine: string;
         reference?: string;
         postalCode?: string;
+        latitude?: number;
+        longitude?: number;
       };
     }) => {
       const res = await api.post('/client-vendor/clients', data);

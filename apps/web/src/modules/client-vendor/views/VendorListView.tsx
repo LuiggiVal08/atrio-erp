@@ -91,6 +91,8 @@ const defaultValues: VendorFormValues = {
     addressLine: '',
     reference: '',
     postalCode: '',
+    latitude: undefined,
+    longitude: undefined,
   },
   commercialName: '',
   website: '',
@@ -229,6 +231,8 @@ export function VendorListView() {
                 addressLine: value.address.addressLine.trim(),
                 reference: value.address.reference.trim() || undefined,
                 postalCode: value.address.postalCode.trim() || undefined,
+                latitude: value.address.latitude,
+                longitude: value.address.longitude,
               }
             : undefined,
           ownerIsPrimary: ownerIsEffectivePrimary || undefined,
