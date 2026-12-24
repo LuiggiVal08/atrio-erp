@@ -9,12 +9,14 @@ describe('CommercialMapService', () => {
     warehouse: { groupBy: jest.fn() },
     address: { count: jest.fn() },
     partnerAddress: { count: jest.fn() },
+    employee: { findMany: jest.fn() },
   };
 
   let service: CommercialMapService;
 
   beforeEach(() => {
     jest.clearAllMocks();
+    prismaMock.employee.findMany.mockResolvedValue([]);
     service = new CommercialMapService(prismaMock as any);
   });
 
@@ -128,7 +130,7 @@ describe('CommercialMapService', () => {
       nearbyClientsCount: 1,
       coverageLabel: 'Baja',
     });
-    expect(result.branches[0].linkedVendorsCount).toBeUndefined();
+    expect(result.branches[0].linkedVendorsCount).toBe(1);
     expect(result.heatmap[0].count).toBe(2);
   });
 
@@ -149,5 +151,171 @@ describe('CommercialMapService', () => {
     expect(result.summary.topSalesFlow).toBeNull();
     expect(result.zoneRanking).toEqual([]);
     expect(result.heatmap).toEqual([]);
+  });
+
+  it('applies branchId + radiusKm filter and exposes branch code and managerName', async () => {
+    prismaMock.branch.findMany.mockResolvedValue([
+      {
+        id: 'b1',
+        name: 'Sede Caracas',
+        code: 'SEDE-CCS',
+        managerEmployeeId: 'emp-1',
+        address: 'Av Principal',
+        city: 'Caracas',
+        state: 'DC',
+        addressRef: { latitude: 10.48, longitude: -66.9 },
+      },
+    ]);
+    prismaMock.employee.findMany.mockResolvedValue([
+      { id: 'emp-1', firstName: 'Ana', lastName: 'Pérez' },
+    ]);
+    prismaMock.vendor.findMany.mockResolvedValue([
+      {
+        id: 'v1',
+        legalName: 'Proveedor Uno',
+        address: {
+          latitude: 10.49,
+          longitude: -66.88,
+          geoPrecision: 'CITY',
+          addressLine: 'Calle 1',
+          city: 'Caracas',
+          state: 'DC',
+        },
+      },
+      {
+        id: 'v2',
+        legalName: 'Proveedor Dos',
+        address: {
+          latitude: 10.2,
+          longitude: -67.5,
+          geoPrecision: 'CITY',
+          addressLine: 'Calle 2',
+          city: 'Caracas',
+          state: 'DC',
+        },
+      },
+    ]);
+    prismaMock.client.findMany.mockResolvedValue([
+      {
+        id: 'c1',
+        legalName: 'Cliente Cerca',
+        firstName: null,
+        lastName: null,
+        address: {
+          latitude: 10.49,
+          longitude: -66.91,
+          geoPrecision: 'CITY',
+          addressLine: 'Calle 3',
+          city: 'Caracas',
+          state: 'DC',
+        },
+      },
+      {
+        id: 'c2',
+        legalName: 'Cliente Lejos',
+        firstName: null,
+        lastName: null,
+        address: {
+          latitude: 10.2,
+          longitude: -67.5,
+          geoPrecision: 'CITY',
+          addressLine: 'Calle 4',
+          city: 'Caracas',
+          state: 'DC',
+        },
+      },
+    ]);
+    prismaMock.salesInvoice.findMany.mockResolvedValue([]);
+
+    const result = await service.getCommercialMap('tenant-1', {
+      layers: 'branches,vendors,clients,heatmap',
+      branchId: 'b1',
+      radiusKm: 5,
+      metric: 'revenue',
+      mode: 'clusters',
+    } as any);
+
+    expect(result.branches.length).toBe(1);
+    expect(result.branches[0].code).toBe('SEDE-CCS');
+    expect(result.branches[0].managerName).toBe('Ana Pérez');
+    expect(result.branches.length).toBe(1);
+    expect(result.clients.length).toBe(1);
+    expect(result.vendors.length).toBe(1);
+    expect(result.summary.radiusKm).toBe(5);
+  });
+
+  it('defaults to all layers when layers is omitted', async () => {
+    prismaMock.branch.findMany.mockResolvedValue([]);
+    prismaMock.vendor.findMany.mockResolvedValue([]);
+    prismaMock.client.findMany.mockResolvedValue([]);
+    prismaMock.salesInvoice.findMany.mockResolvedValue([]);
+
+    await service.getCommercialMap('tenant-1', {
+      metric: 'revenue',
+      mode: 'clusters',
+    } as any);
+
+    expect(prismaMock.branch.findMany).toHaveBeenCalled();
+    expect(prismaMock.vendor.findMany).toHaveBeenCalled();
+    expect(prismaMock.client.findMany).toHaveBeenCalled();
+  });
+
+  it('supports clients metric aggregating by client count', async () => {
+    prismaMock.branch.findMany.mockResolvedValue([]);
+    prismaMock.vendor.findMany.mockResolvedValue([]);
+    prismaMock.client.findMany.mockResolvedValue([
+      {
+        id: 'c1',
+        legalName: 'Cliente Valencia 1',
+        firstName: null,
+        lastName: null,
+        address: {
+          latitude: 10.5,
+          longitude: -67.0,
+          geoPrecision: 'CITY',
+          addressLine: 'Calle 1',
+          city: 'Valencia',
+          state: 'Carabobo',
+        },
+      },
+      {
+        id: 'c2',
+        legalName: 'Cliente Valencia 2',
+        firstName: null,
+        lastName: null,
+        address: {
+          latitude: 10.51,
+          longitude: -67.01,
+          geoPrecision: 'CITY',
+          addressLine: 'Calle 2',
+          city: 'Valencia',
+          state: 'Carabobo',
+        },
+      },
+      {
+        id: 'c3',
+        legalName: 'Cliente Caracas',
+        firstName: null,
+        lastName: null,
+        address: {
+          latitude: 10.9,
+          longitude: -66.8,
+          geoPrecision: 'CITY',
+          addressLine: 'Calle 3',
+          city: 'Caracas',
+          state: 'DC',
+        },
+      },
+    ]);
+    prismaMock.salesInvoice.findMany.mockResolvedValue([]);
+
+    const result = await service.getCommercialMap('tenant-1', {
+      layers: 'branches,vendors,clients,heatmap',
+      metric: 'clients',
+      mode: 'clusters',
+    } as any);
+
+    expect(result.zoneRanking[0].zoneLabel).toBe('Valencia / Carabobo');
+    expect(result.zoneRanking[0].value).toBe(2);
   });
 });

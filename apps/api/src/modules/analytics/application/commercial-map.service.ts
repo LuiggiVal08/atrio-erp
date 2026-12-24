@@ -12,17 +12,33 @@ import type {
   TopSalesFlowDto,
 } from '../infrastructure/dto/commercial-map.dto';
 
-const POINTS_THRESHOLD = 2500;
-const DEFAULT_COVERAGE_RADIUS_METERS = 3000;
+const DEFAULT_RADIUS_KM = 5;
 
-function coverageForNearbyClients(count: number): {
-  label: 'Alta' | 'Media' | 'Baja' | 'N/D';
-  radiusMeters: number;
-} {
-  if (count >= 100) return { label: 'Alta', radiusMeters: 5000 };
-  if (count >= 20) return { label: 'Media', radiusMeters: 3500 };
-  if (count > 0) return { label: 'Baja', radiusMeters: 2000 };
-  return { label: 'N/D', radiusMeters: DEFAULT_COVERAGE_RADIUS_METERS };
+function haversineKm(lat1: number, lng1: number, lat2: number, lng2: number): number {
+  const R = 6371;
+  const toRad = (deg: number) => (deg * Math.PI) / 180;
+  const dLat = toRad(lat2 - lat1);
+  const dLng = toRad(lng2 - lng1);
+  const a =
+    Math.sin(dLat / 2) ** 2 +
+    Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLng / 2) ** 2;
+  const c = 2 * Math.asin(Math.sqrt(a));
+  return R * c;
+}
+
+function fullName(firstName?: string | null, lastName?: string | null): string | undefined {
+  if (!firstName && !lastName) return undefined;
+  const first = (firstName ?? '').trim();
+  const last = (lastName ?? '').trim();
+  const combined = `${first} ${last}`.trim();
+  return combined ? combined : undefined;
+}
+
+function coverageForNearbyClients(count: number): 'Alta' | 'Media' | 'Baja' | 'N/D' {
+  if (count >= 100) return 'Alta';
+  if (count >= 20) return 'Media';
+  if (count > 0) return 'Baja';
+  return 'N/D';
 }
 
 function zoneKey(city?: string | null, state?: string | null): string {
@@ -31,7 +47,7 @@ function zoneKey(city?: string | null, state?: string | null): string {
   return `${c}|${s}`.toLowerCase();
 }
 
-function zoneLabel(city?: string | null, state?: string | null): string {
+function zoneLabelFromKey(city?: string | null, state?: string | null): string {
   const c = (city ?? '').trim();
   const s = (state ?? '').trim();
   if (c && s) return `${c} / ${s}`;
@@ -44,18 +60,7 @@ function mapPoint(
   lat: number | null,
   lng: number | null,
   type: MapPointDto['type'],
-  extra?: {
-    precision?: string | null;
-    address?: string | null;
-    city?: string | null;
-    state?: string | null;
-    value?: number;
-    warehousesCount?: number;
-    nearbyClientsCount?: number;
-    linkedVendorsCount?: number;
-    coverageLabel?: 'Alta' | 'Media' | 'Baja' | 'N/D';
-    coverageRadiusMeters?: number;
-  },
+  extra?: any,
 ): MapPointDto | null {
   if (lat == null || lng == null) return null;
   return {
@@ -74,6 +79,8 @@ function mapPoint(
     linkedVendorsCount: extra?.linkedVendorsCount,
     coverageLabel: extra?.coverageLabel,
     coverageRadiusMeters: extra?.coverageRadiusMeters,
+    code: extra?.code ?? undefined,
+    managerName: extra?.managerName ?? undefined,
   };
 }
 
@@ -85,24 +92,27 @@ export class CommercialMapService {
     tenantId: string,
     dto: CommercialMapQueryDto,
   ): Promise<CommercialMapResponseDto> {
-    const layers = dto.layers ? dto.layers.split(',').map((l) => l.trim()) : [];
-    const mode: CommercialMapMode = dto.mode ?? 'clusters';
-    const metric: CommercialMapQueryDto['metric'] = dto.metric ?? 'revenue';
-
-    const includeBranches = layers.includes('branches');
+    // a) Capas
+    let layers = dto.layers
+      ? dto.layers.split(',').map((l) => l.trim())
+      : ['branches', 'vendors', 'clients', 'heatmap'];
+    const includeBranches = layers.includes('branches') || Boolean(dto.branchId);
     const includeVendors = layers.includes('vendors');
     const includeClients = layers.includes('clients');
     const includeHeatmap = layers.includes('heatmap');
 
-    const activeFilter = { isActive: true };
+    // b) Radio km
+    const radiusKm = dto.radiusKm ?? DEFAULT_RADIUS_KM;
 
-    // ── Branches (vía Address) ──
-    const branchRows = includeBranches
+    // c) Query branches con code y managerEmployeeId
+    const branchRows: any[] = includeBranches
       ? await this.prisma.branch.findMany({
-          where: { tenantId, ...activeFilter },
+          where: { tenantId, isActive: true },
           select: {
             id: true,
             name: true,
+            code: true,
+            managerEmployeeId: true,
             address: true,
             city: true,
             state: true,
@@ -114,56 +124,108 @@ export class CommercialMapService {
         })
       : [];
 
-    const branchPoints: MapPointDto[] = branchRows
-      .map((b) => {
-        const a = b.addressRef;
-        return mapPoint(b.id, b.name, a?.latitude ?? null, a?.longitude ?? null, 'branch', {
-          precision: a?.geoPrecision ?? null,
-          address: b.address,
-          city: b.city,
-          state: b.state,
-        });
-      })
-      .filter((p): p is MapPointDto => p !== null);
+    // d) Nombres de managers
+    const managerNameById = new Map<string, string>();
+    const managerIds: string[] = [];
+    for (const b of branchRows) {
+      if (b.managerEmployeeId != null) {
+        managerIds.push(b.managerEmployeeId);
+      }
+    }
+    if (managerIds.length > 0) {
+      const employeeRows: any[] = await this.prisma.employee.findMany({
+        where: { tenantId, id: { in: managerIds } },
+        select: { id: true, firstName: true, lastName: true },
+      });
+      for (const e of employeeRows) {
+        managerNameById.set(e.id, fullName(e.firstName, e.lastName)!);
+      }
+    }
 
-    // ── Vendors (vía Address) ──
-    const vendorRows = includeVendors
-      ? await this.prisma.vendor.findMany({
-          where: { tenantId, ...activeFilter },
+    // e) Query salesInvoices con clientId: true
+    const salesWithClientCoords: any[] = await this.prisma.salesInvoice.findMany({
+      where: {
+        tenantId,
+        client: {
+          address: {
+            latitude: { not: null },
+            longitude: { not: null },
+          },
+        },
+        ...(dto.from ? { createdAt: { gte: new Date(dto.from) } } : {}),
+        ...(dto.to ? { createdAt: { lte: new Date(dto.to) } } : {}),
+      },
+      select: {
+        id: true,
+        total: true,
+        clientId: true,
+        client: {
           select: {
-            id: true,
-            legalName: true,
             address: {
               select: {
                 latitude: true,
                 longitude: true,
-                geoPrecision: true,
-                addressLine: true,
                 city: true,
                 state: true,
+                cityId: true,
               },
             },
           },
-          orderBy: { legalName: 'asc' },
-        })
-      : [];
+        },
+      },
+      orderBy: { createdAt: 'desc' },
+      take: 5000,
+    });
 
-    const vendorPoints: MapPointDto[] = vendorRows
-      .map((v) => {
-        const a = v.address;
-        return mapPoint(v.id, v.legalName, a?.latitude ?? null, a?.longitude ?? null, 'vendor', {
-          precision: a?.geoPrecision ?? null,
-          address: a?.addressLine ?? null,
-          city: a?.city ?? null,
-          state: a?.state ?? null,
+    // f) Filtro branchId
+    const selectedBranch = dto.branchId ? branchRows.find((b: any) => b.id === dto.branchId) : null;
+    const branchFilterActive = Boolean(dto.branchId);
+
+    // Filtrar sales por branch
+    let salesFiltered: any[] = salesWithClientCoords;
+    if (branchFilterActive) {
+      if (!selectedBranch) {
+        salesFiltered = [];
+      } else {
+        salesFiltered = salesWithClientCoords.filter((s: any) => {
+          const addr = s.client.address;
+          if (!addr?.latitude || !addr?.longitude) return false;
+          const pLat = addr.latitude;
+          const pLng = addr.longitude;
+          const pCity = addr.city;
+          const pState = addr.state;
+          if (
+            selectedBranch.addressRef?.latitude != null &&
+            selectedBranch.addressRef?.longitude != null
+          ) {
+            return (
+              haversineKm(
+                selectedBranch.addressRef.latitude,
+                selectedBranch.addressRef.longitude,
+                pLat,
+                pLng,
+              ) <= radiusKm
+            );
+          }
+          return zoneKey(pCity, pState) === zoneKey(selectedBranch.city, selectedBranch.state);
         });
-      })
-      .filter((p): p is MapPointDto => p !== null);
+      }
+    }
 
-    // ── Clients (vía Address) ──
-    const clientRows = includeClients
+    // Revenue/orders por clientId desde sales filtrado
+    const revenueByClient = new Map<string, number>();
+    const ordersByClient = new Map<string, number>();
+    for (const s of salesFiltered) {
+      const cid = s.clientId;
+      const val = Number(s.total);
+      revenueByClient.set(cid, (revenueByClient.get(cid) ?? 0) + val);
+      ordersByClient.set(cid, (ordersByClient.get(cid) ?? 0) + 1);
+    }
+
+    // clientRows sin filtrar (para clientsWithoutLocation)
+    const clientRows: any[] = includeClients
       ? await this.prisma.client.findMany({
-          where: { tenantId, ...activeFilter },
+          where: { tenantId, isActive: true },
           select: {
             id: true,
             legalName: true,
@@ -184,8 +246,9 @@ export class CommercialMapService {
         })
       : [];
 
-    const clientPoints: MapPointDto[] = clientRows
-      .map((c) => {
+    // clientPointsRaw antes de filtrar por branch
+    const clientPointsRaw: MapPointDto[] = clientRows
+      .map((c: any) => {
         const a = c.address;
         const name = c.legalName || `${c.firstName ?? ''} ${c.lastName ?? ''}`.trim();
         return mapPoint(c.id, name, a?.latitude ?? null, a?.longitude ?? null, 'client', {
@@ -197,124 +260,244 @@ export class CommercialMapService {
       })
       .filter((p): p is MapPointDto => p !== null);
 
-    // ── Ventas con coordenadas de cliente (para heatmap/ranking) ──
-    // SalesInvoice no tiene deletedAt (no es soft-delete). Filtramos por fechas si se envían.
-    // Se consultan siempre para calcular ranking/KPI; la capa heatmap solo se expone si se pidió.
-    const salesWithClientCoords = await this.prisma.salesInvoice.findMany({
-      where: {
-        tenantId,
-        client: {
+    // Aplicar filtrado branch a clientPoints
+    let clientPoints: MapPointDto[] = clientPointsRaw;
+    if (branchFilterActive) {
+      if (!selectedBranch) {
+        clientPoints = [];
+      } else {
+        clientPoints = clientPointsRaw.filter((point) => {
+          const pLat = point.lat;
+          const pLng = point.lng;
+          const pCity = point.city;
+          const pState = point.state;
+          if (
+            selectedBranch.addressRef?.latitude != null &&
+            selectedBranch.addressRef?.longitude != null
+          ) {
+            return (
+              haversineKm(
+                selectedBranch.addressRef.latitude,
+                selectedBranch.addressRef.longitude,
+                pLat,
+                pLng,
+              ) <= radiusKm
+            );
+          }
+          return zoneKey(pCity, pState) === zoneKey(selectedBranch.city, selectedBranch.state);
+        });
+      }
+    }
+
+    // Enriquecer clientPoints con value (revenue redondeado a 2 decimales, si 0 undefined)
+    clientPoints = clientPoints.map((p) => {
+      const rev = revenueByClient.get(p.id) ?? 0;
+      const value = rev === 0 ? undefined : Number(rev.toFixed(2));
+      return { ...p, value };
+    });
+
+    // Vendor rows/points
+    let vendorPoints: MapPointDto[] = [];
+    if (includeVendors) {
+      const vRows: any[] = await this.prisma.vendor.findMany({
+        where: { tenantId, isActive: true },
+        select: {
+          id: true,
+          legalName: true,
           address: {
-            latitude: { not: null },
-            longitude: { not: null },
-          },
-        },
-        ...(dto.from ? { createdAt: { gte: new Date(dto.from) } } : {}),
-        ...(dto.to ? { createdAt: { lte: new Date(dto.to) } } : {}),
-      },
-      select: {
-        id: true,
-        total: true,
-        client: {
-          select: {
-            address: {
-              select: {
-                latitude: true,
-                longitude: true,
-                city: true,
-                state: true,
-                cityId: true,
-              },
+            select: {
+              latitude: true,
+              longitude: true,
+              geoPrecision: true,
+              addressLine: true,
+              city: true,
+              state: true,
             },
           },
         },
-      },
-      orderBy: { createdAt: 'desc' },
-      take: 5000,
-    });
+        orderBy: { legalName: 'asc' },
+      });
+      vendorPoints = vRows
+        .map((v: any) => {
+          const a = v.address;
+          return mapPoint(v.id, v.legalName, a?.latitude ?? null, a?.longitude ?? null, 'vendor', {
+            precision: a?.geoPrecision ?? null,
+            address: a?.addressLine ?? null,
+            city: a?.city ?? null,
+            state: a?.state ?? null,
+          });
+        })
+        .filter((p): p is MapPointDto => p !== null);
+    }
 
-    // ── Enriquecimiento de sucursales (almacenes / clientes cercanos / cobertura) ──
-    const branchIds = branchPoints.map((b) => b.id);
-    const warehouseCounts = branchIds.length
+    // Aplicar filtro branch a vendorPoints (si no hay branchFilterActive quedan iguales)
+    let vendorPointsFiltered: MapPointDto[] = vendorPoints;
+    if (branchFilterActive && selectedBranch) {
+      vendorPointsFiltered = vendorPoints.filter((point) => {
+        const pLat = point.lat;
+        const pLng = point.lng;
+        if (
+          selectedBranch.addressRef?.latitude != null &&
+          selectedBranch.addressRef?.longitude != null
+        ) {
+          return (
+            haversineKm(
+              selectedBranch.addressRef.latitude,
+              selectedBranch.addressRef.longitude,
+              pLat,
+              pLng,
+            ) <= radiusKm
+          );
+        }
+        return (
+          zoneKey(point.city!, point.state!) ===
+          zoneKey(selectedBranch.city!, selectedBranch.state!)
+        );
+      });
+    }
+
+    // branchRowsForResponse
+    const branchRowsForResponse = branchFilterActive
+      ? selectedBranch
+        ? [selectedBranch]
+        : []
+      : branchRows;
+
+    // warehouse counts por sucursal
+    const branchIdsForWarehouses = branchRowsForResponse.map((b: any) => b.id);
+    const warehouseCounts = branchIdsForWarehouses.length
       ? await this.prisma.warehouse.groupBy({
           by: ['branchId'],
-          where: { tenantId, branchId: { in: branchIds }, isActive: true },
+          where: { tenantId, branchId: { in: branchIdsForWarehouses }, isActive: true },
           _count: { _all: true },
         })
       : [];
     const warehouseCountByBranch = new Map<string, number>(
       warehouseCounts
-        .filter((w) => w.branchId != null)
-        .map((w) => [w.branchId as string, w._count._all]),
+        .filter((w: any) => w.branchId != null)
+        .map((w: any) => [w.branchId as string, w._count._all]),
     );
 
-    const nearbyClientsByZone = new Map<string, number>();
-    for (const c of clientPoints) {
-      const key = zoneKey(c.city, c.state);
-      nearbyClientsByZone.set(key, (nearbyClientsByZone.get(key) ?? 0) + 1);
-    }
+    // Enriquecimiento de sucursales sobre branchRowsForResponse
+    const enrichedBranchPoints: MapPointDto[] = branchRowsForResponse.map((b: any) => {
+      // nearbyClientsCount: clientPoints SIN filtrar por branch que estén dentro del radiusKm
+      let nearbyClientsCount = 0;
+      for (const cp of clientPointsRaw) {
+        if (cp == null) continue;
+        const pLat = cp.lat;
+        const pLng = cp.lng;
+        const pCity = cp.city;
+        const pState = cp.state;
+        if (b.addressRef?.latitude != null && b.addressRef?.longitude != null) {
+          if (haversineKm(b.addressRef.latitude, b.addressRef.longitude, pLat, pLng) <= radiusKm) {
+            nearbyClientsCount++;
+          }
+        } else {
+          if (zoneKey(pCity, pState) === zoneKey(b.city, b.state)) {
+            nearbyClientsCount++;
+          }
+        }
+      }
 
-    const enrichedBranchPoints = branchPoints.map((b) => {
-      const nearby = nearbyClientsByZone.get(zoneKey(b.city, b.state)) ?? 0;
-      const coverage = coverageForNearbyClients(nearby);
-      return {
-        ...b,
-        warehousesCount: warehouseCountByBranch.get(b.id) ?? 0,
-        nearbyClientsCount: nearby,
-        // No hay relación directa sucursal-proveedor en el esquema; se omite para mostrar N/D.
-        linkedVendorsCount: undefined,
-        coverageLabel: coverage.label,
-        coverageRadiusMeters: coverage.radiusMeters,
-      };
+      // nearbyVendorsCount: vendorPoints sin filtrar
+      const nearbyVendorsCount = vendorPoints.length;
+
+      const coverageRadiusMeters = radiusKm * 1000;
+      const coverageLabel = coverageForNearbyClients(nearbyClientsCount);
+
+      return mapPoint(
+        b.id,
+        b.name,
+        b.addressRef?.latitude ?? null,
+        b.addressRef?.longitude ?? null,
+        'branch',
+        {
+          precision: b.addressRef?.geoPrecision ?? null,
+          address: b.address,
+          city: b.city,
+          state: b.state,
+          value: nearbyClientsCount,
+          warehousesCount: warehouseCountByBranch.get(b.id) ?? 0,
+          nearbyClientsCount,
+          linkedVendorsCount: nearbyVendorsCount,
+          coverageLabel,
+          coverageRadiusMeters,
+          code: b.code ?? undefined,
+          managerName: b.managerEmployeeId ? managerNameById.get(b.managerEmployeeId) : undefined,
+        },
+      )!;
     });
 
-    // ── Modo clusters: puntos directos ──
-    const allPoints: MapPointDto[] = [...enrichedBranchPoints, ...vendorPoints, ...clientPoints];
-
-    // ── Heatmap / ranking por zona (ventas) ──
+    // Zonas/heatmap/ranking (h)
     const cityGroups = new Map<
       string,
       { lat: number; lng: number; count: number; value: number; city: string; state: string }
     >();
-    const addGroup = (
-      cityId: string | null,
-      city: string | null | undefined,
-      state: string | null | undefined,
-      lat: number,
-      lng: number,
-      value: number,
-    ) => {
-      const key =
-        cityId ?? `${(city ?? '').trim().toLowerCase()}|${(state ?? '').trim().toLowerCase()}`;
-      const existing = cityGroups.get(key);
-      if (existing) {
-        existing.count += 1;
-        existing.value += value;
-        // mantener coords del primer punto (suficiente para visualización)
-      } else {
-        cityGroups.set(key, {
-          lat,
-          lng,
-          count: 1,
-          value,
-          city: (city ?? '').trim(),
-          state: (state ?? '').trim(),
-        });
-      }
-    };
 
-    // Base de zonas: ventas geolocalizadas (fuente principal de "flujo")
-    for (const s of salesWithClientCoords) {
-      const addr = s.client.address;
-      if (!addr?.latitude || !addr?.longitude) continue;
-      const value = metric === 'revenue' ? Number(s.total) : 1;
-      addGroup(addr.cityId ?? null, addr.city, addr.state, addr.latitude, addr.longitude, value);
+    const metric = dto.metric ?? 'revenue';
+
+    if (metric === 'clients') {
+      for (const c of clientPoints) {
+        const key =
+          c.city && c.state ? `${c.city.trim().toLowerCase()}|${c.state.trim().toLowerCase()}` : '';
+        const existing = cityGroups.get(key);
+        if (existing) {
+          existing.count += 1;
+          existing.value += 1;
+        } else {
+          cityGroups.set(key, {
+            lat: c.lat,
+            lng: c.lng,
+            count: 1,
+            value: 1,
+            city: c.city!.trim(),
+            state: c.state!.trim(),
+          });
+        }
+      }
+    } else {
+      for (const s of salesFiltered) {
+        const addr = s.client.address;
+        if (!addr?.latitude || !addr?.longitude) continue;
+        const value = metric === 'revenue' ? Number(s.total) : 1;
+        const key = addr.cityId
+          ? addr.cityId
+          : `${(addr.city ?? '').trim().toLowerCase()}|${(addr.state ?? '').trim().toLowerCase()}`;
+        const existing = cityGroups.get(key);
+        if (existing) {
+          existing.count += 1;
+          existing.value += value;
+        } else {
+          cityGroups.set(key, {
+            lat: addr.latitude,
+            lng: addr.longitude,
+            count: 1,
+            value,
+            city: (addr.city ?? '').trim(),
+            state: (addr.state ?? '').trim(),
+          });
+        }
+      }
     }
 
-    // Si no hay ventas en el período, usar clientes como fallback para mostrar concentración
     if (cityGroups.size === 0) {
       for (const c of clientPoints) {
-        addGroup(null, c.city, c.state, c.lat, c.lng, 1);
+        const key =
+          c.city && c.state ? `${c.city.trim().toLowerCase()}|${c.state.trim().toLowerCase()}` : '';
+        const existing = cityGroups.get(key);
+        if (existing) {
+          existing.count += 1;
+          existing.value += 1;
+        } else {
+          cityGroups.set(key, {
+            lat: c.lat,
+            lng: c.lng,
+            count: 1,
+            value: 1,
+            city: c.city!.trim(),
+            state: c.state!.trim(),
+          });
+        }
       }
     }
 
@@ -329,15 +512,17 @@ export class CommercialMapService {
     }));
 
     const rankingSource = [...heatmapAll].sort((a, b) => b.value - a.value);
-    const rankingTotal = rankingSource.reduce((acc, r) => acc + r.value, 0);
-    const zoneRanking: ZoneRankingItemDto[] = rankingSource.slice(0, 3).map((r, idx) => ({
-      rank: idx + 1,
-      zoneLabel: zoneLabel(r.city, r.state),
-      city: r.city || undefined,
-      state: r.state || undefined,
-      percent: rankingTotal > 0 ? Number(((r.value / rankingTotal) * 100).toFixed(1)) : 0,
-      value: Number(r.value.toFixed(2)),
-    }));
+    const rankingTotal = rankingSource.reduce((acc: number, r: any) => acc + r.value, 0);
+    const zoneRanking: ZoneRankingItemDto[] = rankingSource
+      .slice(0, 3)
+      .map((r: any, idx: number) => ({
+        rank: idx + 1,
+        zoneLabel: zoneLabelFromKey(r.city, r.state),
+        city: r.city || undefined,
+        state: r.state || undefined,
+        percent: rankingTotal > 0 ? Number(((r.value / rankingTotal) * 100).toFixed(1)) : 0,
+        value: Number(r.value.toFixed(2)),
+      }));
 
     const top = zoneRanking[0];
     const topSalesFlow: TopSalesFlowDto | null = top
@@ -350,12 +535,11 @@ export class CommercialMapService {
         }
       : null;
 
-    // ── Conteo de sin ubicación ──
+    // Conteo de sin ubicación
     const addressesWithoutLocation = await this.prisma.address.count({
       where: { tenantId, latitude: null, longitude: null },
     });
 
-    // PartnerAddress no tiene tenantId; se filtra a través de Partner
     const partnerAddressesWithoutLocation = await this.prisma.partnerAddress.count({
       where: {
         partner: { tenantId },
@@ -365,18 +549,20 @@ export class CommercialMapService {
     });
 
     const withoutLocation = addressesWithoutLocation + partnerAddressesWithoutLocation;
+    const clientsWithoutLocation = Math.max(0, clientRows.length - clientPointsRaw.length);
 
-    const clientsWithoutLocation = Math.max(0, clientRows.length - clientPoints.length);
-
-    // ── Si hay demasiados clientes con coordenadas, forzar aggregated ──
-    const forceAggregated =
-      mode === 'clusters' && includeClients && clientPoints.length > POINTS_THRESHOLD;
+    // forceAggregated
+    const mode: CommercialMapMode = dto.mode ?? 'clusters';
+    const forceAggregated = mode === 'clusters' && includeClients && clientPointsRaw.length > 2500;
 
     const heatmap = includeHeatmap || mode === 'aggregated' || forceAggregated ? heatmapAll : [];
 
+    // allPoints
+    const allPoints = [...enrichedBranchPoints, ...vendorPointsFiltered, ...clientPoints];
+
     return {
       branches: enrichedBranchPoints,
-      vendors: vendorPoints,
+      vendors: vendorPointsFiltered,
       clients: forceAggregated ? [] : clientPoints,
       heatmap,
       zoneRanking,
@@ -385,10 +571,11 @@ export class CommercialMapService {
         mode: forceAggregated ? 'aggregated' : mode,
         withoutLocation,
         branchesCount: enrichedBranchPoints.length,
-        vendorsCount: vendorPoints.length,
+        vendorsCount: vendorPointsFiltered.length,
         clientsGeoCount: clientPoints.length,
         clientsWithoutLocation,
         topSalesFlow,
+        radiusKm,
       },
     };
   }
