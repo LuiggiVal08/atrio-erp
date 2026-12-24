@@ -51,8 +51,11 @@ export function buildCommercialMapParams(
   return params;
 }
 
-export function cartoTileUrl(base: 'dark' | 'light'): string {
-  return `https://{s}.basemaps.cartocdn.com/${base === 'dark' ? 'dark' : 'light'}_all/{z}/{x}/{y}{r}.png`;
+export function cartoTileUrl(base: 'dark' | 'light', apiKey?: string): string {
+  const style = base === 'dark' ? 'dark_all' : 'light_all';
+  const url = `https://basemaps.cartocdn.com/rastertiles/${style}/{z}/{x}/{y}{r}.png`;
+  const key = apiKey?.trim();
+  return key ? `${url}?key=${encodeURIComponent(key)}` : url;
 }
 
 export function mapBaseFromDom(): 'dark' | 'light' {
