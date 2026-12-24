@@ -1,7 +1,7 @@
 'use client';
 
 import L from 'leaflet';
-import { useEffect, useMemo, useRef, type CSSProperties } from 'react';
+import { useEffect, useMemo, useRef, useSyncExternalStore, type CSSProperties } from 'react';
 import { Circle, MapContainer, Marker, Popup, useMap } from 'react-leaflet';
 import { useNavigate } from 'react-router-dom';
 
@@ -10,7 +10,10 @@ import 'leaflet.markercluster/dist/MarkerCluster.Default.css';
 import 'leaflet.markercluster';
 import 'leaflet.heat';
 
+import { useTranslation } from '@/shared/hooks/useTranslation';
+
 import type { HeatmapCell, MapPoint } from './types';
+import { cartoTileUrl, mapBaseFromDom } from './utils';
 
 declare module 'leaflet' {
   function markerClusterGroup(options?: any): L.LayerGroup;
@@ -32,9 +35,18 @@ const BRANCH_ICON = makeIcon('#10b981', 14);
 const VENDOR_ICON = makeIcon('#0ea5e9', 11);
 const CLIENT_ICON = makeIcon('#8b5cf6', 9);
 
-function getBaseFromDom(): 'dark' | 'light' {
-  const attr = document.documentElement.getAttribute('data-base');
-  return attr === 'dark' ? 'dark' : 'light';
+function subscribeTheme(callback: () => void): () => void {
+  if (typeof document === 'undefined') return () => {};
+  const observer = new MutationObserver(callback);
+  observer.observe(document.documentElement, {
+    attributes: true,
+    attributeFilter: ['data-base'],
+  });
+  return () => observer.disconnect();
+}
+
+function useThemeBase(): 'dark' | 'light' {
+  return useSyncExternalStore(subscribeTheme, mapBaseFromDom, () => 'dark' as const);
 }
 
 function escapeHtml(text: string): string {
@@ -44,42 +56,34 @@ function escapeHtml(text: string): string {
 }
 
 const numberFormatter = new Intl.NumberFormat('es-VE');
+const moneyFormatter = new Intl.NumberFormat('en-US', {
+  style: 'currency',
+  currency: 'USD',
+  maximumFractionDigits: 0,
+});
 
 function formatNumber(value: number): string {
   return numberFormatter.format(value);
 }
 
-// ── Tile layer base que reacciona al tema ──
+function formatMoney(value: number): string {
+  return moneyFormatter.format(value);
+}
+
 function ThemedTileLayer({ base }: { base: 'dark' | 'light' }) {
   const map = useMap();
-  const layerRef = useRef<L.TileLayer | null>(null);
 
   useEffect(() => {
-    const url = 'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png';
-    const attribution =
-      '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors';
-
-    if (layerRef.current) {
-      map.removeLayer(layerRef.current);
-    }
-    const layer = L.tileLayer(url, { attribution, maxZoom: 19, detectRetina: true });
-    map.addLayer(layer);
-    layerRef.current = layer;
-
-    const tilePane = map.getPanes().tilePane as HTMLElement | undefined;
-    if (tilePane) {
-      tilePane.style.filter =
-        base === 'dark' ? 'invert(0.9) hue-rotate(180deg) brightness(0.95) contrast(0.9)' : '';
-      tilePane.style.transition = 'filter 180ms ease';
-    }
-
+    const layer = L.tileLayer(cartoTileUrl(base), {
+      attribution:
+        '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors &copy; <a href="https://carto.com/attributions">CARTO</a>',
+      maxZoom: 20,
+      subdomains: 'abcd',
+      detectRetina: true,
+    });
+    layer.addTo(map);
     return () => {
-      if (layerRef.current) {
-        map.removeLayer(layerRef.current);
-        layerRef.current = null;
-      }
-      const pane = map.getPanes().tilePane as HTMLElement | undefined;
-      if (pane) pane.style.filter = '';
+      map.removeLayer(layer);
     };
   }, [map, base]);
 
@@ -90,6 +94,7 @@ type ClusterKind = 'vendor' | 'client';
 
 function MarkerClusterLayer({ points, kind }: { points: MapPoint[]; kind: ClusterKind }) {
   const map = useMap();
+  const { t } = useTranslation();
   const groupRef = useRef<L.LayerGroup | null>(null);
 
   useEffect(() => {
@@ -109,7 +114,10 @@ function MarkerClusterLayer({ points, kind }: { points: MapPoint[]; kind: Cluste
     });
 
     const icon = kind === 'vendor' ? VENDOR_ICON : CLIENT_ICON;
-    const typeLabel = kind === 'vendor' ? 'Proveedor' : 'Cliente';
+    const typeLabel =
+      kind === 'vendor'
+        ? t('commercialMap.canvas.vendorLabel')
+        : t('commercialMap.canvas.clientLabel');
 
     points.forEach((p) => {
       const marker = L.marker([p.lat, p.lng], {
@@ -118,8 +126,19 @@ function MarkerClusterLayer({ points, kind }: { points: MapPoint[]; kind: Cluste
         icon,
         riseOnHover: true,
       });
+      const addressLine = p.address
+        ? `<div style="font-size:12px;margin-top:4px;color:#6b7280">${escapeHtml(p.address)}</div>`
+        : '';
+      const revenueLine =
+        kind === 'client' && p.value != null
+          ? `<div style="font-size:12px;margin-top:4px;color:#6b7280">${escapeHtml(
+              t('commercialMap.canvas.clientRevenue', { value: formatMoney(p.value) }),
+            )}</div>`
+          : '';
       marker.bindPopup(
-        `<div style="min-width:180px"><div style="font-weight:600;margin-bottom:2px">${escapeHtml(p.name)}</div><div style="font-size:12px;color:#6b7280">${typeLabel}</div>${p.address ? `<div style="font-size:12px;margin-top:4px;color:#6b7280">${escapeHtml(p.address)}</div>` : ''}</div>`,
+        `<div style="min-width:180px"><div style="font-weight:600;margin-bottom:2px">${escapeHtml(
+          p.name,
+        )}</div><div style="font-size:12px;color:#6b7280">${escapeHtml(typeLabel)}</div>${addressLine}${revenueLine}</div>`,
       );
       group.addLayer(marker);
     });
@@ -133,7 +152,7 @@ function MarkerClusterLayer({ points, kind }: { points: MapPoint[]; kind: Cluste
         groupRef.current = null;
       }
     };
-  }, [map, points, kind]);
+  }, [map, points, kind, t]);
 
   return null;
 }
@@ -220,18 +239,18 @@ function HeatValueLabels({ cells, visible }: { cells: HeatmapCell[]; visible: bo
 
 function FitBounds({ points }: { points: MapPoint[] }) {
   const map = useMap();
-  const fittedRef = useRef(false);
+  const lastKeyRef = useRef('');
 
   useEffect(() => {
-    if (fittedRef.current || points.length === 0) return;
+    const key = points.map((p) => `${p.id}:${p.lat}:${p.lng}`).join('|');
+    if (!key || key === lastKeyRef.current) return;
+    lastKeyRef.current = key;
     if (points.length === 1) {
       map.setView([points[0].lat, points[0].lng], 11);
-      fittedRef.current = true;
       return;
     }
     const bounds = L.latLngBounds(points.map((p) => [p.lat, p.lng] as [number, number]));
     map.fitBounds(bounds.pad(0.2), { maxZoom: 12 });
-    fittedRef.current = true;
   }, [map, points]);
 
   return null;
@@ -244,6 +263,7 @@ export interface CommercialMapCanvasProps {
   heatmap: HeatmapCell[];
   showHeatmap: boolean;
   withoutLocation: number;
+  radiusKm: number;
 }
 
 export function CommercialMapCanvas({
@@ -253,9 +273,11 @@ export function CommercialMapCanvas({
   heatmap,
   showHeatmap,
   withoutLocation,
+  radiusKm,
 }: CommercialMapCanvasProps) {
   const navigate = useNavigate();
-  const base = getBaseFromDom();
+  const { t } = useTranslation();
+  const base = useThemeBase();
   const allPoints = useMemo(
     () => [...branches, ...vendors, ...clients],
     [branches, vendors, clients],
@@ -274,21 +296,19 @@ export function CommercialMapCanvas({
           <ThemedTileLayer base={base} />
           <FitBounds points={allPoints} />
 
-          {branches.map((branch) =>
-            branch.coverageLabel && branch.coverageLabel !== 'N/D' ? (
-              <Circle
-                key={`radius-${branch.id}`}
-                center={[branch.lat, branch.lng]}
-                radius={branch.coverageRadiusMeters ?? 3000}
-                pathOptions={{
-                  color: '#10b981',
-                  fillColor: '#10b981',
-                  fillOpacity: 0.08,
-                  weight: 1,
-                }}
-              />
-            ) : null,
-          )}
+          {branches.map((branch) => (
+            <Circle
+              key={`radius-${branch.id}`}
+              center={[branch.lat, branch.lng]}
+              radius={branch.coverageRadiusMeters ?? radiusKm * 1000}
+              pathOptions={{
+                color: '#10b981',
+                fillColor: '#10b981',
+                fillOpacity: 0.08,
+                weight: 1,
+              }}
+            />
+          ))}
 
           {branches.map((branch) => (
             <Marker key={branch.id} position={[branch.lat, branch.lng]} icon={BRANCH_ICON}>
@@ -296,13 +316,39 @@ export function CommercialMapCanvas({
                 <div className="min-w-[220px] space-y-2">
                   <div>
                     <div className="text-sm font-semibold text-slate-900">{branch.name}</div>
-                    <div className="text-xs text-slate-500">Sucursal</div>
+                    <div className="text-xs text-slate-500">
+                      {t('commercialMap.canvas.branchLabel')}
+                    </div>
                   </div>
                   <div className="space-y-1 text-xs text-slate-700">
-                    <div>{branch.warehousesCount ?? 0} Almacenes</div>
-                    <div>{branch.nearbyClientsCount ?? 0} Clientes cercanos</div>
-                    <div>Proveedores vinculados: {branch.linkedVendorsCount ?? 'N/D'}</div>
-                    <div>Cobertura: {branch.coverageLabel ?? 'N/D'}</div>
+                    {branch.code && (
+                      <div>{t('commercialMap.canvas.branchCode', { code: branch.code })}</div>
+                    )}
+                    {branch.managerName && (
+                      <div>
+                        {t('commercialMap.canvas.branchManager', { name: branch.managerName })}
+                      </div>
+                    )}
+                    <div>
+                      {t('commercialMap.canvas.warehousesCount', {
+                        count: branch.warehousesCount ?? 0,
+                      })}
+                    </div>
+                    <div>
+                      {t('commercialMap.canvas.nearbyClients', {
+                        count: branch.nearbyClientsCount ?? 0,
+                      })}
+                    </div>
+                    <div>
+                      {t('commercialMap.canvas.linkedVendors', {
+                        value: branch.linkedVendorsCount ?? t('commercialMap.canvas.noDataValue'),
+                      })}
+                    </div>
+                    <div>
+                      {t('commercialMap.canvas.coverage', {
+                        value: branch.coverageLabel ?? t('commercialMap.canvas.noDataValue'),
+                      })}
+                    </div>
                   </div>
                   <button
                     type="button"
@@ -311,7 +357,7 @@ export function CommercialMapCanvas({
                       navigate(`/inventory/branches/${branch.id}`);
                     }}
                   >
-                    Ver detalles de Sucursal
+                    {t('commercialMap.canvas.viewBranchDetails')}
                   </button>
                 </div>
               </Popup>
@@ -327,7 +373,7 @@ export function CommercialMapCanvas({
 
       {withoutLocation > 0 && (
         <div className="border-t border-amber-200 bg-amber-50 px-4 py-2 text-sm text-amber-800">
-          ⚠️ {withoutLocation} registro(s) sin ubicación geográfica definida.
+          ⚠️ {t('commercialMap.canvas.noLocationWarning', { count: withoutLocation })}
         </div>
       )}
     </div>

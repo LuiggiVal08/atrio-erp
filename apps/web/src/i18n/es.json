@@ -2260,5 +2260,91 @@
         "exchangeRateUpdated": "Tasa actualizada: 1 {fromCurrency} pasó de {previousRate} a {rate} {toCurrency} ({provider})"
       }
     }
+  },
+  "commercialMap": {
+    "header": {
+      "title": "Mapa Comercial",
+      "subtitle": "Geolocalización de sucursales, proveedores y flujo de clientela en tiempo real"
+    },
+    "loading": "Cargando mapa comercial…",
+    "empty": "Sin datos para mostrar.",
+    "error": "No se pudo cargar el mapa comercial",
+    "updating": "Actualizando…",
+    "controls": {
+      "layers": "Capas",
+      "layerBranches": "Sucursales",
+      "layerVendors": "Proveedores",
+      "layerClients": "Clientes",
+      "layerHeatmap": "Mapa de Calor / Flujo de Compras",
+      "metric": "Ver por",
+      "metricRevenue": "Volumen de Ventas ($)",
+      "metricOrders": "Cantidad de Órdenes",
+      "metricClients": "Cantidad de Clientes",
+      "period": "Período",
+      "period30d": "Últimos 30 días",
+      "period90d": "Últimos 90 días",
+      "period365d": "Últimos 12 meses",
+      "periodYear": "Este año",
+      "branch": "Sucursal",
+      "allBranches": "Todas las sucursales",
+      "radius": "Radio",
+      "radiusValue": "{km} km"
+    },
+    "kpi": {
+      "branches": "Sucursales",
+      "branchesHint": "Sucursales activas geolocalizadas",
+      "branchesNoGeo": "Sin sucursales geolocalizadas",
+      "vendors": "Proveedores",
+      "vendorsActive": "{count} activos en el mapa",
+      "vendorsNoGeo": "Sin proveedores geolocalizados",
+      "clients": "Clientes Geolocalizados",
+      "clientsHint": "Concentración de clientes",
+      "clientsNoLocation": "{count} sin ubicación",
+      "clientsGeoPercent": "{percent}% geolocalizados",
+      "topFlow": "Mayor Flujo de Ventas",
+      "topFlowNoData": "Sin datos",
+      "topFlowHint": "{percent}% · {value}",
+      "topFlowEmpty": "Sin ventas geolocalizadas en el período",
+      "loading": "Cargando…"
+    },
+    "canvas": {
+      "branchLabel": "Sucursal",
+      "vendorLabel": "Proveedor",
+      "clientLabel": "Cliente",
+      "viewBranchDetails": "Ver detalles de Sucursal",
+      "noLocationWarning": "{count} registro(s) sin ubicación geográfica definida.",
+      "branchCode": "Código: {code}",
+      "branchManager": "Gerente: {name}",
+      "warehousesCount": "{count} Almacenes",
+      "nearbyClients": "{count} Clientes cercanos",
+      "linkedVendors": "Proveedores vinculados: {value}",
+      "coverage": "Cobertura: {value}",
+      "clientRevenue": "Ventas: {value}",
+      "noDataValue": "N/D"
+    },
+    "zone": {
+      "title": "Análisis de Zonas",
+      "rankingBy": "Ranking por {metric}",
+      "subtitleRevenue": "volumen de ventas",
+      "subtitleOrders": "cantidad de órdenes",
+      "subtitleClients": "cantidad de clientes",
+      "empty": "Sin datos de zonas para el período seleccionado.",
+      "legend": "Leyenda",
+      "legendBranch": "Sucursal",
+      "legendVendor": "Proveedor",
+      "legendClient": "Cliente",
+      "legendHeatmap": "Mapa de calor / flujo",
+      "customersUnit": "{count} clientes",
+      "ordersUnit": "{count} órdenes"
+    },
+    "footer": {
+      "points": "{count} puntos en el mapa",
+      "mode": "Modo",
+      "modeAggregated": "Agrupado por ciudad",
+      "modeClusters": "Agrupamiento (clusters)",
+      "period": "Período",
+      "periodDays": "Últimos {days} días",
+      "periodYear": "Este año"
+    }
   }
 }
