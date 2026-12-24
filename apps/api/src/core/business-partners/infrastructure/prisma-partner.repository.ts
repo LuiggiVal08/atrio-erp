@@ -2,6 +2,7 @@ import { Injectable } from '@nestjs/common';
 import type { GeoPrecision } from '@prisma/client';
 
 import { PrismaService } from '@/infrastructure/database/prisma.service';
+import { GeoService } from '@/modules/geo/application/geo.service';
 import { normalizeGeoFields } from '@/modules/geo/domain/address-data';
 
 import type {
@@ -28,10 +29,15 @@ import type {
 
 @Injectable()
 export class PrismaPartnerRepository implements PartnerRepository {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly geo: GeoService,
+  ) {}
 
   async withTransaction<T>(work: (repository: PartnerRepository) => Promise<T>): Promise<T> {
-    return this.prisma.$transaction((tx) => work(new PrismaPartnerRepository(tx as PrismaService)));
+    return this.prisma.$transaction((tx) =>
+      work(new PrismaPartnerRepository(tx as PrismaService, this.geo)),
+    );
   }
 
   async create(data: CreatePartnerData): Promise<Partner> {
@@ -73,6 +79,30 @@ export class PrismaPartnerRepository implements PartnerRepository {
       },
     });
     for (const address of addresses ?? []) {
+      let geoFields = this.geoFieldsForCreate(address);
+      try {
+        const resolved = await this.geo.resolve({
+          country: address.country ?? '',
+          state: address.state ?? '',
+          city: address.city ?? '',
+          stateCode: address.stateCode ?? undefined,
+          cityId: address.cityId ?? undefined,
+          addressLine: address.line1 ?? '',
+          reference: address.line2 ?? undefined,
+          postalCode: address.postalCode ?? undefined,
+          latitude: address.latitude ?? undefined,
+          longitude: address.longitude ?? undefined,
+        });
+        geoFields = {
+          latitude: resolved.latitude,
+          longitude: resolved.longitude,
+          geoPrecision: resolved.geoPrecision,
+          geocodedAt: resolved.geocodedAt,
+        };
+      } catch {
+        // Si no se puede resolver (país/estado/ciudad no en catálogo),
+        // se mantienen los valores enviados por el cliente (o null).
+      }
       await this.prisma.address.create({
         data: {
           tenantId: partner.tenantId,
@@ -86,7 +116,7 @@ export class PrismaPartnerRepository implements PartnerRepository {
           addressLine: address.line1,
           reference: address.line2 ?? null,
           postalCode: address.postalCode ?? null,
-          ...this.geoFieldsForCreate(address),
+          ...geoFields,
           isPrimary: address.isPrimary ?? false,
           createdById: address.createdById,
           updatedById: address.updatedById,
@@ -305,19 +335,51 @@ export class PrismaPartnerRepository implements PartnerRepository {
   }
 
   async updateAddress(id: string, data: UpdateAddressData): Promise<void> {
-    const hasGeoUpdate =
-      data.latitude !== undefined ||
-      data.longitude !== undefined ||
-      data.geoPrecision !== undefined ||
-      data.geocodedAt !== undefined;
-    const geoFields = hasGeoUpdate
-      ? normalizeGeoFields({
+    let geoFields: {
+      latitude: number | null;
+      longitude: number | null;
+      geoPrecision: GeoPrecision | null;
+      geocodedAt: Date | null;
+    } = {
+      latitude: null,
+      longitude: null,
+      geoPrecision: null,
+      geocodedAt: null,
+    };
+    try {
+      const resolved = await this.geo.resolve({
+        country: data.country ?? '',
+        state: data.state ?? '',
+        city: data.city ?? '',
+        stateCode: data.stateCode ?? undefined,
+        cityId: data.cityId ?? undefined,
+        addressLine: data.line1 ?? '',
+        reference: data.line2 ?? undefined,
+        postalCode: data.postalCode ?? undefined,
+        latitude: data.latitude ?? undefined,
+        longitude: data.longitude ?? undefined,
+      });
+      geoFields = {
+        latitude: resolved.latitude,
+        longitude: resolved.longitude,
+        geoPrecision: resolved.geoPrecision,
+        geocodedAt: resolved.geocodedAt,
+      };
+    } catch {
+      const hasGeoUpdate =
+        data.latitude !== undefined ||
+        data.longitude !== undefined ||
+        data.geoPrecision !== undefined ||
+        data.geocodedAt !== undefined;
+      if (hasGeoUpdate) {
+        geoFields = normalizeGeoFields({
           latitude: data.latitude,
           longitude: data.longitude,
           geoPrecision: data.geoPrecision as GeoPrecision | null | undefined,
           geocodedAt: data.geocodedAt,
-        })
-      : {};
+        });
+      }
+    }
     await this.prisma.address.update({
       where: { id },
       data: {
