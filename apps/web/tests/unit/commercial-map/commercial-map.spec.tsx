@@ -7,6 +7,7 @@ import { MapKpiCards } from '@/modules/commercial-map/components/MapKpiCards';
 import {
   buildCommercialMapParams,
   cartoTileUrl,
+  filterGeolocated,
   periodToRange,
 } from '@/modules/commercial-map/utils';
 
@@ -69,6 +70,25 @@ describe('commercial-map utils', () => {
     expect(cartoTileUrl('dark')).toContain('dark_all');
     expect(cartoTileUrl('light')).toContain('light_all');
     expect(cartoTileUrl('light')).toContain('basemaps.cartocdn.com');
+  });
+
+  it('drops null and non-finite coordinates before rendering the map', () => {
+    const valid = {
+      id: 'b1',
+      name: 'Sede Centro',
+      lat: 10.48,
+      lng: -66.9,
+      type: 'branch' as const,
+    };
+    const points = filterGeolocated([
+      valid,
+      null,
+      undefined,
+      { ...valid, id: 'b2', lat: Number.NaN },
+      { ...valid, id: 'b3', lng: Number.POSITIVE_INFINITY },
+    ]);
+    expect(points).toEqual([valid]);
+    expect(filterGeolocated(null)).toEqual([]);
   });
 });
 

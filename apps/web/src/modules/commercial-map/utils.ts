@@ -59,3 +59,12 @@ export function mapBaseFromDom(): 'dark' | 'light' {
   if (typeof document === 'undefined') return 'dark';
   return document.documentElement.getAttribute('data-base') === 'dark' ? 'dark' : 'light';
 }
+
+export function filterGeolocated<T extends { lat: number; lng: number }>(
+  items: ReadonlyArray<T | null | undefined> | null | undefined,
+): T[] {
+  if (!Array.isArray(items)) return [];
+  return items.filter(
+    (item): item is T => item != null && Number.isFinite(item.lat) && Number.isFinite(item.lng),
+  );
+}
