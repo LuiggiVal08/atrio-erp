@@ -259,7 +259,15 @@ describe('Partner corrections', () => {
       partner: { create: jest.fn().mockResolvedValue(partner) },
       address: { create: jest.fn().mockResolvedValue({ id: 'a1' }) },
     };
-    await new PrismaPartnerRepository(prisma).create({
+    const geo = {
+      resolve: jest.fn().mockResolvedValue({
+        latitude: null,
+        longitude: null,
+        geoPrecision: null,
+        geocodedAt: null,
+      }),
+    } as any;
+    await new PrismaPartnerRepository(prisma, geo).create({
       tenantId: 't1',
       type: 'PERSON',
       legalName: 'Ana',
