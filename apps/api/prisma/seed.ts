@@ -82,6 +82,12 @@ const PERMISSIONS = [
     module: 'reports',
     action: 'create',
   },
+  {
+    code: 'commercial-map:view',
+    name: 'View commercial map',
+    module: 'commercial-map',
+    action: 'read',
+  },
   { code: 'sales:order:create', name: 'Create sales order', module: 'sales', action: 'create' },
   { code: 'sales:order:read', name: 'View sales orders', module: 'sales', action: 'read' },
   { code: 'sales:order:update', name: 'Edit sales order', module: 'sales', action: 'update' },
