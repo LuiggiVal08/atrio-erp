@@ -432,7 +432,9 @@ export class InventoryController {
 
   @Get('stock/:productId/:warehouseId/available')
   @RequirePermission('inventory:stock:read')
-  @ApiOperation({ summary: 'Get available stock for product in warehouse (on-hand minus committed)' })
+  @ApiOperation({
+    summary: 'Get available stock for product in warehouse (on-hand minus committed)',
+  })
   async getAvailableStock(
     @Param('productId') productId: string,
     @Param('warehouseId') warehouseId: string,

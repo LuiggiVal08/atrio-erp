@@ -21,6 +21,8 @@ describe('ReorderPointService', () => {
     updateReorderPoint: jest.fn(),
     deleteReorderPoint: jest.fn(),
     findLowStock: jest.fn(),
+    reserveStock: jest.fn(),
+    releaseStockReservation: jest.fn(),
   };
   const service = new ReorderPointService(repo as unknown as InventoryRepository);
 

@@ -134,7 +134,12 @@ export class StockService {
     // POS cart sends incremental reserves (qty=1) while keeping a single line reservation.
     // Upsert by session+product+warehouse to avoid leaking committed stock when frontend overwrites reservationId.
     if (data.posSessionId) {
-      const existing = await this.findSessionProductReservation(data.tenantId, data.posSessionId, data.productId, data.warehouseId);
+      const existing = await this.findSessionProductReservation(
+        data.tenantId,
+        data.posSessionId,
+        data.productId,
+        data.warehouseId,
+      );
       if (existing) {
         await this.repo.reserveStock({
           tenantId: data.tenantId,
@@ -151,12 +156,14 @@ export class StockService {
         try {
           await this.saveReservationRecord(updated, ttlMinutes);
         } catch (error) {
-          await this.repo.releaseStockReservation({
-            tenantId: data.tenantId,
-            productId: data.productId,
-            warehouseId: data.warehouseId,
-            quantity,
-          }).catch(() => undefined);
+          await this.repo
+            .releaseStockReservation({
+              tenantId: data.tenantId,
+              productId: data.productId,
+              warehouseId: data.warehouseId,
+              quantity,
+            })
+            .catch(() => undefined);
           throw error;
         }
         return updated;
@@ -186,12 +193,14 @@ export class StockService {
       await this.saveReservationRecord(record, ttlMinutes);
     } catch (error) {
       // Compensate DB reservation if the ephemeral reservation record cannot be stored.
-      await this.repo.releaseStockReservation({
-        tenantId: data.tenantId,
-        productId: data.productId,
-        warehouseId: data.warehouseId,
-        quantity,
-      }).catch(() => undefined);
+      await this.repo
+        .releaseStockReservation({
+          tenantId: data.tenantId,
+          productId: data.productId,
+          warehouseId: data.warehouseId,
+          quantity,
+        })
+        .catch(() => undefined);
       throw error;
     }
 
@@ -226,7 +235,10 @@ export class StockService {
     });
   }
 
-  async releaseReservationsBySession(tenantId: string, posSessionId: string): Promise<{ released: number }> {
+  async releaseReservationsBySession(
+    tenantId: string,
+    posSessionId: string,
+  ): Promise<{ released: number }> {
     if (!tenantId) throw new BadRequestException('Tenant context is required');
     if (!posSessionId?.trim()) throw new BadRequestException('POS session ID is required');
     const ids = await this.getSessionReservationIds(tenantId, posSessionId);
@@ -239,12 +251,14 @@ export class StockService {
       }
       const deleted = await this.deleteReservationRecord(record);
       if (!deleted) continue;
-      await this.repo.releaseStockReservation({
-        tenantId: record.tenantId,
-        productId: record.productId,
-        warehouseId: record.warehouseId,
-        quantity: record.quantity,
-      }).catch(() => undefined);
+      await this.repo
+        .releaseStockReservation({
+          tenantId: record.tenantId,
+          productId: record.productId,
+          warehouseId: record.warehouseId,
+          quantity: record.quantity,
+        })
+        .catch(() => undefined);
       released += 1;
     }
     // Cleanup session index key
@@ -280,10 +294,18 @@ export class StockService {
   private readonly memoryReservations = new Map<string, PosStockReservationRecord>();
   private readonly memorySessionIndex = new Map<string, Set<string>>();
 
-  private async saveReservationRecord(record: PosStockReservationRecord, ttlMinutes: number): Promise<void> {
+  private async saveReservationRecord(
+    record: PosStockReservationRecord,
+    ttlMinutes: number,
+  ): Promise<void> {
     const ttlSeconds = Math.max(60, ttlMinutes * 60);
     if (this.redis) {
-      await this.redis.set(this.reservationKey(record.id), JSON.stringify(record), 'EX', ttlSeconds);
+      await this.redis.set(
+        this.reservationKey(record.id),
+        JSON.stringify(record),
+        'EX',
+        ttlSeconds,
+      );
       if (record.posSessionId) {
         const sk = this.sessionKey(record.tenantId, record.posSessionId);
         await this.redis.sadd(sk, record.id);
@@ -323,18 +345,25 @@ export class StockService {
     if (this.redis) {
       const deleted = await this.redis.del(this.reservationKey(record.id));
       if (record.posSessionId) {
-        await this.redis.srem(this.sessionKey(record.tenantId, record.posSessionId), record.id).catch(() => undefined);
+        await this.redis
+          .srem(this.sessionKey(record.tenantId, record.posSessionId), record.id)
+          .catch(() => undefined);
       }
       return deleted > 0;
     }
     const existed = this.memoryReservations.delete(record.id);
     if (record.posSessionId) {
-      this.memorySessionIndex.get(this.sessionKey(record.tenantId, record.posSessionId))?.delete(record.id);
+      this.memorySessionIndex
+        .get(this.sessionKey(record.tenantId, record.posSessionId))
+        ?.delete(record.id);
     }
     return existed;
   }
 
-  private async getSessionReservationIds(tenantId: string, posSessionId: string): Promise<string[]> {
+  private async getSessionReservationIds(
+    tenantId: string,
+    posSessionId: string,
+  ): Promise<string[]> {
     const sk = this.sessionKey(tenantId, posSessionId);
     if (this.redis) {
       return await this.redis.smembers(sk);
@@ -342,7 +371,11 @@ export class StockService {
     return Array.from(this.memorySessionIndex.get(sk) ?? []);
   }
 
-  private async removeSessionReservationId(tenantId: string, posSessionId: string, id: string): Promise<void> {
+  private async removeSessionReservationId(
+    tenantId: string,
+    posSessionId: string,
+    id: string,
+  ): Promise<void> {
     const sk = this.sessionKey(tenantId, posSessionId);
     if (this.redis) {
       await this.redis.srem(sk, id);

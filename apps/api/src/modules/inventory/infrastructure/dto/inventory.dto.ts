@@ -253,7 +253,6 @@ export class ReserveStockDto {
   @IsOptional() @Type(() => Number) @IsInt() @Min(1) @Max(1440) ttlMinutes?: number;
 }
 
-
 export class CreateTransferDto {
   @IsUUID() fromWarehouseId!: string;
   @IsUUID() toWarehouseId!: string;
