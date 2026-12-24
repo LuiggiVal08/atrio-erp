@@ -433,6 +433,7 @@ export class PrismaInventoryRepository implements InventoryRepository {
           baseUnit: r.baseUnit,
           purchaseUnit: r.purchaseUnit,
           conversionFactor: r.conversionFactor,
+          imageUrl: r.imageUrl,
         },
       );
     });
@@ -1305,6 +1306,88 @@ export class PrismaInventoryRepository implements InventoryRepository {
       }
       throw error;
     }
+  }
+
+  async reserveStock(data: {
+    tenantId: string;
+    productId: string;
+    warehouseId: string;
+    quantity: number;
+  }): Promise<Stock> {
+    if (!data.tenantId) throw new BadRequestException('Tenant context is required');
+    if (!Number.isFinite(data.quantity) || data.quantity <= 0) {
+      throw new BadRequestException('Quantity must be positive and finite');
+    }
+
+    return this.serialTransaction(async (tx) => {
+      await this.assertStockResources(tx, data.tenantId, data.productId, data.warehouseId);
+      const where = { productId: data.productId, warehouseId: data.warehouseId };
+      await tx.stock.upsert({
+        where: { productId_warehouseId: where },
+        update: {},
+        create: { ...where, quantity: 0, committedQuantity: 0 },
+      });
+      const current = await tx.stock.findUniqueOrThrow({ where: { productId_warehouseId: where } });
+      const available = Number(current.quantity) - Number(current.committedQuantity ?? 0);
+      if (available < data.quantity) {
+        throw new BadRequestException('Insufficient available stock');
+      }
+
+      const updated = await tx.stock.updateMany({
+        where: {
+          ...where,
+          quantity: current.quantity,
+          committedQuantity: current.committedQuantity,
+        },
+        data: { committedQuantity: { increment: data.quantity } },
+      });
+      if (updated.count !== 1) {
+        throw new ConflictException('Stock changed while reserving; try again');
+      }
+
+      const stock = await tx.stock.findUniqueOrThrow({ where: { productId_warehouseId: where } });
+      if (Number(stock.quantity) < Number(stock.committedQuantity ?? 0)) {
+        throw new BadRequestException('Insufficient available stock');
+      }
+      return this.toStock(stock);
+    });
+  }
+
+  async releaseStockReservation(data: {
+    tenantId: string;
+    productId: string;
+    warehouseId: string;
+    quantity: number;
+  }): Promise<Stock | null> {
+    if (!data.tenantId) throw new BadRequestException('Tenant context is required');
+    if (!Number.isFinite(data.quantity) || data.quantity <= 0) {
+      throw new BadRequestException('Quantity must be positive and finite');
+    }
+
+    return this.serialTransaction(async (tx) => {
+      await this.assertStockResources(tx, data.tenantId, data.productId, data.warehouseId);
+      const where = { productId: data.productId, warehouseId: data.warehouseId };
+      const current = await tx.stock.findUnique({ where: { productId_warehouseId: where } });
+      if (!current) return null;
+
+      const committed = Number(current.committedQuantity ?? 0);
+      const releaseQty = Math.min(data.quantity, committed);
+      if (releaseQty <= 0) return this.toStock(current);
+
+      const updated = await tx.stock.updateMany({
+        where: {
+          ...where,
+          quantity: current.quantity,
+          committedQuantity: current.committedQuantity,
+        },
+        data: { committedQuantity: { decrement: releaseQty } },
+      });
+      if (updated.count !== 1) {
+        throw new ConflictException('Stock changed while releasing reservation; try again');
+      }
+      const stock = await tx.stock.findUniqueOrThrow({ where: { productId_warehouseId: where } });
+      return this.toStock(stock);
+    });
   }
 
   private stockOperationKey(data: StockAdjustmentInput): string | null {

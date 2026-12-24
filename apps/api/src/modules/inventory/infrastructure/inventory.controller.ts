@@ -45,6 +45,7 @@ import {
   StockMovementQueryDto,
   StockLotQueryDto,
   AdjustStockDto,
+  ReserveStockDto,
   CreateTransferDto,
   ReceiveTransferDto,
   SetReorderPointDto,
@@ -427,6 +428,64 @@ export class InventoryController {
     @CurrentUser() user: any,
   ) {
     return this.stockService.getBalance(this.tenantId(user), productId, warehouseId);
+  }
+
+  @Get('stock/:productId/:warehouseId/available')
+  @RequirePermission('inventory:stock:read')
+  @ApiOperation({ summary: 'Get available stock for product in warehouse (on-hand minus committed)' })
+  async getAvailableStock(
+    @Param('productId') productId: string,
+    @Param('warehouseId') warehouseId: string,
+    @CurrentUser() user: any,
+  ) {
+    return this.stockService.getAvailableQuantity(this.tenantId(user), productId, warehouseId);
+  }
+
+  @Post('stock/:productId/:warehouseId/reserve')
+  @RequirePermission('inventory:stock:adjust')
+  @ApiOperation({ summary: 'Reserve available stock for a POS session/cart line' })
+  async reserveStock(
+    @Param('productId') productId: string,
+    @Param('warehouseId') warehouseId: string,
+    @Body() dto: ReserveStockDto,
+    @CurrentUser() user: any,
+  ) {
+    return this.stockService.reserveStock({
+      tenantId: this.tenantId(user),
+      productId,
+      warehouseId,
+      posSessionId: dto.posSessionId ?? null,
+      quantity: dto.quantity,
+      ttlMinutes: dto.ttlMinutes,
+    });
+  }
+
+  @Post('stock/:productId/:warehouseId/release/:reservationId')
+  @RequirePermission('inventory:stock:adjust')
+  @ApiOperation({ summary: 'Release a POS stock reservation' })
+  async releaseReservation(
+    @Param('productId') productId: string,
+    @Param('warehouseId') warehouseId: string,
+    @Param('reservationId') reservationId: string,
+    @CurrentUser() user: any,
+  ) {
+    await this.stockService.releaseReservation({
+      tenantId: this.tenantId(user),
+      productId,
+      warehouseId,
+      reservationId,
+    });
+    return { released: true };
+  }
+
+  @Post('stock/reservations/release-by-session/:posSessionId')
+  @RequirePermission('inventory:stock:adjust')
+  @ApiOperation({ summary: 'Release all POS stock reservations for a session' })
+  async releaseReservationsBySession(
+    @Param('posSessionId') posSessionId: string,
+    @CurrentUser() user: any,
+  ) {
+    return this.stockService.releaseReservationsBySession(this.tenantId(user), posSessionId);
   }
 
   @Post('stock/:productId/:warehouseId/adjust')

@@ -162,13 +162,21 @@ export function CartPanel() {
               : 'hover:bg-surface-hover'
           }`}
         >
-          <button
-            type="button"
+          <div
+            role="button"
+            tabIndex={0}
             onClick={() => setSelectedLineIndex(idx)}
-            className="flex w-full cursor-pointer"
+            onKeyDown={(e) => {
+              if (e.key === 'Enter' || e.key === ' ') {
+                e.preventDefault();
+                setSelectedLineIndex(idx);
+              }
+            }}
+            className="contents cursor-pointer"
           >
             <div className="flex items-center gap-1">
               <button
+                type="button"
                 onClick={async (e) => {
                   e.stopPropagation();
                   if (line.quantity > 1) {
@@ -205,6 +213,7 @@ export function CartPanel() {
                 {line.quantity}
               </span>
               <button
+                type="button"
                 onClick={(e) => {
                   e.stopPropagation();
                   handleIncreaseQuantity(line);
@@ -242,6 +251,7 @@ export function CartPanel() {
             </div>
 
             <button
+              type="button"
               onClick={(e) => {
                 e.stopPropagation();
                 handleRemoveLine(line.id);
@@ -251,7 +261,7 @@ export function CartPanel() {
             >
               ✕
             </button>
-          </button>
+          </div>
         </li>
       ))}
     </ul>

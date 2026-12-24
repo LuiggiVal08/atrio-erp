@@ -291,6 +291,18 @@ export interface InventoryRepository {
     tx: Prisma.TransactionClient,
     data: StockAdjustmentInput,
   ): Promise<Stock>;
+  reserveStock(data: {
+    tenantId: string;
+    productId: string;
+    warehouseId: string;
+    quantity: number;
+  }): Promise<Stock>;
+  releaseStockReservation(data: {
+    tenantId: string;
+    productId: string;
+    warehouseId: string;
+    quantity: number;
+  }): Promise<Stock | null>;
   findMovements(productId: string, warehouseId: string, tenantId: string): Promise<StockMovement[]>;
   findAllMovements(
     tenantId: string,

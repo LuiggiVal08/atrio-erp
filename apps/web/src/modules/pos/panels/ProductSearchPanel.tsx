@@ -41,7 +41,7 @@ function ProductSearchItem({
   currency,
   baseCurrency,
 }: ProductSearchItemProps) {
-  const { data: imageUrl } = useFirstProductImageUrl(product.id, !!product.imageStorageKey);
+  const { data: imageUrl } = useFirstProductImageUrl(product.id, !product.imageUrl);
   const displayImageUrl = product.imageUrl ?? imageUrl ?? null;
 
   const availableStock = warehouseStock - cartQuantity;
