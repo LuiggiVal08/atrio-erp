@@ -1,7 +1,8 @@
 import { ApiPropertyOptional } from '@nestjs/swagger';
-import { IsOptional, IsString, IsDateString, IsIn } from 'class-validator';
+import { Type } from 'class-transformer';
+import { IsOptional, IsString, IsDateString, IsInt, IsIn, Min, Max } from 'class-validator';
 
-export type CommercialMapMetric = 'revenue' | 'orders';
+export type CommercialMapMetric = 'revenue' | 'orders' | 'clients';
 export type CommercialMapMode = 'clusters' | 'aggregated';
 export type CommercialMapLayer = 'branches' | 'vendors' | 'clients' | 'heatmap';
 
@@ -21,13 +22,25 @@ export class CommercialMapQueryDto {
   @IsString()
   branchId?: string;
 
-  @ApiPropertyOptional({ enum: ['revenue', 'orders'], default: 'revenue' })
+  @ApiPropertyOptional({ enum: ['revenue', 'orders', 'clients'], default: 'revenue' })
   @IsOptional()
-  @IsIn(['revenue', 'orders'])
+  @IsIn(['revenue', 'orders', 'clients'])
   metric?: CommercialMapMetric;
 
   @ApiPropertyOptional({
-    description: 'Capas a devolver separadas por coma: branches,vendors,clients,heatmap',
+    description: 'Radio en kilómetros para filtrar puntos cercanos (1-100)',
+    example: 5,
+    default: 5,
+  })
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  @Max(100)
+  radiusKm?: number;
+
+  @ApiPropertyOptional({
+    description: 'Capas a devolver separadas por comma: branches,vendors,clients,heatmap',
     example: 'branches,vendors,clients,heatmap',
   })
   @IsOptional()
@@ -46,6 +59,8 @@ export interface MapPointDto {
   lat: number;
   lng: number;
   type: 'branch' | 'vendor' | 'client';
+  code?: string;
+  managerName?: string;
   value?: number;
   precision?: string;
   address?: string;
@@ -100,5 +115,6 @@ export interface CommercialMapResponseDto {
     clientsGeoCount: number;
     clientsWithoutLocation: number;
     topSalesFlow: TopSalesFlowDto | null;
+    radiusKm: number;
   };
 }
