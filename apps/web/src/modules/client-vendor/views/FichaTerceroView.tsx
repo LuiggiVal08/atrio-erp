@@ -81,6 +81,8 @@ const emptyForm: FichaTerceroFormValues = {
     addressLine: '',
     reference: '',
     postalCode: '',
+    latitude: undefined,
+    longitude: undefined,
   },
 };
 
@@ -276,6 +278,8 @@ export function FichaTerceroView({ id, kind }: FichaTerceroViewProps) {
                   addressLine,
                   reference: value.address.reference.trim() || undefined,
                   postalCode: value.address.postalCode.trim() || undefined,
+                  latitude: value.address.latitude,
+                  longitude: value.address.longitude,
                 }
               : null,
             contacts: validContacts.map((contact) => ({
@@ -308,6 +312,8 @@ export function FichaTerceroView({ id, kind }: FichaTerceroViewProps) {
                   addressLine,
                   reference: value.address.reference.trim() || undefined,
                   postalCode: value.address.postalCode.trim() || undefined,
+                  latitude: value.address.latitude,
+                  longitude: value.address.longitude,
                 }
               : null,
           });
@@ -398,6 +404,8 @@ export function FichaTerceroView({ id, kind }: FichaTerceroViewProps) {
         addressLine: ficha.address?.line1 ?? '',
         reference: ficha.address?.line2 ?? '',
         postalCode: ficha.address?.postalCode ?? '',
+        latitude: ficha.address?.latitude ?? undefined,
+        longitude: ficha.address?.longitude ?? undefined,
       },
     });
     setContactDrafts(

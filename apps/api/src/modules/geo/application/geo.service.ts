@@ -1,5 +1,5 @@
 import { BadRequestException, Injectable } from '@nestjs/common';
-import { AddressType } from '@prisma/client';
+import { AddressType, type GeoPrecision } from '@prisma/client';
 
 import { PrismaService } from '@/infrastructure/database/prisma.service';
 
@@ -11,6 +11,10 @@ export interface ResolvedAddress {
   stateName: string;
   cityId: string | null;
   cityName: string;
+  latitude: number | null;
+  longitude: number | null;
+  geoPrecision: GeoPrecision | null;
+  geocodedAt: Date | null;
 }
 
 export interface CreateCanonicalAddressData {
@@ -38,7 +42,7 @@ export class GeoService {
     return this.prisma.geoState.findMany({
       where: { countryIso2: countryIso2.toUpperCase() },
       orderBy: { name: 'asc' },
-      select: { id: true, code: true, name: true },
+      select: { id: true, code: true, name: true, latitude: true, longitude: true },
     });
   }
 
@@ -46,7 +50,7 @@ export class GeoService {
     return this.prisma.geoCity.findMany({
       where: { stateId },
       orderBy: { name: 'asc' },
-      select: { id: true, name: true },
+      select: { id: true, name: true, latitude: true, longitude: true },
     });
   }
 
@@ -77,12 +81,52 @@ export class GeoService {
       throw new BadRequestException(`Unknown city ${input.cityId} for the selected state`);
     }
 
+    const hasLatitude = input.latitude !== undefined && input.latitude !== null;
+    const hasLongitude = input.longitude !== undefined && input.longitude !== null;
+    if (hasLatitude !== hasLongitude) {
+      throw new BadRequestException('Latitude and longitude must be provided together');
+    }
+    if (
+      hasLatitude &&
+      (!Number.isFinite(input.latitude) || input.latitude! < -90 || input.latitude! > 90)
+    ) {
+      throw new BadRequestException('Latitude must be between -90 and 90');
+    }
+    if (
+      hasLongitude &&
+      (!Number.isFinite(input.longitude) || input.longitude! < -180 || input.longitude! > 180)
+    ) {
+      throw new BadRequestException('Longitude must be between -180 and 180');
+    }
+
+    let latitude: number | null = null;
+    let longitude: number | null = null;
+    let geoPrecision: GeoPrecision | null = null;
+
+    if (hasLatitude && hasLongitude) {
+      latitude = input.latitude!;
+      longitude = input.longitude!;
+      geoPrecision = 'MANUAL';
+    } else if (city?.latitude != null && city.longitude != null) {
+      latitude = city.latitude;
+      longitude = city.longitude;
+      geoPrecision = 'CITY';
+    } else if (state?.latitude != null && state.longitude != null) {
+      latitude = state.latitude;
+      longitude = state.longitude;
+      geoPrecision = 'STATE';
+    }
+
     return {
       countryIso2,
       stateCode: state?.code ?? null,
       stateName: state?.name ?? input.state ?? '',
       cityId: city?.id ?? null,
       cityName: city?.name ?? input.city ?? '',
+      latitude,
+      longitude,
+      geoPrecision,
+      geocodedAt: latitude != null && longitude != null ? new Date() : null,
     };
   }
 
@@ -101,6 +145,10 @@ export class GeoService {
         addressLine: data.input.addressLine.trim(),
         reference: data.input.reference?.trim() || null,
         postalCode: data.input.postalCode?.trim() || null,
+        latitude: resolved.latitude,
+        longitude: resolved.longitude,
+        geoPrecision: resolved.geoPrecision,
+        geocodedAt: resolved.geocodedAt,
         isPrimary: data.isPrimary ?? false,
         createdById: data.createdById,
         updatedById: data.updatedById ?? data.createdById,
@@ -122,6 +170,10 @@ export class GeoService {
         addressLine: input.addressLine.trim(),
         reference: input.reference?.trim() || null,
         postalCode: input.postalCode?.trim() || null,
+        latitude: resolved.latitude,
+        longitude: resolved.longitude,
+        geoPrecision: resolved.geoPrecision,
+        geocodedAt: resolved.geocodedAt,
         updatedById,
       },
     });

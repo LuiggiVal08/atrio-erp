@@ -13,6 +13,7 @@ import {
   Matches,
   Min,
   Max,
+  IsNumber,
   ValidateNested,
   IsUUID,
 } from 'class-validator';
@@ -55,6 +56,8 @@ export class VendorAddressDto {
   @IsString() addressLine!: string;
   @IsOptional() @IsString() reference?: string;
   @IsOptional() @IsString() postalCode?: string;
+  @IsOptional() @IsNumber() @Min(-90) @Max(90) latitude?: number;
+  @IsOptional() @IsNumber() @Min(-180) @Max(180) longitude?: number;
 }
 
 export class CreateClientDto {

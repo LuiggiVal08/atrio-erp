@@ -42,6 +42,8 @@ class AddressDto {
   @IsOptional() @IsString() stateCode?: string;
   @IsOptional() @IsUUID() cityId?: string;
   @IsOptional() @IsString() postalCode?: string;
+  @IsOptional() @IsNumber() @Min(-90) @Max(90) latitude?: number;
+  @IsOptional() @IsNumber() @Min(-180) @Max(180) longitude?: number;
   @IsOptional() @IsBoolean() isPrimary?: boolean;
 }
 
@@ -140,6 +142,8 @@ export class CreateAddressDto {
   @IsOptional() @IsString() stateCode?: string;
   @IsOptional() @IsUUID() cityId?: string;
   @IsOptional() @IsString() postalCode?: string;
+  @IsOptional() @IsNumber() @Min(-90) @Max(90) latitude?: number;
+  @IsOptional() @IsNumber() @Min(-180) @Max(180) longitude?: number;
   @IsOptional() @IsBoolean() isPrimary?: boolean;
 }
 
@@ -155,6 +159,8 @@ export class UpdateAddressDto {
   @IsOptional() @IsString() stateCode?: string;
   @IsOptional() @IsUUID() cityId?: string;
   @IsOptional() @IsString() postalCode?: string;
+  @IsOptional() @IsNumber() @Min(-90) @Max(90) latitude?: number;
+  @IsOptional() @IsNumber() @Min(-180) @Max(180) longitude?: number;
   @IsOptional() @IsBoolean() isPrimary?: boolean;
 }
 

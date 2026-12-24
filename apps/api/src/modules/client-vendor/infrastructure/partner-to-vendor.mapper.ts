@@ -82,6 +82,10 @@ export class PartnerToVendorMapper {
               stateCode: address.stateCode ?? null,
               cityId: address.cityId ?? null,
               postalCode: address.postalCode ?? null,
+              latitude: address.latitude ?? null,
+              longitude: address.longitude ?? null,
+              geoPrecision: address.geoPrecision ?? null,
+              geocodedAt: address.geocodedAt ?? null,
               isPrimary: address.isPrimary,
             }
           : null;

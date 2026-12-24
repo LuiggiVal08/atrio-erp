@@ -1053,6 +1053,10 @@ export class PrismaInventoryRepository implements InventoryRepository {
             addressLine: r.addressRef.addressLine,
             reference: r.addressRef.reference,
             postalCode: r.addressRef.postalCode,
+            latitude: r.addressRef.latitude ?? null,
+            longitude: r.addressRef.longitude ?? null,
+            geoPrecision: r.addressRef.geoPrecision ?? null,
+            geocodedAt: r.addressRef.geocodedAt ?? null,
           }
         : null,
     );
@@ -1089,6 +1093,10 @@ export class PrismaInventoryRepository implements InventoryRepository {
             addressLine: addressInput.addressLine.trim(),
             reference: addressInput.reference?.trim() || null,
             postalCode: addressInput.postalCode?.trim() || null,
+            latitude: resolved.latitude,
+            longitude: resolved.longitude,
+            geoPrecision: resolved.geoPrecision,
+            geocodedAt: resolved.geocodedAt,
           },
         });
         addressId = created.id;
@@ -1173,6 +1181,10 @@ export class PrismaInventoryRepository implements InventoryRepository {
           addressLine: addressInput.addressLine.trim(),
           reference: addressInput.reference?.trim() || null,
           postalCode: addressInput.postalCode?.trim() || null,
+          latitude: resolved.latitude,
+          longitude: resolved.longitude,
+          geoPrecision: resolved.geoPrecision,
+          geocodedAt: resolved.geocodedAt,
         },
       });
       updateData.addressId = created.id;

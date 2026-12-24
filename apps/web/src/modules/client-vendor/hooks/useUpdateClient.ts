@@ -19,6 +19,8 @@ export interface UpdateClientInput {
     addressLine: string;
     reference?: string;
     postalCode?: string;
+    latitude?: number;
+    longitude?: number;
   } | null;
 }
 

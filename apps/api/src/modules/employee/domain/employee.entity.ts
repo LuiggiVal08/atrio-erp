@@ -23,6 +23,10 @@ export interface Employee {
     addressLine: string;
     reference: string | null;
     postalCode: string | null;
+    latitude?: number | null;
+    longitude?: number | null;
+    geoPrecision?: string | null;
+    geocodedAt?: Date | null;
   } | null;
   emergencyContactName: string | null;
   emergencyContactPhone: string | null;

@@ -1,6 +1,8 @@
 import { Injectable } from '@nestjs/common';
+import type { GeoPrecision } from '@prisma/client';
 
 import { PrismaService } from '@/infrastructure/database/prisma.service';
+import { normalizeGeoFields } from '@/modules/geo/domain/address-data';
 
 import type {
   Partner,
@@ -84,6 +86,7 @@ export class PrismaPartnerRepository implements PartnerRepository {
           addressLine: address.line1,
           reference: address.line2 ?? null,
           postalCode: address.postalCode ?? null,
+          ...this.geoFieldsForCreate(address),
           isPrimary: address.isPrimary ?? false,
           createdById: address.createdById,
           updatedById: address.updatedById,
@@ -285,6 +288,7 @@ export class PrismaPartnerRepository implements PartnerRepository {
         addressLine: data.line1,
         reference: data.line2 ?? null,
         postalCode: data.postalCode ?? null,
+        ...this.geoFieldsForCreate(data),
         isPrimary: data.isPrimary ?? false,
         createdById: data.createdById,
         updatedById: data.updatedById,
@@ -301,6 +305,19 @@ export class PrismaPartnerRepository implements PartnerRepository {
   }
 
   async updateAddress(id: string, data: UpdateAddressData): Promise<void> {
+    const hasGeoUpdate =
+      data.latitude !== undefined ||
+      data.longitude !== undefined ||
+      data.geoPrecision !== undefined ||
+      data.geocodedAt !== undefined;
+    const geoFields = hasGeoUpdate
+      ? normalizeGeoFields({
+          latitude: data.latitude,
+          longitude: data.longitude,
+          geoPrecision: data.geoPrecision as GeoPrecision | null | undefined,
+          geocodedAt: data.geocodedAt,
+        })
+      : {};
     await this.prisma.address.update({
       where: { id },
       data: {
@@ -313,6 +330,7 @@ export class PrismaPartnerRepository implements PartnerRepository {
         addressLine: data.line1,
         reference: data.line2,
         postalCode: data.postalCode,
+        ...geoFields,
         isPrimary: data.isPrimary,
         updatedById: data.updatedById,
       },
@@ -445,10 +463,28 @@ export class PrismaPartnerRepository implements PartnerRepository {
         stateCode: a.stateCode,
         cityId: a.cityId,
         postalCode: a.postalCode,
+        latitude: a.latitude ?? null,
+        longitude: a.longitude ?? null,
+        geoPrecision: a.geoPrecision ?? null,
+        geocodedAt: a.geocodedAt ?? null,
         isPrimary: a.isPrimary,
         deletedAt: a.deletedAt,
       })),
     };
+  }
+
+  private geoFieldsForCreate(data: {
+    latitude?: number | null;
+    longitude?: number | null;
+    geoPrecision?: string | null;
+    geocodedAt?: Date | null;
+  }) {
+    return normalizeGeoFields({
+      latitude: data.latitude,
+      longitude: data.longitude,
+      geoPrecision: data.geoPrecision as GeoPrecision | null | undefined,
+      geocodedAt: data.geocodedAt,
+    });
   }
 
   private toPartnerSummary(row: any): PartnerSummary {

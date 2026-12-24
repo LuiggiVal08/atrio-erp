@@ -90,6 +90,8 @@ export class PartnerCompatibilityAdapter implements ClientVendorRepository {
               stateCode: data.address.stateCode ?? null,
               cityId: data.address.cityId ?? null,
               postalCode: data.address.postalCode ?? null,
+              latitude: data.address.latitude ?? null,
+              longitude: data.address.longitude ?? null,
               isPrimary: true,
               createdById: actorId,
               updatedById: actorId,
@@ -265,6 +267,8 @@ export class PartnerCompatibilityAdapter implements ClientVendorRepository {
             stateCode: address.stateCode ?? null,
             cityId: address.cityId ?? null,
             postalCode: address.postalCode ?? null,
+            latitude: address.latitude ?? null,
+            longitude: address.longitude ?? null,
             isPrimary: true,
             updatedById: actorId,
           };
@@ -326,6 +330,8 @@ export class PartnerCompatibilityAdapter implements ClientVendorRepository {
               stateCode: data.address.stateCode ?? null,
               cityId: data.address.cityId ?? null,
               postalCode: data.address.postalCode ?? null,
+              latitude: data.address.latitude ?? null,
+              longitude: data.address.longitude ?? null,
               isPrimary: true,
               createdById: actorId,
               updatedById: actorId,
@@ -590,6 +596,8 @@ export class PartnerCompatibilityAdapter implements ClientVendorRepository {
         stateCode: data.address.stateCode ?? null,
         cityId: data.address.cityId ?? null,
         postalCode: data.address.postalCode ?? null,
+        latitude: data.address.latitude ?? null,
+        longitude: data.address.longitude ?? null,
         isPrimary: true,
       };
       if (existing) {

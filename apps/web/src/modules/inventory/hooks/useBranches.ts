@@ -22,6 +22,10 @@ export interface Branch {
     addressLine: string;
     reference: string | null;
     postalCode: string | null;
+    latitude?: number | null;
+    longitude?: number | null;
+    geoPrecision?: string | null;
+    geocodedAt?: string | null;
   } | null;
   phone: string | null;
   managerEmployeeId: string | null;
@@ -44,6 +48,8 @@ export interface BranchPayload {
     addressLine: string;
     reference?: string;
     postalCode?: string;
+    latitude?: number;
+    longitude?: number;
   };
   phone?: string;
   managerEmployeeId?: string;

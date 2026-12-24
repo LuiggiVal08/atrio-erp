@@ -155,8 +155,44 @@ describe('PartnerToClientMapper', () => {
       stateCode: 'DC',
       cityId: null,
       postalCode: '1010',
+      latitude: null,
+      longitude: null,
+      geoPrecision: null,
+      geocodedAt: null,
       isPrimary: true,
     });
+  });
+
+  it('should map fiscal address coordinates into Client.address', () => {
+    const geocodedAt = new Date('2026-06-01');
+    const p = {
+      ...basePartner,
+      addresses: [
+        {
+          id: 'a1',
+          type: 'FISCAL' as const,
+          line1: 'Av. Principal 123',
+          city: 'Caracas',
+          state: 'DC',
+          country: 'VE',
+          latitude: 10.4806,
+          longitude: -66.9036,
+          geoPrecision: 'CITY',
+          geocodedAt,
+          isPrimary: true,
+          deletedAt: null,
+        },
+      ],
+    };
+    const client = mapper.toClient(p);
+    expect(client.address).toEqual(
+      expect.objectContaining({
+        latitude: 10.4806,
+        longitude: -66.9036,
+        geoPrecision: 'CITY',
+        geocodedAt,
+      }),
+    );
   });
 
   it('should set Client.address to null when no active address exists', () => {

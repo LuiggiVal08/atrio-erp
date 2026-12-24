@@ -379,6 +379,8 @@ function BranchEditModal({
         addressLine: branch.addressGeo?.addressLine ?? branch.address ?? '',
         reference: branch.addressGeo?.reference ?? '',
         postalCode: branch.addressGeo?.postalCode ?? '',
+        latitude: branch.addressGeo?.latitude ?? undefined,
+        longitude: branch.addressGeo?.longitude ?? undefined,
       },
       phone: branch.phone ?? '',
       managerEmployeeId: branch.managerEmployeeId ?? '',
@@ -406,6 +408,8 @@ function BranchEditModal({
                     addressLine: value.addressInput.addressLine.trim(),
                     reference: value.addressInput.reference.trim() || undefined,
                     postalCode: value.addressInput.postalCode.trim() || undefined,
+                    latitude: value.addressInput.latitude,
+                    longitude: value.addressInput.longitude,
                   },
                 }
               : {}),

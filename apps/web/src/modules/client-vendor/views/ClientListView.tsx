@@ -48,6 +48,8 @@ const defaultValues: ClientFormValues = {
     addressLine: '',
     reference: '',
     postalCode: '',
+    latitude: undefined,
+    longitude: undefined,
   },
 };
 
@@ -102,6 +104,8 @@ export function ClientListView() {
                 addressLine: value.address.addressLine.trim(),
                 reference: value.address.reference.trim() || undefined,
                 postalCode: value.address.postalCode.trim() || undefined,
+                latitude: value.address.latitude,
+                longitude: value.address.longitude,
               }
             : undefined,
         });

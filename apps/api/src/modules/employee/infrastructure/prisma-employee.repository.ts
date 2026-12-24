@@ -39,6 +39,10 @@ export class PrismaEmployeeRepository implements EmployeeRepository {
               addressLine: addressInput.addressLine.trim(),
               reference: addressInput.reference?.trim() || null,
               postalCode: addressInput.postalCode?.trim() || null,
+              latitude: resolved.latitude,
+              longitude: resolved.longitude,
+              geoPrecision: resolved.geoPrecision,
+              geocodedAt: resolved.geocodedAt,
             },
           });
           addressId = created.id;
@@ -98,6 +102,10 @@ export class PrismaEmployeeRepository implements EmployeeRepository {
             addressLine: record.addressRef.addressLine,
             reference: record.addressRef.reference,
             postalCode: record.addressRef.postalCode,
+            latitude: record.addressRef.latitude ?? null,
+            longitude: record.addressRef.longitude ?? null,
+            geoPrecision: record.addressRef.geoPrecision ?? null,
+            geocodedAt: record.addressRef.geocodedAt ?? null,
           }
         : null,
       addressRef: undefined,
@@ -127,6 +135,10 @@ export class PrismaEmployeeRepository implements EmployeeRepository {
           addressLine: addressInput.addressLine.trim(),
           reference: addressInput.reference?.trim() || null,
           postalCode: addressInput.postalCode?.trim() || null,
+          latitude: resolved.latitude,
+          longitude: resolved.longitude,
+          geoPrecision: resolved.geoPrecision,
+          geocodedAt: resolved.geocodedAt,
         },
       });
       updateData.addressId = created.id;
