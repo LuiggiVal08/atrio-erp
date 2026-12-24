@@ -10,6 +10,7 @@ describe('CommercialMapService', () => {
     address: { count: jest.fn() },
     partnerAddress: { count: jest.fn() },
     employee: { findMany: jest.fn() },
+    partner: { findMany: jest.fn() },
   };
 
   let service: CommercialMapService;
@@ -17,6 +18,7 @@ describe('CommercialMapService', () => {
   beforeEach(() => {
     jest.clearAllMocks();
     prismaMock.employee.findMany.mockResolvedValue([]);
+    prismaMock.partner.findMany.mockResolvedValue([]);
     service = new CommercialMapService(prismaMock as any);
   });
 

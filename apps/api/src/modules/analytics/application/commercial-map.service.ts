@@ -1,4 +1,5 @@
 import { Injectable } from '@nestjs/common';
+import { PartnerRoleType } from '@prisma/client';
 
 import { PrismaService } from '@/infrastructure/database/prisma.service';
 
@@ -247,18 +248,70 @@ export class CommercialMapService {
       : [];
 
     // clientPointsRaw antes de filtrar por branch
-    const clientPointsRaw: MapPointDto[] = clientRows
-      .map((c: any) => {
-        const a = c.address;
-        const name = c.legalName || `${c.firstName ?? ''} ${c.lastName ?? ''}`.trim();
-        return mapPoint(c.id, name, a?.latitude ?? null, a?.longitude ?? null, 'client', {
-          precision: a?.geoPrecision ?? null,
-          address: a?.addressLine ?? null,
-          city: a?.city ?? null,
-          state: a?.state ?? null,
-        });
-      })
-      .filter((p): p is MapPointDto => p !== null);
+    // Partner rows (modelo unificado: clientes/proveedores como Partners con direcciones)
+    let partnerClientPoints: MapPointDto[] = [];
+    let partnerVendorPoints: MapPointDto[] = [];
+    let partnerClientsWithoutLocation = 0;
+
+    if (includeClients || includeVendors) {
+      const pRows: any[] = await this.prisma.partner.findMany({
+        where: { tenantId, status: 'ACTIVE', deletedAt: null },
+        include: {
+          canonicalAddresses: { where: { deletedAt: null } },
+          roles: true,
+        },
+        orderBy: { legalName: 'asc' },
+      });
+
+      for (const p of pRows) {
+        const roles: string[] = (p.roles ?? []).map((r: any) => r.role);
+        const hasCustomerRole = roles.includes(PartnerRoleType.CUSTOMER);
+        const hasSupplierRole = roles.includes(PartnerRoleType.SUPPLIER);
+
+        const geoAddress = p.canonicalAddresses?.find(
+          (a: any) => a.latitude != null && a.longitude != null,
+        );
+
+        if (geoAddress) {
+          const point = mapPoint(
+            p.id,
+            p.legalName,
+            geoAddress.latitude,
+            geoAddress.longitude,
+            hasCustomerRole ? 'client' : 'vendor',
+            {
+              precision: geoAddress.geoPrecision ?? null,
+              address: geoAddress.line1 ?? null,
+              city: geoAddress.city ?? null,
+              state: geoAddress.state ?? null,
+            },
+          );
+          if (point) {
+            if (hasCustomerRole) partnerClientPoints.push({ ...point, type: 'client' as const });
+            if (hasSupplierRole && !hasCustomerRole)
+              partnerVendorPoints.push({ ...point, type: 'vendor' as const });
+          }
+        } else if (hasCustomerRole) {
+          partnerClientsWithoutLocation++;
+        }
+      }
+    }
+
+    const clientPointsRaw: MapPointDto[] = [
+      ...clientRows
+        .map((c: any) => {
+          const a = c.address;
+          const name = c.legalName || `${c.firstName ?? ''} ${c.lastName ?? ''}`.trim();
+          return mapPoint(c.id, name, a?.latitude ?? null, a?.longitude ?? null, 'client', {
+            precision: a?.geoPrecision ?? null,
+            address: a?.addressLine ?? null,
+            city: a?.city ?? null,
+            state: a?.state ?? null,
+          });
+        })
+        .filter((p): p is MapPointDto => p !== null),
+      ...partnerClientPoints,
+    ];
 
     // Aplicar filtrado branch a clientPoints
     let clientPoints: MapPointDto[] = clientPointsRaw;
@@ -317,17 +370,27 @@ export class CommercialMapService {
         },
         orderBy: { legalName: 'asc' },
       });
-      vendorPoints = vRows
-        .map((v: any) => {
-          const a = v.address;
-          return mapPoint(v.id, v.legalName, a?.latitude ?? null, a?.longitude ?? null, 'vendor', {
-            precision: a?.geoPrecision ?? null,
-            address: a?.addressLine ?? null,
-            city: a?.city ?? null,
-            state: a?.state ?? null,
-          });
-        })
-        .filter((p): p is MapPointDto => p !== null);
+      vendorPoints = [
+        ...vRows
+          .map((v: any) => {
+            const a = v.address;
+            return mapPoint(
+              v.id,
+              v.legalName,
+              a?.latitude ?? null,
+              a?.longitude ?? null,
+              'vendor',
+              {
+                precision: a?.geoPrecision ?? null,
+                address: a?.addressLine ?? null,
+                city: a?.city ?? null,
+                state: a?.state ?? null,
+              },
+            );
+          })
+          .filter((p): p is MapPointDto => p !== null),
+        ...partnerVendorPoints,
+      ];
     }
 
     // Aplicar filtro branch a vendorPoints (si no hay branchFilterActive quedan iguales)
@@ -553,7 +616,9 @@ export class CommercialMapService {
     });
 
     const withoutLocation = addressesWithoutLocation + partnerAddressesWithoutLocation;
-    const clientsWithoutLocation = Math.max(0, clientRows.length - clientPointsRaw.length);
+    const clientsWithoutLocation =
+      Math.max(0, clientRows.length - clientPointsRaw.length + partnerClientPoints.length) +
+      partnerClientsWithoutLocation;
 
     // forceAggregated
     const mode: CommercialMapMode = dto.mode ?? 'clusters';
