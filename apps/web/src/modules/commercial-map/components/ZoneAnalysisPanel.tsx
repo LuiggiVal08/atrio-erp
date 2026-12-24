@@ -1,3 +1,5 @@
+import { useTranslation } from '@/shared/hooks/useTranslation';
+
 import type { CommercialMapMetric, ZoneRankingItem } from '../types';
 
 interface Props {
@@ -11,24 +13,40 @@ const moneyFormatter = new Intl.NumberFormat('en-US', {
   currency: 'USD',
   maximumFractionDigits: 0,
 });
-const numberFormatter = new Intl.NumberFormat('es-VE');
 
 function formatMoney(value: number): string {
   return moneyFormatter.format(value);
 }
 
-function formatMetric(value: number, metric: CommercialMapMetric): string {
-  if (metric === 'orders') return `${numberFormatter.format(value)} órdenes`;
-  return formatMoney(value);
-}
-
 export function ZoneAnalysisPanel({ ranking, metric, isLoading }: Props) {
+  const { t, locale } = useTranslation();
+  const numberFormatter = new Intl.NumberFormat(locale === 'en' ? 'en-US' : 'es-VE');
+
+  const formatMetric = (value: number): string => {
+    if (metric === 'orders') {
+      return t('commercialMap.zone.ordersUnit', { count: numberFormatter.format(value) });
+    }
+    if (metric === 'clients') {
+      return t('commercialMap.zone.customersUnit', { count: numberFormatter.format(value) });
+    }
+    return formatMoney(value);
+  };
+
+  const subtitleKey =
+    metric === 'orders'
+      ? 'commercialMap.zone.subtitleOrders'
+      : metric === 'clients'
+        ? 'commercialMap.zone.subtitleClients'
+        : 'commercialMap.zone.subtitleRevenue';
+
   return (
     <aside className="flex min-h-[260px] flex-col rounded-xl border border-border bg-surface p-4">
       <div className="mb-4">
-        <h2 className="text-base font-semibold text-text-primary">Análisis de Zonas</h2>
+        <h2 className="text-base font-semibold text-text-primary">
+          {t('commercialMap.zone.title')}
+        </h2>
         <p className="text-xs text-text-secondary">
-          Ranking por {metric === 'revenue' ? 'volumen de ventas' : 'cantidad de órdenes'}
+          {t('commercialMap.zone.rankingBy', { metric: t(subtitleKey) })}
         </p>
       </div>
 
@@ -42,7 +60,7 @@ export function ZoneAnalysisPanel({ ranking, metric, isLoading }: Props) {
           ))
         ) : ranking.length === 0 ? (
           <div className="rounded-lg border border-dashed border-border px-3 py-6 text-center text-sm text-text-secondary">
-            Sin datos de zonas para el período seleccionado.
+            {t('commercialMap.zone.empty')}
           </div>
         ) : (
           ranking.map((item) => (
@@ -56,9 +74,7 @@ export function ZoneAnalysisPanel({ ranking, metric, isLoading }: Props) {
                     <span className="mr-2 text-text-muted">{item.rank}.</span>
                     {item.zoneLabel}
                   </p>
-                  <p className="mt-1 text-xs text-text-secondary">
-                    {formatMetric(item.value, metric)}
-                  </p>
+                  <p className="mt-1 text-xs text-text-secondary">{formatMetric(item.value)}</p>
                 </div>
                 <span className="shrink-0 text-sm font-semibold text-emerald-600 dark:text-emerald-400">
                   {item.percent.toFixed(1)}%
@@ -76,20 +92,25 @@ export function ZoneAnalysisPanel({ ranking, metric, isLoading }: Props) {
       </div>
 
       <div className="mt-4 border-t border-border pt-3">
-        <p className="mb-2 text-xs font-medium uppercase tracking-wide text-text-muted">Leyenda</p>
+        <p className="mb-2 text-xs font-medium uppercase tracking-wide text-text-muted">
+          {t('commercialMap.zone.legend')}
+        </p>
         <div className="space-y-1.5 text-xs text-text-secondary">
           <div className="flex items-center gap-2">
-            <span className="h-2.5 w-2.5 rounded-full bg-emerald-500" /> Sucursal
+            <span className="h-2.5 w-2.5 rounded-full bg-emerald-500" />
+            {t('commercialMap.zone.legendBranch')}
           </div>
           <div className="flex items-center gap-2">
-            <span className="h-2.5 w-2.5 rounded-full bg-sky-500" /> Proveedor
+            <span className="h-2.5 w-2.5 rounded-full bg-sky-500" />
+            {t('commercialMap.zone.legendVendor')}
           </div>
           <div className="flex items-center gap-2">
-            <span className="h-2.5 w-2.5 rounded-full bg-violet-500" /> Cliente
+            <span className="h-2.5 w-2.5 rounded-full bg-violet-500" />
+            {t('commercialMap.zone.legendClient')}
           </div>
           <div className="flex items-center gap-2">
             <span className="h-2.5 w-6 rounded-sm bg-gradient-to-r from-green-400 via-yellow-400 to-red-500" />
-            Mapa de calor / flujo
+            {t('commercialMap.zone.legendHeatmap')}
           </div>
         </div>
       </div>

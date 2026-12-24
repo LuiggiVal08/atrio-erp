@@ -2260,5 +2260,91 @@
         "exchangeRateUpdated": "Rate updated: 1 {fromCurrency} changed from {previousRate} to {rate} {toCurrency} ({provider})"
       }
     }
+  },
+  "commercialMap": {
+    "header": {
+      "title": "Commercial Map",
+      "subtitle": "Geolocation of branches, vendors and real-time customer flow"
+    },
+    "loading": "Loading commercial map…",
+    "empty": "No data to display.",
+    "error": "Could not load the commercial map",
+    "updating": "Updating…",
+    "controls": {
+      "layers": "Layers",
+      "layerBranches": "Branches",
+      "layerVendors": "Vendors",
+      "layerClients": "Clients",
+      "layerHeatmap": "Heatmap / Purchase Flow",
+      "metric": "View by",
+      "metricRevenue": "Sales Volume ($)",
+      "metricOrders": "Order Count",
+      "metricClients": "Client Count",
+      "period": "Period",
+      "period30d": "Last 30 days",
+      "period90d": "Last 90 days",
+      "period365d": "Last 12 months",
+      "periodYear": "This year",
+      "branch": "Branch",
+      "allBranches": "All branches",
+      "radius": "Radius",
+      "radiusValue": "{km} km"
+    },
+    "kpi": {
+      "branches": "Branches",
+      "branchesHint": "Active geolocated branches",
+      "branchesNoGeo": "No geolocated branches",
+      "vendors": "Vendors",
+      "vendorsActive": "{count} active on the map",
+      "vendorsNoGeo": "No geolocated vendors",
+      "clients": "Geolocated Clients",
+      "clientsHint": "Customer concentration",
+      "clientsNoLocation": "{count} without location",
+      "clientsGeoPercent": "{percent}% geolocated",
+      "topFlow": "Top Sales Flow",
+      "topFlowNoData": "No data",
+      "topFlowHint": "{percent}% · {value}",
+      "topFlowEmpty": "No geolocated sales in the period",
+      "loading": "Loading…"
+    },
+    "canvas": {
+      "branchLabel": "Branch",
+      "vendorLabel": "Vendor",
+      "clientLabel": "Client",
+      "viewBranchDetails": "View branch details",
+      "noLocationWarning": "{count} record(s) without a defined geographic location.",
+      "branchCode": "Code: {code}",
+      "branchManager": "Manager: {name}",
+      "warehousesCount": "{count} Warehouses",
+      "nearbyClients": "{count} Nearby clients",
+      "linkedVendors": "Linked vendors: {value}",
+      "coverage": "Coverage: {value}",
+      "clientRevenue": "Sales: {value}",
+      "noDataValue": "N/A"
+    },
+    "zone": {
+      "title": "Zone Analysis",
+      "rankingBy": "Ranking by {metric}",
+      "subtitleRevenue": "sales volume",
+      "subtitleOrders": "order count",
+      "subtitleClients": "client count",
+      "empty": "No zone data for the selected period.",
+      "legend": "Legend",
+      "legendBranch": "Branch",
+      "legendVendor": "Vendor",
+      "legendClient": "Client",
+      "legendHeatmap": "Heatmap / flow",
+      "customersUnit": "{count} clients",
+      "ordersUnit": "{count} orders"
+    },
+    "footer": {
+      "points": "{count} points on the map",
+      "mode": "Mode",
+      "modeAggregated": "Aggregated by city",
+      "modeClusters": "Clustering (clusters)",
+      "period": "Period",
+      "periodDays": "Last {days} days",
+      "periodYear": "This year"
+    }
   }
 }

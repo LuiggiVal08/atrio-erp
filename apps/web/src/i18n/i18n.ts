@@ -16,10 +16,15 @@ function resolveNested(obj: NestedRecord, keys: string[]): string | null {
   return typeof current === 'string' ? current : null;
 }
 
-export function t(key: string, locale: string = 'es'): string {
+export function t(
+  key: string,
+  locale: string = 'es',
+  params?: Record<string, string | number>,
+): string {
   const keys = key.split('.');
-  const result = resolveNested(locales[locale], keys);
-  if (result) return result;
-  const fallback = resolveNested(locales['es'], keys);
-  return fallback ?? key;
+  const result = resolveNested(locales[locale], keys) ?? resolveNested(locales['es'], keys) ?? key;
+  if (!params) return result;
+  return result.replace(/\{(\w+)\}/g, (match, name: string) =>
+    params[name] !== undefined ? String(params[name]) : match,
+  );
 }

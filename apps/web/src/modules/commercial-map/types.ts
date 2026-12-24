@@ -1,6 +1,6 @@
-export type CommercialMapMetric = 'revenue' | 'orders';
+export type CommercialMapMetric = 'revenue' | 'orders' | 'clients';
 export type CommercialMapMode = 'clusters' | 'aggregated';
-export type CommercialMapPeriod = '30d' | '90d' | '365d';
+export type CommercialMapPeriod = '30d' | '90d' | '365d' | 'year';
 
 export interface MapPoint {
   id: string;
@@ -13,6 +13,8 @@ export interface MapPoint {
   address?: string | null;
   city?: string | null;
   state?: string | null;
+  code?: string;
+  managerName?: string;
   warehousesCount?: number;
   nearbyClientsCount?: number;
   linkedVendorsCount?: number;
@@ -62,6 +64,7 @@ export interface CommercialMapResponse {
     clientsGeoCount: number;
     clientsWithoutLocation: number;
     topSalesFlow: TopSalesFlow | null;
+    radiusKm: number;
   };
 }
 
