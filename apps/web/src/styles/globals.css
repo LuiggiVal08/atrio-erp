@@ -2,6 +2,8 @@
 @import 'tailwindcss';
 @import '@heroui/react/styles';
 
+@custom-variant dark (&:where(.dark, .dark *));
+
 /* Playwright artifacts contain class-like strings and asset URLs that break the CSS build */
 @source not "../../playwright-report";
 @source not "../../test-results";

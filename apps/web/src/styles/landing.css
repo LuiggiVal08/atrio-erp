@@ -1,0 +1,182 @@
+/* ==========================================================================
+   ATRIO ERP — Landing Page (reference: apps/atrio_erp_landing_page.html)
+   Tokens, paleta y animaciones portadas tal cual del HTML de referencia.
+   Se importa desde apps/web/src/styles/globals.css o desde LandingPage.
+   ========================================================================== */
+
+/* Paleta de referencia (obsidian / stonewash / emeraldbrand) */
+@theme {
+  --color-obsidian-950: #080b0c;
+  --color-obsidian-900: #0b0f10;
+  --color-obsidian-850: #111618;
+  --color-obsidian-800: #161d20;
+  --color-obsidian-700: #1f292e;
+
+  --color-stonewash-50: #f4f5f0;
+  --color-stonewash-100: #eaece4;
+  --color-stonewash-200: #dcdfd4;
+
+  --color-emeraldbrand-50: #ecfdf5;
+  --color-emeraldbrand-200: #a7f3d0;
+  --color-emeraldbrand-300: #6ee7b7;
+  --color-emeraldbrand-400: #34d399;
+  --color-emeraldbrand-500: #10b981;
+  --color-emeraldbrand-600: #059669;
+  --color-emeraldbrand-700: #047857;
+}
+
+/* Semantic accent surfaces for landing anchor/highlight cards */
+:root {
+  --landing-accent-surface: #11241e; /* deep green-graphite, used for dark anchor cards in both themes */
+  --landing-accent-surface-soft: #ecfdf5; /* emerald-tinted highlight (light) */
+  --landing-accent-border: rgba(5, 150, 105, 0.35);
+}
+
+.dark {
+  --landing-accent-surface: #11241e;
+  --landing-accent-surface-soft: #112a22; /* greenish dark highlight */
+  --landing-accent-border: rgba(16, 185, 129, 0.4);
+}
+
+/* Transiciones suaves globales para cambio de tema */
+body,
+header,
+section,
+footer,
+.theme-transition {
+  transition:
+    background-color 0.3s ease,
+    border-color 0.3s ease,
+    color 0.3s ease,
+    box-shadow 0.3s ease;
+}
+
+/* Animación flotante sutil para los chips del Hero */
+@keyframes floatSlow {
+  0%,
+  100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-6px);
+  }
+}
+
+@keyframes floatDelayed {
+  0%,
+  100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-8px);
+  }
+}
+
+.animate-float-1 {
+  animation: floatSlow 4.5s ease-in-out infinite;
+}
+.animate-float-2 {
+  animation: floatDelayed 5.2s ease-in-out infinite 0.6s;
+}
+.animate-float-3 {
+  animation: floatSlow 4.8s ease-in-out infinite 1.2s;
+}
+
+/* Patrón de código de barras nítido para el footer estilo Larder */
+.barcode-strip {
+  background-image: repeating-linear-gradient(
+    90deg,
+    currentColor 0px,
+    currentColor 2px,
+    transparent 2px,
+    transparent 4px,
+    currentColor 4px,
+    currentColor 5px,
+    transparent 5px,
+    transparent 8px,
+    currentColor 8px,
+    currentColor 11px,
+    transparent 11px,
+    transparent 13px,
+    currentColor 13px,
+    currentColor 14px,
+    transparent 14px,
+    transparent 18px,
+    currentColor 18px,
+    currentColor 22px,
+    transparent 22px,
+    transparent 24px,
+    currentColor 24px,
+    currentColor 25px,
+    transparent 25px,
+    transparent 29px
+  );
+}
+
+/* Fondo degradado ambiental sutil en el Hero */
+.hero-glow-dark {
+  background:
+    radial-gradient(ellipse 65% 55% at 78% 18%, rgba(16, 185, 129, 0.14), transparent 70%),
+    radial-gradient(ellipse 45% 40% at 15% 10%, rgba(52, 211, 153, 0.06), transparent 65%);
+}
+.hero-glow-light {
+  background:
+    radial-gradient(ellipse 70% 55% at 80% 15%, rgba(16, 185, 129, 0.18), transparent 70%),
+    radial-gradient(ellipse 50% 45% at 20% 5%, rgba(254, 215, 170, 0.28), transparent 65%);
+}
+
+/* Máscara para la textura financiera en perspectiva del Hero */
+.hero-ledger-mask {
+  mask-image: radial-gradient(
+    ellipse 78% 72% at 78% 46%,
+    rgba(0, 0, 0, 0.95) 0%,
+    rgba(0, 0, 0, 0.45) 45%,
+    transparent 78%
+  );
+  -webkit-mask-image: radial-gradient(
+    ellipse 78% 72% at 78% 46%,
+    rgba(0, 0, 0, 0.95) 0%,
+    rgba(0, 0, 0, 0.45) 45%,
+    transparent 78%
+  );
+}
+
+/* Animación suave del acordeón FAQ */
+.faq-content {
+  display: grid;
+  grid-template-rows: 0fr;
+  transition: grid-template-rows 0.32s ease;
+}
+.faq-item.open .faq-content {
+  grid-template-rows: 1fr;
+}
+.faq-inner {
+  overflow: hidden;
+}
+.faq-chevron {
+  transition: transform 0.28s ease;
+}
+.faq-item.open .faq-chevron {
+  transform: rotate(180deg);
+}
+
+/* Ocultar scrollbar en tablas horizontales pequeñas */
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+/* Reducido de movimiento */
+@media (prefers-reduced-motion: reduce) {
+  .animate-float-1,
+  .animate-float-2,
+  .animate-float-3,
+  .faq-content,
+  .faq-chevron {
+    animation: none;
+    transition: none;
+  }
+}
