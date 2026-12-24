@@ -66,10 +66,16 @@ describe('commercial-map utils', () => {
     expect(params.radiusKm).toBe(5);
   });
 
-  it('returns CartoDB URLs per theme base', () => {
-    expect(cartoTileUrl('dark')).toContain('dark_all');
-    expect(cartoTileUrl('light')).toContain('light_all');
-    expect(cartoTileUrl('light')).toContain('basemaps.cartocdn.com');
+  it('returns CartoDB raster URLs with style and optional API key', () => {
+    expect(cartoTileUrl('dark', '')).toBe(
+      'https://basemaps.cartocdn.com/rastertiles/dark_all/{z}/{x}/{y}{r}.png',
+    );
+    expect(cartoTileUrl('light', '')).toBe(
+      'https://basemaps.cartocdn.com/rastertiles/light_all/{z}/{x}/{y}{r}.png',
+    );
+    expect(cartoTileUrl('dark', 'my key+1')).toBe(
+      'https://basemaps.cartocdn.com/rastertiles/dark_all/{z}/{x}/{y}{r}.png?key=my%20key%2B1',
+    );
   });
 
   it('drops null and non-finite coordinates before rendering the map', () => {

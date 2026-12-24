@@ -74,11 +74,10 @@ function ThemedTileLayer({ base }: { base: 'dark' | 'light' }) {
   const map = useMap();
 
   useEffect(() => {
-    const layer = L.tileLayer(cartoTileUrl(base), {
+    const layer = L.tileLayer(cartoTileUrl(base, import.meta.env.VITE_CARTO_API_KEY), {
       attribution:
         '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors &copy; <a href="https://carto.com/attributions">CARTO</a>',
       maxZoom: 20,
-      subdomains: 'abcd',
       detectRetina: true,
     });
     layer.addTo(map);
