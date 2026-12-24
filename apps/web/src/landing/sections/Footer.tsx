@@ -58,10 +58,7 @@ export function Footer({ locale, onNav }: { locale: Locale; onNav: (href: string
   const es = locale === 'es';
   const openDemo = useDemoModalStore((state) => state.openDemo);
 
-  const handleLinkClick = (
-    event: React.MouseEvent,
-    item: LinkItem,
-  ) => {
+  const handleLinkClick = (event: React.MouseEvent, item: LinkItem) => {
     event.preventDefault();
     if (item.action === 'demo') {
       openDemo();
@@ -130,9 +127,7 @@ export function Footer({ locale, onNav }: { locale: Locale; onNav: (href: string
 
         {/* Copyright row */}
         <div className="pt-6 border-t border-gray-200/80 dark:border-white/[0.06] flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-gray-500 dark:text-slate-500">
-          <p>
-            © 2026 Atrio ERP. {es ? 'Todos los derechos reservados.' : 'All rights reserved.'}
-          </p>
+          <p>© 2026 Atrio ERP. {es ? 'Todos los derechos reservados.' : 'All rights reserved.'}</p>
           <p>
             {es
               ? 'Hecho para comercios en Venezuela y Colombia.'
