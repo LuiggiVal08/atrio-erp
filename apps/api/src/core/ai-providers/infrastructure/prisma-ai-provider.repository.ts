@@ -139,17 +139,16 @@ export class PrismaAIProviderRepository implements AIProviderRepository {
     stored.apiKeyEnc = this.mergeSecret({
       incoming: config.apiKey,
       currentEnc: current?.apiKeyEnc,
-      tenantId,
     });
     stored.credentialsEnc = this.mergeSecret({
       incoming: config.credentials,
       currentEnc: current?.credentialsEnc,
-      tenantId,
     });
 
     await this.prisma.tenant.update({
       where: { id: tenantId },
-      data: { settings: { ...settings, [TENANT_AI_SETTINGS_KEY]: stored } },
+      // Replace only settings.aiProvider; preserve every other settings key.
+      data: { settings: { ...settings, [TENANT_AI_SETTINGS_KEY]: stored } as any },
     });
     this.logger.log(`AI provider config saved for tenant ${tenantId}`);
   }
@@ -157,9 +156,8 @@ export class PrismaAIProviderRepository implements AIProviderRepository {
   private mergeSecret(options: {
     incoming: string | undefined;
     currentEnc: string | undefined;
-    tenantId: string;
   }): string | undefined {
-    const { incoming, currentEnc, tenantId } = options;
+    const { incoming, currentEnc } = options;
     if (incoming !== undefined) {
       return incoming === '' ? undefined : encryptSecret(incoming);
     }
