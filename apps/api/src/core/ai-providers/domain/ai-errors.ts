@@ -29,6 +29,13 @@ export class AiProviderError extends AiError {
   }
 }
 
+/** Chat input violates limits or references an unknown prompt template. */
+export class AiInvalidChatInputError extends AiError {
+  constructor(message: string) {
+    super('AI_INVALID_CHAT_INPUT', message);
+  }
+}
+
 /** The resolved provider does not declare the requested capability. */
 export class AiCapabilityUnsupportedError extends AiError {
   constructor(provider: string, capability: AICapability, tenantId?: string) {
