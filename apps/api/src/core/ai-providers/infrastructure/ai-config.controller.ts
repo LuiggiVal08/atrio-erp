@@ -25,6 +25,7 @@ import { SaveTenantAIConfigUseCase } from '../application/save-tenant-ai-config.
 import { TestTenantAIConfigUseCase, TenantAIConfigTestResult } from '../application/test-tenant-ai-config.use-case';
 import { SaveTenantAIConfigDto, TestTenantAIConfigDto } from './dto/ai-config.dto';
 import { TenantNotFoundForAIConfigError } from './prisma-ai-provider.repository';
+import { assertTenantAccess } from './tenant-access.policy';
 
 /**
  * Tenant BYO AI provider configuration (admin/config surface).
@@ -87,17 +88,6 @@ export class AIConfigController {
    * (PLATFORM_ADMIN_EMAILS, same policy as PlatformAdminGuard) may manage any tenant.
    */
   private assertTenantAccess(user: any, tenantId: string): void {
-    if (user?.effectiveTenantId === tenantId) {
-      return;
-    }
-    const platformAdminEmails = (process.env.PLATFORM_ADMIN_EMAILS ?? '')
-      .split(',')
-      .map((email) => email.trim().toLowerCase())
-      .filter(Boolean);
-    const email = user?.email?.trim().toLowerCase();
-    if (email && platformAdminEmails.includes(email)) {
-      return;
-    }
-    throw new ForbiddenException('Cannot manage AI config for another tenant');
+    assertTenantAccess(user, tenantId, 'manage AI config for');
   }
 }

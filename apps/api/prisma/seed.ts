@@ -19,6 +19,7 @@ const PERMISSIONS = [
   { code: 'ai-provider:config:read', name: 'View tenant AI provider config', module: 'ai-provider', action: 'read' },
   { code: 'ai-provider:config:update', name: 'Edit tenant AI provider config', module: 'ai-provider', action: 'update' },
   { code: 'ai-provider:config:test', name: 'Test tenant AI provider connection', module: 'ai-provider', action: 'test' },
+  { code: 'ai-provider:chat:use', name: 'Use AI chat for the tenant', module: 'ai-provider', action: 'use' },
   { code: 'user.create', name: 'Create user', module: 'user', action: 'create' },
   { code: 'user.read', name: 'View user', module: 'user', action: 'read' },
   { code: 'user.update', name: 'Edit user', module: 'user', action: 'update' },
