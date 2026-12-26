@@ -151,7 +151,7 @@ describe('ChatCompletionDto', () => {
     [{ messages: [{ role: 'user', content: '' }] }, 'empty message content'],
     [{ prompt: 'x'.repeat(16_001) }, 'prompt too long'],
     [{ messages: Array.from({ length: 33 }, () => ({ role: 'user', content: 'm' })) }, 'too many messages'],
-  ])('rejects %s', async (payload, label) => {
+  ])('rejects %s', async (payload, _label) => {
     const errors = await validateDto(payload);
     expect(errors.length).toBeGreaterThan(0);
   });
