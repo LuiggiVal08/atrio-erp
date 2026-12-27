@@ -2,7 +2,10 @@ import { BullModule, InjectQueue } from '@nestjs/bullmq';
 import { Module, OnModuleInit, OnModuleDestroy, Logger } from '@nestjs/common';
 import { Queue } from 'bullmq';
 
+import { AIProvidersModule } from '@/core/ai-providers/infrastructure/ai-providers.module';
+import { MetricsModule } from '@/common/metrics/metrics.module';
 import { DashboardService } from '../application/dashboard.service';
+import { SummarizeDashboardUseCase } from '../application/summarize-dashboard.use-case';
 import { ReportCleanupService } from '../application/report-cleanup.service';
 import { ReportDefinitionService } from '../application/report-definition.service';
 import { ReportExportService } from '../application/report-export.service';
@@ -18,6 +21,7 @@ import { PdfGeneratorService } from './pdf-generator.service';
 import { PrismaReportsRepository } from './prisma-reports.repository';
 import { ReportGateway } from './report-gateway';
 import { ReportsController } from './reports.controller';
+import { ReportsAiController } from './reports-ai.controller';
 
 @Module({
   imports: [
@@ -26,12 +30,15 @@ import { ReportsController } from './reports.controller';
       { name: 'report-cleanup' },
       { name: 'report-schedule' },
     ),
+    AIProvidersModule,
+    MetricsModule,
   ],
-  controllers: [ReportsController],
+  controllers: [ReportsController, ReportsAiController],
   providers: [
     { provide: REPORTS_REPOSITORY, useClass: PrismaReportsRepository },
     PrismaReportsRepository,
     DashboardService,
+    SummarizeDashboardUseCase,
     ReportExportService,
     ReportDefinitionService,
     ReportSchedulerService,
