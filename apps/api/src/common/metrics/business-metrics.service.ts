@@ -11,6 +11,8 @@ export class BusinessMetricsService {
   private readonly stockConflicts: promClient.Counter;
   private readonly aiAssistantRequests: promClient.Counter;
   private readonly aiAssistantDuration: promClient.Histogram;
+  private readonly aiProviderTokensTotal: promClient.Counter;
+  private readonly aiGovernanceRejectionsTotal: promClient.Counter;
 
   constructor() {
     const labelNames = ['tenant_id'] as const;
@@ -59,6 +61,18 @@ export class BusinessMetricsService {
       labelNames: [...labelNames, 'assistant'],
       buckets: [0.1, 0.3, 0.5, 1, 2, 5, 10],
     });
+
+    this.aiProviderTokensTotal = new promClient.Counter({
+      name: 'ai_provider_tokens_total',
+      help: 'AI provider tokens consumed',
+      labelNames: ['tenant_id', 'type'],
+    });
+
+    this.aiGovernanceRejectionsTotal = new promClient.Counter({
+      name: 'ai_governance_rejections_total',
+      help: 'AI governance rejections',
+      labelNames: ['tenant_id', 'reason'],
+    });
   }
 
   observeCheckout(tenantId: string, durationMs: number): void {
@@ -89,6 +103,28 @@ export class BusinessMetricsService {
   ): void {
     this.aiAssistantRequests.labels(tenantId, assistant, status).inc();
     this.aiAssistantDuration.labels(tenantId, assistant).observe(durationMs / 1000);
+  }
+
+  observeAITokens(
+    tenantId: string,
+    usage?: { promptTokens?: number; completionTokens?: number; totalTokens?: number },
+  ): void {
+    const tid = tenantId || '__platform__';
+    if (usage?.promptTokens !== undefined && Number.isFinite(usage.promptTokens) && usage.promptTokens >= 0) {
+      this.aiProviderTokensTotal.labels(tid, 'prompt').inc(usage.promptTokens);
+    }
+    if (
+      usage?.completionTokens !== undefined &&
+      Number.isFinite(usage.completionTokens) &&
+      usage.completionTokens >= 0
+    ) {
+      this.aiProviderTokensTotal.labels(tid, 'completion').inc(usage.completionTokens);
+    }
+  }
+
+  incrementAIGovernanceRejection(tenantId: string, reason: 'disabled' | 'rate_limit'): void {
+    const tid = tenantId || '__platform__';
+    this.aiGovernanceRejectionsTotal.labels(tid, reason).inc();
   }
 
   getMetrics(): Promise<string> {

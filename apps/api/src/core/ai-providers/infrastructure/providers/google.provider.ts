@@ -1,4 +1,5 @@
 import { Injectable, Logger } from '@nestjs/common';
+import { aiRequestTimeoutMs } from './ai-timeout.config';
 
 import {
   AIChatInput,
@@ -91,7 +92,7 @@ export class GoogleProvider implements AIProvider {
     }
 
     const controller = new AbortController();
-    const timeout = setTimeout(() => controller.abort(), 90_000);
+    const timeout = setTimeout(() => controller.abort(), aiRequestTimeoutMs());
     try {
       const response = await fetch(finalUrl, {
         method: 'POST',

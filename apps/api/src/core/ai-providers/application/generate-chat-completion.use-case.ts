@@ -1,8 +1,9 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, Optional } from '@nestjs/common';
 
 import { AiInvalidChatInputError } from '../domain/ai-errors';
 import { AIMessage, AIChatResult } from '../domain/ai-provider.interface';
 import { AIProviderResolver } from './ai-provider.resolver';
+import { BusinessMetricsService } from '@/common/metrics/business-metrics.service';
 import {
   DEFAULT_PROMPT_TEMPLATE_KEY,
   getPromptTemplate,
@@ -49,7 +50,10 @@ export interface GenerateChatCompletionResult {
  */
 @Injectable()
 export class GenerateChatCompletionUseCase {
-  constructor(private readonly resolver: AIProviderResolver) {}
+  constructor(
+    private readonly resolver: AIProviderResolver,
+    @Optional() private readonly metrics?: BusinessMetricsService,
+  ) {}
 
   async execute(
     tenantId: string,
@@ -78,6 +82,7 @@ export class GenerateChatCompletionUseCase {
 
     const provider = await this.resolver.resolve(tenantId, 'chat');
     const result = await provider.chat({ messages, temperature, maxTokens, stream: false });
+    this.metrics?.observeAITokens(tenantId, result.usage);
 
     return {
       content: result.content,

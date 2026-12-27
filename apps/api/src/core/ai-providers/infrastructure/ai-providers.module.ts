@@ -3,6 +3,7 @@ import { Module } from '@nestjs/common';
 import { AI_PROVIDER } from '../domain/ai-provider.interface';
 import { AI_PROVIDER_REPOSITORY } from '../domain/ai-provider.repository.interface';
 import { AIProviderResolver } from '../application/ai-provider.resolver';
+import { AIGovernanceService } from '../application/ai-governance.service';
 import { GenerateChatCompletionUseCase } from '../application/generate-chat-completion.use-case';
 import { GetTenantAIConfigUseCase } from '../application/get-tenant-ai-config.use-case';
 import { SaveTenantAIConfigUseCase } from '../application/save-tenant-ai-config.use-case';
@@ -23,6 +24,7 @@ import { AIConfigController } from './ai-config.controller';
       useExisting: PrismaAIProviderRepository,
     },
     AIProviderResolver,
+    AIGovernanceService,
     GenerateChatCompletionUseCase,
     GetTenantAIConfigUseCase,
     SaveTenantAIConfigUseCase,
@@ -39,6 +41,7 @@ import { AIConfigController } from './ai-config.controller';
     AI_PROVIDER,
     AI_PROVIDER_REPOSITORY,
     AIProviderResolver,
+    AIGovernanceService,
     GenerateChatCompletionUseCase,
     AIAssistantFlagService,
   ],
