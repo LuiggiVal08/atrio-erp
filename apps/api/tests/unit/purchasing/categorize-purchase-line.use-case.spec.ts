@@ -57,7 +57,7 @@ describe('CategorizePurchaseLineUseCase', () => {
       description: 'Paper reams with email test@example.com and RIF J-12345678-9',
       allowedCategories: ['Supplies', 'Services'],
       supplierCategory: 'Vendor',
-      taxCode: 'IVA16',
+      taxCode: 'IVA16 with RIF J-12345678-9',
     });
 
     expect(result).toEqual({

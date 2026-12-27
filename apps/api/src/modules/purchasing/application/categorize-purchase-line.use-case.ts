@@ -64,7 +64,7 @@ export class CategorizePurchaseLineUseCase {
       const supplierCategory = input.supplierCategory
         ? this.redactPii(input.supplierCategory.trim()).slice(0, 80)
         : undefined;
-      const taxCode = input.taxCode ? input.taxCode.trim().slice(0, 20) : undefined;
+      const taxCode = input.taxCode ? this.redactPii(input.taxCode.trim()).slice(0, 20) : undefined;
 
       const payload = {
         description,
