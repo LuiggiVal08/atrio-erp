@@ -27,7 +27,19 @@ const GENERIC_ASSISTANT_V1: PromptTemplate = {
   maxTokens: 1024,
 };
 
-const TEMPLATES: PromptTemplate[] = [GENERIC_ASSISTANT_V1];
+const REPORTS_SUMMARY_V1: PromptTemplate = {
+  key: 'reports-summary',
+  version: 1,
+  system:
+    'Eres el asistente de análisis de Atrio ERP. Explica y resume únicamente los indicadores ' +
+    'numéricos proporcionados, en español, de forma concisa y accionable. No inventes cifras, ' +
+    'no solicites ni repitas datos personales de clientes, y advierte que las decisiones ' +
+    'de negocio requieren validación humana.',
+  temperature: 0.2,
+  maxTokens: 512,
+};
+
+const TEMPLATES: PromptTemplate[] = [GENERIC_ASSISTANT_V1, REPORTS_SUMMARY_V1];
 
 export const DEFAULT_PROMPT_TEMPLATE_KEY = GENERIC_ASSISTANT_V1.key;
 

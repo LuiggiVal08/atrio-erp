@@ -9,6 +9,8 @@ export class BusinessMetricsService {
   private readonly paymentsTotal: promClient.Counter;
   private readonly paymentErrors: promClient.Counter;
   private readonly stockConflicts: promClient.Counter;
+  private readonly aiAssistantRequests: promClient.Counter;
+  private readonly aiAssistantDuration: promClient.Histogram;
 
   constructor() {
     const labelNames = ['tenant_id'] as const;
@@ -44,6 +46,19 @@ export class BusinessMetricsService {
       help: 'Stock race conditions detected during payment',
       labelNames,
     });
+
+    this.aiAssistantRequests = new promClient.Counter({
+      name: 'ai_assistant_requests_total',
+      help: 'Total number of scoped AI assistant requests',
+      labelNames: [...labelNames, 'assistant', 'status'],
+    });
+
+    this.aiAssistantDuration = new promClient.Histogram({
+      name: 'ai_assistant_duration_seconds',
+      help: 'Scoped AI assistant request duration in seconds',
+      labelNames: [...labelNames, 'assistant'],
+      buckets: [0.1, 0.3, 0.5, 1, 2, 5, 10],
+    });
   }
 
   observeCheckout(tenantId: string, durationMs: number): void {
@@ -64,6 +79,16 @@ export class BusinessMetricsService {
 
   incrementStockConflict(tenantId: string): void {
     this.stockConflicts.labels(tenantId).inc();
+  }
+
+  observeAIAssistant(
+    tenantId: string,
+    assistant: string,
+    durationMs: number,
+    status: 'success' | 'error',
+  ): void {
+    this.aiAssistantRequests.labels(tenantId, assistant, status).inc();
+    this.aiAssistantDuration.labels(tenantId, assistant).observe(durationMs / 1000);
   }
 
   getMetrics(): Promise<string> {
