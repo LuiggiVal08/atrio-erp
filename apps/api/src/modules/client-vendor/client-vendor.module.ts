@@ -1,11 +1,15 @@
 import { Module } from '@nestjs/common';
 
 import { BusinessPartnersModule } from '@/core/business-partners/infrastructure/business-partners.module';
+import { AIProvidersModule } from '@/core/ai-providers/infrastructure/ai-providers.module';
+import { MetricsModule } from '@/common/metrics/metrics.module';
 
 import { ClientInsightsService } from './application/client-insights.service';
 import { ClientService } from './application/client.service';
 import { VendorService } from './application/vendor.service';
+import { DraftContactMessageUseCase } from './application/draft-contact-message.use-case';
 import { ClientVendorController } from './infrastructure/client-vendor.controller';
+import { ClientVendorAiController } from './infrastructure/client-vendor-ai.controller';
 import { COMPATIBILITY_METRICS_REPOSITORY } from './infrastructure/compatibility-metrics.repository.interface';
 import { CompatibilityMetricsService } from './infrastructure/compatibility-metrics.service';
 import { LegacyApiInterceptor } from './infrastructure/legacy-api.interceptor';
@@ -14,12 +18,13 @@ import { PartnerToClientMapper } from './infrastructure/partner-to-client.mapper
 import { PartnerToVendorMapper } from './infrastructure/partner-to-vendor.mapper';
 
 @Module({
-  imports: [BusinessPartnersModule],
-  controllers: [ClientVendorController],
+  imports: [BusinessPartnersModule, AIProvidersModule, MetricsModule],
+  controllers: [ClientVendorController, ClientVendorAiController],
   providers: [
     ClientService,
     ClientInsightsService,
     VendorService,
+    DraftContactMessageUseCase,
     PartnerToClientMapper,
     PartnerToVendorMapper,
     { provide: COMPATIBILITY_METRICS_REPOSITORY, useClass: CompatibilityMetricsService },

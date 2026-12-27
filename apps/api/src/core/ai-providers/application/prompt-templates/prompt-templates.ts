@@ -53,7 +53,21 @@ const INVENTORY_ENRICH_V1: PromptTemplate = {
   maxTokens: 512,
 };
 
-const TEMPLATES: PromptTemplate[] = [GENERIC_ASSISTANT_V1, REPORTS_SUMMARY_V1, INVENTORY_ENRICH_V1];
+const CONTACT_DRAFT_V1: PromptTemplate = {
+  key: 'contact-draft',
+  version: 1,
+  system:
+    'Eres el asistente de redacción comercial de Atrio ERP. Redacta un mensaje de negocio conciso y cortés (recordatorio de pago, confirmación de pedido o general) utilizando EXCLUSIVAMENTE el nombre de empresa, propósito, importe opcional, moneda opcional y nota de contexto proporcionados; nunca inventes plazos, términos de pago, descuentos o datos de cuenta bancaria; nunca solicites ni incluyas correos electrónicos personales, teléfonos o números de identificación fiscal; devuelve únicamente el texto plano del mensaje sin markdown adicional; un humano debe revisar y confirmar obligatoriamente antes de enviar.',
+  temperature: 0.3,
+  maxTokens: 400,
+};
+
+const TEMPLATES: PromptTemplate[] = [
+  GENERIC_ASSISTANT_V1,
+  REPORTS_SUMMARY_V1,
+  INVENTORY_ENRICH_V1,
+  CONTACT_DRAFT_V1,
+];
 
 export const DEFAULT_PROMPT_TEMPLATE_KEY = GENERIC_ASSISTANT_V1.key;
 
