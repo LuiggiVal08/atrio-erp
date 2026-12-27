@@ -109,4 +109,40 @@ describe('DraftContactMessageUseCase', () => {
       'error',
     );
   });
+
+  it('redacts PII from partnerName and contextNote before prompt generation and logs safe error code', async () => {
+    const input = {
+      partnerName: 'ACME Corp juan@example.com',
+      purpose: 'general' as const,
+      contextNote: 'Contact admin at +58 412 555 1234 or RIF J-12345678-9 regarding invoice',
+    };
+
+    const loggerSpy = jest.spyOn(useCase['logger'], 'error').mockImplementation();
+    chatUseCase.execute.mockRejectedValueOnce(new AiNotConfiguredError('openai'));
+
+    await expect(useCase.execute(TENANT_ID, input)).rejects.toBeInstanceOf(AiNotConfiguredError);
+
+    const errorLogCall = loggerSpy.mock.calls[0][0];
+    expect(errorLogCall).toContain('AiNotConfiguredError');
+    expect(errorLogCall).not.toContain('openai');
+
+    chatUseCase.execute.mockResolvedValueOnce({
+      content: 'Draft message',
+      model: 'test-model',
+      provider: 'openai-compatible',
+      templateKey: 'contact-draft',
+      templateVersion: 1,
+      usage: { promptTokens: 10, completionTokens: 10, totalTokens: 20 },
+    });
+
+    await useCase.execute(TENANT_ID, input);
+
+    const prompt = chatUseCase.execute.mock.calls[1][1].prompt;
+    expect(prompt).toContain('ACME Corp [REDACTED]');
+    expect(prompt).toContain('[REDACTED]');
+    expect(prompt).not.toContain('juan@example.com');
+    expect(prompt).not.toContain('+58 412 555 1234');
+    expect(prompt).not.toContain('RIF J-12345678-9');
+    expect(prompt).toContain('general');
+  });
 });

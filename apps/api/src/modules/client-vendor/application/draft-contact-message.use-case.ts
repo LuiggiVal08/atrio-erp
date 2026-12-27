@@ -22,6 +22,14 @@ export class DraftContactMessageUseCase {
     private readonly metrics: BusinessMetricsService,
   ) {}
 
+  private redactPii(value: string): string {
+    if (!value) return '';
+    return value
+      .replace(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/gi, '[REDACTED]')
+      .replace(/(?:\+?\d[\d\s().-]{6,}\d)/g, '[REDACTED]')
+      .replace(/\b(?:RIF|CIF|NIT|RUC|NIF|ID|DOC)[:\s-]*[A-Z0-9-]{5,}\b/gi, '[REDACTED]');
+  }
+
   async execute(tenantId: string, input: DraftContactMessageInput) {
     const started = Date.now();
     try {
@@ -29,10 +37,12 @@ export class DraftContactMessageUseCase {
         throw new AiAssistantDisabledError('contacts');
       }
 
-      const partnerName = (input.partnerName ?? '').trim();
-      if (!partnerName) {
+      const rawPartnerName = (input.partnerName ?? '').trim();
+      if (!rawPartnerName) {
         throw new AiInvalidChatInputError('Partner name is required for contact message drafting');
       }
+
+      const partnerName = this.redactPii(rawPartnerName);
 
       const purpose = input.purpose;
       if (!['payment-reminder', 'order-confirmation', 'general'].includes(purpose)) {
@@ -49,7 +59,8 @@ export class DraftContactMessageUseCase {
         throw new AiInvalidChatInputError('Amount must be a non-negative number');
       }
 
-      const contextNote = input.contextNote ? input.contextNote.trim().slice(0, 500) : undefined;
+      const rawContextNote = input.contextNote ? input.contextNote.trim() : undefined;
+      const contextNote = rawContextNote ? this.redactPii(rawContextNote).slice(0, 500) : undefined;
 
       const sanitizedInput = {
         partnerName: partnerName.slice(0, 120),
@@ -99,7 +110,7 @@ export class DraftContactMessageUseCase {
           assistant: 'contacts',
           status: 'error',
           durationMs,
-          error: (error as Error)?.message,
+          code: error instanceof Error ? error.name : 'unknown',
         }),
       );
       throw error;
