@@ -19,6 +19,15 @@ describe('PromptTemplates', () => {
     expect(template?.system).toContain('revisar y confirmar');
   });
 
+  it('resolves PURCHASING_CATEGORIZE_V1 template correctly', () => {
+    const template = getPromptTemplate('purchasing-categorize', 1);
+    expect(template).not.toBeNull();
+    expect(template?.key).toBe('purchasing-categorize');
+    expect(template?.version).toBe(1);
+    expect(template?.system).toContain('compras y fiscalidad');
+    expect(template?.system).toContain('lista blanca');
+  });
+
   it('resolves latest version when version is omitted', () => {
     const template = getPromptTemplate('inventory-enrich');
     expect(template).not.toBeNull();

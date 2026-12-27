@@ -14,6 +14,7 @@ import { PurchaseInvoiceService } from './application/purchase-invoice.service';
 import { PurchaseOrderService } from './application/purchase-order.service';
 import { PurchaseReceiveEventHandler } from './application/purchase-receive-event-handler';
 import { PurchaseReturnService } from './application/purchase-return.service';
+import { CategorizePurchaseLineUseCase } from './application/categorize-purchase-line.use-case';
 import { PurchasingFiscalService } from './application/purchasing-fiscal.service';
 import { PurchasingFxService } from './application/purchasing-fx.service';
 import { PurchasingMetricsService } from './application/purchasing-metrics.service';
@@ -26,7 +27,10 @@ import { PriceListController } from './infrastructure/price-list.controller';
 import { PrismaPriceListRepository } from './infrastructure/prisma-price-list.repository';
 import { PrismaPurchasingRepository } from './infrastructure/prisma-purchasing.repository';
 import { PurchasingController } from './infrastructure/purchasing.controller';
+import { PurchasingAiController } from './infrastructure/purchasing-ai.controller';
 import { SupplierProductPriceController } from './infrastructure/supplier-product-price.controller';
+import { AIProvidersModule } from '@/core/ai-providers/infrastructure/ai-providers.module';
+import { MetricsModule } from '@/common/metrics/metrics.module';
 
 @Module({
   imports: [
@@ -35,9 +39,11 @@ import { SupplierProductPriceController } from './infrastructure/supplier-produc
     LocalizationModule,
     InventoryModule,
     CashPaymentsModule,
+    AIProvidersModule,
+    MetricsModule,
     BullModule.registerQueue({ name: 'purchasing-outbox' }),
   ],
-  controllers: [PurchasingController, PriceListController, SupplierProductPriceController],
+  controllers: [PurchasingController, PriceListController, SupplierProductPriceController, PurchasingAiController],
   providers: [
     PurchaseOrderService,
     PurchasingFxService,
@@ -52,6 +58,7 @@ import { SupplierProductPriceController } from './infrastructure/supplier-produc
     OperationIdempotencyService,
     SupplierPaymentPolicyService,
     SupplierProductPriceService,
+    CategorizePurchaseLineUseCase,
     { provide: PURCHASING_REPOSITORY, useClass: PrismaPurchasingRepository },
     { provide: 'PriceListRepository', useClass: PrismaPriceListRepository },
   ],

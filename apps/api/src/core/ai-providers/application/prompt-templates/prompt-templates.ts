@@ -62,11 +62,21 @@ const CONTACT_DRAFT_V1: PromptTemplate = {
   maxTokens: 400,
 };
 
+const PURCHASING_CATEGORIZE_V1: PromptTemplate = {
+  key: 'purchasing-categorize',
+  version: 1,
+  system:
+    'Eres el asistente experto en compras y fiscalidad de Atrio ERP. Sugiere EXACTAMENTE UNA categoría de la lista blanca proporcionada para la descripción de línea de compra o factura, devolviendo estrictamente un objeto JSON plano con las claves: "category" (string), "confidence" (número entre 0 y 1), "reason" (string de máximo 200 caracteres explicando brevemente la razón). Nunca inventes categorías fuera de la lista blanca, tasas de impuestos, códigos o importes. Un humano debe revisar y confirmar obligatoriamente.',
+  temperature: 0.1,
+  maxTokens: 256,
+};
+
 const TEMPLATES: PromptTemplate[] = [
   GENERIC_ASSISTANT_V1,
   REPORTS_SUMMARY_V1,
   INVENTORY_ENRICH_V1,
   CONTACT_DRAFT_V1,
+  PURCHASING_CATEGORIZE_V1,
 ];
 
 export const DEFAULT_PROMPT_TEMPLATE_KEY = GENERIC_ASSISTANT_V1.key;
