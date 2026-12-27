@@ -33,6 +33,8 @@ import {
 } from '@/modules/purchases/hooks/usePartnerPaymentCurrencies';
 import { useResolveSupplierPrices } from '@/modules/purchases/hooks/usePriceLists';
 import { useCreatePurchaseOrder } from '@/modules/purchases/hooks/usePurchaseOrders';
+import { useInvoiceScanPrefill } from '../hooks/useInvoiceScanPrefill';
+import { toastService } from '@/core/services/toast-service';
 import {
   FormInput,
   FormSelect,
@@ -189,6 +191,8 @@ export function PurchaseOrderFormView() {
   const t = useCallback((key: string) => i18nT(key, locale), [locale]);
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
+  const scanId = searchParams.get('scanId');
+  const scanPrefillQuery = useInvoiceScanPrefill(scanId);
   const createMutation = useCreatePurchaseOrder();
   const vendorsQuery = useVendors();
   const vendors = vendorsQuery.data;
@@ -243,6 +247,8 @@ export function PurchaseOrderFormView() {
   const appliedSku = useRef<string | null>(null);
   const appliedProductId = useRef<string | null>(null);
   const appliedBulkItems = useRef<string | null>(null);
+  const appliedScanId = useRef<string | null>(null);
+  const appliedScanError = useRef<string | null>(null);
   const pendingVendorReconciliation = useRef<string | null>(null);
   const errorSummaryRef = useRef<HTMLDivElement>(null);
   const formScrollRef = useRef<HTMLDivElement>(null);
@@ -930,6 +936,81 @@ export function PurchaseOrderFormView() {
     }
   }, [searchParams, products, addLine]);
 
+
+  useEffect(() => {
+    if (!scanId) return;
+    if (scanPrefillQuery.isError && appliedScanError.current !== scanId) {
+      appliedScanError.current = scanId;
+      toastService.error('No se pudo precargar el documento escaneado');
+    }
+  }, [scanId, scanPrefillQuery.isError]);
+
+  useEffect(() => {
+    if (!scanId || appliedScanId.current === scanId) return;
+    if (searchParams.get('items')) return; // bulk items flow owns prefill
+    const prefill = scanPrefillQuery.data;
+    if (!prefill) return;
+    if (vendorsQuery.isLoading) return;
+    if (productsQuery.isLoading) return;
+
+    appliedScanId.current = scanId;
+    const po = prefill.purchaseOrder ?? {};
+
+    if (!searchParams.get('supplierId')) {
+      const vendorIdFromScan = po.vendorId || prefill.supplier?.matchedPartnerId || undefined;
+      if (vendorIdFromScan) {
+        const vendor = (vendors ?? []).find((v: Vendor) => v.id === vendorIdFromScan);
+        if (vendor) selectVendor(vendor);
+      }
+    }
+
+    if (po.issueDate) form.setFieldValue('issueDate', po.issueDate);
+    if (po.currency) form.setFieldValue('currency', normalizeCurrency(po.currency, defaultCurrency));
+    if (po.supplierQuoteReference) form.setFieldValue('supplierQuoteReference', po.supplierQuoteReference);
+    if (po.supplierNotes) form.setFieldValue('supplierNotes', po.supplierNotes);
+    if (po.supplierTaxIdValue) form.setFieldValue('supplierTaxIdValue', po.supplierTaxIdValue);
+    if (po.supplierTaxIdType) form.setFieldValue('supplierTaxIdType', po.supplierTaxIdType);
+    if (po.supplierTaxIdCountry) form.setFieldValue('supplierTaxIdCountry', po.supplierTaxIdCountry);
+
+    const prefillLines = po.lines ?? [];
+    let unmatched = 0;
+    let added = 0;
+    for (const line of prefillLines) {
+      if (line.productId) {
+        const product = products.find((p) => p.id === line.productId);
+        if (product) {
+          addLine(product, { quantity: line.quantity > 0 ? line.quantity : 1 });
+          added++;
+          // preserve scanned pricing/description on the just-added/merged line
+          setLines((current) =>
+            current.map((l) =>
+              l.productId === product.id
+                ? {
+                    ...l,
+                    unitCost: line.unitCost > 0 ? line.unitCost : l.unitCost,
+                    taxRate: line.taxRate ?? l.taxRate,
+                    discountRate: line.discountRate ?? l.discountRate,
+                    unitOfMeasure: line.unitOfMeasure ?? l.unitOfMeasure,
+                    conversionFactor: line.conversionFactor ?? l.conversionFactor,
+                    productName: line.description || l.productName,
+                    priceSource: 'MANUAL',
+                  }
+                : l,
+            ),
+          );
+          continue;
+        }
+      }
+      unmatched++;
+    }
+
+    if (added > 0) setActiveStep('items');
+    if (unmatched > 0) {
+      toastService.error(`${unmatched} línea(s) del documento no se pudieron precargar (producto no identificado)`);
+    } else if (added > 0 || po.vendorId || prefill.supplier?.matchedPartnerId) {
+      toastService.success('Datos precargados desde documento escaneado');
+    }
+  }, [scanId, scanPrefillQuery.data, scanPrefillQuery.isError, vendorsQuery.isLoading, productsQuery.isLoading, vendors, products, searchParams, form, defaultCurrency, selectVendor, addLine, setLines]);
   const hasLines = lines.length > 0;
   const confirmationTotals = hasLines
     ? totals
