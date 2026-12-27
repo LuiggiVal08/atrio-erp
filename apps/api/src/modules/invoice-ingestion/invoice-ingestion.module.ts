@@ -8,6 +8,7 @@ import { PurchasingModule } from '@/modules/purchasing/purchasing.module';
 import { ApplyInvoiceScanUseCase } from './application/apply-invoice-scan.use-case';
 import { CreateInvoiceScanUseCase } from './application/create-invoice-scan.use-case';
 import { DiscardInvoiceScanUseCase } from './application/discard-invoice-scan.use-case';
+import { GetInvoiceScanPrefillUseCase } from './application/get-invoice-scan-prefill.use-case';
 import { InvoiceNormalizationService } from './application/invoice-normalization.service';
 import { INVOICE_FILES_REPOSITORY } from './domain/invoice-file.repository.interface';
 import { INVOICE_SCANS_REPOSITORY } from './domain/invoice-scan.repository.interface';
@@ -32,6 +33,7 @@ import { InvoiceScanProcessor } from './jobs/invoice-scan.processor';
     CreateInvoiceScanUseCase,
     ApplyInvoiceScanUseCase,
     DiscardInvoiceScanUseCase,
+    GetInvoiceScanPrefillUseCase,
     InvoiceScanProcessor,
   ],
 })
