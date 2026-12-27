@@ -1,6 +1,5 @@
 import {
   BadGatewayException,
-  BadRequestException,
   ForbiddenException,
   ServiceUnavailableException,
 } from '@nestjs/common';

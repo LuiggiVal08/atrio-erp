@@ -7,7 +7,6 @@ import { AiGlobalDisabledError, AiRateLimitError } from '@/core/ai-providers/dom
 
 describe('AIProviderResolver Governance Integration', () => {
   let resolver: AIProviderResolver;
-  let governance: AIGovernanceService;
 
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
@@ -26,7 +25,6 @@ describe('AIProviderResolver Governance Integration', () => {
     }).compile();
 
     resolver = module.get<AIProviderResolver>(AIProviderResolver);
-    governance = module.get<AIGovernanceService>(AIGovernanceService);
   });
 
   it('rejects with AiGlobalDisabledError before repository calls when kill-switch is active', async () => {
