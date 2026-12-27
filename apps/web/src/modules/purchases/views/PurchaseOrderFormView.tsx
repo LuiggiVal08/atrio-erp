@@ -33,7 +33,7 @@ import {
 } from '@/modules/purchases/hooks/usePartnerPaymentCurrencies';
 import { useResolveSupplierPrices } from '@/modules/purchases/hooks/usePriceLists';
 import { useCreatePurchaseOrder } from '@/modules/purchases/hooks/usePurchaseOrders';
-import { useInvoiceScanPrefill } from '../hooks/useInvoiceScanPrefill';
+import { useInvoiceScanPrefill, type InvoiceScanPrefillLine } from '../hooks/useInvoiceScanPrefill';
 import { toastService } from '@/core/services/toast-service';
 import {
   FormInput,
@@ -950,8 +950,8 @@ export function PurchaseOrderFormView() {
     if (searchParams.get('items')) return; // bulk items flow owns prefill
     const prefill = scanPrefillQuery.data;
     if (!prefill) return;
-    if (vendorsQuery.isLoading) return;
-    if (productsQuery.isLoading) return;
+    if (vendorsQuery.isLoading || productsQuery.isLoading) return;
+    if (vendorsQuery.isFetching || productsQuery.isFetching) return;
 
     appliedScanId.current = scanId;
     const po = prefill.purchaseOrder ?? {};
@@ -972,45 +972,66 @@ export function PurchaseOrderFormView() {
     if (po.supplierTaxIdType) form.setFieldValue('supplierTaxIdType', po.supplierTaxIdType);
     if (po.supplierTaxIdCountry) form.setFieldValue('supplierTaxIdCountry', po.supplierTaxIdCountry);
 
-    const prefillLines = po.lines ?? [];
+    // Merge duplicate scanned lines by productId before applying: sum quantities,
+    // keep the first scanned pricing so later duplicates cannot overwrite it.
+    const mergedLines = new Map<string, InvoiceScanPrefillLine & { quantity: number; unitCost: number }>();
     let unmatched = 0;
-    let added = 0;
-    for (const line of prefillLines) {
-      if (line.productId) {
-        const product = products.find((p) => p.id === line.productId);
-        if (product) {
-          addLine(product, { quantity: line.quantity > 0 ? line.quantity : 1 });
-          added++;
-          // preserve scanned pricing/description on the just-added/merged line
-          setLines((current) =>
-            current.map((l) =>
-              l.productId === product.id
-                ? {
-                    ...l,
-                    unitCost: line.unitCost > 0 ? line.unitCost : l.unitCost,
-                    taxRate: line.taxRate ?? l.taxRate,
-                    discountRate: line.discountRate ?? l.discountRate,
-                    unitOfMeasure: line.unitOfMeasure ?? l.unitOfMeasure,
-                    conversionFactor: line.conversionFactor ?? l.conversionFactor,
-                    productName: line.description || l.productName,
-                    priceSource: 'MANUAL',
-                  }
-                : l,
-            ),
-          );
-          continue;
-        }
+    for (const line of po.lines ?? []) {
+      if (!line.productId || !products.some((p) => p.id === line.productId)) {
+        unmatched++;
+        continue;
       }
-      unmatched++;
+      const quantity = line.quantity > 0 ? line.quantity : 1;
+      const unitCost = typeof line.unitCost === 'number' && Number.isFinite(line.unitCost) ? line.unitCost : 0;
+      const existing = mergedLines.get(line.productId);
+      if (existing) {
+        existing.quantity += quantity;
+        continue;
+      }
+      mergedLines.set(line.productId, { ...line, quantity, unitCost });
     }
 
-    if (added > 0) setActiveStep('items');
+    const targetWarehouseId = defaultWarehouse?.id || warehouses[0]?.id || '';
+    const matched = Array.from(mergedLines.entries()).flatMap(([productId, line]) => {
+      const product = products.find((p) => p.id === productId);
+      return product ? [{ product, line }] : [];
+    });
+
+    for (const { product, line } of matched) {
+      addLine(product, { quantity: line.quantity });
+    }
+
+    if (matched.length > 0) {
+      setLines((current) =>
+        current.map((l) => {
+          const scanned = mergedLines.get(l.productId);
+          if (!scanned || l.warehouseId !== targetWarehouseId) return l;
+          return {
+            ...l,
+            unitCost: scanned.unitCost,
+            taxRate: scanned.taxRate ?? l.taxRate,
+            discountRate: scanned.discountRate ?? l.discountRate,
+            unitOfMeasure: scanned.unitOfMeasure ?? l.unitOfMeasure,
+            conversionFactor: scanned.conversionFactor ?? l.conversionFactor,
+            productName: scanned.description || l.productName,
+            priceSource: 'MANUAL' as const,
+          };
+        }),
+      );
+      setActiveStep('items');
+    }
+
     if (unmatched > 0) {
       toastService.error(`${unmatched} línea(s) del documento no se pudieron precargar (producto no identificado)`);
-    } else if (added > 0 || po.vendorId || prefill.supplier?.matchedPartnerId) {
+    }
+    const headerApplied = Boolean(
+      po.issueDate || po.currency || po.supplierQuoteReference || po.supplierNotes ||
+      po.vendorId || prefill.supplier?.matchedPartnerId,
+    );
+    if (matched.length > 0 || headerApplied) {
       toastService.success('Datos precargados desde documento escaneado');
     }
-  }, [scanId, scanPrefillQuery.data, scanPrefillQuery.isError, vendorsQuery.isLoading, productsQuery.isLoading, vendors, products, searchParams, form, defaultCurrency, selectVendor, addLine, setLines]);
+  }, [scanId, scanPrefillQuery.data, scanPrefillQuery.isError, vendorsQuery.isLoading, vendorsQuery.isFetching, productsQuery.isLoading, productsQuery.isFetching, vendors, products, searchParams, form, defaultCurrency, selectVendor, addLine, setLines, defaultWarehouse?.id, warehouses]);
   const hasLines = lines.length > 0;
   const confirmationTotals = hasLines
     ? totals
