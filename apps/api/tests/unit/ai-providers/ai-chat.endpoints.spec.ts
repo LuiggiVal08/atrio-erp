@@ -2,6 +2,7 @@ import {
   BadGatewayException,
   BadRequestException,
   ForbiddenException,
+  HttpStatus,
   ServiceUnavailableException,
 } from '@nestjs/common';
 import { RequestMethod } from '@nestjs/common';
@@ -15,9 +16,11 @@ import { PERMISSIONS_KEY } from '../../../src/common/auth/require-permission.dec
 import { GenerateChatCompletionUseCase } from '../../../src/core/ai-providers/application/generate-chat-completion.use-case';
 import {
   AiCapabilityUnsupportedError,
+  AiGlobalDisabledError,
   AiInvalidChatInputError,
   AiNotConfiguredError,
   AiProviderError,
+  AiRateLimitError,
 } from '../../../src/core/ai-providers/domain/ai-errors';
 import { AIChatController } from '../../../src/core/ai-providers/infrastructure/ai-chat.controller';
 import { ChatCompletionDto } from '../../../src/core/ai-providers/infrastructure/dto/ai-chat.dto';
@@ -94,12 +97,21 @@ describe('AIChatController', () => {
     [new AiCapabilityUnsupportedError('openai-compatible', 'chat', TENANT_ID), BadRequestException],
     [new AiNotConfiguredError(), ServiceUnavailableException],
     [new AiProviderError('upstream failed'), BadGatewayException],
+    [new AiGlobalDisabledError(), ServiceUnavailableException],
+    [new AiRateLimitError(60), HttpStatus.TOO_MANY_REQUESTS],
   ])('maps %s to the expected HTTP exception', async (error, expected) => {
     const { controller } = makeController(jest.fn().mockRejectedValue(error));
 
-    await expect(controller.chat(TENANT_ID, { prompt: 'hola' } as any, { effectiveTenantId: TENANT_ID })).rejects.toBeInstanceOf(
-      expected,
-    );
+    if (typeof expected === 'number') {
+      const err = await controller
+        .chat(TENANT_ID, { prompt: 'hola' } as any, { effectiveTenantId: TENANT_ID })
+        .catch((e: any) => e);
+      expect(err.getStatus()).toBe(expected);
+    } else {
+      await expect(
+        controller.chat(TENANT_ID, { prompt: 'hola' } as any, { effectiveTenantId: TENANT_ID }),
+      ).rejects.toBeInstanceOf(expected);
+    }
   });
 
   it('never leaks provider config/secrets through mapped error messages', async () => {
@@ -107,9 +119,9 @@ describe('AIChatController', () => {
       jest.fn().mockRejectedValue(new AiProviderError('upstream chat call failed')),
     );
 
-    const err = await controller
+    const err = (await controller
       .chat(TENANT_ID, { prompt: 'hola' } as any, { effectiveTenantId: TENANT_ID })
-      .catch((e: unknown) => e);
+      .catch((e: unknown) => e)) as any;
 
     expect(JSON.stringify(err.getResponse?.() ?? err.message)).not.toContain('sk-');
     expect(JSON.stringify(err.getResponse?.() ?? err.message)).not.toContain('apiKey');

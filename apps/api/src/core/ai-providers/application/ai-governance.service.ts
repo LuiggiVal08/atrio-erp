@@ -1,5 +1,6 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, Optional } from '@nestjs/common';
 import { AiGlobalDisabledError, AiRateLimitError } from '../domain/ai-errors';
+import { BusinessMetricsService } from '@/common/metrics/business-metrics.service';
 
 const WINDOW_MS = 60_000;
 const DEFAULT_MINUTE_LIMIT = 60;
@@ -9,8 +10,11 @@ const DEFAULT_MINUTE_LIMIT = 60;
 export class AIGovernanceService {
   private readonly windows = new Map<string, number[]>();
 
+  constructor(@Optional() private readonly metrics?: BusinessMetricsService) {}
+
   assertAllowed(tenantId: string, env: NodeJS.ProcessEnv = process.env): void {
     if (env.AI_GLOBAL_ENABLED === 'false') {
+      this.metrics?.incrementAIGovernanceRejection(tenantId, 'disabled');
       throw new AiGlobalDisabledError();
     }
     const raw = env.AI_TENANT_MINUTE_LIMIT ?? String(DEFAULT_MINUTE_LIMIT);
@@ -21,6 +25,7 @@ export class AIGovernanceService {
     const timestamps = (this.windows.get(key) ?? []).filter((ts) => now - ts < WINDOW_MS);
     if (timestamps.length >= limit) {
       this.windows.set(key, timestamps);
+      this.metrics?.incrementAIGovernanceRejection(tenantId, 'rate_limit');
       throw new AiRateLimitError(limit);
     }
     timestamps.push(now);

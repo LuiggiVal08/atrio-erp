@@ -4,8 +4,10 @@ import { Job } from 'bullmq';
 
 import {
   AiCapabilityUnsupportedError,
+  AiGlobalDisabledError,
   AiInvalidChatInputError,
   AiNotConfiguredError,
+  AiRateLimitError,
 } from '@/core/ai-providers/domain/ai-errors';
 import { MainGateway } from '@/infrastructure/websocket/main.gateway';
 import { NotificationsService } from '@/modules/notifications/application/notifications.service';
@@ -124,7 +126,9 @@ export class InvoiceScanProcessor extends WorkerHost {
       const isNonRetryable =
         error instanceof AiNotConfiguredError ||
         error instanceof AiCapabilityUnsupportedError ||
-        error instanceof AiInvalidChatInputError;
+        error instanceof AiInvalidChatInputError ||
+        error instanceof AiGlobalDisabledError ||
+        error instanceof AiRateLimitError;
 
       this.logger.error(
         `Invoice scan ${scanId} failed (attempt ${job.attemptsMade + 1}/${attempts}${

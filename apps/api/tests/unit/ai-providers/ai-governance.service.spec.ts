@@ -47,6 +47,21 @@ describe('AIGovernanceService', () => {
     expect(() => governance.assertAllowed('tenant-1', envNaN)).not.toThrow();
   });
 
+  it('increments rejection metrics on global disable and rate limit', () => {
+    const metrics = { incrementAIGovernanceRejection: jest.fn() };
+    const govWithMetrics = new AIGovernanceService(metrics as any);
+
+    expect(() =>
+      govWithMetrics.assertAllowed('tenant-1', { AI_GLOBAL_ENABLED: 'false' }),
+    ).toThrow(AiGlobalDisabledError);
+    expect(metrics.incrementAIGovernanceRejection).toHaveBeenCalledWith('tenant-1', 'disabled');
+
+    const env = { AI_TENANT_MINUTE_LIMIT: '1' };
+    expect(() => govWithMetrics.assertAllowed('tenant-2', env)).not.toThrow();
+    expect(() => govWithMetrics.assertAllowed('tenant-2', env)).toThrow(AiRateLimitError);
+    expect(metrics.incrementAIGovernanceRejection).toHaveBeenCalledWith('tenant-2', 'rate_limit');
+  });
+
   it('clears state on reset()', () => {
     const env = { AI_TENANT_MINUTE_LIMIT: '1' };
     expect(() => governance.assertAllowed('tenant-1', env)).not.toThrow();

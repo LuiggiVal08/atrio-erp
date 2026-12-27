@@ -3,12 +3,14 @@ import {
   Controller,
   Get,
   HttpCode,
+  HttpException,
   HttpStatus,
   NotFoundException,
   Param,
   ParseUUIDPipe,
   Post,
   Put,
+  ServiceUnavailableException,
   UseGuards,
 } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
@@ -79,7 +81,18 @@ export class AIConfigController {
     @CurrentUser() user: any,
   ): Promise<TenantAIConfigTestResult> {
     this.assertTenantAccess(user, tenantId);
-    return this.testAIConfig.execute(tenantId, dto.capability ?? ('chat' as AICapability));
+    try {
+      return await this.testAIConfig.execute(tenantId, dto.capability ?? ('chat' as AICapability));
+    } catch (error) {
+      const err = error as { code?: string; message?: string };
+      if (err.code === 'AI_GLOBAL_DISABLED') {
+        throw new ServiceUnavailableException(err.message ?? 'AI disabled');
+      }
+      if (err.code === 'AI_RATE_LIMIT') {
+        throw new HttpException(err.message ?? 'Rate limit exceeded', HttpStatus.TOO_MANY_REQUESTS);
+      }
+      throw error;
+    }
   }
 
   /**
