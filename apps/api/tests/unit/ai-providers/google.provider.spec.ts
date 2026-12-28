@@ -43,9 +43,9 @@ describe('GoogleProvider', () => {
   it('rejects chat() with a controlled error when apiKey and credentials are missing', async () => {
     const provider = new GoogleProvider({ provider: 'google' });
 
-    await expect(
-      provider.chat({ messages: [{ role: 'user', content: 'hi' }] }),
-    ).rejects.toThrow('AI_VISION_API_KEY or AI_VERTEX_CREDENTIALS is not configured for google provider');
+    await expect(provider.chat({ messages: [{ role: 'user', content: 'hi' }] })).rejects.toThrow(
+      'AI_VISION_API_KEY or AI_VERTEX_CREDENTIALS is not configured for google provider',
+    );
   });
 
   it('rejects vision() with a controlled error when apiKey and credentials are missing', async () => {
