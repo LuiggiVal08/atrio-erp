@@ -31,7 +31,6 @@ import {
 import { AICapability } from '../domain/ai-errors';
 import { SaveTenantAIConfigDto, TestTenantAIConfigDto } from './dto/ai-config.dto';
 import { TenantNotFoundForAIConfigError } from './prisma-ai-provider.repository';
-import { assertTenantAccess } from './tenant-access.policy';
 
 /**
  * Tenant BYO AI provider configuration (admin/config surface).
