@@ -47,3 +47,10 @@ export class AiCapabilityUnsupportedError extends AiError {
     );
   }
 }
+
+/** The assistant is disabled for the tenant. */
+export class AiAssistantDisabledError extends AiError {
+  constructor(assistantKey: string) {
+    super('AI_ASSISTANT_DISABLED', `AI assistant ${assistantKey} is disabled`);
+  }
+}
