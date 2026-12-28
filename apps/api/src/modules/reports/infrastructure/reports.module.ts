@@ -3,6 +3,8 @@ import { Module, OnModuleInit, OnModuleDestroy, Logger } from '@nestjs/common';
 import { Queue } from 'bullmq';
 
 import { MetricsModule } from '@/common/metrics/metrics.module';
+import { AIAssistantFlagService } from '@/core/ai-providers/application/ai-assistant-flag.service';
+import { GenerateChatCompletionUseCase } from '@/core/ai-providers/application/generate-chat-completion.use-case';
 import { AIProvidersModule } from '@/core/ai-providers/infrastructure/ai-providers.module';
 
 import { DashboardService } from '../application/dashboard.service';
@@ -40,6 +42,8 @@ import { ReportsController } from './reports.controller';
     PrismaReportsRepository,
     DashboardService,
     SummarizeDashboardUseCase,
+    AIAssistantFlagService,
+    GenerateChatCompletionUseCase,
     ReportExportService,
     ReportDefinitionService,
     ReportSchedulerService,
