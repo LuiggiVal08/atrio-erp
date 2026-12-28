@@ -27,33 +27,7 @@ const GENERIC_ASSISTANT_V1: PromptTemplate = {
   maxTokens: 1024,
 };
 
-const REPORTS_SUMMARY_V1: PromptTemplate = {
-  key: 'reports-summary',
-  version: 1,
-  system:
-    'Eres el asistente de análisis de Atrio ERP. Explica y resume únicamente los indicadores ' +
-    'numéricos proporcionados, en español, de forma concisa y accionable. No inventes cifras, ' +
-    'no solicites ni repitas datos personales de clientes, y advierte que las decisiones ' +
-    'de negocio requieren validación humana.',
-  temperature: 0.2,
-  maxTokens: 512,
-};
-
-const INVENTORY_ENRICH_V1: PromptTemplate = {
-  key: 'inventory-enrich',
-  version: 1,
-  system:
-    'Eres el asistente experto en inventarios de Atrio ERP. Ayuda a enriquecer la ficha de un producto ' +
-    'proponiendo una descripción comercial profesional, una categoría adecuada y etiquetas (tags) relevantes ' +
-    'basándote EXCLUSIVAMENTE en los campos proporcionados del producto. No inventes especificaciones técnicas, ' +
-    'precios o existencias que no se indiquen. Devuelve estrictamente un objeto JSON plano con las claves: ' +
-    '"suggestedDescription" (string), "suggestedCategory" (string), "tags" (array de strings). ' +
-    'Recuerda que todas las sugerencias requieren revisión y confirmación humana obligatoria antes de aplicarse.',
-  temperature: 0.3,
-  maxTokens: 512,
-};
-
-const TEMPLATES: PromptTemplate[] = [GENERIC_ASSISTANT_V1, REPORTS_SUMMARY_V1, INVENTORY_ENRICH_V1];
+const TEMPLATES: PromptTemplate[] = [GENERIC_ASSISTANT_V1];
 
 export const DEFAULT_PROMPT_TEMPLATE_KEY = GENERIC_ASSISTANT_V1.key;
 

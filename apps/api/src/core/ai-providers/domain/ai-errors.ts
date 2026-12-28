@@ -47,10 +47,3 @@ export class AiCapabilityUnsupportedError extends AiError {
     );
   }
 }
-
-/** Scoped assistant is disabled by tenant opt-in flag or global kill-switch. */
-export class AiAssistantDisabledError extends AiError {
-  constructor(assistantKey: string) {
-    super('AI_ASSISTANT_DISABLED', `AI assistant "${assistantKey}" is disabled for this tenant`);
-  }
-}
