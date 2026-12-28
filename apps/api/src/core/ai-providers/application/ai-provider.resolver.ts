@@ -17,7 +17,6 @@ import {
   AIProviderRepository,
 } from '../domain/ai-provider.repository.interface';
 import { AIProviderFactory } from '../infrastructure/ai-provider.factory';
-import { AIGovernanceService } from './ai-governance.service';
 
 export type AIResolutionSource = 'tenant' | 'platform-default';
 
@@ -47,7 +46,6 @@ export class AIProviderResolver {
   constructor(
     @Inject(AI_PROVIDER_REPOSITORY) private readonly repository: AIProviderRepository,
     private readonly factory: AIProviderFactory,
-    private readonly governance: AIGovernanceService = new AIGovernanceService(),
   ) {}
 
   async resolve(tenantId?: string | null, capability: AICapability = 'chat'): Promise<AIProvider> {
@@ -58,7 +56,6 @@ export class AIProviderResolver {
     tenantId?: string | null,
     capability: AICapability = 'chat',
   ): Promise<AIResolution> {
-    this.governance.assertAllowed(tenantId ?? '');
     if (tenantId) {
       const tenantConfig = await this.repository.findByTenant(tenantId);
       if (tenantConfig && tenantConfig.enabled !== false) {

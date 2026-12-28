@@ -4,7 +4,6 @@ import {
   Body,
   Controller,
   HttpCode,
-  HttpException,
   HttpStatus,
   Param,
   ParseUUIDPipe,
@@ -65,13 +64,6 @@ export class AIChatController {
   }
 
   private mapError(error: unknown): Error {
-    const err = error as { code?: string; message?: string };
-    if (err.code === 'AI_GLOBAL_DISABLED') {
-      return new ServiceUnavailableException(err.message);
-    }
-    if (err.code === 'AI_RATE_LIMIT') {
-      return new HttpException(err.message ?? 'Rate limit exceeded', HttpStatus.TOO_MANY_REQUESTS);
-    }
     if (error instanceof AiInvalidChatInputError || error instanceof AiCapabilityUnsupportedError) {
       return new BadRequestException(error.message);
     }

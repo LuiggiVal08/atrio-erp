@@ -1,16 +1,15 @@
 import {
   Body,
   Controller,
+  ForbiddenException,
   Get,
   HttpCode,
-  HttpException,
   HttpStatus,
   NotFoundException,
   Param,
   ParseUUIDPipe,
   Post,
   Put,
-  ServiceUnavailableException,
   UseGuards,
 } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
@@ -32,7 +31,6 @@ import {
 import { AICapability } from '../domain/ai-errors';
 import { SaveTenantAIConfigDto, TestTenantAIConfigDto } from './dto/ai-config.dto';
 import { TenantNotFoundForAIConfigError } from './prisma-ai-provider.repository';
-import { assertTenantAccess } from './tenant-access.policy';
 
 /**
  * Tenant BYO AI provider configuration (admin/config surface).
@@ -87,18 +85,7 @@ export class AIConfigController {
     @CurrentUser() user: any,
   ): Promise<TenantAIConfigTestResult> {
     this.assertTenantAccess(user, tenantId);
-    try {
-      return await this.testAIConfig.execute(tenantId, dto.capability ?? ('chat' as AICapability));
-    } catch (error) {
-      const err = error as { code?: string; message?: string };
-      if (err.code === 'AI_GLOBAL_DISABLED') {
-        throw new ServiceUnavailableException(err.message ?? 'AI disabled');
-      }
-      if (err.code === 'AI_RATE_LIMIT') {
-        throw new HttpException(err.message ?? 'Rate limit exceeded', HttpStatus.TOO_MANY_REQUESTS);
-      }
-      throw error;
-    }
+    return this.testAIConfig.execute(tenantId, dto.capability ?? ('chat' as AICapability));
   }
 
   /**
@@ -106,6 +93,17 @@ export class AIConfigController {
    * (PLATFORM_ADMIN_EMAILS, same policy as PlatformAdminGuard) may manage any tenant.
    */
   private assertTenantAccess(user: any, tenantId: string): void {
-    assertTenantAccess(user, tenantId, 'manage AI config for');
+    if (user?.effectiveTenantId === tenantId) {
+      return;
+    }
+    const platformAdminEmails = (process.env.PLATFORM_ADMIN_EMAILS ?? '')
+      .split(',')
+      .map((email) => email.trim().toLowerCase())
+      .filter(Boolean);
+    const email = user?.email?.trim().toLowerCase();
+    if (email && platformAdminEmails.includes(email)) {
+      return;
+    }
+    throw new ForbiddenException('Cannot manage AI config for another tenant');
   }
 }

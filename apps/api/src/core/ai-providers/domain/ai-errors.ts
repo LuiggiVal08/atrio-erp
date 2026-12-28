@@ -47,27 +47,3 @@ export class AiCapabilityUnsupportedError extends AiError {
     );
   }
 }
-
-/** Platform-wide AI kill-switch is enabled (AI_GLOBAL_ENABLED=false). */
-export class AiGlobalDisabledError extends AiError {
-  constructor() {
-    super('AI_GLOBAL_DISABLED', 'AI is temporarily disabled by the platform kill-switch');
-  }
-}
-
-/** Tenant exceeded its AI request quota for the current minute window. */
-export class AiRateLimitError extends AiError {
-  constructor(limit: number) {
-    super(
-      'AI_RATE_LIMIT',
-      `AI request quota exceeded for this tenant (${limit} requests per minute)`,
-    );
-  }
-}
-
-/** Scoped assistant is disabled by tenant opt-in flag or global kill-switch. */
-export class AiAssistantDisabledError extends AiError {
-  constructor(assistantKey: string) {
-    super('AI_ASSISTANT_DISABLED', `AI assistant "${assistantKey}" is disabled for this tenant`);
-  }
-}
