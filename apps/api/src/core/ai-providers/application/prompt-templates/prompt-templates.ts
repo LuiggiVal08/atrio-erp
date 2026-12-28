@@ -45,7 +45,17 @@ const CONTACT_DRAFT_V1: PromptTemplate = {
   maxTokens: 2048,
 };
 
-const TEMPLATES: PromptTemplate[] = [GENERIC_ASSISTANT_V1, INVENTORY_ENRICH_V1, CONTACT_DRAFT_V1];
+const REPORTS_SUMMARY_V1: PromptTemplate = {
+  key: 'reports-summary',
+  version: 1,
+  system:
+    'Eres el asistente de análisis de Atrio ERP. Ayuda a resumir Reportes y documentos fiscales. ' +
+    'Soy conciso y preciso, y uso el idioma del usuario. Si no tengo suficiente información, lo digo claramente y pregunta por lo que falte. Nunca invento datos de negocio.',
+  temperature: 0.2,
+  maxTokens: 512,
+};
+
+const TEMPLATES: PromptTemplate[] = [GENERIC_ASSISTANT_V1, INVENTORY_ENRICH_V1, CONTACT_DRAFT_V1, REPORTS_SUMMARY_V1];
 
 export const DEFAULT_PROMPT_TEMPLATE_KEY = GENERIC_ASSISTANT_V1.key;
 
