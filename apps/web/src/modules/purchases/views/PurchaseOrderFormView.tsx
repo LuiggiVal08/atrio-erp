@@ -16,6 +16,7 @@ import { useNavigate, useSearchParams } from 'react-router-dom';
 import { Modal } from '@/core/components/Modal';
 import { ReadErrorAlert } from '@/core/components/ReadErrorAlert';
 import { Skeleton } from '@/core/components/Skeleton';
+import { toastService } from '@/core/services/toast-service';
 import { t as i18nT } from '@/i18n/i18n';
 import { useInventoryProducts } from '@/modules/inventory/hooks/useInventoryList';
 import { useLowStock } from '@/modules/inventory/hooks/useReorderPoints';
@@ -33,8 +34,6 @@ import {
 } from '@/modules/purchases/hooks/usePartnerPaymentCurrencies';
 import { useResolveSupplierPrices } from '@/modules/purchases/hooks/usePriceLists';
 import { useCreatePurchaseOrder } from '@/modules/purchases/hooks/usePurchaseOrders';
-import { useInvoiceScanPrefill, type InvoiceScanPrefillLine } from '../hooks/useInvoiceScanPrefill';
-import { toastService } from '@/core/services/toast-service';
 import {
   FormInput,
   FormSelect,
@@ -55,6 +54,8 @@ import {
   purchaseOrderFormSchema,
   type PurchaseOrderFormValues,
 } from '@/shared/validation/purchase-order';
+
+import { useInvoiceScanPrefill, type InvoiceScanPrefillLine } from '../hooks/useInvoiceScanPrefill';
 
 interface OrderLine {
   productId: string;
@@ -936,7 +937,6 @@ export function PurchaseOrderFormView() {
     }
   }, [searchParams, products, addLine]);
 
-
   useEffect(() => {
     if (!scanId) return;
     if (scanPrefillQuery.isError && appliedScanError.current !== scanId) {
@@ -965,16 +965,22 @@ export function PurchaseOrderFormView() {
     }
 
     if (po.issueDate) form.setFieldValue('issueDate', po.issueDate);
-    if (po.currency) form.setFieldValue('currency', normalizeCurrency(po.currency, defaultCurrency));
-    if (po.supplierQuoteReference) form.setFieldValue('supplierQuoteReference', po.supplierQuoteReference);
+    if (po.currency)
+      form.setFieldValue('currency', normalizeCurrency(po.currency, defaultCurrency));
+    if (po.supplierQuoteReference)
+      form.setFieldValue('supplierQuoteReference', po.supplierQuoteReference);
     if (po.supplierNotes) form.setFieldValue('supplierNotes', po.supplierNotes);
     if (po.supplierTaxIdValue) form.setFieldValue('supplierTaxIdValue', po.supplierTaxIdValue);
     if (po.supplierTaxIdType) form.setFieldValue('supplierTaxIdType', po.supplierTaxIdType);
-    if (po.supplierTaxIdCountry) form.setFieldValue('supplierTaxIdCountry', po.supplierTaxIdCountry);
+    if (po.supplierTaxIdCountry)
+      form.setFieldValue('supplierTaxIdCountry', po.supplierTaxIdCountry);
 
     // Merge duplicate scanned lines by productId before applying: sum quantities,
     // keep the first scanned pricing so later duplicates cannot overwrite it.
-    const mergedLines = new Map<string, InvoiceScanPrefillLine & { quantity: number; unitCost: number }>();
+    const mergedLines = new Map<
+      string,
+      InvoiceScanPrefillLine & { quantity: number; unitCost: number }
+    >();
     let unmatched = 0;
     for (const line of po.lines ?? []) {
       if (!line.productId || !products.some((p) => p.id === line.productId)) {
@@ -982,7 +988,8 @@ export function PurchaseOrderFormView() {
         continue;
       }
       const quantity = line.quantity > 0 ? line.quantity : 1;
-      const unitCost = typeof line.unitCost === 'number' && Number.isFinite(line.unitCost) ? line.unitCost : 0;
+      const unitCost =
+        typeof line.unitCost === 'number' && Number.isFinite(line.unitCost) ? line.unitCost : 0;
       const existing = mergedLines.get(line.productId);
       if (existing) {
         existing.quantity += quantity;
@@ -1022,16 +1029,40 @@ export function PurchaseOrderFormView() {
     }
 
     if (unmatched > 0) {
-      toastService.error(`${unmatched} línea(s) del documento no se pudieron precargar (producto no identificado)`);
+      toastService.error(
+        `${unmatched} línea(s) del documento no se pudieron precargar (producto no identificado)`,
+      );
     }
     const headerApplied = Boolean(
-      po.issueDate || po.currency || po.supplierQuoteReference || po.supplierNotes ||
-      po.vendorId || prefill.supplier?.matchedPartnerId,
+      po.issueDate ||
+      po.currency ||
+      po.supplierQuoteReference ||
+      po.supplierNotes ||
+      po.vendorId ||
+      prefill.supplier?.matchedPartnerId,
     );
     if (matched.length > 0 || headerApplied) {
       toastService.success('Datos precargados desde documento escaneado');
     }
-  }, [scanId, scanPrefillQuery.data, scanPrefillQuery.isError, vendorsQuery.isLoading, vendorsQuery.isFetching, productsQuery.isLoading, productsQuery.isFetching, vendors, products, searchParams, form, defaultCurrency, selectVendor, addLine, setLines, defaultWarehouse?.id, warehouses]);
+  }, [
+    scanId,
+    scanPrefillQuery.data,
+    scanPrefillQuery.isError,
+    vendorsQuery.isLoading,
+    vendorsQuery.isFetching,
+    productsQuery.isLoading,
+    productsQuery.isFetching,
+    vendors,
+    products,
+    searchParams,
+    form,
+    defaultCurrency,
+    selectVendor,
+    addLine,
+    setLines,
+    defaultWarehouse?.id,
+    warehouses,
+  ]);
   const hasLines = lines.length > 0;
   const confirmationTotals = hasLines
     ? totals
