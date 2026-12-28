@@ -4,6 +4,7 @@ import { AuditModule } from './common/audit/audit.module';
 import { AuthFoundationModule } from './common/auth/auth.module';
 import { MetricsModule } from './common/metrics/metrics.module';
 import { TenantScopeMiddleware } from './common/middleware/tenant-scope.middleware';
+import { AIProvidersModule } from './core/ai-providers/infrastructure/ai-providers.module';
 import { BusinessPartnersModule } from './core/business-partners/infrastructure/business-partners.module';
 import { BullQueueModule } from './infrastructure/bull/bull.module';
 import { DatabaseModule } from './infrastructure/database/database.module';
@@ -41,6 +42,7 @@ import { UserModule } from './modules/user/infrastructure/user.module';
     BullQueueModule,
     DatabaseModule,
     RedisModule,
+    AIProvidersModule,
     WebSocketModule,
     AuthFoundationModule,
     AuditModule,

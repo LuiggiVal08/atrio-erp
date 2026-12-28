@@ -1,6 +1,6 @@
 import { Injectable, Logger } from '@nestjs/common';
 
-import { AIProvider } from '../domain/ai-provider.interface';
+import { AIProvider, AIProviderConfig } from '../domain/ai-provider.interface';
 import { GoogleProvider } from './providers/google.provider';
 import { OpenAICompatibleProvider } from './providers/openai-compatible.provider';
 
@@ -16,9 +16,31 @@ export class AIProviderFactory {
       return this.instance;
     }
 
-    const providerName = (process.env.AI_PROVIDER as AIProviderName) || 'openai-compatible';
+    const config = this.readEnvConfig();
+    this.instance = this.createProviderFromConfig(config);
 
-    const config = {
+    this.logger.log(
+      `AI provider initialized: ${config.provider} (model: ${config.model ?? 'default'})`,
+    );
+    return this.instance;
+  }
+
+  /** Builds a provider from an explicit config (e.g. tenant BYO) without touching the env singleton cache. */
+  createProviderFromConfig(config: AIProviderConfig): AIProvider {
+    switch (config.provider) {
+      case 'openai-compatible':
+        return new OpenAICompatibleProvider(config);
+      case 'google':
+      case 'vertex':
+        return new GoogleProvider(config);
+      default:
+        throw new Error(`Unknown AI provider: ${config.provider}`);
+    }
+  }
+
+  private readEnvConfig(): AIProviderConfig {
+    const providerName = (process.env.AI_PROVIDER as AIProviderName) || 'openai-compatible';
+    return {
       provider: providerName,
       baseUrl: process.env.AI_VISION_BASE_URL,
       apiKey: process.env.AI_VISION_API_KEY,
@@ -27,23 +49,6 @@ export class AIProviderFactory {
       location: process.env.AI_VERTEX_LOCATION,
       credentials: process.env.AI_VERTEX_CREDENTIALS,
     };
-
-    switch (providerName) {
-      case 'openai-compatible':
-        this.instance = new OpenAICompatibleProvider(config);
-        break;
-      case 'google':
-      case 'vertex':
-        this.instance = new GoogleProvider(config);
-        break;
-      default:
-        throw new Error(`Unknown AI provider: ${providerName}`);
-    }
-
-    this.logger.log(
-      `AI provider initialized: ${providerName} (model: ${config.model ?? 'default'})`,
-    );
-    return this.instance;
   }
 
   reset(): void {
