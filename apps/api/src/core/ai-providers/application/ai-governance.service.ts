@@ -1,6 +1,8 @@
 import { Injectable, Optional } from '@nestjs/common';
-import { AiGlobalDisabledError, AiRateLimitError } from '../domain/ai-errors';
+
 import { BusinessMetricsService } from '@/common/metrics/business-metrics.service';
+
+import { AiGlobalDisabledError, AiRateLimitError } from '../domain/ai-errors';
 
 const WINDOW_MS = 60_000;
 const DEFAULT_MINUTE_LIMIT = 60;

@@ -110,7 +110,11 @@ export class BusinessMetricsService {
     usage?: { promptTokens?: number; completionTokens?: number; totalTokens?: number },
   ): void {
     const tid = tenantId || '__platform__';
-    if (usage?.promptTokens !== undefined && Number.isFinite(usage.promptTokens) && usage.promptTokens >= 0) {
+    if (
+      usage?.promptTokens !== undefined &&
+      Number.isFinite(usage.promptTokens) &&
+      usage.promptTokens >= 0
+    ) {
       this.aiProviderTokensTotal.labels(tid, 'prompt').inc(usage.promptTokens);
     }
     if (

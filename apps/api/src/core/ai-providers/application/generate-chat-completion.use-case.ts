@@ -1,9 +1,10 @@
 import { Injectable, Optional } from '@nestjs/common';
 
+import { BusinessMetricsService } from '@/common/metrics/business-metrics.service';
+
 import { AiInvalidChatInputError } from '../domain/ai-errors';
 import { AIMessage, AIChatResult } from '../domain/ai-provider.interface';
 import { AIProviderResolver } from './ai-provider.resolver';
-import { BusinessMetricsService } from '@/common/metrics/business-metrics.service';
 import {
   DEFAULT_PROMPT_TEMPLATE_KEY,
   getPromptTemplate,

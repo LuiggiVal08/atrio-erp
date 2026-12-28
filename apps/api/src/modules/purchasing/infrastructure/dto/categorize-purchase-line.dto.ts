@@ -1,3 +1,4 @@
+import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import {
   IsString,
   IsNotEmpty,
@@ -7,7 +8,6 @@ import {
   ArrayMinSize,
   ArrayMaxSize,
 } from 'class-validator';
-import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 
 export class CategorizePurchaseLineDto {
   @ApiProperty({ description: 'Description of the purchase or invoice line', maxLength: 300 })
@@ -22,7 +22,12 @@ export class CategorizePurchaseLineDto {
   @MaxLength(80)
   supplierCategory?: string;
 
-  @ApiProperty({ description: 'Allowed categories whitelist', type: [String], minItems: 1, maxItems: 30 })
+  @ApiProperty({
+    description: 'Allowed categories whitelist',
+    type: [String],
+    minItems: 1,
+    maxItems: 30,
+  })
   @IsArray()
   @ArrayMinSize(1)
   @ArrayMaxSize(30)

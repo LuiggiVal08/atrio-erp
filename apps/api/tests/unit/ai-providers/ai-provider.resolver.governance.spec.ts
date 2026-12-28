@@ -1,9 +1,10 @@
 import { Test, TestingModule } from '@nestjs/testing';
-import { AIProviderResolver } from '@/core/ai-providers/application/ai-provider.resolver';
+
 import { AIGovernanceService } from '@/core/ai-providers/application/ai-governance.service';
+import { AIProviderResolver } from '@/core/ai-providers/application/ai-provider.resolver';
+import { AiGlobalDisabledError, AiRateLimitError } from '@/core/ai-providers/domain/ai-errors';
 import { AI_PROVIDER_REPOSITORY } from '@/core/ai-providers/domain/ai-provider.repository.interface';
 import { AIProviderFactory } from '@/core/ai-providers/infrastructure/ai-provider.factory';
-import { AiGlobalDisabledError, AiRateLimitError } from '@/core/ai-providers/domain/ai-errors';
 
 describe('AIProviderResolver Governance Integration', () => {
   let resolver: AIProviderResolver;
@@ -43,8 +44,14 @@ describe('AIProviderResolver Governance Integration', () => {
     try {
       jest.spyOn(resolver['repository'], 'findByTenant').mockResolvedValue(null);
       jest.spyOn(resolver['factory'], 'createProvider').mockReturnValue({
-        config: { provider: 'openai-compatible', baseUrl: 'https://api.openai.com/v1', apiKey: 'test' },
-        chat: jest.fn().mockResolvedValue({ content: 'ok', model: 'test', provider: 'openai-compatible' }),
+        config: {
+          provider: 'openai-compatible',
+          baseUrl: 'https://api.openai.com/v1',
+          apiKey: 'test',
+        },
+        chat: jest
+          .fn()
+          .mockResolvedValue({ content: 'ok', model: 'test', provider: 'openai-compatible' }),
         vision: jest.fn(),
       } as any);
 

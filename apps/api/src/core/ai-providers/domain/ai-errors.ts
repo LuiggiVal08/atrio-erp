@@ -58,7 +58,10 @@ export class AiGlobalDisabledError extends AiError {
 /** Tenant exceeded its AI request quota for the current minute window. */
 export class AiRateLimitError extends AiError {
   constructor(limit: number) {
-    super('AI_RATE_LIMIT', `AI request quota exceeded for this tenant (${limit} requests per minute)`);
+    super(
+      'AI_RATE_LIMIT',
+      `AI request quota exceeded for this tenant (${limit} requests per minute)`,
+    );
   }
 }
 

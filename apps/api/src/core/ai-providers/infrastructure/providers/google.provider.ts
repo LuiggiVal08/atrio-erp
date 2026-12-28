@@ -1,5 +1,4 @@
 import { Injectable, Logger } from '@nestjs/common';
-import { aiRequestTimeoutMs } from './ai-timeout.config';
 
 import {
   AIChatInput,
@@ -9,6 +8,7 @@ import {
   AIVisionInput,
   AIVisionResult,
 } from '../../domain/ai-provider.interface';
+import { aiRequestTimeoutMs } from './ai-timeout.config';
 
 const VISION_PROMPT = `Eres un extractor de datos de facturas y recibos.
 Devuelve SOLO un objeto JSON válido, sin markdown ni texto adicional, con esta forma:

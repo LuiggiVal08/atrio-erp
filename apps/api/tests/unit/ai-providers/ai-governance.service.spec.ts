@@ -1,5 +1,8 @@
 import { AIGovernanceService } from '../../../src/core/ai-providers/application/ai-governance.service';
-import { AiGlobalDisabledError, AiRateLimitError } from '../../../src/core/ai-providers/domain/ai-errors';
+import {
+  AiGlobalDisabledError,
+  AiRateLimitError,
+} from '../../../src/core/ai-providers/domain/ai-errors';
 
 describe('AIGovernanceService', () => {
   let governance: AIGovernanceService;
@@ -15,9 +18,9 @@ describe('AIGovernanceService', () => {
   });
 
   it('throws AiGlobalDisabledError when AI_GLOBAL_ENABLED is false', () => {
-    expect(() =>
-      governance.assertAllowed('tenant-1', { AI_GLOBAL_ENABLED: 'false' }),
-    ).toThrow(AiGlobalDisabledError);
+    expect(() => governance.assertAllowed('tenant-1', { AI_GLOBAL_ENABLED: 'false' })).toThrow(
+      AiGlobalDisabledError,
+    );
   });
 
   it('enforces per-tenant rate limit within 60s window', () => {
@@ -51,9 +54,9 @@ describe('AIGovernanceService', () => {
     const metrics = { incrementAIGovernanceRejection: jest.fn() };
     const govWithMetrics = new AIGovernanceService(metrics as any);
 
-    expect(() =>
-      govWithMetrics.assertAllowed('tenant-1', { AI_GLOBAL_ENABLED: 'false' }),
-    ).toThrow(AiGlobalDisabledError);
+    expect(() => govWithMetrics.assertAllowed('tenant-1', { AI_GLOBAL_ENABLED: 'false' })).toThrow(
+      AiGlobalDisabledError,
+    );
     expect(metrics.incrementAIGovernanceRejection).toHaveBeenCalledWith('tenant-1', 'disabled');
 
     const env = { AI_TENANT_MINUTE_LIMIT: '1' };
