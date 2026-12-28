@@ -1,7 +1,13 @@
-import { AiInvalidChatInputError, AiNotConfiguredError } from '../../../src/core/ai-providers/domain/ai-errors';
-import { AIChatResult, AIProvider } from '../../../src/core/ai-providers/domain/ai-provider.interface';
-import { GenerateChatCompletionUseCase } from '../../../src/core/ai-providers/application/generate-chat-completion.use-case';
 import { AIProviderResolver } from '../../../src/core/ai-providers/application/ai-provider.resolver';
+import { GenerateChatCompletionUseCase } from '../../../src/core/ai-providers/application/generate-chat-completion.use-case';
+import {
+  AiInvalidChatInputError,
+  AiNotConfiguredError,
+} from '../../../src/core/ai-providers/domain/ai-errors';
+import {
+  AIChatResult,
+  AIProvider,
+} from '../../../src/core/ai-providers/domain/ai-provider.interface';
 
 const TENANT_ID = '018f3c1e-8f2b-7c0a-9b1c-2d3e4f5a6b7c';
 
@@ -91,7 +97,10 @@ describe('GenerateChatCompletionUseCase', () => {
   });
 
   it('propagates typed resolver errors (not configured)', async () => {
-    const { useCase } = makeUseCase(makeProvider(), jest.fn().mockRejectedValue(new AiNotConfiguredError()));
+    const { useCase } = makeUseCase(
+      makeProvider(),
+      jest.fn().mockRejectedValue(new AiNotConfiguredError()),
+    );
 
     await expect(useCase.execute(TENANT_ID, { prompt: 'hola' })).rejects.toBeInstanceOf(
       AiNotConfiguredError,
@@ -123,14 +132,19 @@ describe('GenerateChatCompletionUseCase', () => {
   });
 
   it('enforces message count and content length bounds', async () => {
-    const many = Array.from({ length: 40 }, (_, i) => ({ role: 'user' as const, content: `m${i}` }));
+    const many = Array.from({ length: 40 }, (_, i) => ({
+      role: 'user' as const,
+      content: `m${i}`,
+    }));
     const { useCase: a } = makeUseCase();
-    await expect(a.execute(TENANT_ID, { messages: many })).rejects.toBeInstanceOf(AiInvalidChatInputError);
+    await expect(a.execute(TENANT_ID, { messages: many })).rejects.toBeInstanceOf(
+      AiInvalidChatInputError,
+    );
 
     const { useCase: b } = makeUseCase();
-    await expect(
-      b.execute(TENANT_ID, { prompt: 'x'.repeat(17_000) }),
-    ).rejects.toBeInstanceOf(AiInvalidChatInputError);
+    await expect(b.execute(TENANT_ID, { prompt: 'x'.repeat(17_000) })).rejects.toBeInstanceOf(
+      AiInvalidChatInputError,
+    );
 
     const { useCase: c } = makeUseCase();
     await expect(

@@ -1,5 +1,6 @@
 import { Module } from '@nestjs/common';
 
+import { AIGovernanceService } from '../application/ai-governance.service';
 import { AIProviderResolver } from '../application/ai-provider.resolver';
 import { GetTenantAIConfigUseCase } from '../application/get-tenant-ai-config.use-case';
 import { SaveTenantAIConfigUseCase } from '../application/save-tenant-ai-config.use-case';
@@ -15,6 +16,7 @@ import { PrismaAIProviderRepository } from './prisma-ai-provider.repository';
   providers: [
     AIProviderFactory,
     PrismaAIProviderRepository,
+    AIGovernanceService,
     {
       provide: AI_PROVIDER_REPOSITORY,
       useExisting: PrismaAIProviderRepository,
