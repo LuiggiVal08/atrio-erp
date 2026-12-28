@@ -1,6 +1,8 @@
 import {
   BadRequestException,
   BadGatewayException,
+  HttpException,
+  HttpStatus,
   Controller,
   Post,
   Body,
@@ -8,8 +10,6 @@ import {
   Req,
   UseGuards,
   ServiceUnavailableException,
-  HttpException,
-  HttpStatus,
 } from '@nestjs/common';
 import { ApiTags, ApiBearerAuth } from '@nestjs/swagger';
 

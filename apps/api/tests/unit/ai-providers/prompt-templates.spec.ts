@@ -28,6 +28,16 @@ describe('PromptTemplates', () => {
     expect(template?.system).toContain('lista blanca');
   });
 
+  it('resolves REPORTS_SUMMARY_V1 template correctly', () => {
+    const template = getPromptTemplate('reports-summary', 1);
+    expect(template).not.toBeNull();
+    expect(template?.key).toBe('reports-summary');
+    expect(template?.version).toBe(1);
+    expect(template?.system).toContain('asistente de análisis de Atrio ERP');
+    expect(template?.temperature).toBe(0.2);
+    expect(template?.maxTokens).toBe(512);
+  });
+
   it('resolves latest version when version is omitted', () => {
     const template = getPromptTemplate('inventory-enrich');
     expect(template).not.toBeNull();
