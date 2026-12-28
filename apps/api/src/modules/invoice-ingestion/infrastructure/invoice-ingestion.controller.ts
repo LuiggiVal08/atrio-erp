@@ -26,6 +26,7 @@ import { RequireModule } from '@/common/guards/require-module.decorator';
 import { ApplyInvoiceScanUseCase } from '../application/apply-invoice-scan.use-case';
 import { CreateInvoiceScanUseCase } from '../application/create-invoice-scan.use-case';
 import { DiscardInvoiceScanUseCase } from '../application/discard-invoice-scan.use-case';
+import { GetInvoiceScanPrefillUseCase } from '../application/get-invoice-scan-prefill.use-case';
 import {
   INVOICE_SCANS_REPOSITORY,
   InvoiceScanRepository,
@@ -45,6 +46,7 @@ export class InvoiceIngestionController {
     private readonly createScan: CreateInvoiceScanUseCase,
     private readonly applyScan: ApplyInvoiceScanUseCase,
     private readonly discardScan: DiscardInvoiceScanUseCase,
+    private readonly prefillScan: GetInvoiceScanPrefillUseCase,
     @Inject(INVOICE_SCANS_REPOSITORY)
     private readonly scans: InvoiceScanRepository,
   ) {}
@@ -111,6 +113,15 @@ export class InvoiceIngestionController {
       throw new NotFoundException('Invoice scan not found');
     }
     return scan.toJSON();
+  }
+
+  @Get(':id/prefill')
+  @RequirePermission('purchasing:invoice:scan')
+  @ApiOperation({
+    summary: 'Get a read-only prefill suggestion for PO/invoice forms from a reviewed scan',
+  })
+  async prefill(@Param('id', ParseUUIDPipe) id: string, @CurrentUser() user: any) {
+    return this.prefillScan.execute(this.tenantId(user), id);
   }
 
   @Post(':id/apply')

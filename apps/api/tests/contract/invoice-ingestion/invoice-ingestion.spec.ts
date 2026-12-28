@@ -28,6 +28,12 @@ describe('Invoice Ingestion API (contract)', () => {
       .expect(401);
   });
 
+  it('GET /api/v1/invoice-ingestion/scans/:id/prefill should return 401 without auth', async () => {
+    await request(app.getHttpServer())
+      .get('/api/v1/invoice-ingestion/scans/00000000-0000-0000-0000-000000000000/prefill')
+      .expect(401);
+  });
+
   it('POST /api/v1/invoice-ingestion/scans/:id/apply should return 401 without auth', async () => {
     await request(app.getHttpServer())
       .post('/api/v1/invoice-ingestion/scans/00000000-0000-0000-0000-000000000000/apply')
