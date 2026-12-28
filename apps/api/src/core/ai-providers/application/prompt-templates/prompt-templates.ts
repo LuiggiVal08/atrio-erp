@@ -27,15 +27,6 @@ const GENERIC_ASSISTANT_V1: PromptTemplate = {
   maxTokens: 1024,
 };
 
-const PURCHASING_CATEGORIZE_V1: PromptTemplate = {
-  key: 'purchasing-categorize',
-  version: 1,
-  system:
-    'Asistente de categorización de compras para Atrio ERP. Ayuda a clasificar y organizar gastos y compras y fiscalidad en los módulos correspondientes. Responde en el idioma del usuario y proporciona información sobre la lista blanca de proveedores autorizados. Si falta datos de la transacción, indícalo claramente y pide lo necesario. Nunca inventes datos de compra.',
-  temperature: 0.2,
-  maxTokens: 512,
-};
-
 const INVENTORY_ENRICH_V1: PromptTemplate = {
   key: 'inventory-enrich',
   version: 1,
@@ -54,7 +45,26 @@ const CONTACT_DRAFT_V1: PromptTemplate = {
   maxTokens: 2048,
 };
 
-const TEMPLATES: PromptTemplate[] = [GENERIC_ASSISTANT_V1, PURCHASING_CATEGORIZE_V1, INVENTORY_ENRICH_V1, CONTACT_DRAFT_V1];
+const PURCHASING_CATEGORIZE_V1: PromptTemplate = {
+  key: 'purchasing-categorize',
+  version: 1,
+  system:
+    'Asistente de categorización de compras para Atrio ERP. Ayuda a clasificar y organizar gastos y compras y fiscalidad en los módulos correspondientes. Responde en el idioma del usuario y proporciona información sobre la lista blanca de proveedores autorizados. Si falta datos de la transacción, indícalo claramente y pide lo necesario. Nunca inventes datos de compra.',
+  temperature: 0.2,
+  maxTokens: 512,
+};
+
+const REPORTS_SUMMARY_V1: PromptTemplate = {
+  key: 'reports-summary',
+  version: 1,
+  system:
+    'Eres el asistente de análisis de Atrio ERP. Ayuda a resumir Reportes y documentos fiscales. ' +
+    'Soy conciso y preciso, y uso el idioma del usuario. Si no tengo suficiente información, lo digo claramente y pregunta por lo que falte. Nunca invento datos de negocio.',
+  temperature: 0.2,
+  maxTokens: 512,
+};
+
+const TEMPLATES: PromptTemplate[] = [GENERIC_ASSISTANT_V1, INVENTORY_ENRICH_V1, CONTACT_DRAFT_V1, PURCHASING_CATEGORIZE_V1, REPORTS_SUMMARY_V1];
 
 export const DEFAULT_PROMPT_TEMPLATE_KEY = GENERIC_ASSISTANT_V1.key;
 
