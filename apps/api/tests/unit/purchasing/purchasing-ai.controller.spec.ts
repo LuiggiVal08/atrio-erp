@@ -1,5 +1,3 @@
-import { PurchasingAiController } from '@/modules/purchasing/infrastructure/purchasing-ai.controller';
-import { CategorizePurchaseLineUseCase } from '@/modules/purchasing/application/categorize-purchase-line.use-case';
 import {
   ServiceUnavailableException,
   BadGatewayException,
@@ -10,6 +8,7 @@ import { RequestMethod } from '@nestjs/common';
 import { GUARDS_METADATA, METHOD_METADATA, PATH_METADATA } from '@nestjs/common/constants';
 import { plainToInstance } from 'class-transformer';
 import { validate } from 'class-validator';
+
 import { JwtAuthGuard } from '@/common/auth/jwt-auth.guard';
 import { RbacGuard } from '@/common/auth/rbac.guard';
 import { PERMISSIONS_KEY } from '@/common/auth/require-permission.decorator';
@@ -20,7 +19,9 @@ import {
   AiProviderError,
   AiInvalidChatInputError,
 } from '@/core/ai-providers/domain/ai-errors';
+import { CategorizePurchaseLineUseCase } from '@/modules/purchasing/application/categorize-purchase-line.use-case';
 import { CategorizePurchaseLineDto } from '@/modules/purchasing/infrastructure/dto/categorize-purchase-line.dto';
+import { PurchasingAiController } from '@/modules/purchasing/infrastructure/purchasing-ai.controller';
 
 const TENANT_ID = '018f3c1e-8f2b-7c0a-9b1c-2d3e4f5a6b7c';
 const OTHER_TENANT_ID = '018f3c1e-8f2b-7c0a-9b1c-2d3e4f5a6b7d';
@@ -61,9 +62,9 @@ describe('PurchasingAiController', () => {
       JwtAuthGuard,
       RbacGuard,
     ]);
-    expect(Reflect.getMetadata(PERMISSIONS_KEY, PurchasingAiController.prototype.categorize)).toContain(
-      'ai-provider:chat:use',
-    );
+    expect(
+      Reflect.getMetadata(PERMISSIONS_KEY, PurchasingAiController.prototype.categorize),
+    ).toContain('ai-provider:chat:use');
     expect(Reflect.getMetadata(MODULE_KEY, PurchasingAiController.prototype.categorize)).toEqual([
       'purchasing',
     ]);
@@ -152,7 +153,10 @@ describe('PurchasingAiController', () => {
     });
 
     it('rejects empty or missing allowedCategories', async () => {
-      const dto = plainToInstance(CategorizePurchaseLineDto, { description: 'Paper', allowedCategories: [] });
+      const dto = plainToInstance(CategorizePurchaseLineDto, {
+        description: 'Paper',
+        allowedCategories: [],
+      });
       const errors = await validate(dto);
       expect(errors.length).toBeGreaterThan(0);
       expect(errors.some((e) => e.property === 'allowedCategories')).toBe(true);

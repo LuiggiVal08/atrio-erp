@@ -1,8 +1,11 @@
-import { DraftContactMessageUseCase } from '@/modules/client-vendor/application/draft-contact-message.use-case';
-import { GenerateChatCompletionUseCase } from '@/core/ai-providers/application/generate-chat-completion.use-case';
-import { AIAssistantFlagService } from '@/core/ai-providers/application/ai-assistant-flag.service';
 import { BusinessMetricsService } from '@/common/metrics/business-metrics.service';
-import { AiAssistantDisabledError, AiNotConfiguredError } from '@/core/ai-providers/domain/ai-errors';
+import { AIAssistantFlagService } from '@/core/ai-providers/application/ai-assistant-flag.service';
+import { GenerateChatCompletionUseCase } from '@/core/ai-providers/application/generate-chat-completion.use-case';
+import {
+  AiAssistantDisabledError,
+  AiNotConfiguredError,
+} from '@/core/ai-providers/domain/ai-errors';
+import { DraftContactMessageUseCase } from '@/modules/client-vendor/application/draft-contact-message.use-case';
 
 const TENANT_ID = '018f3c1e-8f2b-7c0a-9b1c-2d3e4f5a6b7c';
 
