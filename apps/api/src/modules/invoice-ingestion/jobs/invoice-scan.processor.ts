@@ -2,6 +2,11 @@ import { Processor, WorkerHost } from '@nestjs/bullmq';
 import { Inject, Injectable, Logger } from '@nestjs/common';
 import { Job } from 'bullmq';
 
+import {
+  AiCapabilityUnsupportedError,
+  AiInvalidChatInputError,
+  AiNotConfiguredError,
+} from '@/core/ai-providers/domain/ai-errors';
 import { MainGateway } from '@/infrastructure/websocket/main.gateway';
 import { NotificationsService } from '@/modules/notifications/application/notifications.service';
 
@@ -10,6 +15,7 @@ import {
   INVOICE_FILES_REPOSITORY,
   InvoiceFilesRepository,
 } from '../domain/invoice-file.repository.interface';
+import { InvoiceScanStatus } from '../domain/invoice-scan.entity';
 import {
   INVOICE_SCANS_REPOSITORY,
   InvoiceScanRepository,
@@ -23,6 +29,24 @@ import { InvoiceStorageService } from '../infrastructure/invoice-storage.service
 interface InvoiceScanJobData {
   scanId: string;
   tenantId: string;
+}
+
+/** Terminal states are never re-processed (idempotent retries/redelivery). */
+const TERMINAL_STATUSES: ReadonlySet<InvoiceScanStatus> = new Set([
+  'READY_FOR_REVIEW',
+  'APPLIED',
+  'DISCARDED',
+  'FAILED',
+]);
+
+const MAX_ERROR_CHARS = 500;
+
+/** Strips credential-looking tokens and truncates; error text must never leak secrets. */
+function sanitizeError(message: string): string {
+  return message
+    .replace(/sk-[A-Za-z0-9._-]+/g, '[redacted]')
+    .replace(/Bearer\s+\S+/gi, 'Bearer [redacted]')
+    .slice(0, MAX_ERROR_CHARS);
 }
 
 @Processor('invoice-scan')
@@ -52,7 +76,10 @@ export class InvoiceScanProcessor extends WorkerHost {
       this.logger.warn(`Invoice scan ${scanId} not found for tenant`);
       return;
     }
-    if (scan.data.status !== 'PENDING') {
+    if (TERMINAL_STATUSES.has(scan.data.status)) {
+      this.logger.log(
+        `Invoice scan ${scanId} already in terminal state ${scan.data.status}; skipping`,
+      );
       return;
     }
 
@@ -69,6 +96,8 @@ export class InvoiceScanProcessor extends WorkerHost {
         buffer,
         mimeType: file.mimeType,
         filename: file.originalName,
+        tenantId,
+        sourceType: scan.data.sourceType,
       });
       const draft = await this.normalization.normalize(
         tenantId,
@@ -92,18 +121,28 @@ export class InvoiceScanProcessor extends WorkerHost {
       const message = error instanceof Error ? error.message : 'Unknown error';
       const attempts = job.opts.attempts ?? 1;
       const isFinalAttempt = job.attemptsMade + 1 >= attempts;
+      const isNonRetryable =
+        error instanceof AiNotConfiguredError ||
+        error instanceof AiCapabilityUnsupportedError ||
+        error instanceof AiInvalidChatInputError;
 
       this.logger.error(
-        `Invoice scan ${scanId} failed (attempt ${job.attemptsMade + 1}/${attempts})`,
+        `Invoice scan ${scanId} failed (attempt ${job.attemptsMade + 1}/${attempts}${
+          isNonRetryable ? ', non-retryable' : ''
+        })`,
       );
 
-      if (isFinalAttempt) {
+      if (isNonRetryable || isFinalAttempt) {
         await this.scans.update(tenantId, scanId, {
           status: 'FAILED',
-          error: message.slice(0, 500),
+          error: sanitizeError(message),
         });
         await this.notify(tenantId, scanId, 'failed');
         this.gateway.emitToTenant(tenantId, 'invoice-scan.failed', { scanId });
+        // Swallow non-retryable failures so BullMQ does not requeue the job.
+        if (isNonRetryable) {
+          return;
+        }
       } else {
         await this.scans.update(tenantId, scanId, { status: 'PENDING' });
       }
