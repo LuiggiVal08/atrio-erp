@@ -1,9 +1,14 @@
 import { Test, TestingModule } from '@nestjs/testing';
-import { CategorizePurchaseLineUseCase } from '@/modules/purchasing/application/categorize-purchase-line.use-case';
-import { GenerateChatCompletionUseCase } from '@/core/ai-providers/application/generate-chat-completion.use-case';
-import { AIAssistantFlagService } from '@/core/ai-providers/application/ai-assistant-flag.service';
+
 import { BusinessMetricsService } from '@/common/metrics/business-metrics.service';
-import { AiAssistantDisabledError, AiInvalidChatInputError, AiNotConfiguredError } from '@/core/ai-providers/domain/ai-errors';
+import { AIAssistantFlagService } from '@/core/ai-providers/application/ai-assistant-flag.service';
+import { GenerateChatCompletionUseCase } from '@/core/ai-providers/application/generate-chat-completion.use-case';
+import {
+  AiAssistantDisabledError,
+  AiInvalidChatInputError,
+  AiNotConfiguredError,
+} from '@/core/ai-providers/domain/ai-errors';
+import { CategorizePurchaseLineUseCase } from '@/modules/purchasing/application/categorize-purchase-line.use-case';
 
 describe('CategorizePurchaseLineUseCase', () => {
   let useCase: CategorizePurchaseLineUseCase;
@@ -14,7 +19,9 @@ describe('CategorizePurchaseLineUseCase', () => {
   beforeEach(async () => {
     chatMock = { execute: jest.fn() } as unknown as jest.Mocked<GenerateChatCompletionUseCase>;
     flagsMock = { isEnabled: jest.fn() } as unknown as jest.Mocked<AIAssistantFlagService>;
-    metricsMock = { observeAIAssistant: jest.fn() } as unknown as jest.Mocked<BusinessMetricsService>;
+    metricsMock = {
+      observeAIAssistant: jest.fn(),
+    } as unknown as jest.Mocked<BusinessMetricsService>;
 
     const module: TestingModule = await Test.createTestingModule({
       providers: [
@@ -38,14 +45,23 @@ describe('CategorizePurchaseLineUseCase', () => {
       }),
     ).rejects.toThrow(AiAssistantDisabledError);
 
-    expect(metricsMock.observeAIAssistant).toHaveBeenCalledWith('tenant-1', 'fiscal-purchasing', expect.any(Number), 'error');
+    expect(metricsMock.observeAIAssistant).toHaveBeenCalledWith(
+      'tenant-1',
+      'fiscal-purchasing',
+      expect.any(Number),
+      'error',
+    );
     expect(chatMock.execute).not.toHaveBeenCalled();
   });
 
   it('categorizes purchase line successfully when enabled and valid JSON returned', async () => {
     flagsMock.isEnabled.mockResolvedValue(true);
     chatMock.execute.mockResolvedValue({
-      content: JSON.stringify({ category: 'Supplies', confidence: 0.95, reason: 'Office stationery' }),
+      content: JSON.stringify({
+        category: 'Supplies',
+        confidence: 0.95,
+        reason: 'Office stationery',
+      }),
       model: 'test-model',
       provider: 'test-provider',
       templateKey: 'purchasing-categorize',
@@ -70,7 +86,12 @@ describe('CategorizePurchaseLineUseCase', () => {
       templateVersion: 1,
     });
 
-    expect(metricsMock.observeAIAssistant).toHaveBeenCalledWith('tenant-1', 'fiscal-purchasing', expect.any(Number), 'success');
+    expect(metricsMock.observeAIAssistant).toHaveBeenCalledWith(
+      'tenant-1',
+      'fiscal-purchasing',
+      expect.any(Number),
+      'success',
+    );
     expect(chatMock.execute).toHaveBeenCalledWith(
       'tenant-1',
       expect.objectContaining({
@@ -130,6 +151,11 @@ describe('CategorizePurchaseLineUseCase', () => {
       }),
     ).rejects.toThrow(AiNotConfiguredError);
 
-    expect(metricsMock.observeAIAssistant).toHaveBeenCalledWith('tenant-1', 'fiscal-purchasing', expect.any(Number), 'error');
+    expect(metricsMock.observeAIAssistant).toHaveBeenCalledWith(
+      'tenant-1',
+      'fiscal-purchasing',
+      expect.any(Number),
+      'error',
+    );
   });
 });

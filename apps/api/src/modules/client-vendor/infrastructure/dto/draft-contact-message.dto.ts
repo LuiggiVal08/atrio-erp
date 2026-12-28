@@ -1,4 +1,13 @@
-import { IsString, IsNotEmpty, MaxLength, IsIn, IsNumber, Min, Length, IsOptional } from 'class-validator';
+import {
+  IsString,
+  IsNotEmpty,
+  MaxLength,
+  IsIn,
+  IsNumber,
+  Min,
+  Length,
+  IsOptional,
+} from 'class-validator';
 
 export class DraftContactMessageDto {
   @IsString()

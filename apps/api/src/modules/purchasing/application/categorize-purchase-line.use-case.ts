@@ -1,8 +1,12 @@
 import { Injectable, Logger } from '@nestjs/common';
+
+import { BusinessMetricsService } from '@/common/metrics/business-metrics.service';
 import { AIAssistantFlagService } from '@/core/ai-providers/application/ai-assistant-flag.service';
 import { GenerateChatCompletionUseCase } from '@/core/ai-providers/application/generate-chat-completion.use-case';
-import { AiAssistantDisabledError, AiInvalidChatInputError } from '@/core/ai-providers/domain/ai-errors';
-import { BusinessMetricsService } from '@/common/metrics/business-metrics.service';
+import {
+  AiAssistantDisabledError,
+  AiInvalidChatInputError,
+} from '@/core/ai-providers/domain/ai-errors';
 
 export interface CategorizePurchaseLineInput {
   description: string;
@@ -38,12 +42,16 @@ export class CategorizePurchaseLineUseCase {
 
       const rawDescription = (input.description ?? '').trim();
       if (!rawDescription) {
-        throw new AiInvalidChatInputError('Purchase line description is required for categorization');
+        throw new AiInvalidChatInputError(
+          'Purchase line description is required for categorization',
+        );
       }
 
       const rawAllowed = input.allowedCategories;
       if (!Array.isArray(rawAllowed) || rawAllowed.length === 0 || rawAllowed.length > 30) {
-        throw new AiInvalidChatInputError('allowedCategories must be a non-empty array of up to 30 items');
+        throw new AiInvalidChatInputError(
+          'allowedCategories must be a non-empty array of up to 30 items',
+        );
       }
 
       const allowedCategories: string[] = [];
@@ -100,7 +108,10 @@ export class CategorizePurchaseLineUseCase {
       try {
         let rawContent = (result.content ?? '').trim();
         if (rawContent.startsWith('```json')) {
-          rawContent = rawContent.replace(/^```json/, '').replace(/```$/, '').trim();
+          rawContent = rawContent
+            .replace(/^```json/, '')
+            .replace(/```$/, '')
+            .trim();
         } else if (rawContent.startsWith('```')) {
           rawContent = rawContent.replace(/^```/, '').replace(/```$/, '').trim();
         }

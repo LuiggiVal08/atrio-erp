@@ -4,17 +4,19 @@ import { Queue } from 'bullmq';
 
 import { AuditModule } from '@/common/audit/audit.module';
 import { OperationIdempotencyService } from '@/common/idempotency/operation-idempotency.service';
+import { MetricsModule } from '@/common/metrics/metrics.module';
+import { AIProvidersModule } from '@/core/ai-providers/infrastructure/ai-providers.module';
 import { CashPaymentsModule } from '@/modules/cash-payments/cash-payments.module';
 import { DocumentModule } from '@/modules/document-engine/infrastructure/document.module';
 import { InventoryModule } from '@/modules/inventory/inventory.module';
 import { LocalizationModule } from '@/modules/localization/localization.module';
 
+import { CategorizePurchaseLineUseCase } from './application/categorize-purchase-line.use-case';
 import { PriceListService } from './application/price-list.service';
 import { PurchaseInvoiceService } from './application/purchase-invoice.service';
 import { PurchaseOrderService } from './application/purchase-order.service';
 import { PurchaseReceiveEventHandler } from './application/purchase-receive-event-handler';
 import { PurchaseReturnService } from './application/purchase-return.service';
-import { CategorizePurchaseLineUseCase } from './application/categorize-purchase-line.use-case';
 import { PurchasingFiscalService } from './application/purchasing-fiscal.service';
 import { PurchasingFxService } from './application/purchasing-fx.service';
 import { PurchasingMetricsService } from './application/purchasing-metrics.service';
@@ -26,11 +28,9 @@ import { PURCHASING_REPOSITORY } from './domain/purchasing.repository.interface'
 import { PriceListController } from './infrastructure/price-list.controller';
 import { PrismaPriceListRepository } from './infrastructure/prisma-price-list.repository';
 import { PrismaPurchasingRepository } from './infrastructure/prisma-purchasing.repository';
-import { PurchasingController } from './infrastructure/purchasing.controller';
 import { PurchasingAiController } from './infrastructure/purchasing-ai.controller';
+import { PurchasingController } from './infrastructure/purchasing.controller';
 import { SupplierProductPriceController } from './infrastructure/supplier-product-price.controller';
-import { AIProvidersModule } from '@/core/ai-providers/infrastructure/ai-providers.module';
-import { MetricsModule } from '@/common/metrics/metrics.module';
 
 @Module({
   imports: [
@@ -43,7 +43,12 @@ import { MetricsModule } from '@/common/metrics/metrics.module';
     MetricsModule,
     BullModule.registerQueue({ name: 'purchasing-outbox' }),
   ],
-  controllers: [PurchasingController, PriceListController, SupplierProductPriceController, PurchasingAiController],
+  controllers: [
+    PurchasingController,
+    PriceListController,
+    SupplierProductPriceController,
+    PurchasingAiController,
+  ],
   providers: [
     PurchaseOrderService,
     PurchasingFxService,

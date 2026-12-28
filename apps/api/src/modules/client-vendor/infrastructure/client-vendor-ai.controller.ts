@@ -10,11 +10,13 @@ import {
   ServiceUnavailableException,
 } from '@nestjs/common';
 import { ApiTags, ApiBearerAuth } from '@nestjs/swagger';
+
 import { JwtAuthGuard } from '@/common/auth/jwt-auth.guard';
 import { RbacGuard } from '@/common/auth/rbac.guard';
 import { RequirePermission } from '@/common/auth/require-permission.decorator';
 import { RequireModule } from '@/common/guards/require-module.decorator';
 import { assertTenantAccess } from '@/core/ai-providers/infrastructure/tenant-access.policy';
+
 import { DraftContactMessageUseCase } from '../application/draft-contact-message.use-case';
 import { DraftContactMessageDto } from './dto/draft-contact-message.dto';
 
@@ -40,7 +42,8 @@ export class ClientVendorAiController {
       const err = error as { code?: string; message?: string };
       if (err.code === 'AI_ASSISTANT_DISABLED') throw new ServiceUnavailableException(err.message);
       if (err.code === 'AI_NOT_CONFIGURED') throw new ServiceUnavailableException(err.message);
-      if (err.code === 'AI_CAPABILITY_UNSUPPORTED') throw new ServiceUnavailableException(err.message);
+      if (err.code === 'AI_CAPABILITY_UNSUPPORTED')
+        throw new ServiceUnavailableException(err.message);
       if (err.code === 'AI_PROVIDER_ERROR') throw new BadGatewayException(err.message);
       if (err.code === 'AI_INVALID_CHAT_INPUT') throw new BadRequestException(err.message);
       throw error;
