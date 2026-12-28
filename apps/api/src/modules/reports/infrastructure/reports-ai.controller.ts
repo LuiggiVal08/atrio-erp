@@ -10,11 +10,13 @@ import {
   ServiceUnavailableException,
 } from '@nestjs/common';
 import { ApiTags, ApiBearerAuth } from '@nestjs/swagger';
+
 import { JwtAuthGuard } from '@/common/auth/jwt-auth.guard';
 import { RbacGuard } from '@/common/auth/rbac.guard';
 import { RequirePermission } from '@/common/auth/require-permission.decorator';
 import { RequireModule } from '@/common/guards/require-module.decorator';
 import { assertTenantAccess } from '@/core/ai-providers/infrastructure/tenant-access.policy';
+
 import { SummarizeDashboardUseCase } from '../application/summarize-dashboard.use-case';
 import { SummarizeDashboardDto } from './dto/summarize-dashboard.dto';
 

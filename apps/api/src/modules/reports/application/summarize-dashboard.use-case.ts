@@ -1,8 +1,10 @@
 import { Injectable, Logger } from '@nestjs/common';
+
+import { BusinessMetricsService } from '@/common/metrics/business-metrics.service';
 import { AIAssistantFlagService } from '@/core/ai-providers/application/ai-assistant-flag.service';
 import { GenerateChatCompletionUseCase } from '@/core/ai-providers/application/generate-chat-completion.use-case';
 import { AiAssistantDisabledError } from '@/core/ai-providers/domain/ai-errors';
-import { BusinessMetricsService } from '@/common/metrics/business-metrics.service';
+
 import { DashboardService } from './dashboard.service';
 
 export type DashboardSummaryFocus = 'all' | 'sales' | 'inventory' | 'cash';
