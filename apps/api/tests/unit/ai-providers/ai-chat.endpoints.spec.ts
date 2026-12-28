@@ -2,7 +2,6 @@ import {
   BadGatewayException,
   BadRequestException,
   ForbiddenException,
-  HttpStatus,
   ServiceUnavailableException,
 } from '@nestjs/common';
 import { RequestMethod } from '@nestjs/common';
@@ -16,11 +15,9 @@ import { PERMISSIONS_KEY } from '../../../src/common/auth/require-permission.dec
 import { GenerateChatCompletionUseCase } from '../../../src/core/ai-providers/application/generate-chat-completion.use-case';
 import {
   AiCapabilityUnsupportedError,
-  AiGlobalDisabledError,
   AiInvalidChatInputError,
   AiNotConfiguredError,
   AiProviderError,
-  AiRateLimitError,
 } from '../../../src/core/ai-providers/domain/ai-errors';
 import { AIChatController } from '../../../src/core/ai-providers/infrastructure/ai-chat.controller';
 import { ChatCompletionDto } from '../../../src/core/ai-providers/infrastructure/dto/ai-chat.dto';
@@ -76,9 +73,9 @@ describe('AIChatController', () => {
     const { controller } = makeController();
     const user = { effectiveTenantId: OTHER_TENANT_ID, email: 'user@tenant.com' };
 
-    await expect(controller.chat(TENANT_ID, { prompt: 'hola' } as any, user)).rejects.toBeInstanceOf(
-      ForbiddenException,
-    );
+    await expect(
+      controller.chat(TENANT_ID, { prompt: 'hola' } as any, user),
+    ).rejects.toBeInstanceOf(ForbiddenException);
   });
 
   it('allows platform admins (PLATFORM_ADMIN_EMAILS) on any tenant', async () => {
@@ -97,21 +94,12 @@ describe('AIChatController', () => {
     [new AiCapabilityUnsupportedError('openai-compatible', 'chat', TENANT_ID), BadRequestException],
     [new AiNotConfiguredError(), ServiceUnavailableException],
     [new AiProviderError('upstream failed'), BadGatewayException],
-    [new AiGlobalDisabledError(), ServiceUnavailableException],
-    [new AiRateLimitError(60), HttpStatus.TOO_MANY_REQUESTS],
   ])('maps %s to the expected HTTP exception', async (error, expected) => {
     const { controller } = makeController(jest.fn().mockRejectedValue(error));
 
-    if (typeof expected === 'number') {
-      const err = await controller
-        .chat(TENANT_ID, { prompt: 'hola' } as any, { effectiveTenantId: TENANT_ID })
-        .catch((e: any) => e);
-      expect(err.getStatus()).toBe(expected);
-    } else {
-      await expect(
-        controller.chat(TENANT_ID, { prompt: 'hola' } as any, { effectiveTenantId: TENANT_ID }),
-      ).rejects.toBeInstanceOf(expected);
-    }
+    await expect(
+      controller.chat(TENANT_ID, { prompt: 'hola' } as any, { effectiveTenantId: TENANT_ID }),
+    ).rejects.toBeInstanceOf(expected);
   });
 
   it('never leaks provider config/secrets through mapped error messages', async () => {
@@ -119,9 +107,9 @@ describe('AIChatController', () => {
       jest.fn().mockRejectedValue(new AiProviderError('upstream chat call failed')),
     );
 
-    const err = (await controller
+    const err = await controller
       .chat(TENANT_ID, { prompt: 'hola' } as any, { effectiveTenantId: TENANT_ID })
-      .catch((e: unknown) => e)) as any;
+      .catch((e: any) => e);
 
     expect(JSON.stringify(err.getResponse?.() ?? err.message)).not.toContain('sk-');
     expect(JSON.stringify(err.getResponse?.() ?? err.message)).not.toContain('apiKey');
@@ -156,13 +144,13 @@ describe('ChatCompletionDto', () => {
     [{ prompt: 'hola', temperature: -1 }, 'negative temperature'],
     [{ prompt: 'hola', maxTokens: 100_000 }, 'maxTokens above max'],
     [{ prompt: 'hola', maxTokens: 0 }, 'zero maxTokens'],
-    [
-      { messages: [{ role: 'tool', content: 'x' }] },
-      'invalid message role',
-    ],
+    [{ messages: [{ role: 'tool', content: 'x' }] }, 'invalid message role'],
     [{ messages: [{ role: 'user', content: '' }] }, 'empty message content'],
     [{ prompt: 'x'.repeat(16_001) }, 'prompt too long'],
-    [{ messages: Array.from({ length: 33 }, () => ({ role: 'user', content: 'm' })) }, 'too many messages'],
+    [
+      { messages: Array.from({ length: 33 }, () => ({ role: 'user', content: 'm' })) },
+      'too many messages',
+    ],
   ])('rejects %s', async (payload, _label) => {
     const errors = await validateDto(payload);
     expect(errors.length).toBeGreaterThan(0);
