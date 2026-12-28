@@ -1,14 +1,14 @@
 import { Module } from '@nestjs/common';
 
-import { AI_PROVIDER } from '../domain/ai-provider.interface';
-import { AI_PROVIDER_REPOSITORY } from '../domain/ai-provider.repository.interface';
 import { AIProviderResolver } from '../application/ai-provider.resolver';
 import { GetTenantAIConfigUseCase } from '../application/get-tenant-ai-config.use-case';
 import { SaveTenantAIConfigUseCase } from '../application/save-tenant-ai-config.use-case';
 import { TestTenantAIConfigUseCase } from '../application/test-tenant-ai-config.use-case';
+import { AI_PROVIDER } from '../domain/ai-provider.interface';
+import { AI_PROVIDER_REPOSITORY } from '../domain/ai-provider.repository.interface';
+import { AIConfigController } from './ai-config.controller';
 import { AIProviderFactory } from './ai-provider.factory';
 import { PrismaAIProviderRepository } from './prisma-ai-provider.repository';
-import { AIConfigController } from './ai-config.controller';
 
 @Module({
   controllers: [AIConfigController],

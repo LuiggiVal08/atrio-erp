@@ -19,10 +19,16 @@ import { RbacGuard } from '@/common/auth/rbac.guard';
 import { RequirePermission } from '@/common/auth/require-permission.decorator';
 import { CurrentUser } from '@/common/decorators/current-user.decorator';
 
-import { AICapability } from '../domain/ai-errors';
-import { GetTenantAIConfigUseCase, TenantAIConfigView } from '../application/get-tenant-ai-config.use-case';
+import {
+  GetTenantAIConfigUseCase,
+  TenantAIConfigView,
+} from '../application/get-tenant-ai-config.use-case';
 import { SaveTenantAIConfigUseCase } from '../application/save-tenant-ai-config.use-case';
-import { TestTenantAIConfigUseCase, TenantAIConfigTestResult } from '../application/test-tenant-ai-config.use-case';
+import {
+  TestTenantAIConfigUseCase,
+  TenantAIConfigTestResult,
+} from '../application/test-tenant-ai-config.use-case';
+import { AICapability } from '../domain/ai-errors';
 import { SaveTenantAIConfigDto, TestTenantAIConfigDto } from './dto/ai-config.dto';
 import { TenantNotFoundForAIConfigError } from './prisma-ai-provider.repository';
 
