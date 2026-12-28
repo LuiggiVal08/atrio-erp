@@ -89,9 +89,9 @@ describe('AIProviderFactory', () => {
     const provider = factory.createProvider();
     expect(provider).toBeInstanceOf(OpenAICompatibleProvider);
 
-    await expect(
-      provider.chat({ messages: [{ role: 'user', content: 'hi' }] }),
-    ).rejects.toThrow('AI_VISION_BASE_URL is not configured for openai-compatible provider');
+    await expect(provider.chat({ messages: [{ role: 'user', content: 'hi' }] })).rejects.toThrow(
+      'AI_VISION_BASE_URL is not configured for openai-compatible provider',
+    );
 
     await expect(provider.vision(visionInput)).rejects.toThrow(
       'AI_VISION_BASE_URL is not configured for openai-compatible provider',

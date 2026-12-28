@@ -36,9 +36,7 @@ const EMPTY_VIEW: TenantAIConfigView = {
 
 @Injectable()
 export class GetTenantAIConfigUseCase {
-  constructor(
-    @Inject(AI_PROVIDER_REPOSITORY) private readonly repository: AIProviderRepository,
-  ) {}
+  constructor(@Inject(AI_PROVIDER_REPOSITORY) private readonly repository: AIProviderRepository) {}
 
   async execute(tenantId: string): Promise<TenantAIConfigView> {
     const config = await this.repository.findByTenant(tenantId);

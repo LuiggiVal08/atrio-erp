@@ -1,6 +1,10 @@
 import { Injectable, Logger } from '@nestjs/common';
 
-import { AiCapabilityUnsupportedError, AiNotConfiguredError, AICapability } from '../domain/ai-errors';
+import {
+  AiCapabilityUnsupportedError,
+  AiNotConfiguredError,
+  AICapability,
+} from '../domain/ai-errors';
 import { AIProviderResolver, AIResolutionSource } from './ai-provider.resolver';
 
 export interface TenantAIConfigTestResult {
@@ -29,7 +33,10 @@ export class TestTenantAIConfigUseCase {
 
   constructor(private readonly resolver: AIProviderResolver) {}
 
-  async execute(tenantId: string, capability: AICapability = 'chat'): Promise<TenantAIConfigTestResult> {
+  async execute(
+    tenantId: string,
+    capability: AICapability = 'chat',
+  ): Promise<TenantAIConfigTestResult> {
     let source: AIResolutionSource;
     let provider;
     try {
