@@ -1,6 +1,5 @@
 import {
   BadGatewayException,
-  BadRequestException,
   ForbiddenException,
   ServiceUnavailableException,
 } from '@nestjs/common';
@@ -19,8 +18,8 @@ import {
   AiProviderError,
 } from '@/core/ai-providers/domain/ai-errors';
 import { SummarizeDashboardUseCase } from '@/modules/reports/application/summarize-dashboard.use-case';
-import { ReportsAiController } from '@/modules/reports/infrastructure/reports-ai.controller';
 import { SummarizeDashboardDto } from '@/modules/reports/infrastructure/dto/summarize-dashboard.dto';
+import { ReportsAiController } from '@/modules/reports/infrastructure/reports-ai.controller';
 
 const TENANT_ID = '018f3c1e-8f2b-7c0a-9b1c-2d3e4f5a6b7c';
 const OTHER_TENANT_ID = '018f3c1e-8f2b-7c0a-9b1c-2d3e4f5a6b7d';
@@ -44,8 +43,12 @@ describe('ReportsAiController', () => {
   });
 
   it('exposes POST tenants/:tenantId/reports/ai/summary guarded by JWT+RBAC, reports module, and chat:use permission', () => {
-    expect(Reflect.getMetadata(PATH_METADATA, ReportsAiController)).toBe('tenants/:tenantId/reports/ai');
-    expect(Reflect.getMetadata(PATH_METADATA, ReportsAiController.prototype.summarize)).toBe('summary');
+    expect(Reflect.getMetadata(PATH_METADATA, ReportsAiController)).toBe(
+      'tenants/:tenantId/reports/ai',
+    );
+    expect(Reflect.getMetadata(PATH_METADATA, ReportsAiController.prototype.summarize)).toBe(
+      'summary',
+    );
     expect(Reflect.getMetadata(METHOD_METADATA, ReportsAiController.prototype.summarize)).toBe(
       RequestMethod.POST,
     );

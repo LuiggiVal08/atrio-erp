@@ -65,8 +65,6 @@ export const RECEIPT_EXTRACTION_SCHEMA = z.object({
 /** Returns the extraction schema for the given scan source type. */
 export function getExtractionSchema(
   sourceType: InvoiceScanSourceType,
-):
-  | typeof INVOICE_EXTRACTION_SCHEMA
-  | typeof RECEIPT_EXTRACTION_SCHEMA {
+): typeof INVOICE_EXTRACTION_SCHEMA | typeof RECEIPT_EXTRACTION_SCHEMA {
   return sourceType === 'RECEIPT' ? RECEIPT_EXTRACTION_SCHEMA : INVOICE_EXTRACTION_SCHEMA;
 }

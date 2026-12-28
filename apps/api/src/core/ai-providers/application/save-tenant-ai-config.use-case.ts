@@ -9,9 +9,7 @@ import { SaveTenantAIConfigDto } from '../infrastructure/dto/ai-config.dto';
 
 @Injectable()
 export class SaveTenantAIConfigUseCase {
-  constructor(
-    @Inject(AI_PROVIDER_REPOSITORY) private readonly repository: AIProviderRepository,
-  ) {}
+  constructor(@Inject(AI_PROVIDER_REPOSITORY) private readonly repository: AIProviderRepository) {}
 
   async execute(tenantId: string, dto: SaveTenantAIConfigDto): Promise<void> {
     const config: AIProviderConfig = {

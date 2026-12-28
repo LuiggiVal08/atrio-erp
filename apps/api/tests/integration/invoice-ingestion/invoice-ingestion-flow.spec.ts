@@ -4,11 +4,8 @@ import { Test, TestingModule } from '@nestjs/testing';
 import { Job } from 'bullmq';
 
 import { OperationIdempotencyService } from '@/common/idempotency/operation-idempotency.service';
-import {
-  AiNotConfiguredError,
-  AICapability,
-} from '@/core/ai-providers/domain/ai-errors';
 import { AIProviderResolver } from '@/core/ai-providers/application/ai-provider.resolver';
+import { AiNotConfiguredError, AICapability } from '@/core/ai-providers/domain/ai-errors';
 import { PrismaService } from '@/infrastructure/database/prisma.service';
 import { MainGateway } from '@/infrastructure/websocket/main.gateway';
 import { ApplyInvoiceScanUseCase } from '@/modules/invoice-ingestion/application/apply-invoice-scan.use-case';
@@ -20,6 +17,7 @@ import {
   InvoiceFileRecord,
   InvoiceFilesRepository,
 } from '@/modules/invoice-ingestion/domain/invoice-file.repository.interface';
+import { InvoiceScan } from '@/modules/invoice-ingestion/domain/invoice-scan.entity';
 import {
   CreateInvoiceScanInput,
   INVOICE_SCANS_REPOSITORY,
@@ -27,7 +25,6 @@ import {
   InvoiceScanRepository,
   UpdateInvoiceScanInput,
 } from '@/modules/invoice-ingestion/domain/invoice-scan.repository.interface';
-import { InvoiceScan } from '@/modules/invoice-ingestion/domain/invoice-scan.entity';
 import { VISION_EXTRACTION_ADAPTER } from '@/modules/invoice-ingestion/domain/vision-extraction.adapter';
 import { AIProviderVisionAdapter } from '@/modules/invoice-ingestion/infrastructure/ai-provider-vision.adapter';
 import { InvoiceStorageService } from '@/modules/invoice-ingestion/infrastructure/invoice-storage.service';
@@ -56,9 +53,7 @@ const VALID_INVOICE_EXTRACTION = {
   supplier: { name: 'ACME C.A.', taxId: 'J-12345678', taxIdType: 'RIF', taxIdCountry: 'VE' },
   invoice: { invoiceNumber: 'F-001', issueDate: '2026-12-01', currency: 'VES' },
   totals: { subtotal: 100, taxAmount: 16, total: 116 },
-  lines: [
-    { description: 'SKU-TORN-1', quantity: 2, unitPrice: 50, taxRate: 16, lineTotal: 100 },
-  ],
+  lines: [{ description: 'SKU-TORN-1', quantity: 2, unitPrice: 50, taxRate: 16, lineTotal: 100 }],
   supplierNote: 'printed at the bottom of the page', // extra key must be preserved
 };
 
@@ -131,7 +126,8 @@ class InMemoryInvoiceScansRepository implements InvoiceScanRepository {
     filters: InvoiceScanFilters,
   ): Promise<{ items: InvoiceScan[]; total: number }> {
     const items = [...this.rows.values()].filter(
-      (scan) => scan.data.tenantId === tenantId && (!filters.status || scan.data.status === filters.status),
+      (scan) =>
+        scan.data.tenantId === tenantId && (!filters.status || scan.data.status === filters.status),
     );
     return { items, total: items.length };
   }
@@ -211,13 +207,17 @@ describe('Invoice ingestion P1 flow (integration)', () => {
     filesRepo = new InMemoryInvoiceFilesRepository();
     storageObjects = new Map();
     storage = {
-      upload: jest.fn().mockImplementation(async (tenantId: string, key: string, buffer: Buffer) => {
-        storageObjects.set(`${tenantId}::${key}`, buffer);
-        return key;
-      }),
-      download: jest.fn().mockImplementation(async (tenantId: string, key: string) =>
-        storageObjects.get(`${tenantId}::${key}`),
-      ),
+      upload: jest
+        .fn()
+        .mockImplementation(async (tenantId: string, key: string, buffer: Buffer) => {
+          storageObjects.set(`${tenantId}::${key}`, buffer);
+          return key;
+        }),
+      download: jest
+        .fn()
+        .mockImplementation(async (tenantId: string, key: string) =>
+          storageObjects.get(`${tenantId}::${key}`),
+        ),
       delete: jest.fn().mockImplementation(async (tenantId: string, key: string) => {
         storageObjects.delete(`${tenantId}::${key}`);
       }),
@@ -225,10 +225,14 @@ describe('Invoice ingestion P1 flow (integration)', () => {
 
     enqueuedJobs = [];
     queue = {
-      add: jest.fn().mockImplementation(async (name: string, data: EnqueuedScanJob['data'], opts: EnqueuedScanJob['opts']) => {
-        enqueuedJobs.push({ name, data, opts });
-        return { id: `job-${enqueuedJobs.length}` };
-      }),
+      add: jest
+        .fn()
+        .mockImplementation(
+          async (name: string, data: EnqueuedScanJob['data'], opts: EnqueuedScanJob['opts']) => {
+            enqueuedJobs.push({ name, data, opts });
+            return { id: `job-${enqueuedJobs.length}` };
+          },
+        ),
     };
 
     resolveCalls = [];
@@ -270,7 +274,11 @@ describe('Invoice ingestion P1 flow (integration)', () => {
         ]),
       },
       productSupplier: { findMany: jest.fn().mockResolvedValue([{ productId: 'product-1' }]) },
-      tenant: { findUnique: jest.fn().mockResolvedValue({ baseCurrency: 'VES', defaultWarehouseId: 'wh-1' }) },
+      tenant: {
+        findUnique: jest
+          .fn()
+          .mockResolvedValue({ baseCurrency: 'VES', defaultWarehouseId: 'wh-1' }),
+      },
       warehouse: { findFirst: jest.fn().mockResolvedValue({ id: 'wh-1' }) },
       purchaseOrder: { findFirst: jest.fn().mockResolvedValue(null) },
       operationIdempotency: {
@@ -313,7 +321,11 @@ describe('Invoice ingestion P1 flow (integration)', () => {
 
   it('runs the full happy path: upload → dedupe → enqueue → tenant-resolved extraction → apply', async () => {
     const content = 'invoice-content-happy-path';
-    const scan = await createScan.execute({ tenantId: TENANT_A, userId: USER_ID, file: pdfFile(content) });
+    const scan = await createScan.execute({
+      tenantId: TENANT_A,
+      userId: USER_ID,
+      file: pdfFile(content),
+    });
     const scanId = scan.data.id;
 
     expect(scan.data.status).toBe('PENDING');

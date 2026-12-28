@@ -1,8 +1,11 @@
-import { EnrichProductUseCase } from '@/modules/inventory/application/enrich-product.use-case';
-import { GenerateChatCompletionUseCase } from '@/core/ai-providers/application/generate-chat-completion.use-case';
-import { AIAssistantFlagService } from '@/core/ai-providers/application/ai-assistant-flag.service';
 import { BusinessMetricsService } from '@/common/metrics/business-metrics.service';
-import { AiAssistantDisabledError, AiNotConfiguredError } from '@/core/ai-providers/domain/ai-errors';
+import { AIAssistantFlagService } from '@/core/ai-providers/application/ai-assistant-flag.service';
+import { GenerateChatCompletionUseCase } from '@/core/ai-providers/application/generate-chat-completion.use-case';
+import {
+  AiAssistantDisabledError,
+  AiNotConfiguredError,
+} from '@/core/ai-providers/domain/ai-errors';
+import { EnrichProductUseCase } from '@/modules/inventory/application/enrich-product.use-case';
 
 const TENANT_ID = '018f3c1e-8f2b-7c0a-9b1c-2d3e4f5a6b7c';
 
@@ -15,7 +18,8 @@ describe('EnrichProductUseCase', () => {
   beforeEach(() => {
     chatUseCase = {
       execute: jest.fn().mockResolvedValue({
-        content: '{"suggestedDescription": "Great product", "suggestedCategory": "Tools", "tags": ["hardware"]}',
+        content:
+          '{"suggestedDescription": "Great product", "suggestedCategory": "Tools", "tags": ["hardware"]}',
         model: 'test-model',
         provider: 'openai-compatible',
         templateKey: 'inventory-enrich',
@@ -84,7 +88,8 @@ describe('EnrichProductUseCase', () => {
       'success',
     );
     expect(result).toEqual({
-      suggestion: '{"suggestedDescription": "Great product", "suggestedCategory": "Tools", "tags": ["hardware"]}',
+      suggestion:
+        '{"suggestedDescription": "Great product", "suggestedCategory": "Tools", "tags": ["hardware"]}',
       parsed: {
         suggestedDescription: 'Great product',
         suggestedCategory: 'Tools',
