@@ -1,8 +1,8 @@
-import { PrismaService } from '../../../src/infrastructure/database/prisma.service';
+import { decryptSecret, encryptSecret } from '../../../src/common/security/encryption.util';
 import { AiProviderError } from '../../../src/core/ai-providers/domain/ai-errors';
 import { AIProviderConfig } from '../../../src/core/ai-providers/domain/ai-provider.interface';
 import { PrismaAIProviderRepository } from '../../../src/core/ai-providers/infrastructure/prisma-ai-provider.repository';
-import { decryptSecret, encryptSecret } from '../../../src/common/security/encryption.util';
+import { PrismaService } from '../../../src/infrastructure/database/prisma.service';
 
 const TENANT_ID = '018f3c1e-8f2b-7c0a-9b1c-2d3e4f5a6b7c';
 
@@ -25,7 +25,9 @@ describe('PrismaAIProviderRepository', () => {
     const tenantFindUnique = jest.fn().mockResolvedValue({ id: TENANT_ID, settings });
     const tenantUpdate = jest.fn().mockResolvedValue({ id: TENANT_ID });
     return {
-      prisma: { tenant: { findUnique: tenantFindUnique, update: tenantUpdate } } as unknown as PrismaService,
+      prisma: {
+        tenant: { findUnique: tenantFindUnique, update: tenantUpdate },
+      } as unknown as PrismaService,
       tenantFindUnique,
       tenantUpdate,
     };

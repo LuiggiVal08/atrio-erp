@@ -58,9 +58,7 @@ describe('encryption util (AES-256-GCM)', () => {
   });
 
   it('throws a clear error when APP_ENCRYPTION_KEY is missing', () => {
-    expect(() => encryptSecret('secret')).toThrow(
-      /APP_ENCRYPTION_KEY is not configured/,
-    );
+    expect(() => encryptSecret('secret')).toThrow(/APP_ENCRYPTION_KEY is not configured/);
   });
 
   it('fails clearly when decrypting with a different key', () => {

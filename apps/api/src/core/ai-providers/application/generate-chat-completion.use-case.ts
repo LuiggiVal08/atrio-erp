@@ -117,7 +117,9 @@ export class GenerateChatCompletionUseCase {
 
   private assertValidMessage(message: AIMessage | undefined): void {
     if (!message || !VALID_ROLES.has(message.role) || typeof message.content !== 'string') {
-      throw new AiInvalidChatInputError('AI chat messages must have a valid role and string content');
+      throw new AiInvalidChatInputError(
+        'AI chat messages must have a valid role and string content',
+      );
     }
     this.assertContentLength(message.content);
   }
