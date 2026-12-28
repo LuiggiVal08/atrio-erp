@@ -1,9 +1,12 @@
-import { SummarizeDashboardUseCase } from '@/modules/reports/application/summarize-dashboard.use-case';
-import { DashboardService } from '@/modules/reports/application/dashboard.service';
-import { GenerateChatCompletionUseCase } from '@/core/ai-providers/application/generate-chat-completion.use-case';
-import { AIAssistantFlagService } from '@/core/ai-providers/application/ai-assistant-flag.service';
 import { BusinessMetricsService } from '@/common/metrics/business-metrics.service';
-import { AiAssistantDisabledError, AiNotConfiguredError } from '@/core/ai-providers/domain/ai-errors';
+import { AIAssistantFlagService } from '@/core/ai-providers/application/ai-assistant-flag.service';
+import { GenerateChatCompletionUseCase } from '@/core/ai-providers/application/generate-chat-completion.use-case';
+import {
+  AiAssistantDisabledError,
+  AiNotConfiguredError,
+} from '@/core/ai-providers/domain/ai-errors';
+import { DashboardService } from '@/modules/reports/application/dashboard.service';
+import { SummarizeDashboardUseCase } from '@/modules/reports/application/summarize-dashboard.use-case';
 
 const TENANT_ID = '018f3c1e-8f2b-7c0a-9b1c-2d3e4f5a6b7c';
 
@@ -53,7 +56,9 @@ describe('SummarizeDashboardUseCase', () => {
   it('throws AiAssistantDisabledError and records error metric when flag is disabled', async () => {
     flagService.isEnabled.mockResolvedValue(false);
 
-    await expect(useCase.execute(TENANT_ID, 'all')).rejects.toBeInstanceOf(AiAssistantDisabledError);
+    await expect(useCase.execute(TENANT_ID, 'all')).rejects.toBeInstanceOf(
+      AiAssistantDisabledError,
+    );
     expect(dashboardService.getSummary).not.toHaveBeenCalled();
     expect(chatUseCase.execute).not.toHaveBeenCalled();
     expect(metricsService.observeAIAssistant).toHaveBeenCalledWith(

@@ -2,14 +2,17 @@ import { BullModule, InjectQueue } from '@nestjs/bullmq';
 import { Module, OnModuleInit, OnModuleDestroy, Logger } from '@nestjs/common';
 import { Queue } from 'bullmq';
 
-import { AIProvidersModule } from '@/core/ai-providers/infrastructure/ai-providers.module';
 import { MetricsModule } from '@/common/metrics/metrics.module';
+import { AIAssistantFlagService } from '@/core/ai-providers/application/ai-assistant-flag.service';
+import { GenerateChatCompletionUseCase } from '@/core/ai-providers/application/generate-chat-completion.use-case';
+import { AIProvidersModule } from '@/core/ai-providers/infrastructure/ai-providers.module';
+
 import { DashboardService } from '../application/dashboard.service';
-import { SummarizeDashboardUseCase } from '../application/summarize-dashboard.use-case';
 import { ReportCleanupService } from '../application/report-cleanup.service';
 import { ReportDefinitionService } from '../application/report-definition.service';
 import { ReportExportService } from '../application/report-export.service';
 import { ReportSchedulerService } from '../application/report-scheduler.service';
+import { SummarizeDashboardUseCase } from '../application/summarize-dashboard.use-case';
 import { REPORTS_REPOSITORY } from '../domain/report.repository.interface';
 import { ReportCleanupProcessor } from '../jobs/report-cleanup.processor';
 import { ReportExportProcessor } from '../jobs/report-export.processor';
@@ -20,8 +23,8 @@ import { MinioStorageService } from './minio-storage.service';
 import { PdfGeneratorService } from './pdf-generator.service';
 import { PrismaReportsRepository } from './prisma-reports.repository';
 import { ReportGateway } from './report-gateway';
-import { ReportsController } from './reports.controller';
 import { ReportsAiController } from './reports-ai.controller';
+import { ReportsController } from './reports.controller';
 
 @Module({
   imports: [
@@ -39,6 +42,8 @@ import { ReportsAiController } from './reports-ai.controller';
     PrismaReportsRepository,
     DashboardService,
     SummarizeDashboardUseCase,
+    AIAssistantFlagService,
+    GenerateChatCompletionUseCase,
     ReportExportService,
     ReportDefinitionService,
     ReportSchedulerService,
