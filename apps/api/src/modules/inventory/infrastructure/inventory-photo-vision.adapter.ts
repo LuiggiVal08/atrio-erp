@@ -1,10 +1,12 @@
 import { Injectable, Logger } from '@nestjs/common';
+
 import { AIProviderResolver } from '@/core/ai-providers/application/ai-provider.resolver';
+import { AiInvalidChatInputError, AiProviderError } from '@/core/ai-providers/domain/ai-errors';
+
 import {
-  AiInvalidChatInputError,
-  AiProviderError,
-} from '@/core/ai-providers/domain/ai-errors';
-import { INVENTORY_PHOTO_READ_SCHEMA, InventoryPhotoReadFields } from './inventory-photo-read-schema';
+  INVENTORY_PHOTO_READ_SCHEMA,
+  InventoryPhotoReadFields,
+} from './inventory-photo-read-schema';
 
 const MAX_BUFFER_BYTES = 10 * 1024 * 1024; // 10 MiB
 const ALLOWED_MIME_TYPES = new Set(['image/jpeg', 'image/png', 'image/webp']);

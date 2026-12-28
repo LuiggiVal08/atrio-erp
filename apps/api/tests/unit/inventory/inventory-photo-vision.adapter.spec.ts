@@ -1,8 +1,6 @@
-import {
-  AiInvalidChatInputError,
-  AiProviderError,
-} from '@/core/ai-providers/domain/ai-errors';
 import { AIProviderResolver } from '@/core/ai-providers/application/ai-provider.resolver';
+import { AiInvalidChatInputError, AiProviderError } from '@/core/ai-providers/domain/ai-errors';
+
 import { InventoryPhotoVisionAdapter } from '../../../src/modules/inventory/infrastructure/inventory-photo-vision.adapter';
 
 describe('InventoryPhotoVisionAdapter', () => {

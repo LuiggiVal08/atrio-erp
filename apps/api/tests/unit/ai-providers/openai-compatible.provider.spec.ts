@@ -40,9 +40,9 @@ describe('OpenAICompatibleProvider', () => {
   it('rejects chat() with a controlled error when baseUrl is missing', async () => {
     const provider = new OpenAICompatibleProvider({ provider: 'openai-compatible' });
 
-    await expect(
-      provider.chat({ messages: [{ role: 'user', content: 'hi' }] }),
-    ).rejects.toThrow('AI_VISION_BASE_URL is not configured for openai-compatible provider');
+    await expect(provider.chat({ messages: [{ role: 'user', content: 'hi' }] })).rejects.toThrow(
+      'AI_VISION_BASE_URL is not configured for openai-compatible provider',
+    );
   });
 
   it('rejects vision() with a controlled error when baseUrl is missing', async () => {

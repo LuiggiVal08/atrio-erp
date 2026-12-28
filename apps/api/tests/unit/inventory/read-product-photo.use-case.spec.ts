@@ -1,11 +1,8 @@
-import {
-  AiAssistantDisabledError,
-  AiProviderError,
-} from '@/core/ai-providers/domain/ai-errors';
-import { AIAssistantFlagService } from '@/core/ai-providers/application/ai-assistant-flag.service';
 import { BusinessMetricsService } from '@/common/metrics/business-metrics.service';
-import { InventoryPhotoVisionAdapter } from '@/modules/inventory/infrastructure/inventory-photo-vision.adapter';
+import { AIAssistantFlagService } from '@/core/ai-providers/application/ai-assistant-flag.service';
+import { AiAssistantDisabledError, AiProviderError } from '@/core/ai-providers/domain/ai-errors';
 import { ReadProductPhotoUseCase } from '@/modules/inventory/application/read-product-photo.use-case';
+import { InventoryPhotoVisionAdapter } from '@/modules/inventory/infrastructure/inventory-photo-vision.adapter';
 
 describe('ReadProductPhotoUseCase', () => {
   let useCase: ReadProductPhotoUseCase;

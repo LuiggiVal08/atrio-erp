@@ -5,7 +5,10 @@ import {
   AiNotConfiguredError,
   AiProviderError,
 } from '../../../src/core/ai-providers/domain/ai-errors';
-import { AIProvider, AIVisionResult } from '../../../src/core/ai-providers/domain/ai-provider.interface';
+import {
+  AIProvider,
+  AIVisionResult,
+} from '../../../src/core/ai-providers/domain/ai-provider.interface';
 import { AIProviderVisionAdapter } from '../../../src/modules/invoice-ingestion/infrastructure/ai-provider-vision.adapter';
 
 const TENANT_ID = '018f3c1e-8f2b-7c0a-9b1c-2d3e4f5a6b7c';
@@ -26,7 +29,9 @@ const INVOICE_JSON = {
 };
 
 const makeAdapter = (
-  vision: jest.Mock = jest.fn().mockResolvedValue({ ...VISION_RESULT, text: JSON.stringify(INVOICE_JSON) }),
+  vision: jest.Mock = jest
+    .fn()
+    .mockResolvedValue({ ...VISION_RESULT, text: JSON.stringify(INVOICE_JSON) }),
   resolve: jest.Mock = jest.fn().mockResolvedValue({
     config: { provider: 'openai-compatible' },
     chat: jest.fn(),
@@ -144,9 +149,9 @@ describe('AIProviderVisionAdapter', () => {
 
     const big = Buffer.alloc(10 * 1024 * 1024 + 1, 0);
 
-    await expect(adapter.extract({ ...baseInput, buffer: big, tenantId: TENANT_ID })).rejects.toBeInstanceOf(
-      AiInvalidChatInputError,
-    );
+    await expect(
+      adapter.extract({ ...baseInput, buffer: big, tenantId: TENANT_ID }),
+    ).rejects.toBeInstanceOf(AiInvalidChatInputError);
     expect(resolve).not.toHaveBeenCalled();
   });
 
@@ -161,7 +166,10 @@ describe('AIProviderVisionAdapter', () => {
 
   it.each([
     [new AiNotConfiguredError(), AiNotConfiguredError],
-    [new AiCapabilityUnsupportedError('openai-compatible', 'vision', TENANT_ID), AiCapabilityUnsupportedError],
+    [
+      new AiCapabilityUnsupportedError('openai-compatible', 'vision', TENANT_ID),
+      AiCapabilityUnsupportedError,
+    ],
   ])('propagates %s untouched from the resolver', async (resolverError, errorClass) => {
     const { adapter } = makeAdapter(jest.fn(), jest.fn().mockRejectedValue(resolverError));
 
