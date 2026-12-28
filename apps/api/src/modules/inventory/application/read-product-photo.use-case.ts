@@ -1,7 +1,9 @@
 import { Injectable, Logger } from '@nestjs/common';
-import { AIAssistantFlagService } from '@/core/ai-providers/application/ai-assistant-flag.service';
+
 import { BusinessMetricsService } from '@/common/metrics/business-metrics.service';
+import { AIAssistantFlagService } from '@/core/ai-providers/application/ai-assistant-flag.service';
 import { AiAssistantDisabledError } from '@/core/ai-providers/domain/ai-errors';
+
 import {
   InventoryPhotoVisionAdapter,
   InventoryPhotoVisionResult,

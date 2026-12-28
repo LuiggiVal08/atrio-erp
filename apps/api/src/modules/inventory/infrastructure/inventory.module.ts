@@ -1,10 +1,12 @@
 import { Module } from '@nestjs/common';
-import { AIProvidersModule } from '@/core/ai-providers/infrastructure/ai-providers.module';
+
 import { MetricsModule } from '@/common/metrics/metrics.module';
+import { AIProvidersModule } from '@/core/ai-providers/infrastructure/ai-providers.module';
+
 import { EnrichProductUseCase } from '../application/enrich-product.use-case';
 import { ReadProductPhotoUseCase } from '../application/read-product-photo.use-case';
-import { InventoryPhotoVisionAdapter } from './inventory-photo-vision.adapter';
 import { InventoryAiController } from './inventory-ai.controller';
+import { InventoryPhotoVisionAdapter } from './inventory-photo-vision.adapter';
 import { InventoryController } from './inventory.controller';
 
 @Module({

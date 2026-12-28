@@ -46,7 +46,9 @@ describe('AIAssistantFlagService', () => {
       },
     });
 
-    const result = await service.isEnabled('tenant-1', 'reports', { AI_ASSISTANTS_ENABLED: 'true' });
+    const result = await service.isEnabled('tenant-1', 'reports', {
+      AI_ASSISTANTS_ENABLED: 'true',
+    });
     expect(result).toBe(true);
     expect(prismaMock.tenant.findUnique).toHaveBeenCalledWith({
       where: { id: 'tenant-1' },

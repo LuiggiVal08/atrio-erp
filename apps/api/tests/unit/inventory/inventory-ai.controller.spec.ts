@@ -21,8 +21,8 @@ import {
 } from '@/core/ai-providers/domain/ai-errors';
 import { EnrichProductUseCase } from '@/modules/inventory/application/enrich-product.use-case';
 import { ReadProductPhotoUseCase } from '@/modules/inventory/application/read-product-photo.use-case';
-import { InventoryAiController } from '@/modules/inventory/infrastructure/inventory-ai.controller';
 import { EnrichProductDto } from '@/modules/inventory/infrastructure/dto/enrich-product.dto';
+import { InventoryAiController } from '@/modules/inventory/infrastructure/inventory-ai.controller';
 
 const TENANT_ID = '018f3c1e-8f2b-7c0a-9b1c-2d3e4f5a6b7c';
 const OTHER_TENANT_ID = '018f3c1e-8f2b-7c0a-9b1c-2d3e4f5a6b7d';
@@ -63,8 +63,12 @@ describe('InventoryAiController', () => {
   });
 
   it('exposes POST tenants/:tenantId/inventory/ai/enrich guarded by JWT+RBAC, inventory module, and chat:use permission', () => {
-    expect(Reflect.getMetadata(PATH_METADATA, InventoryAiController)).toBe('tenants/:tenantId/inventory/ai');
-    expect(Reflect.getMetadata(PATH_METADATA, InventoryAiController.prototype.enrich)).toBe('enrich');
+    expect(Reflect.getMetadata(PATH_METADATA, InventoryAiController)).toBe(
+      'tenants/:tenantId/inventory/ai',
+    );
+    expect(Reflect.getMetadata(PATH_METADATA, InventoryAiController.prototype.enrich)).toBe(
+      'enrich',
+    );
     expect(Reflect.getMetadata(METHOD_METADATA, InventoryAiController.prototype.enrich)).toBe(
       RequestMethod.POST,
     );
@@ -81,13 +85,15 @@ describe('InventoryAiController', () => {
   });
 
   it('exposes POST tenants/:tenantId/inventory/ai/photo-read guarded by JWT+RBAC, inventory module, and chat:use permission', () => {
-    expect(Reflect.getMetadata(PATH_METADATA, InventoryAiController.prototype.photoRead)).toBe('photo-read');
+    expect(Reflect.getMetadata(PATH_METADATA, InventoryAiController.prototype.photoRead)).toBe(
+      'photo-read',
+    );
     expect(Reflect.getMetadata(METHOD_METADATA, InventoryAiController.prototype.photoRead)).toBe(
       RequestMethod.POST,
     );
-    expect(Reflect.getMetadata(PERMISSIONS_KEY, InventoryAiController.prototype.photoRead)).toContain(
-      'ai-provider:chat:use',
-    );
+    expect(
+      Reflect.getMetadata(PERMISSIONS_KEY, InventoryAiController.prototype.photoRead),
+    ).toContain('ai-provider:chat:use');
     expect(Reflect.getMetadata(MODULE_KEY, InventoryAiController.prototype.photoRead)).toEqual([
       'inventory',
     ]);
@@ -107,7 +113,11 @@ describe('InventoryAiController', () => {
   it('delegates photo-read to readPhotoUseCase', async () => {
     const { controller, photoReadExecute } = makeController();
     const user = { effectiveTenantId: TENANT_ID, email: 'user@tenant.com' };
-    const file = { buffer: Buffer.from('img'), mimetype: 'image/jpeg', originalname: 'test.jpg' } as any;
+    const file = {
+      buffer: Buffer.from('img'),
+      mimetype: 'image/jpeg',
+      originalname: 'test.jpg',
+    } as any;
 
     const result = await controller.photoRead(TENANT_ID, file, { user });
 
@@ -169,10 +179,7 @@ describe('InventoryAiController', () => {
     [new AiCapabilityUnsupportedError('openai-compatible', 'vision'), ServiceUnavailableException],
     [new AiProviderError('upstream failed'), BadGatewayException],
   ])('maps %s to the expected HTTP exception in photoRead', async (error, expected) => {
-    const { controller } = makeController(
-      jest.fn(),
-      jest.fn().mockRejectedValue(error),
-    );
+    const { controller } = makeController(jest.fn(), jest.fn().mockRejectedValue(error));
     const user = { effectiveTenantId: TENANT_ID, email: 'user@tenant.com' };
     const file = { buffer: Buffer.from('img'), mimetype: 'image/jpeg' } as any;
 

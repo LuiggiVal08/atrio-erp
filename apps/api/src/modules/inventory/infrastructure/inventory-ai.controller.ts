@@ -15,11 +15,13 @@ import {
 } from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
 import { ApiTags, ApiBearerAuth, ApiConsumes, ApiOperation } from '@nestjs/swagger';
+
 import { JwtAuthGuard } from '@/common/auth/jwt-auth.guard';
 import { RbacGuard } from '@/common/auth/rbac.guard';
 import { RequirePermission } from '@/common/auth/require-permission.decorator';
 import { RequireModule } from '@/common/guards/require-module.decorator';
 import { assertTenantAccess } from '@/core/ai-providers/infrastructure/tenant-access.policy';
+
 import { EnrichProductUseCase } from '../application/enrich-product.use-case';
 import { ReadProductPhotoUseCase } from '../application/read-product-photo.use-case';
 import { EnrichProductDto } from './dto/enrich-product.dto';
@@ -97,7 +99,8 @@ export class InventoryAiController {
       if (err.code === 'AI_RATE_LIMIT') throw new HttpException(err.message ?? 'Rate limit exceeded', HttpStatus.TOO_MANY_REQUESTS);
       if (err.code === 'AI_ASSISTANT_DISABLED') throw new ServiceUnavailableException(err.message);
       if (err.code === 'AI_NOT_CONFIGURED') throw new ServiceUnavailableException(err.message);
-      if (err.code === 'AI_CAPABILITY_UNSUPPORTED') throw new ServiceUnavailableException(err.message);
+      if (err.code === 'AI_CAPABILITY_UNSUPPORTED')
+        throw new ServiceUnavailableException(err.message);
       if (err.code === 'AI_PROVIDER_ERROR') throw new BadGatewayException(err.message);
       if (err.code === 'AI_INVALID_CHAT_INPUT') throw new BadRequestException(err.message);
       throw error;

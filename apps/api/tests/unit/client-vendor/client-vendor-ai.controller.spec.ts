@@ -48,22 +48,22 @@ describe('ClientVendorAiController', () => {
     expect(Reflect.getMetadata(PATH_METADATA, ClientVendorAiController)).toBe(
       'tenants/:tenantId/client-vendor/ai',
     );
-    expect(Reflect.getMetadata(PATH_METADATA, ClientVendorAiController.prototype.contactDraft)).toBe(
-      'contact-draft',
-    );
-    expect(Reflect.getMetadata(METHOD_METADATA, ClientVendorAiController.prototype.contactDraft)).toBe(
-      RequestMethod.POST,
-    );
+    expect(
+      Reflect.getMetadata(PATH_METADATA, ClientVendorAiController.prototype.contactDraft),
+    ).toBe('contact-draft');
+    expect(
+      Reflect.getMetadata(METHOD_METADATA, ClientVendorAiController.prototype.contactDraft),
+    ).toBe(RequestMethod.POST);
     expect(Reflect.getMetadata(GUARDS_METADATA, ClientVendorAiController)).toEqual([
       JwtAuthGuard,
       RbacGuard,
     ]);
-    expect(Reflect.getMetadata(PERMISSIONS_KEY, ClientVendorAiController.prototype.contactDraft)).toContain(
-      'ai-provider:chat:use',
-    );
-    expect(Reflect.getMetadata(MODULE_KEY, ClientVendorAiController.prototype.contactDraft)).toEqual([
-      'client-vendor',
-    ]);
+    expect(
+      Reflect.getMetadata(PERMISSIONS_KEY, ClientVendorAiController.prototype.contactDraft),
+    ).toContain('ai-provider:chat:use');
+    expect(
+      Reflect.getMetadata(MODULE_KEY, ClientVendorAiController.prototype.contactDraft),
+    ).toEqual(['client-vendor']);
   });
 
   it('delegates to the use case with tenant id and dto', async () => {

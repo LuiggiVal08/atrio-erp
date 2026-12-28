@@ -1,10 +1,7 @@
 import { Injectable, Logger } from '@nestjs/common';
 
 import { AIProviderResolver } from '@/core/ai-providers/application/ai-provider.resolver';
-import {
-  AiInvalidChatInputError,
-  AiProviderError,
-} from '@/core/ai-providers/domain/ai-errors';
+import { AiInvalidChatInputError, AiProviderError } from '@/core/ai-providers/domain/ai-errors';
 
 import {
   VisionExtractionAdapter,
