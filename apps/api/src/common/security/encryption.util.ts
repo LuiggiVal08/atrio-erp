@@ -50,7 +50,12 @@ export function encryptSecret(plaintext: string): string {
   const cipher = crypto.createCipheriv('aes-256-gcm', key, iv);
   const ciphertext = Buffer.concat([cipher.update(plaintext, 'utf8'), cipher.final()]);
   const authTag = cipher.getAuthTag();
-  return [PAYLOAD_PREFIX, iv.toString('base64'), authTag.toString('base64'), ciphertext.toString('base64')].join('.');
+  return [
+    PAYLOAD_PREFIX,
+    iv.toString('base64'),
+    authTag.toString('base64'),
+    ciphertext.toString('base64'),
+  ].join('.');
 }
 
 /** Decrypts a payload produced by {@link encryptSecret}. Fails clearly on tampering/wrong key. */
@@ -71,7 +76,9 @@ export function decryptSecret(payload: string): string {
     decipher.setAuthTag(authTag);
     return Buffer.concat([decipher.update(ciphertext), decipher.final()]).toString('utf8');
   } catch {
-    throw new EncryptionError('Failed to decrypt secret (wrong APP_ENCRYPTION_KEY or corrupted data)');
+    throw new EncryptionError(
+      'Failed to decrypt secret (wrong APP_ENCRYPTION_KEY or corrupted data)',
+    );
   }
 }
 
