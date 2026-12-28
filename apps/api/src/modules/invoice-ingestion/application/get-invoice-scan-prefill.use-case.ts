@@ -54,9 +54,9 @@ export interface InvoiceScanPrefillPurchaseOrderLineDto {
 
 export interface InvoiceScanPrefillPurchaseOrderDto {
   vendorId?: string;
-  subtotal: number;
-  taxAmount: number;
-  total: number;
+  subtotal: number | null;
+  taxAmount: number | null;
+  total: number | null;
   currency: string;
   issueDate?: string;
   supplierQuoteReference: string;
@@ -84,9 +84,9 @@ export interface InvoiceScanPrefillPurchaseInvoiceDto {
   dueDate: string | null;
   currency: string | null;
   exchangeRate: number | null;
-  subtotal: number;
-  taxAmount: number;
-  total: number;
+  subtotal: number | null;
+  taxAmount: number | null;
+  total: number | null;
   discountAmount: number;
   requiresPurchaseOrder: true;
   lines: InvoiceScanPrefillPurchaseInvoiceLineDto[];
