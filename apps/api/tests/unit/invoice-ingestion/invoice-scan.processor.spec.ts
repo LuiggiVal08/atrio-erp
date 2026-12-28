@@ -85,10 +85,7 @@ const makeHarness = (scanData: InvoiceScanData = makeScanData()): Harness => {
   return { processor, scans, files, storage, vision, normalization, notifications, gateway };
 };
 
-const makeJob = (
-  attempts = 1,
-  attemptsMade = 0,
-): Job<{ scanId: string; tenantId: string }> =>
+const makeJob = (attempts = 1, attemptsMade = 0): Job<{ scanId: string; tenantId: string }> =>
   ({
     data: { scanId: SCAN_ID, tenantId: TENANT_ID },
     opts: { attempts },
@@ -161,8 +158,12 @@ describe('InvoiceScanProcessor', () => {
       SCAN_ID,
       expect.objectContaining({ status: 'PENDING' }),
     );
-    expect(h.notifications.record).toHaveBeenCalledWith(expect.objectContaining({ entityId: SCAN_ID }));
-    expect(h.gateway.emitToTenant).toHaveBeenCalledWith(TENANT_ID, 'invoice-scan.failed', { scanId: SCAN_ID });
+    expect(h.notifications.record).toHaveBeenCalledWith(
+      expect.objectContaining({ entityId: SCAN_ID }),
+    );
+    expect(h.gateway.emitToTenant).toHaveBeenCalledWith(TENANT_ID, 'invoice-scan.failed', {
+      scanId: SCAN_ID,
+    });
   });
 
   it('requeues non-final attempts for retryable provider errors', async () => {

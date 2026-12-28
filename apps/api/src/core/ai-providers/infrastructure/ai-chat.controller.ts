@@ -47,7 +47,8 @@ export class AIChatController {
   @HttpCode(HttpStatus.OK)
   @RequirePermission('ai-provider:chat:use')
   @ApiOperation({
-    summary: 'Generate a non-streaming chat completion with the effective AI provider for the tenant',
+    summary:
+      'Generate a non-streaming chat completion with the effective AI provider for the tenant',
   })
   async chat(
     @Param('tenantId', ParseUUIDPipe) tenantId: string,
