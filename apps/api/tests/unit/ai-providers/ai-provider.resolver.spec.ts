@@ -3,7 +3,10 @@ import {
   AiCapabilityUnsupportedError,
   AiNotConfiguredError,
 } from '../../../src/core/ai-providers/domain/ai-errors';
-import { AIProvider, AIProviderConfig } from '../../../src/core/ai-providers/domain/ai-provider.interface';
+import {
+  AIProvider,
+  AIProviderConfig,
+} from '../../../src/core/ai-providers/domain/ai-provider.interface';
 import { AIProviderRepository } from '../../../src/core/ai-providers/domain/ai-provider.repository.interface';
 import { AIProviderFactory } from '../../../src/core/ai-providers/infrastructure/ai-provider.factory';
 
@@ -43,7 +46,10 @@ describe('AIProviderResolver', () => {
   });
 
   const makeRepository = (config: AIProviderConfig | null): AIProviderRepository =>
-    ({ findByTenant: jest.fn().mockResolvedValue(config), save: jest.fn() }) as unknown as AIProviderRepository;
+    ({
+      findByTenant: jest.fn().mockResolvedValue(config),
+      save: jest.fn(),
+    }) as unknown as AIProviderRepository;
 
   const TENANT_CONFIG: AIProviderConfig = {
     provider: 'openai-compatible',

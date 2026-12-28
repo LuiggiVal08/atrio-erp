@@ -100,7 +100,9 @@ describe('GetInvoiceScanPrefillUseCase', () => {
 
   it('builds a prefill payload from a READY_FOR_REVIEW scan without mutating anything', async () => {
     scans.findById.mockResolvedValue(
-      new InvoiceScan(makeScanData({ normalizedDraft: makeDraft() as unknown as Record<string, unknown> })),
+      new InvoiceScan(
+        makeScanData({ normalizedDraft: makeDraft() as unknown as Record<string, unknown> }),
+      ),
     );
 
     const result = await useCase.execute(TENANT_ID, 'scan-1');
@@ -171,7 +173,7 @@ describe('GetInvoiceScanPrefillUseCase', () => {
     });
     // No PO line carries a warehouse: warehouse selection stays with the caller.
     for (const line of result.purchaseOrder.lines) {
-      expect(line.warehouseId).toBeUndefined();
+      expect(line).not.toHaveProperty('warehouseId');
     }
 
     expect(result.purchaseInvoice).toEqual({
@@ -233,11 +235,19 @@ describe('GetInvoiceScanPrefillUseCase', () => {
 
   it('computes PO totals from lines when draft totals are missing', async () => {
     const draft = makeDraft();
-    draft.totals = { subtotal: null, taxAmount: null, discountAmount: null, withholdingAmount: null, total: null };
+    draft.totals = {
+      subtotal: null,
+      taxAmount: null,
+      discountAmount: null,
+      withholdingAmount: null,
+      total: null,
+    } as any;
     // Only the two lines with qty+price count towards the computed totals.
     draft.lines = draft.lines.slice(0, 2);
     scans.findById.mockResolvedValue(
-      new InvoiceScan(makeScanData({ normalizedDraft: draft as unknown as Record<string, unknown> })),
+      new InvoiceScan(
+        makeScanData({ normalizedDraft: draft as unknown as Record<string, unknown> }),
+      ),
     );
 
     const result = await useCase.execute(TENANT_ID, 'scan-1');

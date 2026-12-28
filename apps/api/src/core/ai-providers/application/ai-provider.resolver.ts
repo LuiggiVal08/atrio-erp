@@ -1,12 +1,17 @@
-import { Inject, Injectable, Logger } from '@nestjs/common';
 import * as crypto from 'crypto';
+
+import { Inject, Injectable, Logger } from '@nestjs/common';
 
 import {
   AiCapabilityUnsupportedError,
   AiNotConfiguredError,
   AICapability,
 } from '../domain/ai-errors';
-import { AIProvider, AIProviderConfig, isAIProviderConfigured } from '../domain/ai-provider.interface';
+import {
+  AIProvider,
+  AIProviderConfig,
+  isAIProviderConfigured,
+} from '../domain/ai-provider.interface';
 import {
   AI_PROVIDER_REPOSITORY,
   AIProviderRepository,
@@ -91,7 +96,11 @@ export class AIProviderResolver {
     return provider;
   }
 
-  private assertCapability(provider: AIProvider, capability: AICapability, tenantId?: string): void {
+  private assertCapability(
+    provider: AIProvider,
+    capability: AICapability,
+    tenantId?: string,
+  ): void {
     const supported = PROVIDER_CAPABILITIES[provider.config.provider];
     if (!supported || !supported.includes(capability)) {
       throw new AiCapabilityUnsupportedError(provider.config.provider, capability, tenantId);
