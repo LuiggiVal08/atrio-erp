@@ -1,11 +1,6 @@
 {
   "$schema": "./node_modules/oxlint/configuration_schema.json",
-  "plugins": [
-    "eslint",
-    "typescript",
-    "unicorn",
-    "oxc"
-  ],
+  "plugins": ["eslint", "typescript", "unicorn", "oxc"],
   "categories": {
     "correctness": "error"
   },
@@ -44,9 +39,7 @@
   },
   "overrides": [
     {
-      "files": [
-        "apps/api/**"
-      ],
+      "files": ["apps/api/**"],
       "env": {
         "node": true
       },
@@ -80,18 +73,11 @@
       }
     },
     {
-      "files": [
-        "apps/web/**"
-      ],
+      "files": ["apps/web/**"],
       "env": {
         "browser": true
       },
-      "plugins": [
-        "react",
-        "jsx-a11y",
-        "import",
-        "vitest"
-      ],
+      "plugins": ["react", "jsx-a11y", "import", "vitest"],
       "rules": {
         "react/immutability": "off",
         "vitest/require-mock-type-parameters": "off",
@@ -138,9 +124,7 @@
       }
     },
     {
-      "files": [
-        "packages/**"
-      ],
+      "files": ["packages/**"],
       "env": {
         "node": true
       }

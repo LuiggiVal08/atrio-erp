@@ -1,4 +1,5 @@
 <!-- SPECKIT START -->
+
 For additional context about technologies to be used, project structure,
 shell commands, and other important information, read the current plan
 at specs/004-b-frontend/plan.md
@@ -23,17 +24,20 @@ at specs/004-b-frontend/plan.md
 ## Project Conventions
 
 ### Branching Strategy
+
 - **main** — production-ready, stable
 - **develop** — integration branch
 - Branch, merge, isolation, and PR requirements are defined in **Flujo de Trabajo de Git y Pull Requests (Estrictamente Obligatorio)**.
 
 ### Commit Convention — Conventional Commits
+
 Format: `type(scope): imperative description in English`
 
 Types: `feat`, `fix`, `chore`, `docs`, `refactor`, `test`, `style`
 Scopes: `api`, `web`, `db`, `docker`, `docs`, `specs`
 
 Examples:
+
 - `feat(api): add document repository with Prisma`
 - `fix(db): remove CLI warnings from migration SQL`
 - `chore(docker): add Dockerfiles for api and web`
@@ -41,12 +45,14 @@ Examples:
 Use `git add -p` to separate unrelated changes into distinct commits.
 
 ### Code Conventions
+
 - **API (NestJS 11 + TypeScript 5.x):** hexagonal architecture (domain/application/infrastructure), `@/` path alias, Prisma ORM, PostgreSQL 16
 - **Web (React 19 + Vite 6):** `@/` path alias, `import.meta.env` for env vars, Tailwind CSS 4
 - Tests: Jest (unit), Supertest (E2E), Vitest (web unit), Playwright (web E2E)
 - TDD mandatory per Constitution Principle III
 
 ### Data Loading & Perceived Performance (Web)
+
 - **`isPending` vs `isFetching`:** use `isPending`/`isLoading` to render skeletons (first load, no data). `isFetching` only drives subtle indicators (refresh button, `refreshing` prop) — never blank the UI on a background refetch or poll.
 - **`keepPreviousData`:** paginated/searchable lists must set `placeholderData: keepPreviousData` so page/filter changes don't blank the grid. Use `listQueryOptions()` from `@/core/lib/query-defaults`.
 - **`staleTime` map (via `query-defaults.ts`):** reference data (`refQueryOptions`) 1h; transactional data (`txQueryOptions`) 30s; list queries (`listQueryOptions`) keep previous data. Never call `queryClient.setQueryData` from inside a `queryFn`.
@@ -56,6 +62,7 @@ Use `git add -p` to separate unrelated changes into distinct commits.
 - **Below-the-fold dashboard sections** mount lazily via `DeferredMount` (IntersectionObserver).
 
 ### Form Architecture (Web)
+
 - All new form views use `@tanstack/react-form` + Zod (Standard Schema), pinned to exact versions. See `specs/architecture/decisions/ADR-0011-web-forms-tanstack.md`.
 - Zod schemas live in `apps/web/src/shared/validation/` and mirror (do not share) the API `class-validator` DTOs. The API remains the source of truth.
 - Bind UI kit components once in `apps/web/src/shared/form/`; never use `<form.Field>` render-props directly in feature views.
@@ -64,6 +71,7 @@ Use `git add -p` to separate unrelated changes into distinct commits.
 - POS, search/filter inputs and `LoginView` are out of scope.
 
 ### Docker Strategy
+
 - `apps/api/Dockerfile`: multi-stage (build + runtime), Node 24 Alpine, Prisma via direct connection for migrations
 - **Note:** `npm ci` in Docker build frequently times out (network issue). Workaround: removed `node_modules/` from `.dockerignore` and use `COPY node_modules ./node_modules/` instead of `RUN npm ci`. Context is ~480MB but builds reliably.
 - `apps/web/Dockerfile`: multi-stage Node 24 Alpine build + Nginx Alpine serve
@@ -71,6 +79,7 @@ Use `git add -p` to separate unrelated changes into distinct commits.
 - API connects through PgBouncer at runtime; migrations run via direct PostgreSQL connection
 
 ### Required API Runtime Verification
+
 For changes to `apps/api/**`, `apps/api/prisma/**`, API-facing configuration, or Docker Compose services that affect the API, verify both code and local runtime before reporting completion:
 
 1. Run the relevant API build/typecheck/tests and Prisma validation when applicable.
@@ -82,6 +91,7 @@ For changes to `apps/api/**`, `apps/api/prisma/**`, API-facing configuration, or
 Include the runtime probe results and any unresolved blocker in the final response, separately from build and test results.
 
 ### PR Workflow
+
 - See **Flujo de Trabajo de Git y Pull Requests (Estrictamente Obligatorio)**.
 - `develop` receives feature/fix/style/refactor/chore PRs via Squash and Merge; `main` receives `develop` or `hotfix/*` PRs via Merge Commit.
 
@@ -90,25 +100,31 @@ Include the runtime probe results and any unresolved blocker in the final respon
 Debes respetar estrictamente la arquitectura de ramas y la separación de responsabilidades en cada tarea:
 
 ### 1. Estructura de Ramas y Estrategia de Merge
+
 - **`main`**: Rama de producción. Solo recibe cambios desde `develop` mediante **Merge Commit** (`--no-ff`) o desde ramas `hotfix/*` urgentes.
 - **`develop`**: Rama de integración. Solo recibe cambios desde ramas `feat/*`, `fix/*`, `style/*`, `refactor/*` o `chore/*` mediante **Squash and Merge**.
 - **Prohibido** hacer commits directos sobre `main` o `develop`.
 
 ### 2. Regla de Separación de Cambios (Aislamiento de Ramas)
+
 Cada rama y cada Pull Request deben tener **un único propósito lógico**. Si estás trabajando en una rama (ej. `feat/fiscal-iva-codes-igtf`) y detectas un error no relacionado, realizas una mejora visual en otro módulo o creas una funcionalidad ajena al alcance actual:
+
 - **NUNCA** mezcles esos cambios en el PR de la rama actual ni crees sub-ramas desde la feature para luego hacer merge de vuelta a ella.
 - Puedes manejar estos cambios fuera de alcance de dos formas según el contexto:
 
 #### Opción A: Extracción inmediata (Recomendada para fixes críticos o dependencias)
+
 1. Guarda los cambios no relacionados con `git stash push -m "<descripción>"`.
 2. Cambia a `develop` (`git checkout develop && git pull origin develop`).
 3. Crea una rama independiente desde `develop` con el prefijo adecuado (`fix/<nombre>`, `style/<nombre>`, `feat/<nombre>`).
-4. Aplica los cambios (`git stash pop`), haz commit siguiendo *Conventional Commits* y sube la rama.
+4. Aplica los cambios (`git stash pop`), haz commit siguiendo _Conventional Commits_ y sube la rama.
 5. Abre su propio Pull Request hacia `develop` para hacer **Squash and Merge**.
 6. Si la rama original (`feat/...`) necesita esos cambios para continuar, regresa a ella y actualiza con `git rebase develop` (o `git merge develop`) una vez integrado el PR.
 
 #### Opción B: Commits atómicos y separación antes del PR (Para no interrumpir el flujo actual)
+
 Si estás en medio de una implementación y no quieres cambiar de rama en ese instante:
+
 1. Mantén los cambios fuera de alcance **strictamente separados en commits atómicos independientes** dentro de la rama actual (nunca mezcles en un mismo commit código de dos módulos o propósitos distintos).
 2. **Antes de abrir el Pull Request de la rama actual hacia `develop`**, extrae esos commits no relacionados:
    - Crea las ramas independientes correspondientes desde `develop` (`fix/<nombre>`, `style/<nombre>`, etc.).
@@ -117,7 +133,9 @@ Si estás en medio de una implementación y no quieres cambiar de rama en ese in
 3. Abre Pull Requests separados hacia `develop` para cada rama.
 
 ### 3. Regla Antes de Hacer Merge: Apertura Obligatoria de Pull Request
+
 Antes de integrar cualquier rama hacia `develop` o `main`, **NO ejecutes el merge directamente**. En su lugar:
+
 1. Verifica que la rama contenga únicamente commits correspondientes a su propósito y esté pusheada al repositorio remoto (`git push -u origin <rama>`).
 2. Crea un Pull Request usando `gh pr create` (o la herramienta CLI/MCP disponible) apuntando a `develop` (o `main` si es release/hotfix).
 3. El cuerpo del Pull Request debe incluir obligatoriamente:
@@ -138,24 +156,31 @@ Antes de integrar cualquier rama hacia `develop` o `main`, **NO ejecutes el merg
 - **Identity Permanence Principle (ADR-0010)**: entities representing a permanent identity (Partner, Employee, Product, etc.) must NEVER directly store temporal/historical states. Everything that changes over time → versioned temporal entity with history. See `specs/architecture/decisions/ADR-0010-identity-permanence.md`
 
 ### Domain State Machines
+
 State machines model only transition legality between statuses. They never contain business rules or side effects.
+
 - StateMachine: defines valid transitions; exposes `canTransition()`, `assertValidTransition()`, `getValidTransitions()`
 - Aggregate: decides when to attempt a transition; maintains domain invariants; updates its status
 - Use Case: orchestrates the operation; coordinates other aggregates; manages transaction; publishes events
 
 ### Rule of Four — Extraction decisions
+
 Do not abstract into shared infrastructure until the pattern appears at least 4 times across the codebase:
+
 - 1st occurrence → implementation
 - 2nd → coincidence
 - 3rd → observe
 - 4th → consider shared infrastructure
-This prevents premature internal framework creation.
+  This prevents premature internal framework creation.
 
 ### Terminal States — ADR required
+
 No terminal state (CANCELLED, VOIDED, REFUNDED, REVERSED, etc.) is added solely because a flow needs it. An ADR must first define its implications on inventory, cash registers, documents, taxes, audit trail, and domain events. A single enum change can break invariants across multiple bounded contexts. (for next planning session)
 
 ### Vertical Slice Pattern
+
 Every new bounded context should include, by convention:
+
 - Aggregate (root entity with identity + invariants)
 - State Machine (via `createStateMachine()`)
 - Repository interface (domain layer)
@@ -171,38 +196,46 @@ Not a framework — a checklist. Deviations require justification.
 These are not rules — they are ideas captured for team discussion.
 
 ### Product Excellence Phase
+
 - Rename next phase from "UX Polish" to "Product Excellence"
 - Core objective: reduce sale time, reduce errors, reduce clicks, improve onboarding, improve perceived performance
 - No new modules — only improve existing flows
 
 ### Metric tracking infrastructure
+
 - Average time per sale tracked weekly
 - Clicks per sale (target: 2 for simple cash sale)
 - "100 Sales Challenge": 3 tiers (A: simple, B: 5 products × 3 methods, C: chaos with errors/offline/cancellations)
 - Persona-based testing: newbie (50 sales), expert (500 sales), admin (2/week)
 
 ### Error recovery
+
 - Gate UX-02 — Production Readiness
 - Scenarios to solve: payment rejected, internet down, printer disconnected, stock changed mid-sale
 - Must work when the environment stops being perfect
 
 ### Field feedback
+
 - Track field feedback separately from observations
 - Example: "cliente pide que el sistema recuerde la última longitud de tubo PVC"
 
 ### UX debt as gate
+
 - Before adding new POS feature, review UX-DEBT.md and resolve any UXD with High/Medium impact in the affected module
 
 ### Document scope rule
+
 - Each spec document must answer exactly one question. If two documents answer the same question, one is redundant.
 
 ### Interaction Layer
+
 - FocusManager, ScannerEngine, KeyboardManager, AudioService form a single `platform/interaction/` capability, not POS-only code.
 - UX-002 renamed from "Scanner Engine" to "Input Layer" to reflect this scope.
 
 ---
 
 ### Alpha-1 Mission
+
 - **Goal**: 100 real sales in a pilot business. Real money, real customers, real pressure.
 - **Gate**: Operational Ready — the business operates a full day without development assistance.
 - **Rule**: No new spec documents. Every new feature must be born from a real sale or a demonstrable client need.
@@ -213,6 +246,7 @@ These are not rules — they are ideas captured for team discussion.
 ## Session 2026-07-08 — Organization Structure + Employment Domain Discovery
 
 ### Completed
+
 - **RC-0 Stabilization**: all 398 tests pass (99 suites), TypeScript compiles cleanly (API + Web), Web Vite build succeeds, 15/15 DB migrations applied
 - **CI/CD**: GitHub Actions pipeline (`.github/workflows/ci.yml`) with parallel API/Web jobs, PostgreSQL + Redis service containers
 - **Toast Service**: replaced `console.log` placeholder in `toast-service.ts` with real Sileo implementation
@@ -222,6 +256,7 @@ These are not rules — they are ideas captured for team discussion.
 - **Employment Domain Discovery (specs/004-employment/)**: 8 spec docs + ADR-0009 (Temporal Relationships) + ADR-0010 (Identity Permanence Principle)
 
 ### Key Decisions
+
 - `Client` and `Vendor` are replaced by `Partner` with `PartnerRole[]` (CUSTOMER, SUPPLIER, PROSPECT, etc.)
 - Business Partners is a **Core Domain** (not a module), lives in `core/business-partners/`
 - Only Business Partners writes to the Partner aggregate; all other contexts read-only
@@ -231,6 +266,7 @@ These are not rules — they are ideas captured for team discussion.
 - Priority order for next features: Business Partners implementation → remaining RC-0 items → future features
 
 ### Key Decisions (Employment)
+
 - **Organization** is a separate bounded context from People (Employee). Structure ≠ personnel.
 - **Employment** (EmploymentRelationship) is the intermediate layer: Employee → Employment → Payroll/Workforce.
 - **EmploymentRelationship** is the aggregate root, NOT Contract. Contracts change within the same relationship.
