@@ -41,6 +41,7 @@ Rationale: Tenant data leaks are catastrophic; complete infrastructure control e
 ### VI. Internationalization (i18n) — Multi-Language from Day One
 
 All user-facing strings MUST be externalized to structured translation files. Hardcoded display text in any language is strictly forbidden. The base languages are:
+
 - **Español (ES)** — primary
 - **English (EN)** — secondary
 
@@ -51,19 +52,20 @@ Rationale: Retrofitting i18n into a mature codebase is prohibitively expensive. 
 
 Modules are independently activatable per tenant. Each module owns its data, routes, and business rules:
 
-| Module | Description |
-|--------|-------------|
-| **Sales** | Quotes, orders, invoicing, POS, returns |
-| **Inventory** | Products, categories, stock, movements, warehouses, lots (future) |
-| **Cash & Payments** | Cash registers, bank accounts, payment methods, fees, references |
-| **Purchasing** | Purchase orders, product receiving, vendor management |
-| **HR / Payroll** (future) | Employees, positions, salaries, payroll |
-| **Multi-Currency** | Secondary currency tracking, exchange rate history |
-| **Advanced Reports** | Sales, inventory, cash, tax, profit analytics |
+| Module                    | Description                                                       |
+| ------------------------- | ----------------------------------------------------------------- |
+| **Sales**                 | Quotes, orders, invoicing, POS, returns                           |
+| **Inventory**             | Products, categories, stock, movements, warehouses, lots (future) |
+| **Cash & Payments**       | Cash registers, bank accounts, payment methods, fees, references  |
+| **Purchasing**            | Purchase orders, product receiving, vendor management             |
+| **HR / Payroll** (future) | Employees, positions, salaries, payroll                           |
+| **Multi-Currency**        | Secondary currency tracking, exchange rate history                |
+| **Advanced Reports**      | Sales, inventory, cash, tax, profit analytics                     |
 
 ## Business Model Support
 
 The platform is designed to serve multiple business types without code changes:
+
 - **Retail / physical stores** — POS, cash registers
 - **Order-based businesses** — quotes → orders → partial deliveries
 - **Service companies** — non-inventory documents, time-based billing
@@ -111,8 +113,8 @@ This Constitution supersedes all other development practices, codebase conventio
 1. A fully documented technical proposal detailing the modification and its systemic impact.
 2. Unanimous review and ratification by the core system maintainers.
 3. An explicit version bump complying with Semantic Versioning (SemVer):
-    - MAJOR: Removal or relaxation of a core architectural principle.
-    - MINOR: Introduction of new foundational components (e.g., i18n, Module Catalog).
-    - PATCH: Wording adjustments, non-semantic clarifications.
+   - MAJOR: Removal or relaxation of a core architectural principle.
+   - MINOR: Introduction of new foundational components (e.g., i18n, Module Catalog).
+   - PATCH: Wording adjustments, non-semantic clarifications.
 
 **Version**: 1.2.0 | **Ratified**: 2026-06-20 | **Last Amended**: 2026-06-20

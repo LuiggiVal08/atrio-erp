@@ -2,86 +2,86 @@
 name: Atrio ERP
 description: Compact, dark-first ERP workspace for fast, keyboard-driven operations
 colors:
-  canvas: "#090909"
-  surface: "#141414"
-  overlay: "#111111"
-  surface-hover: "#1C1C1C"
-  surface-active: "#242424"
-  border: "#262626"
-  border-light: "#333333"
-  accent: "#D4785C"
-  accent-hover: "#C06448"
-  text-primary: "#EDEDED"
-  text-secondary: "#A1A1A1"
-  text-muted: "#6E6E6E"
-  success: "#3DA06B"
-  error: "#D45C5C"
-  warning: "#D4A04A"
-  info: "#5C8DD4"
+  canvas: '#090909'
+  surface: '#141414'
+  overlay: '#111111'
+  surface-hover: '#1C1C1C'
+  surface-active: '#242424'
+  border: '#262626'
+  border-light: '#333333'
+  accent: '#D4785C'
+  accent-hover: '#C06448'
+  text-primary: '#EDEDED'
+  text-secondary: '#A1A1A1'
+  text-muted: '#6E6E6E'
+  success: '#3DA06B'
+  error: '#D45C5C'
+  warning: '#D4A04A'
+  info: '#5C8DD4'
 typography:
   display:
-    fontFamily: "Plus Jakarta Sans, Inter, sans-serif"
-    fontSize: "1.125rem"
+    fontFamily: 'Plus Jakarta Sans, Inter, sans-serif'
+    fontSize: '1.125rem'
     fontWeight: 800
     lineHeight: 1
-    letterSpacing: "-0.02em"
+    letterSpacing: '-0.02em'
   body:
-    fontFamily: "Inter, Helvetica Neue, Arial, sans-serif"
-    fontSize: "14px"
+    fontFamily: 'Inter, Helvetica Neue, Arial, sans-serif'
+    fontSize: '14px'
     fontWeight: 400
     lineHeight: 1.5
   label:
-    fontFamily: "Inter, Helvetica Neue, Arial, sans-serif"
-    fontSize: "0.75rem"
+    fontFamily: 'Inter, Helvetica Neue, Arial, sans-serif'
+    fontSize: '0.75rem'
     fontWeight: 500
     lineHeight: 1.25
   data:
-    fontFamily: "JetBrains Mono, Menlo, monospace"
-    fontSize: "13px"
+    fontFamily: 'JetBrains Mono, Menlo, monospace'
+    fontSize: '13px'
     fontWeight: 500
     lineHeight: 1.25
 rounded:
-  sm: "4px"
-  md: "6px"
-  lg: "8px"
-  xl: "12px"
-  full: "9999px"
+  sm: '4px'
+  md: '6px'
+  lg: '8px'
+  xl: '12px'
+  full: '9999px'
 spacing:
-  compact: "8px"
-  standard: "12px"
-  panel: "16px"
-  section: "24px"
+  compact: '8px'
+  standard: '12px'
+  panel: '16px'
+  section: '24px'
 components:
   button-primary:
-    backgroundColor: "{colors.accent}"
-    textColor: "#FFFFFF"
-    rounded: "{rounded.lg}"
-    padding: "8px 16px"
-    typography: "{typography.label}"
+    backgroundColor: '{colors.accent}'
+    textColor: '#FFFFFF'
+    rounded: '{rounded.lg}'
+    padding: '8px 16px'
+    typography: '{typography.label}'
   button-primary-hover:
-    backgroundColor: "{colors.accent-hover}"
-    textColor: "#FFFFFF"
-    rounded: "{rounded.lg}"
+    backgroundColor: '{colors.accent-hover}'
+    textColor: '#FFFFFF'
+    rounded: '{rounded.lg}'
   button-secondary:
-    backgroundColor: "{colors.surface}"
-    textColor: "{colors.text-secondary}"
-    rounded: "{rounded.lg}"
-    padding: "6px 12px"
+    backgroundColor: '{colors.surface}'
+    textColor: '{colors.text-secondary}'
+    rounded: '{rounded.lg}'
+    padding: '6px 12px'
   nav-item-active:
-    backgroundColor: "rgba(212, 120, 92, 0.12)"
-    textColor: "{colors.accent}"
-    rounded: "{rounded.md}"
-    padding: "8px 12px"
+    backgroundColor: 'rgba(212, 120, 92, 0.12)'
+    textColor: '{colors.accent}'
+    rounded: '{rounded.md}'
+    padding: '8px 12px'
   input:
-    backgroundColor: "{colors.surface}"
-    textColor: "{colors.text-primary}"
-    rounded: "{rounded.lg}"
-    padding: "8px 12px"
+    backgroundColor: '{colors.surface}'
+    textColor: '{colors.text-primary}'
+    rounded: '{rounded.lg}'
+    padding: '8px 12px'
   card:
-    backgroundColor: "{colors.surface}"
-    textColor: "{colors.text-primary}"
-    rounded: "{rounded.lg}"
-    padding: "{spacing.section}"
+    backgroundColor: '{colors.surface}'
+    textColor: '{colors.text-primary}'
+    rounded: '{rounded.lg}'
+    padding: '{spacing.section}'
 ---
 
 ## Overview
@@ -91,6 +91,7 @@ Atrio uses a restrained, operational visual language designed to keep attention 
 **Creative North Star: "The Calm Control Room."**
 
 **Key Characteristics:**
+
 - Dense without feeling cramped
 - Dark-first with tonal surfaces and thin borders
 - Copper accents reserved for active states and primary action
@@ -180,6 +181,7 @@ Dialogs are centered overlays with a short accent edge, translucent scrim, thin 
 ## Do's and Don'ts
 
 ### Do:
+
 - **Do** keep POS and operational tasks keyboard-first.
 - **Do** use muted borders, restrained surfaces, and short transitions.
 - **Do** preserve module, role, and tenant context in the shell.
@@ -187,6 +189,7 @@ Dialogs are centered overlays with a short accent edge, translucent scrim, thin 
 - **Do** provide hover, focus-visible, active, disabled, loading, error, and empty states.
 
 ### Don't:
+
 - **Don't** introduce saturated accent blocks for inactive navigation.
 - **Don't** use display fonts for labels, data, buttons, or form controls.
 - **Don't** replace familiar controls with decorative custom affordances.
