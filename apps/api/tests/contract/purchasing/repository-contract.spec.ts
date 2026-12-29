@@ -22,10 +22,11 @@ describe('Purchasing repository contract', () => {
     ).toBe(false);
   });
 
-  it('registers only the canonical purchasing controllers', () => {
+  it('registers only the canonical purchasing controllers including PurchasingAiController', () => {
     const controllers = Reflect.getMetadata('controllers', PurchasingModule) as Array<any>;
     expect(controllers.map((controller) => controller.name).sort()).toEqual([
       'PriceListController',
+      'PurchasingAiController',
       'PurchasingController',
       'SupplierProductPriceController',
     ]);
