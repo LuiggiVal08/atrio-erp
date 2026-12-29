@@ -8,6 +8,7 @@ import {
   AIVisionInput,
   AIVisionResult,
 } from '../../domain/ai-provider.interface';
+import { aiRequestTimeoutMs } from './ai-timeout.config';
 
 const DEFAULT_MODEL = 'nemotron-3.5-super-vl';
 
@@ -62,7 +63,7 @@ export class OpenAICompatibleProvider implements AIProvider {
     };
 
     const controller = new AbortController();
-    const timeout = setTimeout(() => controller.abort(), 90_000);
+    const timeout = setTimeout(() => controller.abort(), aiRequestTimeoutMs());
     try {
       const response = await fetch(`${this.baseURL()}/chat/completions`, {
         method: 'POST',
@@ -113,7 +114,7 @@ export class OpenAICompatibleProvider implements AIProvider {
     };
 
     const controller = new AbortController();
-    const timeout = setTimeout(() => controller.abort(), 90_000);
+    const timeout = setTimeout(() => controller.abort(), aiRequestTimeoutMs());
     try {
       const response = await fetch(`${this.baseURL()}/chat/completions`, {
         method: 'POST',

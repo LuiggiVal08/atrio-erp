@@ -8,6 +8,7 @@ import {
   AIVisionInput,
   AIVisionResult,
 } from '../../domain/ai-provider.interface';
+import { aiRequestTimeoutMs } from './ai-timeout.config';
 
 const VISION_PROMPT = `Eres un extractor de datos de facturas y recibos.
 Devuelve SOLO un objeto JSON válido, sin markdown ni texto adicional, con esta forma:
@@ -91,7 +92,7 @@ export class GoogleProvider implements AIProvider {
     }
 
     const controller = new AbortController();
-    const timeout = setTimeout(() => controller.abort(), 90_000);
+    const timeout = setTimeout(() => controller.abort(), aiRequestTimeoutMs());
     try {
       const response = await fetch(finalUrl, {
         method: 'POST',

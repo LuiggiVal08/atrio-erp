@@ -1,6 +1,8 @@
 import {
   BadRequestException,
   BadGatewayException,
+  HttpException,
+  HttpStatus,
   Controller,
   Post,
   Body,
@@ -40,6 +42,9 @@ export class ReportsAiController {
       return await this.useCase.execute(tenantId, dto.focus ?? 'all');
     } catch (error) {
       const err = error as { code?: string; message?: string };
+      if (err.code === 'AI_GLOBAL_DISABLED') throw new ServiceUnavailableException(err.message);
+      if (err.code === 'AI_RATE_LIMIT')
+        throw new HttpException(err.message ?? 'Rate limit exceeded', HttpStatus.TOO_MANY_REQUESTS);
       if (err.code === 'AI_ASSISTANT_DISABLED') throw new ServiceUnavailableException(err.message);
       if (err.code === 'AI_NOT_CONFIGURED') throw new ServiceUnavailableException(err.message);
       if (err.code === 'AI_PROVIDER_ERROR') throw new BadGatewayException(err.message);

@@ -20,6 +20,7 @@
 | Análisis SRS vs sistema | [`reference/analisis-srs-vs-sistema.md`](reference/analisis-srs-vs-sistema.md) | Referencia comparativa |
 | Estado migración compras | [`status/purchasing-migration-status.md`](status/purchasing-migration-status.md) | Status (fecha en doc) |
 | Deuda trazabilidad lotes | [`status/lot-traceability-debt.md`](status/lot-traceability-debt.md) | Deuda activa |
+| Guía BYO de proveedores AI | [`reference/ai-provider-byo-guide.md`](reference/ai-provider-byo-guide.md) | Vigente |
 
 ## 2) Taxonomía
 
