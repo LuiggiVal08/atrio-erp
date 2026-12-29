@@ -5,6 +5,8 @@ import { Queue } from 'bullmq';
 import { AuditModule } from '@/common/audit/audit.module';
 import { OperationIdempotencyService } from '@/common/idempotency/operation-idempotency.service';
 import { MetricsModule } from '@/common/metrics/metrics.module';
+import { AIAssistantFlagService } from '@/core/ai-providers/application/ai-assistant-flag.service';
+import { GenerateChatCompletionUseCase } from '@/core/ai-providers/application/generate-chat-completion.use-case';
 import { AIProvidersModule } from '@/core/ai-providers/infrastructure/ai-providers.module';
 import { CashPaymentsModule } from '@/modules/cash-payments/cash-payments.module';
 import { DocumentModule } from '@/modules/document-engine/infrastructure/document.module';
@@ -64,6 +66,8 @@ import { SupplierProductPriceController } from './infrastructure/supplier-produc
     SupplierPaymentPolicyService,
     SupplierProductPriceService,
     CategorizePurchaseLineUseCase,
+    GenerateChatCompletionUseCase,
+    AIAssistantFlagService,
     { provide: PURCHASING_REPOSITORY, useClass: PrismaPurchasingRepository },
     { provide: 'PriceListRepository', useClass: PrismaPriceListRepository },
   ],
