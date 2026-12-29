@@ -1,6 +1,9 @@
 import { Module } from '@nestjs/common';
 
+import { BusinessMetricsService } from '@/common/metrics/business-metrics.service';
 import { MetricsModule } from '@/common/metrics/metrics.module';
+import { AIAssistantFlagService } from '@/core/ai-providers/application/ai-assistant-flag.service';
+import { GenerateChatCompletionUseCase } from '@/core/ai-providers/application/generate-chat-completion.use-case';
 import { AIProvidersModule } from '@/core/ai-providers/infrastructure/ai-providers.module';
 import { BusinessPartnersModule } from '@/core/business-partners/infrastructure/business-partners.module';
 
@@ -25,6 +28,9 @@ import { PartnerToVendorMapper } from './infrastructure/partner-to-vendor.mapper
     ClientInsightsService,
     VendorService,
     DraftContactMessageUseCase,
+    GenerateChatCompletionUseCase,
+    AIAssistantFlagService,
+    BusinessMetricsService,
     PartnerToClientMapper,
     PartnerToVendorMapper,
     { provide: COMPATIBILITY_METRICS_REPOSITORY, useClass: CompatibilityMetricsService },
