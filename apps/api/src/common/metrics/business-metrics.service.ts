@@ -62,13 +62,13 @@ export class BusinessMetricsService {
       buckets: [0.1, 0.3, 0.5, 1, 2, 5, 10],
     });
 
-    this.aiProviderTokensTotal = new promClient.Counter({
+    this.aiProviderTokensTotal = this.getOrCreateCounter('ai_provider_tokens_total', {
       name: 'ai_provider_tokens_total',
       help: 'AI provider tokens consumed',
       labelNames: ['tenant_id', 'type'],
     });
 
-    this.aiGovernanceRejectionsTotal = new promClient.Counter({
+    this.aiGovernanceRejectionsTotal = this.getOrCreateCounter('ai_governance_rejections_total', {
       name: 'ai_governance_rejections_total',
       help: 'AI governance rejections',
       labelNames: ['tenant_id', 'reason'],
