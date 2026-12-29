@@ -54,17 +54,3 @@ export class AiAssistantDisabledError extends AiError {
     super('AI_ASSISTANT_DISABLED', `AI assistant ${assistantKey} is disabled`);
   }
 }
-
-/** AI global kill-switch: disabled across all tenants. */
-export class AiGlobalDisabledError extends AiError {
-  constructor() {
-    super('AI_GLOBAL_DISABLED', 'AI is globally disabled');
-  }
-}
-
-/** Per-tenant rate limit exceeded. */
-export class AiRateLimitError extends AiError {
-  constructor(limit: number) {
-    super('AI_RATE_LIMIT_EXCEEDED', `AI rate limit of ${limit} per minute exceeded`);
-  }
-}
