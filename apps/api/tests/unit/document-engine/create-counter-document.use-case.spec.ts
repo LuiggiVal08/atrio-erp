@@ -73,6 +73,9 @@ describe('CreateCounterDocumentUseCase', () => {
       documentEvent: {
         create: jest.fn(),
       },
+      documentSequence: {
+        upsert: jest.fn(),
+      },
     };
     useCase = new CreateCounterDocumentUseCase(
       repository,
@@ -91,6 +94,9 @@ describe('CreateCounterDocumentUseCase', () => {
       },
       documentEvent: {
         create: jest.fn().mockResolvedValue({}),
+      },
+      documentSequence: {
+        upsert: jest.fn(),
       },
     };
     prisma.$transaction.mockImplementation((fn: any) => fn(tx));
@@ -120,6 +126,9 @@ describe('CreateCounterDocumentUseCase', () => {
     const tx = {
       document: { create: jest.fn().mockResolvedValue(createdDoc) },
       documentEvent: { create: jest.fn().mockResolvedValue({}) },
+      documentSequence: {
+        upsert: jest.fn(),
+      },
     };
     prisma.$transaction.mockImplementation((fn: any) => fn(tx));
 

@@ -11,6 +11,7 @@ export class SalesReturn {
     public readonly returnedAt: Date,
     public readonly createdAt: Date,
     public readonly updatedAt: Date,
+    public readonly deletedAt?: Date,
     public readonly reasonCode?: string,
     public readonly productCondition?: string,
     public readonly destination?: string,

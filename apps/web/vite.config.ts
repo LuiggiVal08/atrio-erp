@@ -30,6 +30,11 @@ export default defineConfig({
     host: '0.0.0.0',
     port: 5173,
     strictPort: true,
+    hmr: {
+      clientPort: 5173,
+      protocol: 'ws',
+      overlay: false,
+    },
     proxy: {
       '/api': {
         target: process.env.VITE_API_PROXY || 'http://localhost:3000',

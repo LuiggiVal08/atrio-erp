@@ -24,6 +24,7 @@ export interface SupplierProductPriceRecordInput {
   source: 'MANUAL' | 'INVOICE';
   lastPurchaseDate?: Date;
   validFrom: Date;
+  minQuantity?: number | null;
   createdBy: string;
 }
 
@@ -61,6 +62,7 @@ export function toInvoiceSupplierPriceInput(
     currency: input.currency,
     unitCost: input.unitPrice,
     source: 'INVOICE',
+    minQuantity: null,
     lastPurchaseDate: date,
     validFrom: date,
     createdBy: input.userId,

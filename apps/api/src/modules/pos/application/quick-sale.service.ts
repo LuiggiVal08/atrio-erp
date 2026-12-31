@@ -853,7 +853,9 @@ export class QuickSaleService {
         assertPriceMargin({
           unitPrice: catalogUnitPrice,
           costPrice: Number(product.costPrice ?? 0),
-          minMarginPercent: product.minMarginPercent ?? product.category?.minMarginPercent,
+          minMarginPercent: Number(
+            product.minMarginPercent ?? product.category?.minMarginPercent ?? 0,
+          ),
           overrideReason: item.priceOverrideReason,
           approvedByUserId: item.approvedByUserId,
         });

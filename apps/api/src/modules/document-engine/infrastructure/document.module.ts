@@ -96,6 +96,7 @@ export const DOCUMENT_EVENT_EMITTER = 'DOCUMENT_EVENT_EMITTER';
     SubmitDocumentUseCase,
     ApproveDocumentUseCase,
     TransitionDocumentUseCase,
+    CreateCounterDocumentUseCase,
   ],
 })
 export class DocumentModule {}

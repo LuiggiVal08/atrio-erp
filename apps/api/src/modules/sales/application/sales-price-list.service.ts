@@ -48,7 +48,7 @@ export class SalesPriceListService {
         priceListId: list.id,
         productId: input.productId,
         AND: [
-          { OR: [{ minQuantity: null }, { minQuantity: { lte: input.quantity } }] },
+          { OR: [{ minQuantity: { equals: null } }, { minQuantity: { lte: input.quantity } }] },
           { OR: [{ validFrom: null }, { validFrom: { lte: date } }] },
           { OR: [{ validTo: null }, { validTo: { gte: date } }] },
         ],

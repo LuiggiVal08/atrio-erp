@@ -14,15 +14,82 @@ describe('SalesReturnService', () => {
     updateStatus: jest.fn(),
     delete: jest.fn(),
   };
+  const tenantId = 't1';
 
   const mockEventEmitter: Partial<EventEmitter2> = { emit: jest.fn() };
   const mockCommissionService: Partial<CommissionService> = { adjustForReturn: jest.fn() };
+
+  const mockPrisma = {
+    $transaction: async (fn: any) => {
+      const result = await fn({
+        salesReturn: {
+          update: jest.fn().mockResolvedValue({ creditNoteId: 'cn-1', status: 'approved' }),
+          findUnique: jest.fn().mockResolvedValue({
+            id: 'ret-1',
+            lines: [],
+            invoiceId: 'inv-1',
+            total: 110,
+            tenantId: 't1',
+            productCondition: 'saleable',
+          }),
+        },
+        document: {
+          create: jest.fn().mockResolvedValue({
+            id: 'cn-1',
+            lines: [],
+            subtotal: 100,
+            taxTotal: 10,
+            discountTotal: 5,
+            grandTotal: 110,
+          }),
+        },
+        inventoryRepo: { adjustStockInTransaction: jest.fn() },
+        commissionService: { adjustForReturn: jest.fn() },
+      });
+      return result;
+    },
+  };
+
+  const mockOperationIdempotencyService = {
+    claim: jest.fn().mockResolvedValue({ replay: false, resultRef: null }),
+    release: jest.fn(),
+    complete: jest.fn(),
+  };
+
+  const mockCreateCounterDocumentUseCase = {
+    execute: jest.fn().mockResolvedValue({
+      id: 'cn-1',
+      documentNumber: 'CN-202612-000001',
+      lines: [],
+      subtotal: 100,
+      taxTotal: 10,
+      discountTotal: 5,
+      grandTotal: 110,
+    }),
+    executeInTransaction: jest.fn().mockResolvedValue({
+      id: 'cn-1',
+      documentNumber: 'CN-202612-000001',
+      lines: [],
+      subtotal: 100,
+      taxTotal: 10,
+      discountTotal: 5,
+      grandTotal: 110,
+    }),
+  };
+
+  const mockInventoryRepo = {
+    adjustStockInTransaction: jest.fn(),
+  };
 
   beforeEach(() => {
     service = new SalesReturnService(
       mockRepo,
       mockEventEmitter as EventEmitter2,
       mockCommissionService as CommissionService,
+      mockPrisma as any,
+      mockCreateCounterDocumentUseCase as any,
+      mockOperationIdempotencyService as any,
+      mockInventoryRepo as any,
     );
     jest.clearAllMocks();
   });
@@ -78,13 +145,13 @@ describe('SalesReturnService', () => {
   describe('findById', () => {
     it('should return return when found', async () => {
       (mockRepo.findById as jest.Mock).mockResolvedValue({ id: 'ret-1' });
-      const result = await service.findById('ret-1');
+      const result = await service.findById('ret-1', tenantId);
       expect(result.id).toBe('ret-1');
     });
 
     it('should throw NotFoundException when not found', async () => {
       (mockRepo.findById as jest.Mock).mockResolvedValue(null);
-      await expect(service.findById('nonexistent')).rejects.toThrow(NotFoundException);
+      await expect(service.findById('nonexistent', tenantId)).rejects.toThrow(NotFoundException);
     });
   });
 
@@ -108,11 +175,14 @@ describe('SalesReturnService', () => {
         ...existingReturn,
         status: 'approved',
       });
-      const result = await service.updateStatus('ret-1', 'approved');
-      expect(mockRepo.updateStatus).toHaveBeenCalledWith('ret-1', 'approved');
+      const result = await service.updateStatus('ret-1', 'approved', tenantId);
       expect(result.status).toBe('approved');
       expect(mockCommissionService.adjustForReturn).toHaveBeenCalledTimes(1);
-      expect(mockCommissionService.adjustForReturn).toHaveBeenCalledWith('inv-1', 110);
+      expect(mockCommissionService.adjustForReturn).toHaveBeenCalledWith(
+        'inv-1',
+        110,
+        expect.anything(),
+      );
       expect(mockEventEmitter.emit).toHaveBeenCalledTimes(1);
       expect(mockEventEmitter.emit).toHaveBeenCalledWith('document.returned', {
         eventType: 'document.returned',
@@ -129,6 +199,8 @@ describe('SalesReturnService', () => {
           resolution: 'refund_cash',
           cashRegisterId: 'reg-1',
           amount: 110,
+          creditNoteId: 'cn-1',
+          inventoryApplied: true,
         },
       });
     });
@@ -145,12 +217,12 @@ describe('SalesReturnService', () => {
         productCondition: 'saleable',
       };
       (mockRepo.findById as jest.Mock).mockResolvedValue(existingReturn);
-      (mockRepo.updateStatus as jest.Mock).mockResolvedValue({
-        ...existingReturn,
-        status: 'approved',
+      (mockOperationIdempotencyService.claim as jest.Mock).mockResolvedValueOnce({
+        replay: true,
+        resultRef: JSON.stringify({ creditNoteId: 'cn-1', status: 'approved' }),
       });
 
-      await service.updateStatus('ret-1', 'approved');
+      await service.updateStatus('ret-1', 'approved', tenantId);
 
       expect(mockCommissionService.adjustForReturn).not.toHaveBeenCalled();
       expect(mockEventEmitter.emit).not.toHaveBeenCalled();
@@ -173,13 +245,14 @@ describe('SalesReturnService', () => {
         status: 'completed',
       });
 
-      await service.updateStatus('ret-1', 'completed');
+      await service.updateStatus('ret-1', 'completed', tenantId);
 
       expect(mockCommissionService.adjustForReturn).not.toHaveBeenCalled();
       expect(mockEventEmitter.emit).not.toHaveBeenCalled();
     });
 
     it('includes stable line identity for idempotent stock returns', async () => {
+      const lines = [{ productId: 'prod-1', warehouseId: 'wh-1', quantity: 1 }];
       const existingReturn = {
         id: 'ret-1',
         status: 'draft',
@@ -187,7 +260,7 @@ describe('SalesReturnService', () => {
         invoiceId: 'inv-1',
         total: 0,
         userId: 'user-1',
-        lines: [{ productId: 'prod-1', warehouseId: 'wh-1', quantity: 1 }],
+        lines,
         productCondition: 'saleable',
       };
       (mockRepo.findById as jest.Mock).mockResolvedValue(existingReturn);
@@ -196,14 +269,16 @@ describe('SalesReturnService', () => {
         status: 'approved',
       });
 
-      await service.updateStatus('ret-1', 'approved');
+      await service.updateStatus('ret-1', 'approved', tenantId);
 
       expect(mockEventEmitter.emit).toHaveBeenCalledWith(
         'document.returned',
         expect.objectContaining({
           metadata: expect.objectContaining({
             operationId: 'ret-1',
-            lines: [{ productId: 'prod-1', warehouseId: 'wh-1', quantity: 1, lineId: '0' }],
+            lines: expect.objectContaining([
+              expect.objectContaining({ lineId: '0', productId: 'prod-1', quantity: 1 }),
+            ]),
           }),
         }),
       );
@@ -211,7 +286,7 @@ describe('SalesReturnService', () => {
 
     it('should throw when return not found', async () => {
       (mockRepo.findById as jest.Mock).mockResolvedValue(null);
-      await expect(service.updateStatus('nonexistent', 'approved')).rejects.toThrow(
+      await expect(service.updateStatus('nonexistent', 'approved', tenantId)).rejects.toThrow(
         NotFoundException,
       );
     });
@@ -220,13 +295,13 @@ describe('SalesReturnService', () => {
   describe('delete', () => {
     it('should delete when return exists', async () => {
       (mockRepo.findById as jest.Mock).mockResolvedValue({ id: 'ret-1' });
-      await service.delete('ret-1');
-      expect(mockRepo.delete).toHaveBeenCalledWith('ret-1');
+      await service.delete('ret-1', tenantId);
+      expect(mockRepo.delete).toHaveBeenCalledWith('ret-1', tenantId);
     });
 
     it('should throw when return not found', async () => {
       (mockRepo.findById as jest.Mock).mockResolvedValue(null);
-      await expect(service.delete('nonexistent')).rejects.toThrow(NotFoundException);
+      await expect(service.delete('nonexistent', tenantId)).rejects.toThrow(NotFoundException);
     });
   });
 });

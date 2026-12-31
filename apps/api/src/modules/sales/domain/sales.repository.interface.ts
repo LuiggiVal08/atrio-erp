@@ -44,10 +44,10 @@ export interface UpdateOrderData {
 export interface SalesRepository {
   createOrder(data: CreateOrderData): Promise<SalesOrder>;
   findOrdersByTenant(tenantId: string): Promise<SalesOrder[]>;
-  findOrderById(id: string): Promise<SalesOrder | null>;
+  findOrderById(id: string, tenantId?: string): Promise<SalesOrder | null>;
   updateOrderStatus(id: string, status: SalesOrderStatus | string): Promise<SalesOrder>;
   updateOrder(id: string, data: UpdateOrderData): Promise<SalesOrder>;
-  deleteOrder(id: string): Promise<void>;
+  deleteOrder(id: string, tenantId?: string): Promise<void>;
   addLine(saleId: string, line: CreateOrderLineData, lineNumber: number): Promise<SalesOrder>;
   removeLine(saleId: string, lineId: string): Promise<SalesOrder>;
   updateLineQuantity(
@@ -75,7 +75,7 @@ export interface SalesRepository {
     creditDueDate?: Date | null;
   }): Promise<SalesInvoice>;
   findInvoicesByTenant(tenantId: string): Promise<SalesInvoice[]>;
-  findInvoiceById(id: string): Promise<SalesInvoice | null>;
+  findInvoiceById(id: string, tenantId?: string): Promise<SalesInvoice | null>;
   updateInvoiceStatus(id: string, status: string): Promise<SalesInvoice>;
   updateInvoice(
     id: string,
@@ -89,6 +89,6 @@ export interface SalesRepository {
       notes: string | null;
     }>,
   ): Promise<SalesInvoice>;
-  deleteInvoice(id: string): Promise<void>;
+  deleteInvoice(id: string, tenantId?: string): Promise<void>;
   payInvoice(id: string, paymentMethodId: string): Promise<SalesInvoice>;
 }

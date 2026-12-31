@@ -102,7 +102,7 @@ export class OperationalAlertsService {
     );
     for (const point of reorderPoints) {
       const quantity = quantities.get(`${point.productId}:${point.warehouseId}`) ?? 0;
-      if (quantity >= point.minQuantity) continue;
+      if (quantity >= Number(point.minQuantity)) continue;
       const isOut = quantity <= 0;
       inputs.push({
         tenantId,

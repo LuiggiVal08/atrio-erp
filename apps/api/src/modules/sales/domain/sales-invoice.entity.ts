@@ -21,6 +21,7 @@ export class SalesInvoice {
     public readonly advanceAppliedTotal: number = 0,
     public readonly receivableTotal: number = 0,
     public readonly creditDueDate: Date | null = null,
+    public readonly fiscalStatus: string | null = null,
   ) {}
 
   get payableTotal(): number {

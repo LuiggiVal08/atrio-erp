@@ -77,6 +77,9 @@ export class StockEventHandler {
   }) {
     const lines = payload.metadata?.lines || [];
     if (payload.documentType === 'sales_return') {
+      if (payload.metadata?.inventoryApplied === true) {
+        return;
+      }
       const condition = payload.metadata?.productCondition ?? 'saleable';
       if (condition !== 'saleable') {
         this.logger.log(

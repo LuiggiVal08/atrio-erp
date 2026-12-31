@@ -355,15 +355,17 @@ export class PrismaPurchasingRepository implements IPurchasingRepository {
 
   async findOrdersByTenant(tenantId: string): Promise<PurchaseOrder[]> {
     const records = await this.prisma.purchaseOrder.findMany({
-      where: { tenantId },
+      where: { tenantId, deletedAt: null },
       orderBy: { createdAt: 'desc' },
     });
     const names = await this.findVendorNames(records.map((r) => r.vendorId));
     return records.map((r) => this.map(r, names.get(r.vendorId)));
   }
 
-  async findOrderById(id: string): Promise<PurchaseOrder | null> {
-    const r = await this.prisma.purchaseOrder.findUnique({ where: { id } });
+  async findOrderById(id: string, tenantId: string): Promise<PurchaseOrder | null> {
+    const r = await this.prisma.purchaseOrder.findUnique({
+      where: { id, deletedAt: null, tenantId },
+    });
     if (!r) return null;
     return this.mapWithVendorName(r);
   }
@@ -428,8 +430,11 @@ export class PrismaPurchasingRepository implements IPurchasingRepository {
     return this.mapWithVendorName(r);
   }
 
-  async deleteOrder(id: string): Promise<void> {
-    await this.prisma.purchaseOrder.deleteMany({ where: { id } });
+  async deleteOrder(id: string, _tenantId: string): Promise<void> {
+    await this.prisma.purchaseOrder.updateMany({
+      where: { id, deletedAt: null },
+      data: { deletedAt: new Date() },
+    });
   }
 
   async createReturn(data: any): Promise<PurchaseReturn> {
@@ -482,14 +487,16 @@ export class PrismaPurchasingRepository implements IPurchasingRepository {
 
   async findReturnsByTenant(tenantId: string): Promise<PurchaseReturn[]> {
     const records = await this.prisma.purchaseReturn.findMany({
-      where: { tenantId },
+      where: { tenantId, deletedAt: null },
       orderBy: { createdAt: 'desc' },
     });
     return records.map((r) => this.mapReturn(r));
   }
 
-  async findReturnById(id: string): Promise<PurchaseReturn | null> {
-    const r = await this.prisma.purchaseReturn.findUnique({ where: { id } });
+  async findReturnById(id: string, tenantId: string): Promise<PurchaseReturn | null> {
+    const r = await this.prisma.purchaseReturn.findUnique({
+      where: { id, deletedAt: null, tenantId },
+    });
     if (!r) return null;
     return this.mapReturn(r);
   }
@@ -499,8 +506,11 @@ export class PrismaPurchasingRepository implements IPurchasingRepository {
     return this.mapReturn(r);
   }
 
-  async deleteReturn(id: string): Promise<void> {
-    await this.prisma.purchaseReturn.deleteMany({ where: { id } });
+  async deleteReturn(id: string, _tenantId: string): Promise<void> {
+    await this.prisma.purchaseReturn.updateMany({
+      where: { id, deletedAt: null },
+      data: { deletedAt: new Date() },
+    });
   }
 
   async findOrderLines(
@@ -1255,6 +1265,7 @@ export class PrismaPurchasingRepository implements IPurchasingRepository {
           productId: record.productId,
           currency: record.currency,
           unitCost: record.unitCost,
+          minQuantity: record.minQuantity ?? null,
           validFrom: record.validFrom,
           lastPurchaseDate: record.lastPurchaseDate,
           source: record.source,
@@ -1262,6 +1273,7 @@ export class PrismaPurchasingRepository implements IPurchasingRepository {
         },
         update: {
           unitCost: record.unitCost,
+          minQuantity: record.minQuantity ?? null,
           validFrom: record.validFrom,
           lastPurchaseDate: record.lastPurchaseDate,
           source: record.source,

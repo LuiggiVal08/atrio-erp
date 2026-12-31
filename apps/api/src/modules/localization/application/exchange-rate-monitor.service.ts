@@ -99,8 +99,12 @@ export class ExchangeRateMonitorService {
             select: { rate: true, date: true },
           });
           hasSavedRate = Boolean(previous);
-          previousRate = previous?.rate;
-          if (previous && (quoteDate < previous.date || quote.rate === previous.rate)) continue;
+          previousRate = previous?.rate != null ? Number(previous?.rate) : undefined;
+          if (
+            previous &&
+            (quoteDate < previous.date || Number(quote.rate) === Number(previous.rate))
+          )
+            continue;
         }
 
         const detected = !lastNotification && !hasSavedRate;

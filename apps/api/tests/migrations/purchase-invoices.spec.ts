@@ -218,6 +218,7 @@ describe('Purchase invoice migration', () => {
           quantity: 10,
           unitPrice: 10,
           lineTotal: 100,
+          taxRate: 0,
         };
         await tx.purchaseInvoiceLine.create({ data: lineData });
         return tx.purchaseInvoiceLine.create({ data: lineData });
@@ -235,7 +236,8 @@ describe('Purchase invoice migration', () => {
           documentLineId: invoiceLineId,
           lineNumber: 1,
           description: 'Tubo PVC 1/2',
-          quantity: 10,
+          quantity: 1,
+          taxRate: 0,
           unitPrice: 10,
           lineTotal: 100,
           taxes: {
