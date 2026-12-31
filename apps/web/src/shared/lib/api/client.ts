@@ -17,7 +17,7 @@ let refreshPromise: Promise<string> | null = null;
 
 export function refreshAccessToken(): Promise<string> {
   if (!refreshPromise) {
-    refreshPromise = api
+    refreshPromise = axios
       .post<{ accessToken: string }>(resolveApiUrl('/auth/refresh'), null, {
         withCredentials: true,
         timeout: 10000,
