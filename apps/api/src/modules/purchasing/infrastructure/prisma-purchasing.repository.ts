@@ -430,7 +430,7 @@ export class PrismaPurchasingRepository implements IPurchasingRepository {
     return this.mapWithVendorName(r);
   }
 
-  async deleteOrder(id: string, tenantId: string): Promise<void> {
+  async deleteOrder(id: string, _tenantId: string): Promise<void> {
     await this.prisma.purchaseOrder.updateMany({
       where: { id, deletedAt: null },
       data: { deletedAt: new Date() },
@@ -506,7 +506,7 @@ export class PrismaPurchasingRepository implements IPurchasingRepository {
     return this.mapReturn(r);
   }
 
-  async deleteReturn(id: string, tenantId: string): Promise<void> {
+  async deleteReturn(id: string, _tenantId: string): Promise<void> {
     await this.prisma.purchaseReturn.updateMany({
       where: { id, deletedAt: null },
       data: { deletedAt: new Date() },

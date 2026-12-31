@@ -89,12 +89,12 @@ export class CreateCounterDocumentUseCase {
       };
     });
 
-    const totals = calculateDocumentTotals(lineCalculations);
-    const prefix = COUNTER_PREFIXES[dto.counterDocumentType] || 'CN';
+    const _totals = calculateDocumentTotals(lineCalculations);
+    const _prefix = COUNTER_PREFIXES[dto.counterDocumentType] || 'CN';
     const date = new Date();
-    const y = date.getFullYear();
-    const m = String(date.getMonth() + 1).padStart(2, '0');
-    const d = String(date.getDate()).padStart(2, '0');
+    const _y = date.getFullYear();
+    const _m = String(date.getMonth() + 1).padStart(2, '0');
+    const _d = String(date.getDate()).padStart(2, '0');
 
     const counterDoc = await this.prisma.$transaction(
       (tx) => this.executeInTransaction(originalDocumentId, dto, ctx, tx),
