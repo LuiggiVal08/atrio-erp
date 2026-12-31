@@ -3,11 +3,12 @@ import type { InternalAxiosRequestConfig } from 'axios';
 
 import { useAuthStore } from '@/core/auth/store';
 import { useTenantStore } from '@/core/tenant/store';
+import { API_BASE_URL, resolveApiUrl } from '@/shared/lib/api/config';
 
 type RetriableRequestConfig = InternalAxiosRequestConfig & { _authRetried?: boolean };
 
 const api = axios.create({
-  baseURL: import.meta.env.VITE_API_URL || '/api/v1',
+  baseURL: API_BASE_URL,
   timeout: 15000,
   withCredentials: true,
 });
@@ -16,12 +17,11 @@ let refreshPromise: Promise<string> | null = null;
 
 export function refreshAccessToken(): Promise<string> {
   if (!refreshPromise) {
-    refreshPromise = axios
-      .post<{ accessToken: string }>(
-        `${import.meta.env.VITE_API_URL || '/api/v1'}/auth/refresh`,
-        null,
-        { withCredentials: true, timeout: 10000 },
-      )
+    refreshPromise = api
+      .post<{ accessToken: string }>(resolveApiUrl('/auth/refresh'), null, {
+        withCredentials: true,
+        timeout: 10000,
+      })
       .then(({ data }) => {
         if (!data.accessToken) throw new Error('Refresh response did not include an access token');
         useAuthStore.getState().setToken(data.accessToken);

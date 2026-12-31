@@ -58,15 +58,13 @@ services:
     ports:
       - '5173:5173'
     environment:
-      - VITE_API_URL=http://localhost:3000/api/v1
       - VITE_API_PROXY=http://api:3000
       - VITE_WS_PROXY=ws://api:3000
       - VITE_CARTO_API_KEY=${VITE_CARTO_API_KEY:-}
+      - VITE_WATCH_USE_POLLING=${VITE_WATCH_USE_POLLING:-false}
     volumes:
       - ./apps/web:/app
-      - /app/node_modules
-      - /app/dist
-      - /app/.vite
+      - web_node_modules:/app/node_modules
     restart: unless-stopped
     depends_on:
       - api
@@ -74,3 +72,6 @@ services:
   redis:
     ports:
       - '6379:6379'
+
+volumes:
+  web_node_modules:

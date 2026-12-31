@@ -1,6 +1,8 @@
 import { Download, Trash2, FileText, Loader2 } from 'lucide-react';
 import { useState } from 'react';
 
+import { API_BASE_URL } from '@/shared/lib/api/config';
+
 import { useHistory, useDownloadHistory, useDeleteHistory } from '../hooks/useReports';
 
 const reportTypeLabels: Record<string, string> = {
@@ -18,18 +20,15 @@ const formatLabels: Record<string, string> = {
   CSV: 'CSV',
 };
 
-const API_BASE = import.meta.env.VITE_API_URL || 'http://localhost:3000/api/v1';
+const API_BASE = API_BASE_URL;
 
 export function toAbsoluteDownloadUrl(url: string): string {
   if (/^https?:\/\//i.test(url)) return url;
+  const base = new URL(API_BASE, window.location.origin).toString().replace(/\/+$/, '');
   if (url.startsWith('/api/')) {
-    try {
-      return new URL(url, API_BASE).toString();
-    } catch {
-      return url;
-    }
+    return new URL(url, base).toString();
   }
-  return `${API_BASE.replace(/\/$/, '')}/${url.replace(/^\//, '')}`;
+  return `${base}/${url.replace(/^\//, '')}`;
 }
 
 export function ReportHistoryView() {
