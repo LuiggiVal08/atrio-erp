@@ -27,12 +27,16 @@ export default defineConfig({
     chunkSizeWarningLimit: 750,
   },
   server: {
+    watch: { usePolling: process.env.VITE_WATCH_USE_POLLING === 'true', interval: 1000 },
     host: '0.0.0.0',
     port: 5173,
     strictPort: true,
     hmr: {
+      host: 'localhost',
+      port: 5173,
       clientPort: 5173,
       protocol: 'ws',
+      path: '/__vite_hmr',
       overlay: false,
     },
     proxy: {
