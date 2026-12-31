@@ -16,6 +16,7 @@ import { useState, FormEvent, useCallback, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 
 import { useTenantStore } from '@/core/tenant/store';
+import { resolveApiUrl } from '@/shared/lib/api/config';
 import { BrandLockup } from '@/shared/ui/BrandLockup';
 
 import { useAuthStore } from './store';
@@ -60,7 +61,10 @@ export function LoginView() {
       setSlugChecking(true);
       try {
         const res = await fetch(
-          `/api/v1/admin/tenants/check-slug?slug=${encodeURIComponent(slug)}`,
+          resolveApiUrl('/admin/tenants/check-slug?slug=' + encodeURIComponent(slug)),
+          {
+            credentials: 'include',
+          },
         );
         if (res.ok) {
           const data = await res.json();
@@ -139,10 +143,11 @@ export function LoginView() {
     setError('');
     setLoading(true);
     try {
-      const res = await fetch('/api/v1/auth/login', {
+      const res = await fetch(resolveApiUrl('/auth/login'), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ email, password, tenant }),
+        credentials: 'include',
       });
       if (!res.ok) {
         const err = await res.json().catch(() => ({

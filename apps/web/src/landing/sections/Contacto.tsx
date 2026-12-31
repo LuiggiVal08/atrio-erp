@@ -1,6 +1,8 @@
 import { Send } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
 
+import { resolveApiUrl } from '@/shared/lib/api/config';
+
 import type { Locale } from './types';
 
 function Reveal({
@@ -83,10 +85,11 @@ export function Contacto({ locale }: { locale: Locale }) {
       const controller = new AbortController();
       const timeout = setTimeout(() => controller.abort(), 10000);
       try {
-        const response = await fetch('/api/v1/contact', {
+        const response = await fetch(resolveApiUrl('/contact'), {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify(form),
+          credentials: 'include',
           signal: controller.signal,
         });
         if (response.ok) {
