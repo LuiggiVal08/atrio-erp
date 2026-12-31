@@ -54,24 +54,37 @@ export class PrismaSalesRepository implements SalesRepository {
               }
             : undefined,
       },
-      include: { lines: { orderBy: { lineNumber: 'asc' } } },
+      include: {
+        lines: { orderBy: { lineNumber: 'asc' } },
+        document: true,
+      },
     });
     return this.toOrder(r);
   }
 
   async findOrdersByTenant(tenantId: string): Promise<SalesOrder[]> {
     const records = await this.prisma.salesOrder.findMany({
-      where: { tenantId },
-      include: { lines: { orderBy: { lineNumber: 'asc' } } },
+      where: { tenantId, deletedAt: null },
+      include: {
+        lines: { orderBy: { lineNumber: 'asc' } },
+        document: true,
+      },
       orderBy: { createdAt: 'desc' },
     });
     return records.map((r) => this.toOrder(r));
   }
 
-  async findOrderById(id: string): Promise<SalesOrder | null> {
+  async findOrderById(id: string, tenantId?: string): Promise<SalesOrder | null> {
+    const where: any = { id, deletedAt: null };
+    if (tenantId) {
+      where.tenantId = tenantId;
+    }
     const r = await this.prisma.salesOrder.findUnique({
-      where: { id },
-      include: { lines: { orderBy: { lineNumber: 'asc' } } },
+      where,
+      include: {
+        lines: { orderBy: { lineNumber: 'asc' } },
+        document: true,
+      },
     });
     if (!r) return null;
     return this.toOrder(r);
@@ -81,7 +94,10 @@ export class PrismaSalesRepository implements SalesRepository {
     const r = await this.prisma.salesOrder.update({
       where: { id },
       data: { status },
-      include: { lines: { orderBy: { lineNumber: 'asc' } } },
+      include: {
+        lines: { orderBy: { lineNumber: 'asc' } },
+        document: true,
+      },
     });
     return this.toOrder(r);
   }
@@ -103,7 +119,10 @@ export class PrismaSalesRepository implements SalesRepository {
       updateData.customerPhone = data.customerSnapshot.phone;
     }
     if (data.lines !== undefined) {
-      await this.prisma.salesOrderLine.deleteMany({ where: { salesOrderId: id } });
+      await this.prisma.salesOrderLine.updateMany({
+        where: { salesOrderId: id, deletedAt: null },
+        data: { deletedAt: new Date() },
+      });
       const lineSubtotal = data.lines.reduce((s, l) => s + l.lineTotal, 0);
       if (updateData.subtotal === undefined) updateData.subtotal = lineSubtotal;
       if (updateData.total === undefined) updateData.total = lineSubtotal;
@@ -111,7 +130,10 @@ export class PrismaSalesRepository implements SalesRepository {
     const r = await this.prisma.salesOrder.update({
       where: { id },
       data: updateData,
-      include: { lines: { orderBy: { lineNumber: 'asc' } } },
+      include: {
+        lines: { orderBy: { lineNumber: 'asc' } },
+        document: true,
+      },
     });
     if (data.lines !== undefined) {
       for (let i = 0; i < data.lines.length; i++) {
@@ -131,15 +153,25 @@ export class PrismaSalesRepository implements SalesRepository {
       }
       const refreshed = await this.prisma.salesOrder.findUnique({
         where: { id },
-        include: { lines: { orderBy: { lineNumber: 'asc' } } },
+        include: {
+          lines: { orderBy: { lineNumber: 'asc' } },
+          document: true,
+        },
       });
       return this.toOrder(refreshed!);
     }
     return this.toOrder(r);
   }
 
-  async deleteOrder(id: string): Promise<void> {
-    await this.prisma.salesOrder.deleteMany({ where: { id } });
+  async deleteOrder(id: string, tenantId: string): Promise<void> {
+    const where: any = { id, deletedAt: null };
+    if (tenantId) {
+      where.tenantId = tenantId;
+    }
+    await this.prisma.salesOrder.updateMany({
+      where,
+      data: { deletedAt: new Date() } as any,
+    });
   }
 
   async addLine(
@@ -166,7 +198,10 @@ export class PrismaSalesRepository implements SalesRepository {
     });
     const sale = await this.prisma.salesOrder.findUnique({
       where: { id: saleId },
-      include: { lines: { orderBy: { lineNumber: 'asc' } } },
+      include: {
+        lines: { orderBy: { lineNumber: 'asc' } },
+        document: true,
+      },
     });
     if (!sale) throw new Error('Sale not found');
     const newSubtotal = sale.lines.reduce((s, l) => s + Number(l.lineTotal), 0);
@@ -176,16 +211,25 @@ export class PrismaSalesRepository implements SalesRepository {
     });
     const updated = await this.prisma.salesOrder.findUnique({
       where: { id: saleId },
-      include: { lines: { orderBy: { lineNumber: 'asc' } } },
+      include: {
+        lines: { orderBy: { lineNumber: 'asc' } },
+        document: true,
+      },
     });
     return this.toOrder(updated!);
   }
 
   async removeLine(saleId: string, lineId: string): Promise<SalesOrder> {
-    await this.prisma.salesOrderLine.delete({ where: { id: lineId } });
+    await this.prisma.salesOrderLine.update({
+      where: { id: lineId, deletedAt: null },
+      data: { deletedAt: new Date() } as any,
+    });
     const sale = await this.prisma.salesOrder.findUnique({
       where: { id: saleId },
-      include: { lines: { orderBy: { lineNumber: 'asc' } } },
+      include: {
+        lines: { orderBy: { lineNumber: 'asc' } },
+        document: true,
+      },
     });
     if (!sale) throw new Error('Sale not found');
     const newSubtotal = sale.lines.reduce((s, l) => s + Number(l.lineTotal), 0);
@@ -195,7 +239,10 @@ export class PrismaSalesRepository implements SalesRepository {
     });
     const updated = await this.prisma.salesOrder.findUnique({
       where: { id: saleId },
-      include: { lines: { orderBy: { lineNumber: 'asc' } } },
+      include: {
+        lines: { orderBy: { lineNumber: 'asc' } },
+        document: true,
+      },
     });
     return this.toOrder(updated!);
   }
@@ -212,7 +259,10 @@ export class PrismaSalesRepository implements SalesRepository {
     });
     const sale = await this.prisma.salesOrder.findUnique({
       where: { id: saleId },
-      include: { lines: { orderBy: { lineNumber: 'asc' } } },
+      include: {
+        lines: { orderBy: { lineNumber: 'asc' } },
+        document: true,
+      },
     });
     if (!sale) throw new Error('Sale not found');
     const newSubtotal = sale.lines.reduce((s, l) => s + Number(l.lineTotal), 0);
@@ -222,7 +272,10 @@ export class PrismaSalesRepository implements SalesRepository {
     });
     const updated = await this.prisma.salesOrder.findUnique({
       where: { id: saleId },
-      include: { lines: { orderBy: { lineNumber: 'asc' } } },
+      include: {
+        lines: { orderBy: { lineNumber: 'asc' } },
+        document: true,
+      },
     });
     return this.toOrder(updated!);
   }
@@ -270,10 +323,10 @@ export class PrismaSalesRepository implements SalesRepository {
       Number(r.taxAmount),
       Number(r.total),
       r.currency,
-      r.currencyRate,
+      Number(r.currencyRate),
       r.notes,
       r.salespersonId,
-      r.commissionRate,
+      Number(r.commissionRate),
       r.paidAt,
       r.paymentMethodId,
       r.createdAt,
@@ -286,7 +339,7 @@ export class PrismaSalesRepository implements SalesRepository {
 
   async findInvoicesByTenant(tenantId: string): Promise<SalesInvoice[]> {
     const records = await this.prisma.salesInvoice.findMany({
-      where: { tenantId },
+      where: { tenantId, deletedAt: null } as any,
       orderBy: { createdAt: 'desc' },
     });
     return records.map(
@@ -302,10 +355,10 @@ export class PrismaSalesRepository implements SalesRepository {
           Number(r.taxAmount),
           Number(r.total),
           r.currency,
-          r.currencyRate,
+          Number(r.currencyRate),
           r.notes,
           r.salespersonId,
-          r.commissionRate,
+          Number(r.commissionRate),
           r.paidAt,
           r.paymentMethodId,
           r.createdAt,
@@ -317,8 +370,12 @@ export class PrismaSalesRepository implements SalesRepository {
     );
   }
 
-  async findInvoiceById(id: string): Promise<SalesInvoice | null> {
-    const r = await this.prisma.salesInvoice.findUnique({ where: { id } });
+  async findInvoiceById(id: string, tenantId?: string): Promise<SalesInvoice | null> {
+    const where: any = { id, deletedAt: null };
+    if (tenantId) {
+      where.tenantId = tenantId;
+    }
+    const r = await this.prisma.salesInvoice.findUnique({ where });
     if (!r) return null;
     return new SalesInvoice(
       r.id,
@@ -331,10 +388,10 @@ export class PrismaSalesRepository implements SalesRepository {
       Number(r.taxAmount),
       Number(r.total),
       r.currency,
-      r.currencyRate,
+      Number(r.currencyRate),
       r.notes,
       r.salespersonId,
-      r.commissionRate,
+      Number(r.commissionRate),
       r.paidAt,
       r.paymentMethodId,
       r.createdAt,
@@ -358,10 +415,10 @@ export class PrismaSalesRepository implements SalesRepository {
       Number(r.taxAmount),
       Number(r.total),
       r.currency,
-      r.currencyRate,
+      Number(r.currencyRate),
       r.notes,
       r.salespersonId,
-      r.commissionRate,
+      Number(r.commissionRate),
       r.paidAt,
       r.paymentMethodId,
       r.createdAt,
@@ -396,10 +453,10 @@ export class PrismaSalesRepository implements SalesRepository {
       Number(r.taxAmount),
       Number(r.total),
       r.currency,
-      r.currencyRate,
+      Number(r.currencyRate),
       r.notes,
       r.salespersonId,
-      r.commissionRate,
+      Number(r.commissionRate),
       r.paidAt,
       r.paymentMethodId,
       r.createdAt,
@@ -410,8 +467,15 @@ export class PrismaSalesRepository implements SalesRepository {
     );
   }
 
-  async deleteInvoice(id: string): Promise<void> {
-    await this.prisma.salesInvoice.deleteMany({ where: { id } });
+  async deleteInvoice(id: string, tenantId: string): Promise<void> {
+    const where: any = { id, deletedAt: null };
+    if (tenantId) {
+      where.tenantId = tenantId;
+    }
+    await this.prisma.salesInvoice.updateMany({
+      where,
+      data: { deletedAt: new Date() } as any,
+    });
   }
 
   async payInvoice(id: string, paymentMethodId: string): Promise<SalesInvoice> {
@@ -430,10 +494,10 @@ export class PrismaSalesRepository implements SalesRepository {
       Number(r.taxAmount),
       Number(r.total),
       r.currency,
-      r.currencyRate,
+      Number(r.currencyRate),
       r.notes,
       r.salespersonId,
-      r.commissionRate,
+      Number(r.commissionRate),
       r.paidAt,
       r.paymentMethodId,
       r.createdAt,

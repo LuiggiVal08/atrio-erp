@@ -3,6 +3,7 @@ import {
   Inject,
   NotFoundException,
   BadRequestException,
+  ConflictException,
   Optional,
 } from '@nestjs/common';
 
@@ -111,10 +112,20 @@ export class SalesInvoiceService {
     return this.repo.updateInvoice(id, data as any);
   }
 
-  async delete(id: string): Promise<void> {
-    const invoice = await this.repo.findInvoiceById(id);
+  async delete(id: string, tenantId?: string): Promise<void> {
+    const invoice = await this.repo.findInvoiceById(id, tenantId);
     if (!invoice) throw new NotFoundException('Sales invoice not found');
-    await this.repo.deleteInvoice(id);
+    // Guard: reject deletion of posted invoices
+    if (invoice.fiscalStatus === 'posted') {
+      throw new ConflictException(
+        'No se puede eliminar una factura con estado fiscal "posted". Emita una nota de crédito o débito en su lugar.',
+      );
+    }
+    if (tenantId) {
+      await this.repo.deleteInvoice(id, tenantId);
+    } else {
+      await this.repo.deleteInvoice(id);
+    }
   }
 
   async pay(

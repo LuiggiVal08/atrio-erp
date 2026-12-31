@@ -84,7 +84,7 @@ export class PrismaInventoryRepository implements InventoryRepository {
       record.imageFileId ?? null,
       record.createdAt,
       record.defaultTaxId ?? null,
-      record.minMarginPercent ?? null,
+      record.minMarginPercent != null ? Number(record.minMarginPercent) : null,
     );
   }
 
@@ -103,7 +103,7 @@ export class PrismaInventoryRepository implements InventoryRepository {
           r.imageFileId ?? null,
           r.createdAt,
           r.defaultTaxId ?? null,
-          r.minMarginPercent ?? null,
+          r.minMarginPercent != null ? Number(r.minMarginPercent) : null,
         ),
     );
   }
@@ -120,7 +120,7 @@ export class PrismaInventoryRepository implements InventoryRepository {
       record.imageFileId ?? null,
       record.createdAt,
       record.defaultTaxId ?? null,
-      record.minMarginPercent ?? null,
+      record.minMarginPercent != null ? Number(record.minMarginPercent) : null,
     );
   }
 
@@ -155,7 +155,7 @@ export class PrismaInventoryRepository implements InventoryRepository {
       record.imageFileId ?? null,
       record.createdAt,
       record.defaultTaxId ?? null,
-      record.minMarginPercent ?? null,
+      record.minMarginPercent != null ? Number(record.minMarginPercent) : null,
     );
   }
 
@@ -717,9 +717,13 @@ export class PrismaInventoryRepository implements InventoryRepository {
 
       const local = product.reorderPoints[0];
       const minThreshold = local
-        ? local.minQuantity
-        : Math.max(product.minStock, product.reorderPoint);
-      const maxThreshold = local ? local.maxQuantity : product.maxStock;
+        ? Number(local.minQuantity)
+        : Math.max(Number(product.minStock), Number(product.reorderPoint));
+      const maxThreshold = local
+        ? Number(local.maxQuantity)
+        : product.maxStock == null
+          ? null
+          : Number(product.maxStock);
 
       if (quantity <= 0) health.out += 1;
       else if (maxThreshold !== null && quantity > maxThreshold) health.overstock += 1;
@@ -2435,8 +2439,8 @@ export class PrismaInventoryRepository implements InventoryRepository {
       r.tenantId,
       r.productId,
       r.warehouseId,
-      r.minQuantity,
-      r.maxQuantity,
+      Number(r.minQuantity),
+      Number(r.maxQuantity),
       r.isActive,
       r.createdAt,
       r.updatedAt,
@@ -2454,8 +2458,8 @@ export class PrismaInventoryRepository implements InventoryRepository {
           r.tenantId,
           r.productId,
           r.warehouseId,
-          r.minQuantity,
-          r.maxQuantity,
+          Number(r.minQuantity),
+          Number(r.maxQuantity),
           r.isActive,
           r.createdAt,
           r.updatedAt,
@@ -2473,8 +2477,8 @@ export class PrismaInventoryRepository implements InventoryRepository {
       r.tenantId,
       r.productId,
       r.warehouseId,
-      r.minQuantity,
-      r.maxQuantity,
+      Number(r.minQuantity),
+      Number(r.maxQuantity),
       r.isActive,
       r.createdAt,
       r.updatedAt,
@@ -2490,8 +2494,8 @@ export class PrismaInventoryRepository implements InventoryRepository {
           r.tenantId,
           r.productId,
           r.warehouseId,
-          r.minQuantity,
-          r.maxQuantity,
+          Number(r.minQuantity),
+          Number(r.maxQuantity),
           r.isActive,
           r.createdAt,
           r.updatedAt,
@@ -2511,8 +2515,8 @@ export class PrismaInventoryRepository implements InventoryRepository {
       r.tenantId,
       r.productId,
       r.warehouseId,
-      r.minQuantity,
-      r.maxQuantity,
+      Number(r.minQuantity),
+      Number(r.maxQuantity),
       r.isActive,
       r.createdAt,
       r.updatedAt,
@@ -2561,14 +2565,14 @@ export class PrismaInventoryRepository implements InventoryRepository {
         where: { productId_warehouseId: { productId: rp.productId, warehouseId: rp.warehouseId } },
       });
       const currentQuantity = stock ? Number(stock.quantity) : 0;
-      if (currentQuantity <= rp.minQuantity) {
+      if (currentQuantity <= Number(rp.minQuantity)) {
         result.push({
           productId: rp.productId,
           warehouseId: rp.warehouseId,
           currentQuantity,
-          minQuantity: rp.minQuantity,
-          maxQuantity: rp.maxQuantity,
-          suggestedQuantity: Math.max(0, rp.maxQuantity - currentQuantity),
+          minQuantity: Number(rp.minQuantity),
+          maxQuantity: Number(rp.maxQuantity),
+          suggestedQuantity: Math.max(0, Number(rp.maxQuantity) - currentQuantity),
           productName: rp.product.name,
           productSku: rp.product.sku,
           warehouseName: rp.warehouse.name,

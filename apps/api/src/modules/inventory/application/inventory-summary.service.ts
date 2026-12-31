@@ -94,8 +94,10 @@ export class InventorySummaryService {
       // Global health intentionally uses product-level limits. A warehouse-specific
       // reorder point, when present, overrides them in the warehouse summary.
       if (quantity <= 0) stockHealth.out += 1;
-      else if (product.maxStock !== null && quantity > product.maxStock) stockHealth.overstock += 1;
-      else if (quantity <= Math.max(product.minStock, product.reorderPoint)) stockHealth.low += 1;
+      else if (product.maxStock !== null && quantity > Number(product.maxStock))
+        stockHealth.overstock += 1;
+      else if (quantity <= Math.max(Number(product.minStock), Number(product.reorderPoint)))
+        stockHealth.low += 1;
       else stockHealth.healthy += 1;
 
       const value = quantity * Number(product.costPrice);

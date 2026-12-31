@@ -249,7 +249,13 @@ export class CashRegisterService {
     );
     const [tenant, rateRows] = await Promise.all([
       this.prisma.tenant.findUnique({ where: { id: tenantId }, select: { baseCurrency: true } }),
-      this.prisma.currencyRate.findMany({ where: { tenantId } }),
+      Promise.resolve(this.prisma.currencyRate.findMany({ where: { tenantId } })).then((rows) =>
+        (rows ?? []).map((r) => ({
+          fromCurrency: r.fromCurrency,
+          toCurrency: r.toCurrency,
+          rate: Number(r.rate),
+        })),
+      ),
     ]);
     const baseCurrency = normalizeCurrency(tenant?.baseCurrency || 'VES');
     const currencies = Array.from(

@@ -88,8 +88,8 @@ export class SalesController {
   @HttpCode(HttpStatus.NO_CONTENT)
   @RequirePermission('sales:order:delete')
   @ApiOperation({ summary: 'Delete sales order' })
-  async deleteOrder(@Param('id') id: string) {
-    await this.orderService.delete(id);
+  async deleteOrder(@Param('id') id: string, @CurrentUser() user: any) {
+    await this.orderService.delete(id, user.effectiveTenantId);
   }
 
   @Patch('orders/:id/status')
@@ -137,8 +137,8 @@ export class SalesController {
   @HttpCode(HttpStatus.NO_CONTENT)
   @RequirePermission('sales:invoice:delete')
   @ApiOperation({ summary: 'Delete sales invoice' })
-  async deleteInvoice(@Param('id') id: string) {
-    await this.invoiceService.delete(id);
+  async deleteInvoice(@Param('id') id: string, @CurrentUser() user: any) {
+    await this.invoiceService.delete(id, user.effectiveTenantId);
   }
 
   @Patch('invoices/:id/approve')
@@ -229,22 +229,26 @@ export class SalesController {
   @Get('returns/:id')
   @RequirePermission('sales:return:read')
   @ApiOperation({ summary: 'Get sales return by ID' })
-  async getReturn(@Param('id') id: string) {
-    return this.returnService.findById(id);
+  async getReturn(@Param('id') id: string, @CurrentUser() user: any) {
+    return this.returnService.findById(id, user.effectiveTenantId);
   }
 
   @Patch('returns/:id/status')
   @RequirePermission('sales:return:update')
   @ApiOperation({ summary: 'Update return status' })
-  async updateReturnStatus(@Param('id') id: string, @Body() dto: UpdateSalesReturnStatusDto) {
-    return this.returnService.updateStatus(id, dto.status);
+  async updateReturnStatus(
+    @Param('id') id: string,
+    @Body() dto: UpdateSalesReturnStatusDto,
+    @CurrentUser() user: any,
+  ) {
+    return this.returnService.updateStatus(id, dto.status, user.effectiveTenantId);
   }
 
   @Delete('returns/:id')
   @HttpCode(HttpStatus.NO_CONTENT)
   @RequirePermission('sales:return:delete')
   @ApiOperation({ summary: 'Delete sales return' })
-  async deleteReturn(@Param('id') id: string) {
-    await this.returnService.delete(id);
+  async deleteReturn(@Param('id') id: string, @CurrentUser() user: any) {
+    await this.returnService.delete(id, user.effectiveTenantId);
   }
 }

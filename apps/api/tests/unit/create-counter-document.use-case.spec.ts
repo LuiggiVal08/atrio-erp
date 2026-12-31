@@ -71,6 +71,9 @@ describe('CreateCounterDocumentUseCase', () => {
     documentEvent: {
       create: jest.fn().mockResolvedValue({ id: 'evt-1' }),
     },
+    documentSequence: {
+      upsert: jest.fn(),
+    },
   };
 
   beforeEach(() => {

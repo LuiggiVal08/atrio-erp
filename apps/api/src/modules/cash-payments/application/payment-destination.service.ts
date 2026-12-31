@@ -60,7 +60,8 @@ export class PaymentDestinationService {
       },
     });
 
-    const commissionRate = methodRecord?.commissionRate ?? 0;
+    const commissionRate =
+      methodRecord?.commissionRate != null ? Number(methodRecord?.commissionRate) : 0;
     const methodType =
       normalizePaymentMethodType(methodRecord?.type) ??
       normalizePaymentMethodType(input.method) ??

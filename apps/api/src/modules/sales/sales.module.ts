@@ -1,6 +1,9 @@
 import { Module } from '@nestjs/common';
 
+import { OperationIdempotencyService } from '@/common/idempotency/operation-idempotency.service';
 import { CashPaymentsModule } from '@/modules/cash-payments/cash-payments.module';
+import { DocumentModule } from '@/modules/document-engine/infrastructure/document.module';
+import { InventoryModule } from '@/modules/inventory/inventory.module';
 
 import { AdvancePaymentService } from './application/advance-payment.service';
 import { CommissionService } from './application/commission.service';
@@ -14,7 +17,7 @@ import { PrismaSalesRepository } from './infrastructure/prisma-sales.repository'
 import { SalesController } from './infrastructure/sales.controller';
 
 @Module({
-  imports: [CashPaymentsModule],
+  imports: [CashPaymentsModule, InventoryModule, DocumentModule],
   controllers: [SalesController],
   providers: [
     SalesOrderService,
@@ -23,6 +26,7 @@ import { SalesController } from './infrastructure/sales.controller';
     SalesReturnService,
     SalesPriceListService,
     AdvancePaymentService,
+    OperationIdempotencyService,
     { provide: 'SalesRepository', useClass: PrismaSalesRepository },
     { provide: 'CommissionRepository', useClass: PrismaCommissionRepository },
     { provide: 'SalesReturnRepository', useClass: PrismaSalesReturnRepository },

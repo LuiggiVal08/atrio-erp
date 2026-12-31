@@ -3,6 +3,7 @@ import {
   Inject,
   NotFoundException,
   BadRequestException,
+  ConflictException,
   Optional,
 } from '@nestjs/common';
 
@@ -10,6 +11,7 @@ import { PrismaService } from '@/infrastructure/database/prisma.service';
 import { assertPriceMargin } from '@/modules/inventory/domain/price-margin';
 
 import { CustomerSnapshot } from '../domain/customer-snapshot.vo';
+import { SalesOrder } from '../domain/sales-order.entity';
 import type { SalesRepository, CreateOrderLineData } from '../domain/sales.repository.interface';
 
 @Injectable()
@@ -84,8 +86,10 @@ export class SalesOrderService {
     const costPrice = Number(product.costPrice ?? 0);
     const minMarginPercent =
       data.minMarginPercent ??
-      product.minMarginPercent ??
-      product.category?.minMarginPercent ??
+      (product.minMarginPercent != null ? Number(product.minMarginPercent) : null) ??
+      (product.category?.minMarginPercent != null
+        ? Number(product.category.minMarginPercent)
+        : null) ??
       null;
     assertPriceMargin({
       unitPrice: data.unitPrice,
@@ -102,7 +106,7 @@ export class SalesOrderService {
         productName: product.name,
         productSku: product.sku,
         costSnapshot: costPrice,
-        minMarginPercent,
+        minMarginPercent: minMarginPercent != null ? Number(minMarginPercent) : null,
         priceOverrideReason: data.priceOverrideReason ?? null,
         approvedByUserId: data.approvedByUserId ?? null,
         marginCheckPassed: true,
@@ -132,10 +136,20 @@ export class SalesOrderService {
     });
   }
 
-  async delete(id: string): Promise<void> {
-    const order = await this.repo.findOrderById(id);
+  async delete(id: string, tenantId?: string): Promise<void> {
+    const order = (await this.repo.findOrderById(id, tenantId)) as SalesOrder | null;
     if (!order) throw new NotFoundException('Sales order not found');
-    await this.repo.deleteOrder(id);
+    // Guard: reject deletion if order has associated document that may be fiscally posted
+    if (order.documentId) {
+      throw new ConflictException(
+        'No se puede eliminar una orden con documento fiscal asociado. Emita una nota de crédito o débito en su lugar.',
+      );
+    }
+    if (tenantId) {
+      await this.repo.deleteOrder(id, tenantId);
+    } else {
+      await this.repo.deleteOrder(id);
+    }
   }
 
   async updateStatus(id: string, status: string) {

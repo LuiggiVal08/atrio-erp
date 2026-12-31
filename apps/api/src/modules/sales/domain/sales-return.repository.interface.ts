@@ -18,7 +18,7 @@ export interface SalesReturnRepository {
     lines?: unknown[];
   }): Promise<SalesReturn>;
   findByTenant(tenantId: string): Promise<SalesReturn[]>;
-  findById(id: string): Promise<SalesReturn | null>;
-  updateStatus(id: string, status: string): Promise<SalesReturn>;
-  delete(id: string): Promise<void>;
+  findById(id: string, tenantId?: string): Promise<SalesReturn | null>;
+  updateStatus(id: string, status: string, tenantId?: string): Promise<SalesReturn>;
+  delete(id: string, tenantId?: string): Promise<void>;
 }

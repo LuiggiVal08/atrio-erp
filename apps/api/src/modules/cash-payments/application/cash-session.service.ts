@@ -744,7 +744,10 @@ export class CashSessionService {
         orderBy: { date: 'desc' },
       }),
     ]);
-    return resolveRateFromRows(code, baseCurrency, [direct, inverse]);
+    return resolveRateFromRows(code, baseCurrency, [
+      direct ? { ...direct, rate: Number(direct.rate) } : null,
+      inverse ? { ...inverse, rate: Number(inverse.rate) } : null,
+    ]);
   }
 
   private isUniqueViolation(error: unknown): boolean {

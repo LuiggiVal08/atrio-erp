@@ -295,7 +295,7 @@ export class PrismaProductionRepository implements ProductionRepository {
       lines: record.lines.map((line) => ({
         id: line.id,
         productId: line.productId,
-        quantity: line.quantity,
+        quantity: Number(line.quantity),
         unitCost: Number(line.unitCost),
         costEstimateSource:
           line.costEstimateSource as ProductionEntryData['lines'][number]['costEstimateSource'],

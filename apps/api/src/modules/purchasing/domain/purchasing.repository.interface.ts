@@ -206,7 +206,7 @@ export interface IPurchasingRepository {
     tx?: Prisma.TransactionClient;
   }): Promise<PurchaseOrder>;
   findOrdersByTenant(tenantId: string): Promise<PurchaseOrder[]>;
-  findOrderById(id: string): Promise<PurchaseOrder | null>;
+  findOrderById(id: string, tenantId?: string): Promise<PurchaseOrder | null>;
   findVendorDeliveryDays(tenantId: string, vendorId: string): Promise<number | null>;
   updateOrderStatus(
     id: string,
@@ -244,7 +244,7 @@ export interface IPurchasingRepository {
     }>,
     tx?: Prisma.TransactionClient,
   ): Promise<PurchaseOrder>;
-  deleteOrder(id: string): Promise<void>;
+  deleteOrder(id: string, tenantId?: string): Promise<void>;
   createReturn(data: {
     tenantId: string;
     purchaseOrderId: string;
@@ -264,9 +264,9 @@ export interface IPurchasingRepository {
   }): Promise<PurchaseReturn>;
   findReturnsByOrder(purchaseOrderId: string): Promise<PurchaseReturn[]>;
   findReturnsByTenant(tenantId: string): Promise<PurchaseReturn[]>;
-  findReturnById(id: string): Promise<PurchaseReturn | null>;
+  findReturnById(id: string, tenantId?: string): Promise<PurchaseReturn | null>;
   updateReturnStatus(id: string, status: string): Promise<PurchaseReturn>;
-  deleteReturn(id: string): Promise<void>;
+  deleteReturn(id: string, tenantId?: string): Promise<void>;
   findOrderLines(
     orderId: string,
     tenantId?: string,

@@ -16,7 +16,7 @@ export class FiscalProcessorService {
 
   async processInvoice(invoiceId: string): Promise<void> {
     const invoice = await this.prisma.salesInvoice.findUnique({
-      where: { id: invoiceId },
+      where: { id: invoiceId, deletedAt: null } as any,
       include: {
         document: true,
         client: true,
@@ -56,7 +56,7 @@ export class FiscalProcessorService {
       lines: [],
       subtotal: Number(invoice.subtotal),
       currency: invoice.currency,
-      exchangeRate: invoice.currencyRate ?? undefined,
+      exchangeRate: invoice.currencyRate != null ? Number(invoice.currencyRate) : undefined,
       countryCode,
       createdAt: invoice.createdAt,
     };
@@ -95,7 +95,7 @@ export class FiscalProcessorService {
 
   async submitToFiscalEntity(invoiceId: string): Promise<void> {
     const invoice = await this.prisma.salesInvoice.findUnique({
-      where: { id: invoiceId },
+      where: { id: invoiceId, deletedAt: null } as any,
       include: {
         document: true,
         client: true,
@@ -126,7 +126,7 @@ export class FiscalProcessorService {
       lines: [],
       subtotal: Number(invoice.subtotal),
       currency: invoice.currency,
-      exchangeRate: invoice.currencyRate ?? undefined,
+      exchangeRate: invoice.currencyRate != null ? Number(invoice.currencyRate) : undefined,
       countryCode: tenant.country || 'VE',
       createdAt: invoice.createdAt,
     };

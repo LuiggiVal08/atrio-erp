@@ -729,10 +729,10 @@ export class CashMovementService {
             orderBy: { date: 'desc' },
           });
       if (direct?.rate) {
-        resolvedExchangeRate = direct.rate;
+        resolvedExchangeRate = Number(direct.rate);
         registeredRateId = direct.id;
       } else if (inverse?.rate) {
-        resolvedExchangeRate = 1 / inverse.rate;
+        resolvedExchangeRate = 1 / Number(inverse.rate);
         registeredRateId = inverse.id;
       } else
         throw new BadRequestException(

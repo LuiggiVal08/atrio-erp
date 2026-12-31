@@ -384,7 +384,7 @@ model DocumentLine {
   receivedQuantity         Decimal?      @map("received_quantity") @db.Decimal(15, 4)
   damagedQuantity          Decimal?      @default(0) @map("damaged_quantity") @db.Decimal(15, 4)
   unitOfMeasure            String?       @map("unit_of_measure")
-  purchaseConversionFactor Float?        @map("purchase_conversion_factor")
+  purchaseConversionFactor Decimal? @db.Decimal(18, 6)        @map("purchase_conversion_factor")
   purchasePriceSource      String?       @map("purchase_price_source") @db.VarChar(16)
   purchasePriceRevisionId  String?       @map("purchase_price_revision_id") @db.Uuid
   variantId                String?       @map("variant_id") @db.Uuid
@@ -478,7 +478,7 @@ model PurchaseOrderLineTax {
   lineId        String   @map("line_id") @db.Uuid
   taxType       String   @map("tax_type")
   baseImponible Decimal  @map("base_imponible") @db.Decimal(18, 2)
-  percentage    Decimal  @db.Decimal(7, 4)
+  percentage    Decimal  @db.Decimal(5, 2)
   amount        Decimal  @db.Decimal(18, 2)
   isWithholding Boolean  @default(false) @map("is_withholding")
   createdAt     DateTime @default(now()) @map("created_at")
@@ -554,13 +554,13 @@ model PurchaseInvoiceLine {
   purchaseOrderLineId String?  @map("purchase_order_line_id") @db.Uuid
   lineNumber          Int      @map("line_number")
   description         String
-  quantity            Float
+  quantity Decimal @db.Decimal(18, 6) @default(1)
   unitPrice           Decimal  @map("unit_price") @db.Decimal(18, 6)
-  taxRate             Float    @default(0) @map("tax_rate")
-  discountRate        Float?   @map("discount_rate")
+  taxRate             Decimal  @db.Decimal(5, 2) @map("tax_rate") @default(0)
+  discountRate        Decimal? @db.Decimal(5, 2) @map("discount_rate")
   discountAmount      Decimal  @default(0) @map("discount_amount") @db.Decimal(18, 2)
   lineTotal           Decimal  @map("line_total") @db.Decimal(18, 2)
-  matchedQuantity     Float?   @map("matched_quantity")
+  matchedQuantity     Decimal? @db.Decimal(18, 6) @map("matched_quantity")
   productId           String?  @map("product_id") @db.Uuid
   warehouseId         String?  @map("warehouse_id") @db.Uuid
   unitOfMeasure       String?  @map("unit_of_measure")
@@ -585,7 +585,7 @@ model PurchaseInvoiceLineTax {
   lineId         String   @map("line_id") @db.Uuid
   taxType        String   @map("tax_type")
   baseImponible  Decimal  @map("base_imponible") @db.Decimal(18, 2)
-  percentage     Float
+  percentage     Decimal @db.Decimal(5, 2)
   amount         Decimal  @db.Decimal(18, 2)
   isWithholding  Boolean  @default(false) @map("is_withholding")
   isCreditFiscal Boolean  @default(false) @map("is_credit_fiscal")
@@ -833,7 +833,7 @@ model ProductCategory {
   parentId         String?  @map("parent_id") @db.Uuid
   imageFileId      String?  @map("image_file_id") @db.Uuid
   defaultTaxId     String?  @map("default_tax_id") @db.Uuid
-  minMarginPercent Float?   @map("min_margin_percent")
+  minMarginPercent Decimal? @db.Decimal(5, 2) @map("min_margin_percent")
   createdAt        DateTime @default(now()) @map("created_at")
 
   tenant     Tenant            @relation(fields: [tenantId], references: [id])
@@ -865,16 +865,16 @@ model Product {
   brandId           String?                  @map("brand_id") @db.Uuid
   baseUnit          String                   @default("unidad") @map("base_unit")
   purchaseUnit      String?                  @map("purchase_unit")
-  conversionFactor  Float                    @default(1) @map("conversion_factor")
-  minStock          Float                    @default(0) @map("min_stock")
-  maxStock          Float?                   @map("max_stock")
-  reorderPoint      Float                    @default(0) @map("reorder_point")
+  conversionFactor  Decimal @db.Decimal(18, 6) @default(1) @map("conversion_factor")
+  minStock          Decimal @db.Decimal(18, 6) @default(0) @map("min_stock")
+  maxStock          Decimal? @db.Decimal(18, 6) @map("max_stock")
+  reorderPoint      Decimal @db.Decimal(18, 6) @default(0) @map("reorder_point")
   primarySupplierId String?                  @map("primary_supplier_id") @db.Uuid
   supplierSku       String?                  @map("supplier_sku")
   taxId             String?                  @map("tax_id") @db.Uuid
-  minMarginPercent  Float?                   @map("min_margin_percent")
+  minMarginPercent Decimal? @db.Decimal(5, 2) @map("min_margin_percent")
   pricingMode       ProductPricingMode       @default(FIJO) @map("pricing_mode")
-  rate              Float?
+  rate Decimal? @db.Decimal(5, 2)
   isService         Boolean                  @default(false) @map("is_service")
   inventoryBehavior ProductInventoryBehavior @default(RESALE) @map("inventory_behavior")
   inputBehavior     ProductInputBehavior?    @map("input_behavior")
@@ -981,7 +981,7 @@ model SupplierProductPrice {
   productId        String              @map("product_id") @db.Uuid
   currency         String              @db.VarChar(8)
   unitCost         Decimal             @map("unit_cost") @db.Decimal(14, 2)
-  minQuantity      Float?              @map("min_quantity")
+  minQuantity Decimal? @db.Decimal(18, 6) @map("min_quantity")
   validFrom        DateTime            @map("valid_from")
   validTo          DateTime?           @map("valid_to")
   lastPurchaseDate DateTime?           @map("last_purchase_date")
@@ -1033,7 +1033,7 @@ model StockLot {
   purchaseOperationId String?   @map("purchase_operation_id")
   unitCost            Decimal?  @map("unit_cost") @db.Decimal(18, 6)
   currency            String?   @map("currency") @db.VarChar(8)
-  conversionFactor    Float?    @map("conversion_factor")
+  conversionFactor Decimal? @db.Decimal(18, 6) @map("conversion_factor")
   receivedQuantity    Decimal?  @map("received_quantity") @db.Decimal(18, 6)
   createdAt           DateTime  @default(now()) @map("created_at")
   updatedAt           DateTime  @updatedAt @map("updated_at")
@@ -1390,7 +1390,7 @@ model CurrencyRate {
   tenantId     String    @map("tenant_id") @db.Uuid
   fromCurrency String    @map("from_currency")
   toCurrency   String    @map("to_currency")
-  rate         Float     @default(0)
+  rate         Decimal  @db.Decimal(15, 6) @default(0)
   date         DateTime
   validTo      DateTime? @map("valid_to")
   source       String    @default("manual")
@@ -1409,7 +1409,7 @@ model CurrencyBaseChange {
   fromCurrency   String   @map("from_currency") @db.VarChar(8)
   toCurrency     String   @map("to_currency") @db.VarChar(8)
   pivotCurrency  String?  @map("pivot_currency") @db.VarChar(8)
-  rate           Float
+  rate           Decimal @db.Decimal(15, 6)
   rateUsages     Json     @map("rate_usages")
   affectedCounts Json     @map("affected_counts")
   createdBy      String?  @map("created_by") @db.Uuid
@@ -1569,7 +1569,7 @@ model PaymentMethod {
   type               String
   currency           String   @default("VES")
   destinationType    String   @default("CASH_DRAWER") @map("destination_type")
-  commissionRate     Float?   @map("commission_rate")
+  commissionRate     Decimal? @db.Decimal(5, 2) @map("commission_rate")
   defaultAccountId   String?  @map("default_account_id") @db.Uuid
   defaultWalletId    String?  @map("default_wallet_id") @db.Uuid
   applyTransactionTax Boolean @default(false) @map("apply_transaction_tax")
@@ -1593,7 +1593,7 @@ model CashMovement {
   type                  String
   amount                Decimal  @default(0) @db.Decimal(18, 2)
   currency              String   @default("VES") @map("currency")
-  exchangeRate          Float    @default(1) @map("exchange_rate")
+  exchangeRate          Decimal  @db.Decimal(15, 6) @default(1) @map("exchange_rate")
   baseAmount            Decimal  @default(0) @map("base_amount") @db.Decimal(18, 2)
   paymentMethod         String?  @map("payment_method")
   destinationType       String?  @map("destination_type")
@@ -1723,7 +1723,7 @@ model PaymentLine {
   destinationId         String?  @map("destination_id") @db.Uuid
   currency              String   @db.VarChar(8)
   amount                Decimal  @default(0) @db.Decimal(18, 2)
-  exchangeRate          Float    @default(1) @map("exchange_rate")
+  exchangeRate          Decimal  @db.Decimal(15, 6) @default(1) @map("exchange_rate")
   baseAmount            Decimal  @default(0) @map("base_amount") @db.Decimal(18, 2)
   appliedDocumentAmount Decimal? @map("applied_document_amount") @db.Decimal(18, 2)
   currencyRateId        String?  @map("currency_rate_id") @db.Uuid
@@ -1814,7 +1814,7 @@ model SalesOrder {
   advanceAppliedTotal  Decimal @default(0) @map("advance_applied_total") @db.Decimal(18, 2)
   receivableTotal      Decimal @default(0) @map("receivable_total") @db.Decimal(18, 2)
   currency             String  @default("VES")
-  exchangeRate         Float?  @map("exchange_rate")
+  exchangeRate Decimal? @db.Decimal(15, 6) @map("exchange_rate")
   priceListId          String? @map("price_list_id") @db.Uuid
   operationId          String? @map("operation_id")
   notes                String?
@@ -1830,6 +1830,7 @@ model SalesOrder {
 
   createdAt DateTime @default(now()) @map("created_at")
   updatedAt DateTime @updatedAt @map("updated_at")
+  deletedAt DateTime? @map("deleted_at")
 
   document        Document?        @relation(fields: [documentId], references: [id])
   priceList       SalesPriceList?  @relation(fields: [priceListId], references: [id])
@@ -1848,19 +1849,20 @@ model SalesOrderLine {
   productId            String   @map("product_id") @db.Uuid
   productName          String   @map("product_name")
   productSku           String?  @map("product_sku")
-  quantity             Float    @default(1)
+  quantity Decimal @db.Decimal(18, 6) @default(1)
   unitPrice            Decimal  @map("unit_price") @db.Decimal(18, 6)
   unitPriceSnapshot    Decimal? @map("unit_price_snapshot") @db.Decimal(18, 6)
   priceCurrency        String?  @map("price_currency") @db.VarChar(8)
   priceListId          String?  @map("price_list_id") @db.Uuid
   exchangeRateSnapshot Decimal? @map("exchange_rate_snapshot") @db.Decimal(15, 6)
   costSnapshot         Decimal? @map("cost_snapshot") @db.Decimal(18, 6)
-  minMarginPercent     Float?   @map("min_margin_percent")
+  minMarginPercent     Decimal? @db.Decimal(5, 2) @map("min_margin_percent")
   priceOverrideReason  String?  @map("price_override_reason")
   approvedByUserId     String?  @map("approved_by_user_id") @db.Uuid
   marginCheckPassed    Boolean  @default(false) @map("margin_check_passed")
   lineTotal            Decimal  @map("line_total") @db.Decimal(18, 2)
   createdAt            DateTime @default(now()) @map("created_at")
+  deletedAt DateTime? @map("deleted_at")
 
   salesOrder SalesOrder      @relation(fields: [salesOrderId], references: [id], onDelete: Cascade)
   priceList  SalesPriceList? @relation(fields: [priceListId], references: [id])
@@ -1898,7 +1900,7 @@ model SalesPriceListItem {
   priceListId String    @map("price_list_id") @db.Uuid
   productId   String    @map("product_id") @db.Uuid
   price       Decimal   @map("price") @db.Decimal(18, 6)
-  minQuantity Float?    @map("min_quantity")
+  minQuantity Decimal? @db.Decimal(18, 6) @map("min_quantity")
   validFrom   DateTime? @map("valid_from")
   validTo     DateTime? @map("valid_to")
   createdAt   DateTime  @default(now()) @map("created_at")
@@ -1918,7 +1920,7 @@ model AdvancePayment {
   paymentMethodId     String?              @map("payment_method_id") @db.Uuid
   currency            String               @db.VarChar(8)
   amount              Decimal              @db.Decimal(18, 2)
-  exchangeRateApplied Float?               @map("exchange_rate_applied")
+  exchangeRateApplied Decimal? @db.Decimal(15, 6) @map("exchange_rate_applied")
   paidAt              DateTime             @default(now()) @map("paid_at")
   operationId         String?              @map("operation_id")
   status              AdvancePaymentStatus @default(PENDING)
@@ -1965,12 +1967,12 @@ model SalesInvoice {
   taxAmount           Decimal   @default(0) @map("tax_amount") @db.Decimal(18, 2)
   total               Decimal   @default(0) @db.Decimal(18, 2)
   currency            String    @default("VES")
-  currencyRate        Float?    @map("currency_rate")
+  currencyRate Decimal? @db.Decimal(15, 6) @map("currency_rate")
   notes               String?
   paidAt              DateTime? @map("paid_at")
   paymentMethodId     String?   @map("payment_method_id") @db.Uuid
   salespersonId       String?   @map("salesperson_id") @db.Uuid
-  commissionRate      Float?    @map("commission_rate")
+  commissionRate      Decimal? @db.Decimal(5, 2) @map("commission_rate")
   advanceAppliedTotal Decimal   @default(0) @map("advance_applied_total") @db.Decimal(18, 2)
   receivableTotal     Decimal   @default(0) @map("receivable_total") @db.Decimal(18, 2)
   creditDueDate       DateTime? @map("credit_due_date")
@@ -1988,6 +1990,7 @@ model SalesInvoice {
   createdAt DateTime @default(now()) @map("created_at")
   updatedAt DateTime @updatedAt @map("updated_at")
 
+  deletedAt DateTime? @map("deleted_at")
   client      Client             @relation(fields: [clientId], references: [id])
   document    Document           @relation(fields: [documentId], references: [id])
   commissions SalesCommission[]
@@ -2012,6 +2015,7 @@ model SalesReturn {
   userId           String?   @map("user_id") @db.Uuid
   lines            Json?
   refundedAt       DateTime? @map("refunded_at")
+  deletedAt DateTime? @map("deleted_at")
   subtotal         Decimal   @default(0) @db.Decimal(18, 2)
   taxAmount        Decimal   @default(0) @map("tax_amount") @db.Decimal(18, 2)
   total            Decimal   @default(0) @db.Decimal(18, 2)
@@ -2058,7 +2062,7 @@ model PurchaseOrder {
   supplierQuoteReference  String?   @map("supplier_quote_reference")
   baseCurrency            String    @default("VES") @map("base_currency") @db.VarChar(8)
   baseTotal               Decimal   @default(0) @map("base_total") @db.Decimal(18, 2)
-  globalDiscountRate      Float     @default(0) @map("global_discount_rate")
+  globalDiscountRate      Decimal  @db.Decimal(5, 2) @default(0) @map("global_discount_rate")
   globalDiscountAmount    Decimal   @default(0) @map("global_discount_amount") @db.Decimal(18, 2)
   withholdingAmount       Decimal   @default(0) @map("withholding_amount") @db.Decimal(18, 2)
   supplierNotes           String?   @map("supplier_notes")
@@ -2071,6 +2075,7 @@ model PurchaseOrder {
   createdBy        User?             @relation("PurchaseOrderCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
   updatedBy        User?             @relation("PurchaseOrderUpdatedBy", fields: [updatedById], references: [id], onDelete: SetNull)
 
+  deletedAt DateTime? @map("deleted_at")
   @@index([tenantId, createdById])
   @@map("purchase_orders")
 }
@@ -2098,6 +2103,7 @@ model PurchaseReturn {
 
   createdBy User? @relation("PurchaseReturnCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
   updatedBy User? @relation("PurchaseReturnUpdatedBy", fields: [updatedById], references: [id], onDelete: SetNull)
+  deletedAt DateTime? @map("deleted_at")
 
   @@index([tenantId, purchaseOrderId])
   @@index([tenantId, createdAt(sort: Desc)])
@@ -2174,8 +2180,8 @@ model PriceRevisionItem {
   productId        String   @map("product_id") @db.Uuid
   unitPrice        Decimal  @map("unit_price") @db.Decimal(18, 6)
   purchaseUnit     String   @map("purchase_unit")
-  conversionFactor Float    @map("conversion_factor")
-  minQuantity      Float?   @map("min_quantity")
+  conversionFactor Decimal @db.Decimal(18, 6)    @map("conversion_factor")
+  minQuantity      Decimal? @db.Decimal(18, 6) @map("min_quantity")
   baseUnitCost     Decimal  @map("base_unit_cost") @db.Decimal(18, 6)
   createdAt        DateTime @default(now()) @map("created_at")
 
@@ -2702,7 +2708,7 @@ model SalesCommission {
   invoiceId        String           @map("invoice_id") @db.Uuid
   salespersonId    String           @map("salesperson_id") @db.Uuid
   invoiceTotal     Decimal          @map("invoice_total") @db.Decimal(15, 2)
-  commissionRate   Float            @map("commission_rate")
+  commissionRate   Decimal  @db.Decimal(5, 2) @map("commission_rate")
   commissionAmount Decimal          @map("commission_amount") @db.Decimal(15, 2)
   currency         String           @default("PYG")
   status           CommissionStatus @default(pending)
@@ -2782,7 +2788,7 @@ model ProductionEntryLine {
   tenantId           String                        @map("tenant_id") @db.Uuid
   entryId            String                        @map("entry_id") @db.Uuid
   productId          String                        @map("product_id") @db.Uuid
-  quantity           Float
+  quantity Decimal @db.Decimal(18, 6)
   unitCost           Decimal                       @default(0) @map("unit_cost") @db.Decimal(18, 6)
   batchCode          String?                       @map("batch_code")
   costEstimateSource ProductionCostEstimateSource? @map("cost_estimate_source")
@@ -2802,8 +2808,8 @@ model ReorderPoint {
   tenantId    String   @map("tenant_id") @db.Uuid
   productId   String   @map("product_id") @db.Uuid
   warehouseId String   @map("warehouse_id") @db.Uuid
-  minQuantity Float    @map("min_quantity")
-  maxQuantity Float    @map("max_quantity")
+  minQuantity Decimal @db.Decimal(18, 6)    @map("min_quantity")
+  maxQuantity Decimal @db.Decimal(18, 6)    @map("max_quantity")
   isActive    Boolean  @default(true) @map("is_active")
   createdAt   DateTime @default(now()) @map("created_at")
   updatedAt   DateTime @updatedAt @map("updated_at")

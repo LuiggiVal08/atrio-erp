@@ -520,7 +520,7 @@ export class BaseCurrencyChangeService {
       },
       orderBy: { date: 'desc' },
     });
-    if (!row || !(row.rate > 0)) return null;
+    if (!row || !(Number(row.rate) > 0)) return null;
 
     const ageDays = (now.getTime() - row.date.getTime()) / DAY_MS;
     if (ageDays > MAX_RATE_AGE_DAYS || ageDays < -1) return null;
@@ -529,7 +529,7 @@ export class BaseCurrencyChangeService {
       id: row.id,
       fromCurrency: normalizeCurrency(row.fromCurrency),
       toCurrency: normalizeCurrency(row.toCurrency),
-      rate: row.rate,
+      rate: Number(row.rate),
       date: row.date,
       source: row.source,
     };

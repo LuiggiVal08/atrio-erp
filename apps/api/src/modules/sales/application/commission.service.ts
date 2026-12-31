@@ -58,8 +58,8 @@ export class CommissionService {
     return this.commissionRepo.updateStatus(id, 'cancelled');
   }
 
-  async adjustForReturn(invoiceId: string, returnedTotal: number): Promise<void> {
-    const commissions = await this.commissionRepo.findByInvoice(invoiceId);
+  async adjustForReturn(invoiceId: string, returnedTotal: number, tx?: any): Promise<void> {
+    const commissions = await this.commissionRepo.findByInvoice(invoiceId, tx);
     for (const commission of commissions) {
       if (commission.status === 'paid') continue;
       const proportionalAdjustment = returnedTotal * commission.commissionRate;
