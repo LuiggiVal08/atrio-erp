@@ -140,7 +140,7 @@ export class DocumentController {
       return await this.transitionDocumentUseCase.execute(
         id,
         DocumentStatus.DRAFT,
-        { tenantId, userId: req.user.id },
+        { tenantId, userId: req.user.id, operationId: dto.operationId },
         { rejectionReason: dto.rejectionReason },
       );
     } catch (error: any) {
@@ -162,6 +162,7 @@ export class DocumentController {
       return await this.transitionDocumentUseCase.execute(id, dto.targetStatus, {
         tenantId,
         userId: req.user.id,
+        operationId: dto.operationId,
       });
     } catch (error: any) {
       if (error.message.includes('not found')) {

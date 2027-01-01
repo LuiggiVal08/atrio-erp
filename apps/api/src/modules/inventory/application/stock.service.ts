@@ -5,9 +5,11 @@ import {
   Inject,
   NotFoundException,
   BadRequestException,
+  ConflictException,
   Optional,
 } from '@nestjs/common';
 
+import { OperationIdempotencyService } from '@/common/idempotency/operation-idempotency.service';
 import { RedisService } from '@/infrastructure/redis/redis.service';
 
 import {
@@ -38,6 +40,7 @@ export class StockService {
   constructor(
     @Inject('InventoryRepository') private readonly repo: InventoryRepository,
     @Optional() private readonly redis?: RedisService,
+    @Optional() private readonly idempotency?: OperationIdempotencyService,
   ) {}
 
   async getBalance(tenantId: string, productId: string, warehouseId: string) {
@@ -72,8 +75,54 @@ export class StockService {
       throw new BadRequestException('Expected quantity must be nonnegative and finite');
     if (data.operationId !== undefined && !data.operationId.trim())
       throw new BadRequestException('Operation ID cannot be blank');
-    // No legacy fallback: separate balance/lot/movement writes are unsafe.
-    return this.repo.adjustStockAtomic(data);
+
+    const operationId = data.operationId?.trim();
+    const claim =
+      operationId && this.idempotency
+        ? {
+            tenantId: data.tenantId,
+            operationType: 'inventory.adjust',
+            operationId,
+            payloadHash: OperationIdempotencyService.hashPayload({
+              tenantId: data.tenantId,
+              productId: data.productId,
+              warehouseId: data.warehouseId,
+              type: data.type,
+              quantity: data.quantity,
+              reason: data.reason ?? null,
+              referenceType: data.referenceType ?? null,
+              referenceId: data.referenceId ?? null,
+              lotNumber: data.lotNumber ?? null,
+              serialNumber: data.serialNumber ?? null,
+              expirationDate: data.expirationDate ?? null,
+              expectedQuantity: data.expectedQuantity ?? null,
+            }),
+          }
+        : null;
+
+    if (claim) {
+      const { replay, resultRef } = await this.idempotency!.claim(claim);
+      if (replay) {
+        if (!resultRef) {
+          throw new ConflictException('operationId is still being processed');
+        }
+        const cached = OperationIdempotencyService.parseResult<any>(resultRef);
+        if (cached) return cached;
+        throw new ConflictException('operationId was already used for a different result');
+      }
+    }
+
+    try {
+      // No legacy fallback: separate balance/lot/movement writes are unsafe.
+      const result = await this.repo.adjustStockAtomic(data);
+      if (claim) {
+        await this.idempotency!.complete(claim, JSON.stringify(result));
+      }
+      return result;
+    } catch (error) {
+      if (claim) await this.idempotency!.release(claim);
+      throw error;
+    }
   }
 
   async getMovements(tenantId: string, productId: string, warehouseId: string) {

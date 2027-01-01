@@ -153,8 +153,12 @@ export class PurchasingController {
   @Patch('orders/:id/approve')
   @RequirePermission('purchasing:order:approve')
   @ApiOperation({ summary: 'Approve purchase order' })
-  async approveOrder(@Param('id') id: string, @CurrentUser() user: any) {
-    return this.orderService.approve(id, user.effectiveTenantId, user.id);
+  async approveOrder(
+    @Param('id') id: string,
+    @Body() body: { operationId?: string } = {},
+    @CurrentUser() user: any,
+  ) {
+    return this.orderService.approve(id, user.effectiveTenantId, user.id, body?.operationId);
   }
 
   @Patch('orders/:id/in-transit')

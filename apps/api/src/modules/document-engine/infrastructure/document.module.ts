@@ -2,6 +2,7 @@ import { Module } from '@nestjs/common';
 import { APP_INTERCEPTOR } from '@nestjs/core';
 import { EventEmitterModule } from '@nestjs/event-emitter';
 
+import { OperationIdempotencyService } from '@/common/idempotency/operation-idempotency.service';
 import { PrismaService } from '@/infrastructure/database/prisma.service';
 import { CurrencyRateService } from '@/modules/localization/application/currency-rate.service';
 import { LocalizationModule } from '@/modules/localization/localization.module';
@@ -34,6 +35,7 @@ export const DOCUMENT_EVENT_EMITTER = 'DOCUMENT_EVENT_EMITTER';
     DocumentEventEmitter,
     { provide: DOCUMENT_EVENT_EMITTER, useExisting: DocumentEventEmitter },
     { provide: APP_INTERCEPTOR, useClass: DocumentAuditInterceptor },
+    OperationIdempotencyService,
     {
       provide: CreateDocumentUseCase,
       useFactory: (repo: any) => new CreateDocumentUseCase(repo),
@@ -75,14 +77,21 @@ export const DOCUMENT_EVENT_EMITTER = 'DOCUMENT_EVENT_EMITTER';
     },
     {
       provide: TransitionDocumentUseCase,
-      useFactory: (repo: any, sm: any, eventRepo: any, emitter: any, prisma: PrismaService) =>
-        new TransitionDocumentUseCase(repo, sm, eventRepo, emitter, prisma),
+      useFactory: (
+        repo: any,
+        sm: any,
+        eventRepo: any,
+        emitter: any,
+        prisma: PrismaService,
+        idempotency: OperationIdempotencyService,
+      ) => new TransitionDocumentUseCase(repo, sm, eventRepo, emitter, prisma, idempotency),
       inject: [
         DOCUMENT_REPOSITORY,
         DOCUMENT_STATE_MACHINE,
         DOCUMENT_EVENT_REPOSITORY,
         DOCUMENT_EVENT_EMITTER,
         PrismaService,
+        OperationIdempotencyService,
       ],
     },
     {
