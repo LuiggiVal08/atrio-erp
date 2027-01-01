@@ -24,6 +24,7 @@ export class SalesPriceListService {
     currency?: string;
     exchangeRate?: number;
     date?: Date;
+    segment?: string;
   }): Promise<ResolvedSalesPrice | null> {
     const date = input.date ?? new Date();
     const currency = input.currency?.toUpperCase();
@@ -36,9 +37,10 @@ export class SalesPriceListService {
         AND: [
           { OR: [{ validFrom: null }, { validFrom: { lte: date } }] },
           { OR: [{ validTo: null }, { validTo: { gte: date } }] },
+          ...(input.segment ? [{ OR: [{ segment: null }, { segment: input.segment }] }] : []),
         ],
       },
-      orderBy: [{ branchId: 'desc' }, { createdAt: 'desc' }],
+      orderBy: [{ priority: 'desc' }, { branchId: 'desc' }, { createdAt: 'desc' }],
     });
     if (!list) return null;
 

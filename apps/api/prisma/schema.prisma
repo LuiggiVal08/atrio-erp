@@ -53,6 +53,14 @@ enum ProductUnitOfMeasure {
   SERV
 }
 
+enum ProductItemType {
+  GOODS
+  SERVICE
+  BUNDLE
+  ASSET
+  INTERNAL_SUPPLY
+}
+
 enum ProductValuationMethod {
   WEIGHTED_AVERAGE
 }
@@ -866,6 +874,11 @@ model Product {
   baseUnit          String                   @default("unidad") @map("base_unit")
   purchaseUnit      String?                  @map("purchase_unit")
   conversionFactor  Decimal @db.Decimal(18, 6) @default(1) @map("conversion_factor")
+  itemType          ProductItemType @default(GOODS) @map("item_type")
+  storageUnit       String? @map("storage_unit") @db.VarChar(32)
+  saleUnit          String? @map("sale_unit") @db.VarChar(32)
+  purchaseConversionFactor Decimal? @map("purchase_conversion_factor") @db.Decimal(18, 6)
+  saleConversionFactor Decimal? @map("sale_conversion_factor") @db.Decimal(18, 6)
   minStock          Decimal @db.Decimal(18, 6) @default(0) @map("min_stock")
   maxStock          Decimal? @db.Decimal(18, 6) @map("max_stock")
   reorderPoint      Decimal @db.Decimal(18, 6) @default(0) @map("reorder_point")
@@ -1881,6 +1894,8 @@ model SalesPriceList {
   validTo   DateTime? @map("valid_to")
   isDefault Boolean   @default(false) @map("is_default")
   isActive  Boolean   @default(true) @map("is_active")
+  segment   String?   @map("segment") @db.VarChar(64)
+  priority  Int       @default(0) @map("priority")
   createdAt DateTime  @default(now()) @map("created_at")
 
   tenant    Tenant               @relation(fields: [tenantId], references: [id])
@@ -1891,6 +1906,7 @@ model SalesPriceList {
 
   @@unique([tenantId, name])
   @@index([tenantId, isActive, validFrom])
+  @@index([tenantId, isActive, priority])
   @@map("sales_price_lists")
 }
 
