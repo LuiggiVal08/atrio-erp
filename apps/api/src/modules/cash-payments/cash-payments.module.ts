@@ -1,5 +1,6 @@
 import { Module } from '@nestjs/common';
 
+import { OperationIdempotencyService } from '@/common/idempotency/operation-idempotency.service';
 import { LocalizationModule } from '@/modules/localization/localization.module';
 
 import { BankAccountService } from './application/bank-account.service';
@@ -33,6 +34,7 @@ import { PrismaCashPaymentsRepository } from './infrastructure/prisma-cash-payme
     CashSessionService,
     PaymentLineService,
     DestinationSummaryService,
+    OperationIdempotencyService,
     { provide: 'CashPaymentsRepository', useClass: PrismaCashPaymentsRepository },
     PrismaCashPaymentsRepository,
   ],

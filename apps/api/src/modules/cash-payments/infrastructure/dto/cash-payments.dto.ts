@@ -84,6 +84,7 @@ export class UpdatePaymentMethodDto {
 export class CreateAccountOutflowDto {
   @IsNumber() @Min(0.01) amount!: number;
   @IsOptional() @IsString() description?: string;
+  @IsOptional() @IsString() operationId?: string;
 }
 
 export class RegisterMovementDto {
