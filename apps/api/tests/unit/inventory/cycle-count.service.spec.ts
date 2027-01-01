@@ -4,15 +4,6 @@ import { PrismaService } from '@/infrastructure/database/prisma.service';
 import { CycleCountService } from '@/modules/inventory/application/cycle-count.service';
 import { InventoryRepository } from '@/modules/inventory/domain/inventory.repository.interface';
 
-const mockCycleCountReasons = [
-  'PHYSICAL_COUNT',
-  'SHRINKAGE',
-  'FOUND_OVERAGE',
-  'DAMAGE',
-  'EXPIRED',
-  'AUDIT_CORRECTION',
-] as const;
-
 describe('CycleCountService', () => {
   let service: CycleCountService;
   let mockPrisma: PrismaService;

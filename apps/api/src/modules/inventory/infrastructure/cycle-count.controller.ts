@@ -1,12 +1,4 @@
-import {
-  Controller,
-  Post,
-  Param,
-  Body,
-  UseGuards,
-  NotFoundException,
-  BadRequestException,
-} from '@nestjs/common';
+import { Controller, Post, Param, Body, UseGuards, ForbiddenException } from '@nestjs/common';
 import { ApiTags } from '@nestjs/swagger';
 import { ApiOperation } from '@nestjs/swagger';
 
@@ -16,7 +8,6 @@ import { RequirePermission } from '@/common/auth/require-permission.decorator';
 import { CurrentUser } from '@/common/decorators/current-user.decorator';
 import { ModuleEnabledGuard } from '@/common/guards/module-enabled.guard';
 import { RequireModule } from '@/common/guards/require-module.decorator';
-import { PrismaService } from '@/infrastructure/database/prisma.service';
 
 import { CycleCountService } from '../application/cycle-count.service';
 
@@ -27,13 +18,13 @@ import { CycleCountService } from '../application/cycle-count.service';
 export class CycleCountController {
   constructor(private readonly cycleCountService: CycleCountService) {}
 
-  private tenantId(user: any): string {
-    if (!user?.effectiveTenantId) throw new BadRequestException('Tenant context is required');
-    return user.effectiveTenantId;
+  private assertTenant(tenantId: string, user: any) {
+    if (!user?.effectiveTenantId || tenantId !== user.effectiveTenantId)
+      throw new ForbiddenException('Tenant does not match effective context');
   }
 
   @Post(':tenantId/cycle-counts')
-  @RequirePermission('inventory:cycle-count:create')
+  @RequirePermission('inventory:stock:adjust')
   @ApiOperation({ summary: 'Create a cycle count for a tenant' })
   async postCycleCount(
     @Param('tenantId') tenantId: string,
@@ -52,6 +43,7 @@ export class CycleCountController {
     },
     @CurrentUser() user: any,
   ) {
+    this.assertTenant(tenantId, user);
     return this.cycleCountService.postCycleCountWithLines(
       tenantId,
       body.warehouseId,

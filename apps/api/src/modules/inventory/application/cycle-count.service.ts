@@ -31,7 +31,7 @@ export class CycleCountService {
       countedQuantity: number;
       lineReason?: string | null;
     }>,
-    countedById?: string | undefined,
+    countedById?: string,
   ) {
     // Validate reason is non-empty and in CycleCountReason
     if (!reason || reason.trim() === '') {
