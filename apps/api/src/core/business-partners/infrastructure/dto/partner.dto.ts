@@ -13,6 +13,7 @@ import {
   ValidateNested,
   ArrayMinSize,
   IsUUID,
+  Length,
 } from 'class-validator';
 
 import { PARTNER_TAX_REGIMES } from '@/core/business-partners/domain/partner.entity';
@@ -65,6 +66,12 @@ export class CreatePartnerDto {
   @IsOptional() @Type(() => Number) @IsNumber() @Min(0) deliveryDays?: number;
   @IsOptional() @IsArray() @IsString({ each: true }) tags?: string[];
 
+  // F4 Credit Limit fields
+  @IsOptional() @Type(() => Number) @IsNumber() @Min(0) creditLimit?: number;
+  @IsOptional() @IsString() @Length(3, 3) creditLimitCurrency?: string;
+  @IsOptional() @IsBoolean() creditBlocked?: boolean;
+  @IsOptional() @IsString() creditBlockReason?: string;
+
   @IsOptional()
   @IsArray()
   @ValidateNested({ each: true })
@@ -92,6 +99,12 @@ export class UpdatePartnerDto {
   @IsOptional() @IsString() fiscalCondition?: string;
   @IsOptional() @IsIn(PARTNER_TAX_REGIMES as unknown as string[]) taxRegime?: string;
   @IsOptional() @Type(() => Number) @IsNumber() @Min(0) deliveryDays?: number;
+
+  // F4 Credit Limit fields
+  @IsOptional() @Type(() => Number) @IsNumber() @Min(0) creditLimit?: number;
+  @IsOptional() @IsString() @Length(3, 3) creditLimitCurrency?: string;
+  @IsOptional() @IsBoolean() creditBlocked?: boolean;
+  @IsOptional() @IsString() creditBlockReason?: string;
 }
 
 export class PartnerFiltersDto {

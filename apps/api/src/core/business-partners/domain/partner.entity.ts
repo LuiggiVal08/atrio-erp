@@ -45,6 +45,13 @@ export interface Partner {
   createdAt: Date;
   updatedAt: Date;
   deletedAt?: Date | null;
+
+  // F4 Credit Limit fields
+  creditLimit?: number | null;
+  creditLimitCurrency?: string | null;
+  creditBlocked?: boolean;
+  creditBlockReason?: string | null;
+  creditBlockedAt?: Date | null;
 }
 
 export interface PartnerWithRelations extends Partner {

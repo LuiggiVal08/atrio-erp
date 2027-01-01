@@ -35,6 +35,13 @@ export interface CreatePartnerData {
   contacts?: Omit<CreateContactData, 'partnerId'>[];
   addresses?: Omit<CreateAddressData, 'partnerId'>[];
   clientIdentity?: Record<string, string | null>;
+
+  // F4 Credit Limit fields
+  creditLimit?: number | null;
+  creditLimitCurrency?: string | null;
+  creditBlocked?: boolean;
+  creditBlockReason?: string | null;
+  creditBlockedAt?: Date | null;
 }
 
 export interface UpdatePartnerData {
@@ -55,6 +62,13 @@ export interface UpdatePartnerData {
   categoryIds?: string[];
   brandIds?: string[];
   updatedById: string;
+
+  // F4 Credit Limit fields
+  creditLimit?: number | null;
+  creditLimitCurrency?: string | null;
+  creditBlocked?: boolean;
+  creditBlockReason?: string | null;
+  creditBlockedAt?: Date | null;
 }
 
 export interface PartnerFilters {

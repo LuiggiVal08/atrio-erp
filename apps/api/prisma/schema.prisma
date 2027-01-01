@@ -3069,29 +3069,36 @@ model CountryDocumentType {
 }
 
 model Partner {
-  id              String            @id @default(uuid()) @db.Uuid
-  tenantId        String            @map("tenant_id") @db.Uuid
-  type            PartnerType
-  legalName       String            @map("legal_name")
-  taxIdValue      String?           @map("tax_id_value")
-  taxIdCountry    String?           @map("tax_id_country") @db.Char(2)
-  taxIdType       String?           @map("tax_id_type")
-  commercialName  String?           @map("commercial_name")
-  website         String?
-  paymentTerms    String?           @map("payment_terms")
-  fiscalCondition String?           @map("fiscal_condition")
-  taxRegime       PartnerTaxRegime? @map("tax_regime")
-  deliveryDays    Int?              @map("delivery_days")
-  defaultCurrency String?           @map("default_currency") @db.VarChar(8)
-  status          PartnerStatus     @default(ACTIVE)
-  metadataSource  String?           @map("metadata_source")
-  metadataNotes   String?           @map("metadata_notes")
-  externalId      String?           @map("external_id")
-  createdById     String            @map("created_by_id") @db.Uuid
-  updatedById     String            @map("updated_by_id") @db.Uuid
-  createdAt       DateTime          @default(now()) @map("created_at")
-  updatedAt       DateTime          @updatedAt @map("updated_at")
-  deletedAt       DateTime?         @map("deleted_at")
+  id                   String            @id @default(uuid()) @db.Uuid
+  tenantId             String            @map("tenant_id") @db.Uuid
+  type                 PartnerType
+  legalName            String            @map("legal_name")
+  taxIdValue           String?           @map("tax_id_value")
+  taxIdCountry         String?           @map("tax_id_country") @db.Char(2)
+  taxIdType            String?           @map("tax_id_type")
+  commercialName       String?           @map("commercial_name")
+  website              String?
+  paymentTerms         String?           @map("payment_terms")
+  fiscalCondition      String?           @map("fiscal_condition")
+  taxRegime            PartnerTaxRegime? @map("tax_regime")
+  deliveryDays         Int?              @map("delivery_days")
+  defaultCurrency      String?           @map("default_currency") @db.VarChar(8)
+  status               PartnerStatus     @default(ACTIVE)
+  metadataSource       String?           @map("metadata_source")
+  metadataNotes        String?           @map("metadata_notes")
+  externalId           String?           @map("external_id")
+  createdById          String            @map("created_by_id") @db.Uuid
+  updatedById          String            @map("updated_by_id") @db.Uuid
+  createdAt            DateTime          @default(now()) @map("created_at")
+  updatedAt            DateTime          @updatedAt @map("updated_at")
+  deletedAt            DateTime?         @map("deleted_at")
+
+  // F4 Credit Limit fields
+  creditLimit          Decimal?          @map("credit_limit") @db.Decimal(18, 2)
+  creditLimitCurrency  String?           @map("credit_limit_currency") @db.VarChar(8)
+  creditBlocked        Boolean           @default(false) @map("credit_blocked")
+  creditBlockReason    String?           @map("credit_block_reason")
+  creditBlockedAt      DateTime?         @map("credit_blocked_at")
 
   tenant                Tenant                   @relation(fields: [tenantId], references: [id])
   roles                 PartnerRole[]
