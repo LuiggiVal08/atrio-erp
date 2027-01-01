@@ -57,9 +57,10 @@ describe('DocumentStateMachine', () => {
     // With F6 (pending_fiscal, posted, voided): also VOIDED
     const baseExpected = [DocumentStatus.PENDING_APPROVAL, DocumentStatus.CANCELLED];
     expect(next).toEqual(expect.arrayContaining(baseExpected));
-    // If VOIDED exists in enum, it should also be present
-    if (DocumentStatus.VOIDED) {
-      expect(next).toContain(DocumentStatus.VOIDED);
+    // If VOIDED exists in enum (F6 feature), it should also be present
+    const hasVoided = 'VOIDED' in DocumentStatus;
+    if (hasVoided) {
+      expect(next).toContain(DocumentStatus.VOIDED as DocumentStatus);
     }
   });
 
