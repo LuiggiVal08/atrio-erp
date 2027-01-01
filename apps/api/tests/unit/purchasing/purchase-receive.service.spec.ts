@@ -222,6 +222,7 @@ function harness() {
   const idempotency = {
     claim: jest.fn().mockResolvedValue({ replay: false, resultRef: null }),
     complete: jest.fn().mockResolvedValue(undefined),
+    release: jest.fn().mockResolvedValue(undefined),
   };
   const service = new PurchaseOrderService(
     repo,
@@ -297,7 +298,7 @@ describe('Atomic purchase receipts (service + actual repository)', () => {
       expect.objectContaining({
         operationId: op1,
       }),
-      'po-1',
+      expect.stringContaining('"id":"po-1"'),
     );
   });
 
