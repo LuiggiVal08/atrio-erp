@@ -17,6 +17,12 @@ function setup(committed = 0) {
   const tx: any = {
     product: {
       findFirst: jest.fn().mockResolvedValue({ id: 'p1', tenantId: 't1', isActive: true }),
+      findUnique: jest.fn().mockResolvedValue({
+        id: 'p1',
+        tenantId: 't1',
+        isActive: true,
+        valuationMethod: 'WEIGHTED_AVERAGE',
+      }),
     },
     warehouse: {
       findFirst: jest

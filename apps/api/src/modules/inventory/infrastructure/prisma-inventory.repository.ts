@@ -1490,6 +1490,35 @@ export class PrismaInventoryRepository implements InventoryRepository {
     const stock = await tx.stock.findUniqueOrThrow({ where: { productId_warehouseId: where } });
     if (Number(stock.quantity) < 0 || Number(stock.quantity) < Number(stock.committedQuantity))
       throw new BadRequestException('Insufficient available stock');
+
+    // Fetch product to check valuation method
+    const product = await tx.product.findUnique({
+      where: { id: data.productId },
+      select: { valuationMethod: true },
+    });
+
+    // FIFO valuation: for outgoing adjustments, compute FIFO lot depletion and cost history
+    if (data.type === 'out' && product.valuationMethod === 'FIFO') {
+      const lotId = await this.applyFIFOLotDepletion(tx, data, delta, Number(stock.quantity));
+      await tx.stockMovement.create({
+        data: {
+          ...where,
+          type: data.type,
+          quantity: data.quantity,
+          operationKey,
+          reason: (data.movementReason ??
+            resolveStockMovementReason(data.referenceType, data.type)) as any,
+          referenceType: data.referenceType ?? 'adjustment',
+          referenceId: data.referenceId ?? data.reason ?? null,
+          userId: data.userId ?? null,
+          lotId,
+          balanceBefore: Number(stock.quantity) - delta,
+          balanceAfter: Number(stock.quantity),
+        },
+      });
+      return this.toStock(stock);
+    }
+
     const lotId = await this.applyLotDelta(tx, data, delta, Number(stock.quantity));
     await tx.stockMovement.create({
       data: {
@@ -1508,6 +1537,98 @@ export class PrismaInventoryRepository implements InventoryRepository {
       },
     });
     return this.toStock(stock);
+  }
+
+  /**
+   * Apply FIFO lot depletion for outgoing adjustments when product.valuationMethod === 'FIFO'.
+   * - Lots are ordered [createdAt asc, id asc] (oldest first)
+   * - Consumed quantity is decremented from lots in FIFO order
+   * - FIFO cost is computed as weighted average by consumed quantity per lot
+   * - ProductCostHistory row is inserted with warehouseId, valuationMethod: 'FIFO'
+   * - If no lots have unitCost, falls back to existing behavior (no product.costPrice mutation)
+   */
+  private async applyFIFOLotDepletion(
+    tx: Prisma.TransactionClient,
+    data: StockAdjustmentInput,
+    delta: number,
+    balanceAfter: number,
+  ): Promise<string | null> {
+    const where = {
+      tenantId: data.tenantId,
+      productId: data.productId,
+      warehouseId: data.warehouseId,
+    };
+
+    // Find lots with unitCost, ordered oldest first (FIFO): createdAt asc, id asc
+    const lots = await tx.stockLot.findMany({
+      where: { ...where, unitCost: { not: null } },
+      orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
+      select: {
+        id: true,
+        quantity: true,
+        unitCost: true,
+        currency: true,
+      },
+    });
+
+    const totalAvailable = lots.reduce((sum, lot) => sum + Number(lot.quantity), 0);
+    if (totalAvailable <= 1e-9) {
+      // No lots with unitCost available; fall back to existing behavior
+      return this.applyLotDelta(tx, data, delta, balanceAfter);
+    }
+
+    const dispatchedQuantity = Math.abs(delta); // delta is negative for 'out'
+    let remainingToDispense = dispatchedQuantity;
+    let totalCostNumerator = 0; // sum of (unitCost * quantity consumed)
+    let totalCostDenominator = 0; // sum of quantity consumed
+
+    // Consume from lots in FIFO order
+    for (const lot of lots) {
+      if (remainingToDispense <= 1e-9) break;
+      const consumeFromLot = Math.min(remainingToDispense, Number(lot.quantity));
+      if (consumeFromLot <= 0) continue;
+
+      totalCostNumerator += Number(lot.unitCost) * consumeFromLot;
+      totalCostDenominator += consumeFromLot;
+
+      // Decrement the lot quantity
+      await tx.stockLot.updateMany({
+        where: {
+          ...where,
+          id: lot.id,
+        },
+        data: { quantity: { decrement: consumeFromLot } },
+      });
+
+      remainingToDispense -= consumeFromLot;
+    }
+
+    // If remainingToDispense > 0 after iterating all lots, we don't have enough stock
+    if (remainingToDispense > 1e-9) {
+      throw new BadRequestException('Insufficient available stock for FIFO valuation');
+    }
+
+    const averageCost = totalCostDenominator > 0 ? totalCostNumerator / totalCostDenominator : 0;
+    const lastCost = lots.length > 0 ? Number(lots[lots.length - 1].unitCost) : 0;
+    const warehouseId = data.warehouseId;
+    const referenceId = data.referenceId ?? data.reason ?? null;
+
+    // Insert ProductCostHistory row for FIFO valuation
+    await tx.product_cost_history.create({
+      data: {
+        tenantId: data.tenantId,
+        productId: data.productId,
+        unitCost: new Prisma.Decimal(averageCost.toString()),
+        averageCost: new Prisma.Decimal(averageCost.toString()),
+        lastCost: new Prisma.Decimal(lastCost.toString()),
+        warehouseId,
+        valuationMethod: 'FIFO' as const,
+        referenceId,
+        createdById: data.userId ?? null,
+      },
+    });
+
+    return null; // No single lot ID since multiple lots were consumed
   }
 
   private async applyLotDelta(
