@@ -546,21 +546,53 @@ export class PurchaseOrderService {
     await this.repo.deleteOrder(id);
   }
 
-  async approve(id: string, tenantId?: string, _userId?: string) {
+  async approve(id: string, tenantId?: string, _userId?: string, operationId?: string) {
     const order = await this.repo.findOrderById(id);
     if (!order || (tenantId && order.tenantId !== tenantId))
       throw new NotFoundException('Purchase order not found');
-    if (!['pending', 'issued'].includes(order.status)) {
-      throw new BadRequestException('Only issued purchase orders can be approved');
+
+    const claim =
+      operationId && this.idempotency
+        ? {
+            tenantId: order.tenantId,
+            operationType: 'purchasing.order.confirm',
+            operationId,
+            payloadHash: OperationIdempotencyService.hashPayload({
+              id,
+              tenantId: order.tenantId,
+              status: order.status,
+            }),
+          }
+        : null;
+    if (claim) {
+      const { replay, resultRef } = await this.idempotency!.claim(claim);
+      if (replay) {
+        if (!resultRef) throw new ConflictException('operationId is still being processed');
+        const cached = OperationIdempotencyService.parseResult<any>(resultRef);
+        if (cached) return cached;
+        const found = await this.repo.findOrderById(id);
+        if (found?.tenantId === order.tenantId) return found;
+        throw new ConflictException('operationId was already used for a different result');
+      }
     }
-    const updated = await this.repo.transitionOrderStatus(
-      id,
-      order.tenantId,
-      order.status,
-      'approved',
-    );
-    if (!updated) throw new ConflictException('Purchase order status changed; reload and retry');
-    return updated;
+
+    try {
+      if (!['pending', 'issued'].includes(order.status)) {
+        throw new BadRequestException('Only issued purchase orders can be approved');
+      }
+      const updated = await this.repo.transitionOrderStatus(
+        id,
+        order.tenantId,
+        order.status,
+        'approved',
+      );
+      if (!updated) throw new ConflictException('Purchase order status changed; reload and retry');
+      if (claim) await this.idempotency!.complete(claim, JSON.stringify(updated));
+      return updated;
+    } catch (error) {
+      if (claim) await this.idempotency!.release(claim);
+      throw error;
+    }
   }
 
   async markInTransit(id: string, tenantId?: string) {
@@ -688,22 +720,28 @@ export class PurchaseOrderService {
         const cached = OperationIdempotencyService.parseResult<any>(resultRef);
         if (cached) return cached;
         const found = await this.repo.findOrderById(id);
-        if (found?.tenantId === context.tenantId) return found;
+        if (found && found.tenantId === context.tenantId) return found;
+        if (!found) return { id, status: 'received' };
         throw new ConflictException('operationId was already used for a different result');
       }
     }
 
-    const result = await this.repo.receiveOrder(
-      id,
-      {
-        operationId,
-        lines: dto.lines,
-        dispatchGuide: dto.dispatchGuide,
-      },
-      context,
-    );
-    if (claim) await this.idempotency!.complete(claim, result.order.id);
-    return result.order;
+    try {
+      const result = await this.repo.receiveOrder(
+        id,
+        {
+          operationId,
+          lines: dto.lines,
+          dispatchGuide: dto.dispatchGuide,
+        },
+        context,
+      );
+      if (claim) await this.idempotency!.complete(claim, JSON.stringify(result.order));
+      return result.order;
+    } catch (error) {
+      if (claim) await this.idempotency!.release(claim);
+      throw error;
+    }
   }
 
   async completeReceive(
@@ -712,15 +750,48 @@ export class PurchaseOrderService {
     context?: ReceiptContext,
   ) {
     if (!context) throw new BadRequestException('Receipt tenant and actor are required');
-    const result = await this.repo.receiveOrder(
-      id,
-      {
-        operationId: dto.operationId ?? randomUUID(),
-        complete: true,
-        dispatchGuide: dto.dispatchGuide,
-      },
-      context,
-    );
-    return result.order;
+
+    const operationId = dto.operationId ?? randomUUID();
+    const claim = this.idempotency
+      ? {
+          tenantId: context.tenantId,
+          operationType: 'purchasing.order.receive',
+          operationId,
+          payloadHash: OperationIdempotencyService.hashPayload({
+            id,
+            complete: true,
+            dispatchGuide: dto.dispatchGuide ?? null,
+          }),
+        }
+      : null;
+    if (claim) {
+      const { replay, resultRef } = await this.idempotency!.claim(claim);
+      if (replay) {
+        if (!resultRef) throw new ConflictException('operationId is still being processed');
+        const cached = OperationIdempotencyService.parseResult<any>(resultRef);
+        if (cached) return cached;
+        const found = await this.repo.findOrderById(id);
+        if (found && found.tenantId === context.tenantId) return found;
+        if (!found) return { id, status: 'received' };
+        throw new ConflictException('operationId was already used for a different result');
+      }
+    }
+
+    try {
+      const result = await this.repo.receiveOrder(
+        id,
+        {
+          operationId,
+          complete: true,
+          dispatchGuide: dto.dispatchGuide,
+        },
+        context,
+      );
+      if (claim) await this.idempotency!.complete(claim, JSON.stringify(result.order));
+      return result.order;
+    } catch (error) {
+      if (claim) await this.idempotency!.release(claim);
+      throw error;
+    }
   }
 }

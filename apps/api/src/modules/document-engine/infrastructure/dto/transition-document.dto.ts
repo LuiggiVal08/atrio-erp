@@ -15,6 +15,10 @@ export class CreateCounterDocumentLineDto extends OmitType(CreateDocumentLineDto
 export class TransitionDocumentDto {
   @IsEnum(DocumentStatus)
   targetStatus: DocumentStatus;
+
+  @IsOptional()
+  @IsString()
+  operationId?: string;
 }
 
 export class SubmitDocumentDto {}
@@ -24,6 +28,10 @@ export class ApproveDocumentDto {}
 export class RejectDocumentDto {
   @IsString()
   rejectionReason: string;
+
+  @IsOptional()
+  @IsString()
+  operationId?: string;
 }
 
 export class CreateCounterDocumentDto {

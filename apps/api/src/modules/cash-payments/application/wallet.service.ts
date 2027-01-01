@@ -1,5 +1,12 @@
-import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
+import {
+  BadRequestException,
+  ConflictException,
+  Injectable,
+  NotFoundException,
+  Optional,
+} from '@nestjs/common';
 
+import { OperationIdempotencyService } from '@/common/idempotency/operation-idempotency.service';
 import { normalizeCurrency } from '@/common/utils/currency';
 import { PrismaService } from '@/infrastructure/database/prisma.service';
 
@@ -13,6 +20,7 @@ export class WalletService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly repo: PrismaCashPaymentsRepository,
+    @Optional() private readonly idempotency?: OperationIdempotencyService,
   ) {}
 
   findAll(tenantId: string, options?: { includeInactive?: boolean }) {
@@ -31,7 +39,7 @@ export class WalletService {
   async registerOutflow(
     tenantId: string,
     id: string,
-    data: { amount: number; description?: string },
+    data: { amount: number; description?: string; operationId?: string },
     userId: string,
   ) {
     if (!Number.isFinite(data.amount) || data.amount <= 0) {
@@ -40,36 +48,71 @@ export class WalletService {
     const amount = Math.round((data.amount + Number.EPSILON) * 100) / 100;
     if (amount <= 0) throw new BadRequestException('Amount must be positive');
 
-    return this.prisma.$transaction(async (tx) => {
-      const wallet = await tx.wallet.findFirst({
-        where: { id, tenantId, isActive: true },
-      });
-      if (!wallet) throw new NotFoundException('Active wallet not found for this tenant');
+    const operationId = data.operationId?.trim();
+    const claim =
+      operationId && this.idempotency
+        ? {
+            tenantId,
+            operationType: 'wallet.outflow',
+            operationId,
+            payloadHash: OperationIdempotencyService.hashPayload({
+              tenantId,
+              walletId: id,
+              amount,
+              description: data.description?.trim() || null,
+              userId,
+            }),
+          }
+        : null;
 
-      const debited = await tx.wallet.updateMany({
-        where: { id, tenantId, isActive: true, balance: { gte: amount } },
-        data: { balance: { decrement: amount } },
-      });
-      if (debited.count !== 1) throw new BadRequestException('Insufficient wallet balance');
+    if (claim) {
+      const { replay, resultRef } = await this.idempotency!.claim(claim);
+      if (replay) {
+        if (!resultRef) throw new ConflictException('operationId is still being processed');
+        const cached = OperationIdempotencyService.parseResult<any>(resultRef);
+        if (cached) return cached;
+        throw new ConflictException('operationId was already used for a different result');
+      }
+    }
 
-      return tx.walletMovement.create({
-        data: {
-          tenantId,
-          walletId: id,
-          type: 'out',
-          amount,
-          currency: wallet.currency,
-          exchangeRate: 1,
-          accountAmount: amount,
-          referenceType: 'manual',
-          referenceId: null,
-          paymentMethod: 'manual',
-          idempotencyKey: null,
-          description: data.description?.trim() || null,
-          userId,
-        },
+    try {
+      const result = await this.prisma.$transaction(async (tx) => {
+        const wallet = await tx.wallet.findFirst({
+          where: { id, tenantId, isActive: true },
+        });
+        if (!wallet) throw new NotFoundException('Active wallet not found for this tenant');
+
+        const debited = await tx.wallet.updateMany({
+          where: { id, tenantId, isActive: true, balance: { gte: amount } },
+          data: { balance: { decrement: amount } },
+        });
+        if (debited.count !== 1) throw new BadRequestException('Insufficient wallet balance');
+
+        return tx.walletMovement.create({
+          data: {
+            tenantId,
+            walletId: id,
+            type: 'out',
+            amount,
+            currency: wallet.currency,
+            exchangeRate: 1,
+            accountAmount: amount,
+            referenceType: 'manual',
+            referenceId: null,
+            paymentMethod: 'manual',
+            idempotencyKey: operationId ?? null,
+            description: data.description?.trim() || null,
+            userId,
+          },
+        });
       });
-    });
+
+      if (claim) await this.idempotency!.complete(claim, JSON.stringify(result));
+      return result;
+    } catch (error) {
+      if (claim) await this.idempotency!.release(claim);
+      throw error;
+    }
   }
 
   async findMovements(
