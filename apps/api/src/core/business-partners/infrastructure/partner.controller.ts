@@ -436,26 +436,24 @@ export class PartnerController {
     });
     const clientIds = clientLinks.map((l) => l.legacyId);
 
-    // Calculate credit balance from receivables (OPEN + PARTIAL)
+    // The credit limit is expressed in one currency: only receivables in that
+    // currency count towards the balance (mixing currencies is meaningless).
+    const limitCurrency = partner.creditLimitCurrency ?? partner.defaultCurrency ?? 'VES';
     let balance = 0;
-    let currency = partner.defaultCurrency ?? 'VES';
     if (clientIds.length > 0) {
       const receivables = await this.prisma.receivable.findMany({
         where: {
           tenantId,
           customerId: { in: clientIds },
           status: { in: ['OPEN', 'PARTIAL'] as any },
+          currency: limitCurrency,
         },
         select: { balance: true, currency: true },
       });
       balance = receivables.reduce((sum, r) => sum + Number(r.balance), 0);
-      if (receivables.length > 0) {
-        currency = receivables[0].currency;
-      }
     }
 
     const limit = partner.creditLimit ? Number(partner.creditLimit) : 0;
-    const limitCurrency = partner.creditLimitCurrency ?? currency;
     const available = Math.max(limit - balance, 0);
 
     return {
@@ -468,7 +466,7 @@ export class PartnerController {
       purchases: { lastOrders: [], totalSpent: { amount: 0, currency: 'USD' } },
       credit: {
         limit: { amount: limit, currency: limitCurrency },
-        currentBalance: { amount: balance, currency },
+        currentBalance: { amount: balance, currency: limitCurrency },
         available: { amount: available, currency: limitCurrency },
         blocked: partner.creditBlocked ?? false,
         blockReason: partner.creditBlockReason ?? null,
