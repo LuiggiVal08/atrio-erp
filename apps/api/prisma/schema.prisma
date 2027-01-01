@@ -80,6 +80,24 @@ enum StockMovementReason {
   TRANSFER_IN
   ADJUSTMENT_IN
   ADJUSTMENT_OUT
+  CYCLE_COUNT_IN
+  CYCLE_COUNT_OUT
+}
+
+enum CycleCountStatus {
+  DRAFT
+  COUNTED
+  POSTED
+  CANCELLED
+}
+
+enum CycleCountReason {
+  PHYSICAL_COUNT
+  SHRINKAGE
+  FOUND_OVERAGE
+  DAMAGE
+  EXPIRED
+  AUDIT_CORRECTION
 }
 
 enum ProductionCostEstimateSource {
@@ -715,6 +733,8 @@ model Tenant {
   serviceBills             ServiceBill[]
   notifications            Notification[]
   invoiceScans             InvoiceScan[]
+  cycleCounts              CycleCount[]
+  cycleCountLines          CycleCountLine[]
 
   @@map("tenants")
 }
@@ -900,6 +920,7 @@ model Product {
   lots                  StockLot[]
   fileLinks             ProductFile[]
   productionEntryLines  ProductionEntryLine[]
+  cycleCountLines       CycleCountLine[]
 
   @@unique([tenantId, id])
   @@unique([tenantId, barcode])
@@ -1067,6 +1088,7 @@ model Warehouse {
   productionEntries ProductionEntry[]
   reorderPoints     ReorderPoint[]
   lots              StockLot[]
+  cycleCounts       CycleCount[]
 
   @@map("warehouses")
 }
@@ -2756,6 +2778,47 @@ model StockTransfer {
   @@index([tenantId, status])
   @@index([tenantId, createdAt(sort: Desc)])
   @@map("stock_transfers")
+}
+
+model CycleCount {
+  id                String               @id @default(uuid()) @db.Uuid
+  tenantId          String               @map("tenant_id") @db.Uuid
+  warehouseId       String?              @map("warehouse_id") @db.Uuid
+  status            CycleCountStatus     @default(DRAFT)
+  reason            CycleCountReason
+  notes             String?
+  countedAt         DateTime?
+  countedById       String?              @db.Uuid
+  postedAt          DateTime?
+  createdAt         DateTime             @default(now()) @map("created_at")
+  updatedAt         DateTime             @updatedAt @map("updated_at")
+
+  tenant            Tenant               @relation(fields: [tenantId], references: [id])
+  warehouse         Warehouse?           @relation(fields: [warehouseId], references: [id])
+  cycleCountLines   CycleCountLine[]     @relation("cycleCountLines")
+
+  @@index([tenantId, status])
+  @@map("cycle_counts")
+}
+
+model CycleCountLine {
+  id                  String               @id @default(uuid()) @db.Uuid
+  tenantId            String               @map("tenant_id") @db.Uuid
+  cycleCountId        String               @map("cycle_count_id") @db.Uuid
+  productId           String               @map("product_id") @db.Uuid
+  lotId               String?              @db.Uuid
+  systemQuantity      Decimal              @db.Decimal(18, 6)
+  countedQuantity     Decimal              @db.Decimal(18, 6)
+  variance            Decimal              @db.Decimal(18, 6)
+  lineReason          CycleCountReason?
+  createdAt           DateTime             @default(now()) @map("created_at")
+
+  tenant              Tenant               @relation(fields: [tenantId], references: [id])
+  cycleCount          CycleCount           @relation("cycleCountLines", fields: [cycleCountId], references: [id], onDelete: Cascade)
+  product             Product              @relation(fields: [productId], references: [id])
+
+  @@index([tenantId, cycleCountId])
+  @@map("cycle_count_lines")
 }
 
 model ProductionEntry {
