@@ -19,6 +19,7 @@ import { ApiTags, ApiBearerAuth, ApiOperation } from '@nestjs/swagger';
 
 import { JwtAuthGuard } from '@/common/auth/jwt-auth.guard';
 import { CurrentUser } from '@/common/decorators/current-user.decorator';
+import { PrismaService } from '@/infrastructure/database/prisma.service';
 
 import { PartnerService } from '../application/partner.service';
 import { PARTNER_REPOSITORY } from '../domain/partner.repository.interface';
@@ -42,6 +43,7 @@ export class PartnerController {
   constructor(
     private readonly partnerService: PartnerService,
     @Inject(PARTNER_REPOSITORY) private readonly partnerRepository: PartnerRepository,
+    private readonly prisma: PrismaService,
   ) {}
 
   private assertTenant(tenantId: string, user: any) {
@@ -102,6 +104,10 @@ export class PartnerController {
         deliveryDays: dto.deliveryDays ?? null,
         roles: [(dto.type === 'COMPANY' ? 'CUSTOMER' : 'PROSPECT') as any],
         tags: dto.tags,
+        creditLimit: dto.creditLimit ?? null,
+        creditLimitCurrency: dto.creditLimitCurrency ?? null,
+        creditBlocked: dto.creditBlocked ?? false,
+        creditBlockReason: dto.creditBlockReason ?? null,
         createdById: user?.id ?? 'system',
         updatedById: user?.id ?? 'system',
       });
@@ -180,6 +186,10 @@ export class PartnerController {
         fiscalCondition: dto.fiscalCondition ?? null,
         taxRegime: (dto.taxRegime as any) ?? null,
         deliveryDays: dto.deliveryDays ?? null,
+        creditLimit: dto.creditLimit ?? null,
+        creditLimitCurrency: dto.creditLimitCurrency ?? null,
+        creditBlocked: dto.creditBlocked ?? false,
+        creditBlockReason: dto.creditBlockReason ?? null,
         updatedById: user?.id ?? 'system',
       });
     } catch (error: any) {
@@ -410,6 +420,40 @@ export class PartnerController {
     @CurrentUser() user: any,
   ) {
     await this.requirePartner(id, tenantId, user);
+    const partner = await this.partnerRepository.findById(id);
+    if (!partner) {
+      throw new NotFoundException('Partner not found');
+    }
+
+    // Find linked client IDs via PartnerMigrationMap
+    const clientLinks = await this.prisma.partnerMigrationMap.findMany({
+      where: { partnerId: id, legacyType: 'client' },
+      select: { legacyId: true },
+    });
+    const clientIds = clientLinks.map((l) => l.legacyId);
+
+    // Calculate credit balance from receivables (OPEN + PARTIAL)
+    let balance = 0;
+    let currency = partner.defaultCurrency ?? 'VES';
+    if (clientIds.length > 0) {
+      const receivables = await this.prisma.receivable.findMany({
+        where: {
+          tenantId,
+          customerId: { in: clientIds },
+          status: { in: ['OPEN', 'PARTIAL'] as any },
+        },
+        select: { balance: true, currency: true },
+      });
+      balance = receivables.reduce((sum, r) => sum + Number(r.balance), 0);
+      if (receivables.length > 0) {
+        currency = receivables[0].currency;
+      }
+    }
+
+    const limit = partner.creditLimit ? Number(partner.creditLimit) : 0;
+    const limitCurrency = partner.creditLimitCurrency ?? currency;
+    const available = Math.max(limit - balance, 0);
+
     return {
       sales: {
         lastInvoices: [],
@@ -419,9 +463,12 @@ export class PartnerController {
       },
       purchases: { lastOrders: [], totalSpent: { amount: 0, currency: 'USD' } },
       credit: {
-        limit: { amount: 0, currency: 'USD' },
-        currentBalance: { amount: 0, currency: 'USD' },
-        available: { amount: 0, currency: 'USD' },
+        limit: { amount: limit, currency: limitCurrency },
+        currentBalance: { amount: balance, currency },
+        available: { amount: available, currency: limitCurrency },
+        blocked: partner.creditBlocked ?? false,
+        blockReason: partner.creditBlockReason ?? null,
+        blockedAt: partner.creditBlockedAt ?? null,
       },
     };
   }

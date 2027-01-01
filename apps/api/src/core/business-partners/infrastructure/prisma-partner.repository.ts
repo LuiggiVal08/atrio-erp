@@ -50,11 +50,21 @@ export class PrismaPartnerRepository implements PartnerRepository {
       contacts,
       addresses,
       clientIdentity,
+      creditLimit,
+      creditLimitCurrency,
+      creditBlocked,
+      creditBlockReason,
+      creditBlockedAt,
       ...fields
     } = data;
     const partner = await this.prisma.partner.create({
       data: {
         ...fields,
+        creditLimit: creditLimit ?? null,
+        creditLimitCurrency: creditLimitCurrency ?? null,
+        creditBlocked: creditBlocked ?? false,
+        creditBlockReason: creditBlockReason ?? null,
+        creditBlockedAt: creditBlockedAt ?? null,
         contacts: contacts?.length ? { create: contacts } : undefined,
         events: clientIdentity
           ? {
@@ -222,13 +232,28 @@ export class PrismaPartnerRepository implements PartnerRepository {
   }
 
   async update(id: string, data: UpdatePartnerData): Promise<Partner> {
-    const { taxId, categoryIds, brandIds, ...fields } = data;
+    const {
+      taxId,
+      categoryIds,
+      brandIds,
+      creditLimit,
+      creditLimitCurrency,
+      creditBlocked,
+      creditBlockReason,
+      creditBlockedAt,
+      ...fields
+    } = data;
     const updateData: any = { ...fields };
     if (taxId !== undefined) {
       updateData.taxIdValue = taxId?.value ?? null;
       updateData.taxIdCountry = taxId?.country ?? null;
       updateData.taxIdType = taxId?.type ?? null;
     }
+    if (creditLimit !== undefined) updateData.creditLimit = creditLimit;
+    if (creditLimitCurrency !== undefined) updateData.creditLimitCurrency = creditLimitCurrency;
+    if (creditBlocked !== undefined) updateData.creditBlocked = creditBlocked;
+    if (creditBlockReason !== undefined) updateData.creditBlockReason = creditBlockReason;
+    if (creditBlockedAt !== undefined) updateData.creditBlockedAt = creditBlockedAt;
     const partner = await this.prisma.partner.update({ where: { id }, data: updateData });
     if (categoryIds !== undefined) {
       await this.prisma.partnerCategory.deleteMany({ where: { partnerId: id } });
@@ -484,10 +509,15 @@ export class PrismaPartnerRepository implements PartnerRepository {
       metadataNotes: row.metadataNotes,
       externalId: row.externalId,
       createdById: row.createdById,
-      updatedById: row.updatedById,
+      updatedById: row.createdById,
       createdAt: row.createdAt,
       updatedAt: row.updatedAt,
       deletedAt: row.deletedAt,
+      creditLimit: row.creditLimit ? Number(row.creditLimit) : null,
+      creditLimitCurrency: row.creditLimitCurrency ?? null,
+      creditBlocked: row.creditBlocked ?? false,
+      creditBlockReason: row.creditBlockReason ?? null,
+      creditBlockedAt: row.creditBlockedAt ?? null,
       clientIdentity: row.events?.[0]?.payload ?? undefined,
       roles: (row.roles ?? []).map((r: any): PartnerRoleRelation => ({
         role: r.role,
