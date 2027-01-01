@@ -58,9 +58,10 @@ describe('DocumentStateMachine', () => {
     const baseExpected = [DocumentStatus.PENDING_APPROVAL, DocumentStatus.CANCELLED];
     expect(next).toEqual(expect.arrayContaining(baseExpected));
     // If VOIDED exists in enum (F6 feature), it should also be present
-    const hasVoided = 'VOIDED' in DocumentStatus;
-    if (hasVoided) {
-      expect(next).toContain(DocumentStatus.VOIDED as DocumentStatus);
+    // Use type-safe check with optional chaining via bracket notation
+    const voidedValue = DocumentStatus['VOIDED' as keyof typeof DocumentStatus];
+    if (voidedValue) {
+      expect(next).toContain(voidedValue);
     }
   });
 
