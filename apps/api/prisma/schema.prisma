@@ -257,6 +257,7 @@ enum DocumentStatus {
   delivered
   paid
   cancelled
+  voided
 }
 
 enum CounterDocumentType {

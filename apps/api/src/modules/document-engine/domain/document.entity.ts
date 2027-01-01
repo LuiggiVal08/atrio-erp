@@ -14,10 +14,13 @@ export enum DocumentType {
 export enum DocumentStatus {
   DRAFT = 'draft',
   PENDING_APPROVAL = 'pending_approval',
+  PENDING_FISCAL = 'pending_fiscal',
   APPROVED = 'approved',
+  POSTED = 'posted',
   DELIVERED = 'delivered',
   PAID = 'paid',
   CANCELLED = 'cancelled',
+  VOIDED = 'voided',
 }
 
 export enum CounterDocumentType {
