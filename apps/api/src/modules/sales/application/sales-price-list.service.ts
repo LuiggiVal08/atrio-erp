@@ -37,7 +37,9 @@ export class SalesPriceListService {
         AND: [
           { OR: [{ validFrom: null }, { validFrom: { lte: date } }] },
           { OR: [{ validTo: null }, { validTo: { gte: date } }] },
-          ...(input.segment ? [{ OR: [{ segment: null }, { segment: input.segment }] }] : []),
+          ...(input.segment
+            ? [{ OR: [{ segment: null }, { segment: input.segment }] }]
+            : [{ segment: null }]),
         ],
       },
       orderBy: [{ priority: 'desc' }, { branchId: 'desc' }, { createdAt: 'desc' }],

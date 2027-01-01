@@ -222,4 +222,74 @@ describe('SalesPriceListService', () => {
 
     expect(result).toMatchObject({ priceListId: 'list-generic', unitPrice: 100 });
   });
+
+  it('does not select a VIP list when no segment is requested (only segment: null lists are eligible)', async () => {
+    mockPriceListsTable([
+      baseList({
+        id: 'list-generic',
+        segment: null,
+        priority: 0,
+        createdAt: new Date('2026-06-01T00:00:00.000Z'),
+      }),
+      baseList({
+        id: 'list-vip',
+        segment: 'VIP',
+        priority: 10,
+        createdAt: new Date('2026-01-01T00:00:00.000Z'),
+      }),
+    ]);
+    prisma.salesPriceListItem.findFirst.mockResolvedValue({ price: 100, minQuantity: null });
+    const service = new SalesPriceListService(prisma);
+
+    const result = await service.resolvePrice({
+      tenantId: 'tenant-1',
+      productId: 'product-1',
+      quantity: 1,
+      // NOTE: no `segment` property — this should only match lists with segment: null
+    });
+
+    expect(result).toMatchObject({ priceListId: 'list-generic', unitPrice: 100 });
+    expect(prisma.salesPriceList.findFirst).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: expect.objectContaining({
+          AND: expect.arrayContaining([{ segment: null }]),
+        }),
+      }),
+    );
+  });
+
+  it('selects the segment-specific list when input segment is VIP', async () => {
+    mockPriceListsTable([
+      baseList({
+        id: 'list-generic',
+        segment: null,
+        priority: 0,
+        createdAt: new Date('2026-06-01T00:00:00.000Z'),
+      }),
+      baseList({
+        id: 'list-vip',
+        segment: 'VIP',
+        priority: 5,
+        createdAt: new Date('2026-01-01T00:00:00.000Z'),
+      }),
+    ]);
+    prisma.salesPriceListItem.findFirst.mockResolvedValue({ price: 90, minQuantity: null });
+    const service = new SalesPriceListService(prisma);
+
+    const result = await service.resolvePrice({
+      tenantId: 'tenant-1',
+      productId: 'product-1',
+      quantity: 1,
+      segment: 'VIP',
+    });
+
+    expect(result).toMatchObject({ priceListId: 'list-vip', unitPrice: 90 });
+    expect(prisma.salesPriceList.findFirst).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: expect.objectContaining({
+          AND: expect.arrayContaining([{ OR: [{ segment: null }, { segment: 'VIP' }] }]),
+        }),
+      }),
+    );
+  });
 });
