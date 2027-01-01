@@ -178,7 +178,7 @@ export async function seedTestData(
     // The update clause ensures Prisma uses ON CONFLICT DO UPDATE rather than failing.
     const perm = await prisma.permission.upsert({
       where: { code },
-      update: { updatedAt: new Date() },
+      update: { description: 'managed by test setup' },
       create: {
         id: crypto.randomUUID(),
         code,
