@@ -1234,6 +1234,42 @@ export class PrismaInventoryRepository implements InventoryRepository {
     return record ? this.toStock(record) : null;
   }
 
+  async getBalanceWithInTransit(
+    tenantId: string,
+    productId: string,
+    warehouseId: string,
+  ): Promise<{
+    productId: string;
+    warehouseId: string;
+    quantity: number;
+    committedQuantity: number;
+    availableQuantity: number;
+    inTransit: number;
+  }> {
+    this.requireTenant(tenantId);
+    const stock = await this.getStock(productId, warehouseId, tenantId);
+    const quantity = stock?.quantity ?? 0;
+    const committedQuantity = stock?.committedQuantity ?? 0;
+
+    const transfers = await this.prisma.stockTransfer.findMany({
+      where: { tenantId, status: 'in_transit', toWarehouseId: warehouseId, productId },
+    });
+    const inTransit = transfers.reduce(
+      (sum, t) =>
+        sum + Number(t.quantity) - Number(t.receivedQuantity) - Number(t.shortageQuantity),
+      0,
+    );
+
+    return {
+      productId,
+      warehouseId,
+      quantity,
+      committedQuantity,
+      availableQuantity: Math.max(0, quantity - committedQuantity),
+      inTransit: Math.max(0, inTransit),
+    };
+  }
+
   private requireTenant(tenantId: string): void {
     if (!tenantId) throw new BadRequestException('Tenant context is required');
   }
@@ -1590,7 +1626,12 @@ export class PrismaInventoryRepository implements InventoryRepository {
   } | null> {
     const lots = await tx.stockLot.findMany({
       where: { ...data, quantity: { gt: 0 } },
-      orderBy: [{ expirationDate: 'asc' }, { createdAt: 'asc' }],
+      orderBy: [
+        { fefoEnabled: 'desc' },
+        { expirationDate: { sort: 'asc', nulls: 'last' } },
+        { createdAt: 'asc' },
+        { id: 'asc' },
+      ],
     });
     const trackedQuantity = lots.reduce((sum, lot) => sum + Number(lot.quantity), 0);
     const requiredReduction = trackedQuantity - balanceAfter;
@@ -1615,7 +1656,7 @@ export class PrismaInventoryRepository implements InventoryRepository {
   }
 
   async findStockBalances(tenantId: string): Promise<any[]> {
-    return this.prisma.stock.findMany({
+    const balances = await this.prisma.stock.findMany({
       where: { product: { tenantId }, warehouse: { tenantId } },
       include: {
         product: {
@@ -1637,6 +1678,25 @@ export class PrismaInventoryRepository implements InventoryRepository {
         warehouse: { select: { id: true, name: true, code: true, branchId: true } },
       },
       orderBy: [{ warehouse: { name: 'asc' } }, { product: { name: 'asc' } }],
+    });
+
+    const transfers = await this.prisma.stockTransfer.findMany({
+      where: { tenantId, status: 'in_transit' },
+    });
+
+    return balances.map((b) => {
+      const inTransit = transfers
+        .filter((t) => t.toWarehouseId === b.warehouseId && t.productId === b.productId)
+        .reduce(
+          (sum, t) =>
+            sum + Number(t.quantity) - Number(t.receivedQuantity) - Number(t.shortageQuantity),
+          0,
+        );
+
+      return {
+        ...b,
+        inTransit: Math.max(0, inTransit),
+      };
     });
   }
 
