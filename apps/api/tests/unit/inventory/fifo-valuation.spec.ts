@@ -154,7 +154,7 @@ function setupFIFO() {
         return movement;
       }),
     },
-    product_cost_history: {
+    productCostHistory: {
       create: jest.fn().mockImplementation(async (_data: any) => {
         // Store the data for test assertions
         return { id: 'cost-1' };
@@ -277,7 +277,7 @@ function setupWeightedAverage() {
         return movement;
       }),
     },
-    product_cost_history: {
+    productCostHistory: {
       create: jest.fn().mockImplementation(async (_data: any) => {
         // Store the data for test assertions
         return { id: 'cost-1' };
@@ -344,8 +344,8 @@ describe('FIFO lot valuation', () => {
         // weighted avg: (8*12 + 2*15) / 10 = 12.6
         // lastCost: 15 (from the last lot consumed)
         // Prisma create takes { data: { ... } } format
-        // Check that product_cost_history.create was called with data containing the expected fields
-        const createCalls = fifoTx.product_cost_history.create.mock.calls;
+        // Check that productCostHistory.create was called with data containing the expected fields
+        const createCalls = fifoTx.productCostHistory.create.mock.calls;
         expect(createCalls.length).toBe(1);
         const callArg = createCalls[0][0];
         // Prisma create takes { data: { ... } } format
@@ -382,7 +382,7 @@ describe('FIFO lot valuation', () => {
           referenceId: 'inv-400',
         };
         await repo.adjustStockAtomic(input);
-        const createCalls = fifoTx.product_cost_history.create.mock.calls;
+        const createCalls = fifoTx.productCostHistory.create.mock.calls;
         expect(createCalls.length).toBe(1);
         const callArg = createCalls[0][0];
         // Prisma create takes { data: { ... } } format
@@ -410,7 +410,7 @@ describe('FIFO lot valuation', () => {
       };
       await repo.adjustStockAtomic(input);
       // ProductCostHistory should NOT be created for WEIGHTED_AVERAGE
-      expect(waTx.product_cost_history.create).not.toHaveBeenCalled();
+      expect(waTx.productCostHistory.create).not.toHaveBeenCalled();
     });
 
     it('falls back to existing behavior when no lots have unitCost', async () => {
@@ -445,7 +445,7 @@ describe('FIFO lot valuation', () => {
         };
         await repo.adjustStockAtomic(input);
         // Should fall back to existing behavior (no ProductCostHistory creation)
-        expect(waTx.product_cost_history.create).not.toHaveBeenCalled();
+        expect(waTx.productCostHistory.create).not.toHaveBeenCalled();
       } finally {
         jest.useRealTimers();
       }

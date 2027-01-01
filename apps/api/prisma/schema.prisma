@@ -1011,7 +1011,7 @@ model ProductCostHistory {
   supplierId        String?               @map("supplier_id") @db.Uuid
   referenceId       String?               @map("reference_id")
   warehouseId       String?               @map("warehouse_id") @db.Uuid
-  valuationMethod   ProductValuationMethod @map("valuation_method")
+  valuationMethod   ProductValuationMethod? @map("valuation_method")
   createdAt         DateTime              @default(now()) @map("created_at")
   createdById       String?               @map("created_by_id") @db.Uuid
 

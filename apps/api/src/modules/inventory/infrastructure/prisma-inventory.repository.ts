@@ -1498,7 +1498,7 @@ export class PrismaInventoryRepository implements InventoryRepository {
     });
 
     // FIFO valuation: for outgoing adjustments, compute FIFO lot depletion and cost history
-    if (data.type === 'out' && product.valuationMethod === 'FIFO') {
+    if (data.type === 'out' && product?.valuationMethod === 'FIFO') {
       const lotId = await this.applyFIFOLotDepletion(tx, data, delta, Number(stock.quantity));
       await tx.stockMovement.create({
         data: {
@@ -1614,7 +1614,7 @@ export class PrismaInventoryRepository implements InventoryRepository {
     const referenceId = data.referenceId ?? data.reason ?? null;
 
     // Insert ProductCostHistory row for FIFO valuation
-    await tx.product_cost_history.create({
+    await tx.productCostHistory.create({
       data: {
         tenantId: data.tenantId,
         productId: data.productId,
