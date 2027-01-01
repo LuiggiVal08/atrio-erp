@@ -1,4 +1,12 @@
-import { Controller, Post, Param, Body, UseGuards, ForbiddenException } from '@nestjs/common';
+import {
+  Controller,
+  Post,
+  Param,
+  Body,
+  UseGuards,
+  ForbiddenException,
+  Headers,
+} from '@nestjs/common';
 import { ApiTags } from '@nestjs/swagger';
 import { ApiOperation } from '@nestjs/swagger';
 
@@ -32,7 +40,7 @@ export class CycleCountController {
       warehouseId?: string;
       reason: string;
       notes?: string;
-      countedById?: string;
+      operationId?: string;
       lines: Array<{
         productId: string;
         lotId?: string | null;
@@ -42,14 +50,18 @@ export class CycleCountController {
       }>;
     },
     @CurrentUser() user: any,
+    @Headers('idempotency-key') idempotencyHeader?: string,
   ) {
     this.assertTenant(tenantId, user);
+    const operationId = body.operationId ?? idempotencyHeader;
     return this.cycleCountService.postCycleCountWithLines(
       tenantId,
       body.warehouseId ?? null,
       body.reason,
       body.lines,
-      body.countedById,
+      user?.id ?? null,
+      body.notes,
+      operationId,
     );
   }
 }
