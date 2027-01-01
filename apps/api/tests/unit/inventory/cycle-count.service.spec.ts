@@ -108,7 +108,7 @@ describe('CycleCountService', () => {
       );
 
       expect(mockRepo.adjustStockInTransaction).toHaveBeenCalledTimes(1);
-      const [, params] = mockRepo.adjustStockInTransaction.mock.calls[0];
+      const [, params] = (mockRepo.adjustStockInTransaction as jest.Mock).mock.calls[0];
       expect(params.movementReason).toBe('CYCLE_COUNT_IN');
       expect(params.type).toBe('in');
       expect(params.quantity).toBe(5);
@@ -128,7 +128,7 @@ describe('CycleCountService', () => {
       );
 
       expect(mockRepo.adjustStockInTransaction).toHaveBeenCalledTimes(1);
-      const [, params] = mockRepo.adjustStockInTransaction.mock.calls[0];
+      const [, params] = (mockRepo.adjustStockInTransaction as jest.Mock).mock.calls[0];
       expect(params.movementReason).toBe('CYCLE_COUNT_OUT');
       expect(params.type).toBe('out');
       expect(params.quantity).toBe(5);
@@ -147,7 +147,7 @@ describe('CycleCountService', () => {
       );
 
       expect(mockRepo.adjustStockInTransaction).toHaveBeenCalledTimes(1);
-      const [, params] = mockRepo.adjustStockInTransaction.mock.calls[0];
+      const [, params] = (mockRepo.adjustStockInTransaction as jest.Mock).mock.calls[0];
       expect(params.operationId).toBe('cycle-count:cc-1:line-prod-1');
     });
   });

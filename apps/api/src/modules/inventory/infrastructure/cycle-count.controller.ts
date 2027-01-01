@@ -46,7 +46,7 @@ export class CycleCountController {
     this.assertTenant(tenantId, user);
     return this.cycleCountService.postCycleCountWithLines(
       tenantId,
-      body.warehouseId,
+      body.warehouseId ?? null,
       body.reason,
       body.lines,
       body.countedById,

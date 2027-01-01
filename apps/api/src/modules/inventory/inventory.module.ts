@@ -5,6 +5,7 @@ import { GeoModule } from '@/modules/geo/geo.module';
 
 import { MinioStorageService } from '../reports/infrastructure/minio-storage.service';
 import { BranchService } from './application/branch.service';
+import { CycleCountService } from './application/cycle-count.service';
 import { InventorySummaryService } from './application/inventory-summary.service';
 import { ProductBrandService } from './application/product-brand.service';
 import { ProductCategoryService } from './application/product-category.service';
@@ -16,9 +17,8 @@ import { StockService } from './application/stock.service';
 import { StorageLocationService } from './application/storage-location.service';
 import { TransferService } from './application/transfer.service';
 import { WarehouseService } from './application/warehouse.service';
-import { CycleCountService } from './application/cycle-count.service';
-import { CycleCountController } from './infrastructure/cycle-count.controller';
 import { PRODUCT_SUPPLIER_REPOSITORY } from './domain/product-supplier.repository.interface';
+import { CycleCountController } from './infrastructure/cycle-count.controller';
 import { InventoryController } from './infrastructure/inventory.controller';
 import { PrismaInventoryRepository } from './infrastructure/prisma-inventory.repository';
 import { PrismaProductSupplierRepository } from './infrastructure/prisma-product-supplier.repository';
