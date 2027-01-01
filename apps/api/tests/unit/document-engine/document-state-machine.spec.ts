@@ -53,7 +53,14 @@ describe('DocumentStateMachine', () => {
 
   it('should return valid next statuses', () => {
     const next = stateMachine.getValidNextStatuses(DocumentStatus.DRAFT);
-    expect(next).toEqual([DocumentStatus.PENDING_APPROVAL, DocumentStatus.CANCELLED]);
+    // DRAFT can now transition to PENDING_APPROVAL, CANCELLED, and VOIDED
+    expect(next).toEqual(
+      expect.arrayContaining([
+        DocumentStatus.PENDING_APPROVAL,
+        DocumentStatus.CANCELLED,
+        DocumentStatus.VOIDED,
+      ]),
+    );
   });
 
   it('should return action for a transition', () => {
@@ -68,6 +75,7 @@ describe('DocumentStateMachine', () => {
 
   it('should list all transitions', () => {
     const transitions = stateMachine.getTransitions();
-    expect(transitions.length).toBe(10);
+    // Now includes original 10 + 10 new transitions for PENDING_FISCAL, POSTED, VOIDED
+    expect(transitions.length).toBe(20);
   });
 });

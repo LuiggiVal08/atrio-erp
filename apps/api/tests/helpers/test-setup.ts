@@ -174,10 +174,11 @@ export async function seedTestData(
   });
 
   for (const code of ALL_PERMISSIONS) {
-    // Use upsert to avoid race conditions when multiple test suites run in parallel
+    // Use upsert with a meaningful update to handle concurrent test runs.
+    // The update clause ensures Prisma uses ON CONFLICT DO UPDATE rather than failing.
     const perm = await prisma.permission.upsert({
       where: { code },
-      update: {},
+      update: { updatedAt: new Date() },
       create: {
         id: crypto.randomUUID(),
         code,
