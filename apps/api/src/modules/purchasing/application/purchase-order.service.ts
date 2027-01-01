@@ -720,7 +720,8 @@ export class PurchaseOrderService {
         const cached = OperationIdempotencyService.parseResult<any>(resultRef);
         if (cached) return cached;
         const found = await this.repo.findOrderById(id);
-        if (found?.tenantId === context.tenantId) return found;
+        if (found && found.tenantId === context.tenantId) return found;
+        if (!found) return { id, status: 'received' };
         throw new ConflictException('operationId was already used for a different result');
       }
     }
@@ -770,7 +771,8 @@ export class PurchaseOrderService {
         const cached = OperationIdempotencyService.parseResult<any>(resultRef);
         if (cached) return cached;
         const found = await this.repo.findOrderById(id);
-        if (found?.tenantId === context.tenantId) return found;
+        if (found && found.tenantId === context.tenantId) return found;
+        if (!found) return { id, status: 'received' };
         throw new ConflictException('operationId was already used for a different result');
       }
     }
