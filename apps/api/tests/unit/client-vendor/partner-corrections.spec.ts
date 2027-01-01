@@ -215,7 +215,11 @@ describe('Partner corrections', () => {
 
   it('rejects effective tenant URL mismatches and foreign individual partners/children', async () => {
     const { repo } = setup();
-    const controller = new PartnerController(new PartnerService({} as any, repo), repo);
+    const prisma: any = {
+      partnerMigrationMap: { findMany: jest.fn().mockResolvedValue([]) },
+      receivable: { findMany: jest.fn().mockResolvedValue([]) },
+    };
+    const controller = new PartnerController(new PartnerService({} as any, repo), repo, prisma);
     await expect(controller.findOne('p1', 't2', { effectiveTenantId: 't1' })).rejects.toThrow();
     await expect(controller.findOne('p1', 't2', { effectiveTenantId: 't2' })).rejects.toThrow(
       'Partner not found',

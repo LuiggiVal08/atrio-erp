@@ -186,10 +186,14 @@ export class PartnerController {
         fiscalCondition: dto.fiscalCondition ?? null,
         taxRegime: (dto.taxRegime as any) ?? null,
         deliveryDays: dto.deliveryDays ?? null,
-        creditLimit: dto.creditLimit ?? null,
-        creditLimitCurrency: dto.creditLimitCurrency ?? null,
-        creditBlocked: dto.creditBlocked ?? false,
-        creditBlockReason: dto.creditBlockReason ?? null,
+        ...(dto.creditLimit !== undefined ? { creditLimit: dto.creditLimit } : {}),
+        ...(dto.creditLimitCurrency !== undefined
+          ? { creditLimitCurrency: dto.creditLimitCurrency }
+          : {}),
+        ...(dto.creditBlocked !== undefined ? { creditBlocked: dto.creditBlocked } : {}),
+        ...(dto.creditBlockReason !== undefined
+          ? { creditBlockReason: dto.creditBlockReason }
+          : {}),
         updatedById: user?.id ?? 'system',
       });
     } catch (error: any) {

@@ -509,7 +509,7 @@ export class PrismaPartnerRepository implements PartnerRepository {
       metadataNotes: row.metadataNotes,
       externalId: row.externalId,
       createdById: row.createdById,
-      updatedById: row.createdById,
+      updatedById: row.updatedById,
       createdAt: row.createdAt,
       updatedAt: row.updatedAt,
       deletedAt: row.deletedAt,
