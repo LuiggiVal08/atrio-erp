@@ -45,6 +45,9 @@ export class StockService {
 
   async getBalance(tenantId: string, productId: string, warehouseId: string) {
     await this.ensureResources(tenantId, productId, warehouseId);
+    if (typeof (this.repo as any).getBalanceWithInTransit === 'function') {
+      return (this.repo as any).getBalanceWithInTransit(tenantId, productId, warehouseId);
+    }
     const stock = await this.repo.getStock(productId, warehouseId, tenantId);
     const quantity = stock?.quantity ?? 0;
     const committedQuantity = stock?.committedQuantity ?? 0;
@@ -54,6 +57,7 @@ export class StockService {
       quantity,
       committedQuantity,
       availableQuantity: Math.max(0, quantity - committedQuantity),
+      inTransit: 0,
     };
   }
 
