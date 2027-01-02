@@ -78,9 +78,9 @@ export class PrismaCashPaymentsRepository implements CashPaymentsRepository {
     );
   }
 
-  async findRegisterById(id: string): Promise<CashRegister | null> {
+  async findRegisterById(id: string, tenantId: string): Promise<CashRegister | null> {
     const r = await this.prisma.cashRegister.findUnique({
-      where: { id },
+      where: { id, tenantId },
       include: { branch: true },
     });
     if (!r) return null;
@@ -100,9 +100,9 @@ export class PrismaCashPaymentsRepository implements CashPaymentsRepository {
     );
   }
 
-  async updateRegisterBalance(id: string, delta: number): Promise<CashRegister> {
+  async updateRegisterBalance(id: string, tenantId: string, delta: number): Promise<CashRegister> {
     const r = await this.prisma.cashRegister.update({
-      where: { id },
+      where: { id, tenantId },
       data: { balance: { increment: delta } },
       include: { branch: true },
     });
@@ -224,8 +224,8 @@ export class PrismaCashPaymentsRepository implements CashPaymentsRepository {
     return this.toPaymentMethod(record);
   }
 
-  async deletePaymentMethod(id: string): Promise<void> {
-    await this.prisma.paymentMethod.delete({ where: { id } });
+  async deletePaymentMethod(id: string, tenantId: string): Promise<void> {
+    await this.prisma.paymentMethod.delete({ where: { id, tenantId } });
   }
 
   async findActivePaymentMethodsByDefaultAccount(
@@ -395,8 +395,8 @@ export class PrismaCashPaymentsRepository implements CashPaymentsRepository {
     );
   }
 
-  async findBankAccountById(id: string, tenantId?: string): Promise<BankAccount | null> {
-    const where = tenantId ? { id, tenantId } : { id };
+  async findBankAccountById(id: string, tenantId: string): Promise<BankAccount | null> {
+    const where = { id, tenantId };
     const r = await this.prisma.bankAccount.findUnique({ where });
     if (!r) return null;
     return new BankAccount(

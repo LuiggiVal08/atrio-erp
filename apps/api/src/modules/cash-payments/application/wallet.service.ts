@@ -122,8 +122,8 @@ export class WalletService {
     from?: string,
     to?: string,
   ) {
-    const wallet = await this.prisma.wallet.findUnique({ where: { id } });
-    if (!wallet || wallet.tenantId !== tenantId) {
+    const wallet = await this.prisma.wallet.findFirst({ where: { id, tenantId } });
+    if (!wallet) {
       throw new NotFoundException('Wallet not found');
     }
 

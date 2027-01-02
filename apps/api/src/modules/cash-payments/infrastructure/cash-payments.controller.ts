@@ -210,7 +210,7 @@ export class CashPaymentsController {
     if (existing.isSystem) {
       throw new ForbiddenException('El método Efectivo del sistema no se puede eliminar');
     }
-    return this.repo.deletePaymentMethod(id);
+    return this.repo.deletePaymentMethod(id, user.effectiveTenantId);
   }
 
   @Post('registers/:id/movements')
@@ -237,8 +237,8 @@ export class CashPaymentsController {
 
   @Get('registers/:id/movements')
   @ApiOperation({ summary: 'List movements for a register' })
-  async listMovements(@Param('id') id: string) {
-    return this.movementService.getMovements(id);
+  async listMovements(@Param('id') id: string, @CurrentUser() user: any) {
+    return this.movementService.getMovements(id, user.effectiveTenantId);
   }
 
   @Get('sessions/:id/available-denominations')

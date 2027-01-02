@@ -13,8 +13,8 @@ export interface CashPaymentsRepository {
     code?: string;
   }): Promise<CashRegister>;
   findAllRegisters(tenantId: string): Promise<CashRegister[]>;
-  findRegisterById(id: string): Promise<CashRegister | null>;
-  updateRegisterBalance(id: string, delta: number): Promise<CashRegister>;
+  findRegisterById(id: string, tenantId: string): Promise<CashRegister | null>;
+  updateRegisterBalance(id: string, tenantId: string, delta: number): Promise<CashRegister>;
   softDeleteRegister(id: string, tenantId: string): Promise<void>;
 
   createPaymentMethod(data: {
@@ -44,7 +44,7 @@ export interface CashPaymentsRepository {
       transactionTaxId: string | null;
     }>,
   ): Promise<PaymentMethod | null>;
-  deletePaymentMethod(id: string): Promise<void>;
+  deletePaymentMethod(id: string, tenantId: string): Promise<void>;
   findActivePaymentMethodsByDefaultAccount(
     accountId: string,
     tenantId: string,

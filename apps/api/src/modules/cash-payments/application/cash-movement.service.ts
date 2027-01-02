@@ -909,13 +909,13 @@ export class CashMovementService {
     }
 
     if (data.type === 'out') {
-      const register = await this.repo.findRegisterById(data.cashRegisterId);
+      const register = await this.repo.findRegisterById(data.cashRegisterId, data.tenantId);
       if (!register) throw new NotFoundException('Cash register not found');
       if (register.balance < baseAmount) throw new BadRequestException('Insufficient balance');
     }
 
     const delta = data.type === 'in' ? baseAmount : -baseAmount;
-    await this.repo.updateRegisterBalance(data.cashRegisterId, delta);
+    await this.repo.updateRegisterBalance(data.cashRegisterId, data.tenantId, delta);
     return this.repo.createMovement({
       ...data,
       paymentMethod: 'cash',
@@ -929,7 +929,9 @@ export class CashMovementService {
     });
   }
 
-  async getMovements(cashRegisterId: string) {
-    return this.repo.findMovements(cashRegisterId);
+  async getMovements(cashRegisterId: string, tenantId: string) {
+    const register = await this.repo.findRegisterById(cashRegisterId, tenantId);
+    if (!register) throw new NotFoundException('Cash register not found');
+    return this.repo.findMovements(cashRegisterId, tenantId);
   }
 }

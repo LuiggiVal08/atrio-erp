@@ -72,7 +72,7 @@ export class CashRegisterService {
     if (!branch) throw new BadRequestException('Branch not found for this tenant');
 
     return this.prisma.cashRegister.update({
-      where: { id },
+      where: { id, tenantId },
       data: {
         ...(data.name !== undefined ? { name: data.name.trim() } : {}),
         ...(data.location !== undefined ? { location: data.location.trim() } : {}),

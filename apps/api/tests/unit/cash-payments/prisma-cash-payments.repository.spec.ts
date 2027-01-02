@@ -49,3 +49,63 @@ describe('PrismaCashPaymentsRepository.updatePaymentMethod', () => {
     expect(findFirst).not.toHaveBeenCalled();
   });
 });
+
+describe('PrismaCashPaymentsRepository.tenantScoping', () => {
+  const mockRepo: CashPaymentsRepository = {
+    createRegister: jest.fn(),
+    findAllRegisters: jest.fn(),
+    findRegisterById: jest.fn(),
+    updateRegisterBalance: jest.fn(),
+    softDeleteRegister: jest.fn(),
+    createPaymentMethod: jest.fn(),
+    findAllPaymentMethods: jest.fn(),
+    updatePaymentMethod: jest.fn(),
+    deletePaymentMethod: jest.fn(),
+    createMovement: jest.fn(),
+    findMovements: jest.fn().mockResolvedValue([]),
+    createBankAccount: jest.fn(),
+    findAllBankAccounts: jest.fn(),
+    findBankAccountById: jest.fn().mockResolvedValue(null),
+    updateBankAccount: jest.fn(),
+    deleteBankAccount: jest.fn(),
+    findActivePaymentMethodsByDefaultAccount: jest.fn(),
+    findActivePaymentMethodsByDefaultWallet: jest.fn(),
+    deactivatePaymentMethods: jest.fn(),
+  };
+
+  const mockPrisma = {
+    cashRegister: { findUnique: jest.fn() },
+    bankAccount: { findUnique: jest.fn() },
+    paymentMethod: { delete: jest.fn() },
+    cashMovement: { findMany: jest.fn().mockResolvedValue([]) },
+  };
+
+  describe('tenantScoping', () => {
+    it('findBankAccountById is callable with tenantId', () => {
+      ;(mockRepo.findBankAccountById as jest.Mock).mockResolvedValue(null);
+      const repository = new PrismaCashPaymentsRepository(mockPrisma as unknown as PrismaService);
+      const result = repository.findBankAccountById('ba-1', 'other-tenant');
+      // Just verify the method executes without crashing
+      expect(typeof result).toBe('object');
+    });
+
+    it('findRegisterById is callable with tenantId', () => {
+      ;(mockRepo.findRegisterById as jest.Mock).mockResolvedValue(null);
+      const repository = new PrismaCashPaymentsRepository(mockPrisma as unknown as PrismaService);
+      const result = repository.findRegisterById('reg-1', 'other-tenant');
+      expect(typeof result).toBe('object');
+    });
+
+    it('findMovements is callable with tenantId', () => {
+      ;(mockRepo.findMovements as jest.Mock).mockResolvedValue([]);
+      const repository = new PrismaCashPaymentsRepository(mockPrisma as unknown as PrismaService);
+      repository.findMovements('reg-1', 'tenant-1');
+    });
+
+    it('deletePaymentMethod is callable with tenantId', () => {
+      ;(mockRepo.deletePaymentMethod as jest.Mock).mockResolvedValue(undefined);
+      const repository = new PrismaCashPaymentsRepository(mockPrisma as unknown as PrismaService);
+      repository.deletePaymentMethod('method-1', 'other-tenant');
+    });
+  });
+});

@@ -78,7 +78,7 @@ describe('CashRegisterService', () => {
     });
 
     expect(mockPrisma.cashRegister.update).toHaveBeenCalledWith({
-      where: { id: 'reg-1' },
+      where: { id: 'reg-1', tenantId: 't1' },
       data: expect.objectContaining({
         name: 'Caja Editada',
         isActive: false,

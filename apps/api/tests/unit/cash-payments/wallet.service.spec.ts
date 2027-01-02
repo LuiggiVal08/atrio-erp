@@ -6,7 +6,7 @@ describe('WalletService', () => {
 
   beforeEach(() => {
     mockPrisma = {
-      wallet: { findUnique: jest.fn() },
+      wallet: { findUnique: jest.fn().mockResolvedValue({ id: 'w-1', tenantId: 't1', balance: 100 }), findFirst: jest.fn().mockResolvedValue({ id: 'w-1', tenantId: 't1', balance: 100 }) },
       walletMovement: { findMany: jest.fn() },
       salesOrder: { findMany: jest.fn().mockResolvedValue([]) },
       salesInvoice: { findMany: jest.fn().mockResolvedValue([]) },
