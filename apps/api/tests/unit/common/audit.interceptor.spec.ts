@@ -13,6 +13,7 @@ type SetupOptions = {
   responseBody?: any;
   params?: Record<string, string>;
   product?: any;
+  modelMocks?: Record<string, any>;
 };
 
 describe('AuditInterceptor', () => {
@@ -23,12 +24,17 @@ describe('AuditInterceptor', () => {
     responseBody,
     params = {},
     product,
+    modelMocks = {},
   }: SetupOptions) => {
-    const prisma = {
+    const prisma: Record<string, any> = {
       auditLog: { create: jest.fn().mockResolvedValue({}) },
       product: { findFirst: jest.fn().mockResolvedValue(product ?? null) },
-    } as any;
-    const interceptor = new AuditInterceptor(prisma);
+    };
+    // Add mocks for any additional models needed (e.g., productionEntry, service, etc.)
+    Object.entries(modelMocks).forEach(([modelName, mock]) => {
+      prisma[modelName] = { findFirst: jest.fn().mockResolvedValue(mock ?? null) };
+    });
+    const interceptor = new AuditInterceptor(prisma as any);
     const context: any = {
       switchToHttp: () => ({
         getRequest: () => ({
@@ -120,5 +126,78 @@ describe('AuditInterceptor', () => {
   it('does not audit reads', async () => {
     const { data } = await intercept({ method: 'GET', responseBody: { id: ENTITY_ID } });
     expect(data).toBeUndefined();
+  });
+
+  it('loads the real before state for production-entries when entityType is mapped', async () => {
+    const { data } = await intercept({
+      method: 'PATCH',
+      url: `/api/v1/inventory/production-entries/${PARAM_ID}`,
+      body: { name: 'New' },
+      responseBody: { id: PARAM_ID, name: 'New' },
+      params: { id: PARAM_ID },
+      modelMocks: {
+        productionEntry: { id: PARAM_ID, tenantId: TENANT_ID, name: 'Old' },
+      },
+    });
+    expect(data).toMatchObject({
+      entityType: 'production-entries',
+      resource: '/inventory/production-entries/:id',
+      action: 'UPDATE',
+      before: { name: 'Old' },
+    });
+  });
+
+  it('loads the real before state for services when entityType is mapped', async () => {
+    const { data } = await intercept({
+      method: 'PATCH',
+      url: `/api/v1/services/${PARAM_ID}`,
+      body: { name: 'New service' },
+      responseBody: { id: PARAM_ID, name: 'New service' },
+      params: { id: PARAM_ID },
+      modelMocks: {
+        service: { id: PARAM_ID, tenantId: TENANT_ID, name: 'Old service' },
+      },
+    });
+    expect(data).toMatchObject({
+      entityType: 'services',
+      resource: '/services/:id',
+      action: 'UPDATE',
+      before: { name: 'Old service' },
+    });
+  });
+
+  it('loads the real before state for service-bills when entityType is mapped', async () => {
+    const { data } = await intercept({
+      method: 'PATCH',
+      url: `/api/v1/services/bills/${PARAM_ID}`,
+      body: { amount: 100 },
+      responseBody: { id: PARAM_ID, amount: 100 },
+      params: { id: PARAM_ID },
+      modelMocks: {
+        serviceBill: { id: PARAM_ID, tenantId: TENANT_ID, amount: 50 },
+      },
+    });
+    expect(data).toMatchObject({
+      entityType: 'bills',
+      resource: '/services/bills/:id',
+      action: 'UPDATE',
+      before: { amount: 50 },
+    });
+  });
+
+  it('leaves before null for pos/sales while "sales" is not mapped', async () => {
+    const { data } = await intercept({
+      method: 'PATCH',
+      url: `/api/v1/pos/sales/${PARAM_ID}`,
+      body: { status: 'pending' },
+      responseBody: { id: PARAM_ID, status: 'pending' },
+      params: { id: PARAM_ID },
+      modelMocks: {
+        // Note: 'sales' is not in ENTITY_MODELS yet; this test verifies the
+        // fallback behavior when 'sales' is NOT mapped (before = null).
+      },
+    });
+    // When 'sales' is not mapped, before should be null (existing behavior)
+    expect(data?.before).toBeNull();
   });
 });
