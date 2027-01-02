@@ -185,7 +185,7 @@ describe('AuditInterceptor', () => {
     });
   });
 
-  it('loads the real before state for sales when entityType is mapped (pos sales)', async () => {
+  it('leaves before null for pos/sales while "sales" is not mapped', async () => {
     const { data } = await intercept({
       method: 'PATCH',
       url: `/api/v1/pos/sales/${PARAM_ID}`,
@@ -194,7 +194,7 @@ describe('AuditInterceptor', () => {
       params: { id: PARAM_ID },
       modelMocks: {
         // Note: 'sales' is not in ENTITY_MODELS yet; this test verifies the
-        // behavior when it IS mapped. If not mapped, before will be null.
+        // fallback behavior when 'sales' is NOT mapped (before = null).
       },
     });
     // When 'sales' is not mapped, before should be null (existing behavior)
