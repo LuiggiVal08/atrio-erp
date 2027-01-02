@@ -200,4 +200,61 @@ describe('AuditInterceptor', () => {
     // When 'sales' is not mapped, before should be null (existing behavior)
     expect(data?.before).toBeNull();
   });
+
+  it('loads the real before state for cash-registers when entityType is mapped', async () => {
+    const { data } = await intercept({
+      method: 'PATCH',
+      url: `/api/v1/cash-payments/registers/${PARAM_ID}`,
+      body: { status: 'pending' },
+      responseBody: { id: PARAM_ID, status: 'pending' },
+      params: { id: PARAM_ID },
+      modelMocks: {
+        cashRegister: { id: PARAM_ID, tenantId: TENANT_ID, status: 'active' },
+      },
+    });
+    expect(data).toMatchObject({
+      entityType: 'registers',
+      resource: '/cash-payments/registers/:id',
+      action: 'UPDATE',
+      before: { status: 'active' },
+    });
+  });
+
+  it('loads the real before state for bank-accounts when entityType is mapped', async () => {
+    const { data } = await intercept({
+      method: 'PATCH',
+      url: `/api/v1/cash-payments/bank-accounts/${PARAM_ID}`,
+      body: { iban: 'DE89370400440532013000' },
+      responseBody: { id: PARAM_ID, iban: 'DE89370400440532013000' },
+      params: { id: PARAM_ID },
+      modelMocks: {
+        bankAccount: { id: PARAM_ID, tenantId: TENANT_ID, iban: 'DE89370400440532013000' },
+      },
+    });
+    expect(data).toMatchObject({
+      entityType: 'bank-accounts',
+      resource: '/cash-payments/bank-accounts/:id',
+      action: 'UPDATE',
+      before: { iban: 'DE89370400440532013000' },
+    });
+  });
+
+  it('loads the real before state for wallets when entityType is mapped', async () => {
+    const { data } = await intercept({
+      method: 'PATCH',
+      url: `/api/v1/cash-payments/wallets/${PARAM_ID}`,
+      body: { currency: 'USD' },
+      responseBody: { id: PARAM_ID, currency: 'USD' },
+      params: { id: PARAM_ID },
+      modelMocks: {
+        wallet: { id: PARAM_ID, tenantId: TENANT_ID, currency: 'USD' },
+      },
+    });
+    expect(data).toMatchObject({
+      entityType: 'wallets',
+      resource: '/cash-payments/wallets/:id',
+      action: 'UPDATE',
+      before: { currency: 'USD' },
+    });
+  });
 });
