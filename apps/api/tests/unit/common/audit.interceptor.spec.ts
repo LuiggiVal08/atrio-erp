@@ -238,4 +238,23 @@ describe('AuditInterceptor', () => {
       before: { iban: 'DE89370400440532013000' },
     });
   });
+
+  it('loads the real before state for wallets when entityType is mapped', async () => {
+    const { data } = await intercept({
+      method: 'PATCH',
+      url: `/api/v1/cash-payments/wallets/${PARAM_ID}`,
+      body: { currency: 'USD' },
+      responseBody: { id: PARAM_ID, currency: 'USD' },
+      params: { id: PARAM_ID },
+      modelMocks: {
+        wallet: { id: PARAM_ID, tenantId: TENANT_ID, currency: 'USD' },
+      },
+    });
+    expect(data).toMatchObject({
+      entityType: 'wallets',
+      resource: '/cash-payments/wallets/:id',
+      action: 'UPDATE',
+      before: { currency: 'USD' },
+    });
+  });
 });

@@ -70,6 +70,7 @@ const ENTITY_MODELS: Record<string, string> = {
   'cash-registers': 'cashRegister',
   registers: 'cashRegister',
   'bank-accounts': 'bankAccount',
+  wallets: 'wallet',
   'payment-methods': 'paymentMethod',
   'sales-orders': 'salesOrder',
   documents: 'document',
