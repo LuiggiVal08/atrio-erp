@@ -74,13 +74,13 @@ describe('BankAccountService', () => {
   describe('findById', () => {
     it('should return account by id', async () => {
       (mockRepo.findBankAccountById as jest.Mock).mockResolvedValue({ id: 'ba-1' });
-      const result = await service.findById('ba-1');
+      const result = await service.findById('ba-1', 't1');
       expect(result).toHaveProperty('id', 'ba-1');
     });
 
     it('should throw when not found', async () => {
       (mockRepo.findBankAccountById as jest.Mock).mockResolvedValue(null);
-      await expect(service.findById('missing')).rejects.toThrow('Bank account not found');
+      await expect(service.findById('missing', 't1')).rejects.toThrow('Bank account not found');
     });
   });
 
