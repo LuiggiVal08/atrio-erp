@@ -74,6 +74,9 @@ const ENTITY_MODELS: Record<string, string> = {
   'purchase-orders': 'purchaseOrder',
   departments: 'department',
   positions: 'position',
+  'production-entries': 'productionEntry',
+  services: 'service',
+  bills: 'serviceBill',
 };
 
 @Injectable()
