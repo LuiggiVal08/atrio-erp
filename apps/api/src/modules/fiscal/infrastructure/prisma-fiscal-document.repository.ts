@@ -21,6 +21,9 @@ const STATUS: Record<FiscalStatus, FiscalDocumentStatus> = {
   SUBMITTED: FiscalDocumentStatus.SUBMITTED,
   AUTHORIZED: FiscalDocumentStatus.AUTHORIZED,
   FAILED: FiscalDocumentStatus.FAILED,
+  REJECTED: FiscalDocumentStatus.REJECTED,
+  VOIDED: FiscalDocumentStatus.VOIDED,
+  NOT_REQUIRED: FiscalDocumentStatus.NOT_REQUIRED,
 };
 
 type FiscalDocumentRow = {

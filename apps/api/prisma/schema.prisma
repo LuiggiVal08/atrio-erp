@@ -3419,6 +3419,9 @@ enum FiscalDocumentStatus {
   SUBMITTED
   AUTHORIZED
   FAILED
+  REJECTED
+  VOIDED
+  NOT_REQUIRED
 }
 
 model FiscalDocument {
