@@ -88,8 +88,8 @@ export class CashRegisterService {
     return this.repo.findAllRegisters(tenantId);
   }
 
-  async softDelete(id: string) {
-    return this.repo.softDeleteRegister(id);
+  async softDelete(id: string, tenantId: string) {
+    return this.repo.softDeleteRegister(id, tenantId);
   }
 
   async getDetail(id: string, tenantId: string) {

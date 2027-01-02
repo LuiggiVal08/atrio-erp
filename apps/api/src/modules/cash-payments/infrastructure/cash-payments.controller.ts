@@ -120,8 +120,8 @@ export class CashPaymentsController {
 
   @Delete('registers/:id')
   @ApiOperation({ summary: 'Soft-delete cash register' })
-  async deleteRegister(@Param('id') id: string) {
-    return this.registerService.softDelete(id);
+  async deleteRegister(@Param('id') id: string, @CurrentUser() user: any) {
+    return this.registerService.softDelete(id, user.effectiveTenantId);
   }
 
   @Post('payment-methods')
@@ -152,12 +152,12 @@ export class CashPaymentsController {
         let defaultDestinationCurrency: string | null = null;
         if (method.isActive) {
           if (method.defaultAccountId) {
-            const account = await this.repo.findBankAccountById(method.defaultAccountId);
+            const account = await this.repo.findBankAccountById(method.defaultAccountId, tenantId);
             linkedDestinationInactive = !!account && !account.isActive;
             defaultDestinationCurrency = account?.currency ?? null;
           } else if (method.defaultWalletId) {
             try {
-              const wallet = await this.walletService.findById(method.defaultWalletId);
+              const wallet = await this.walletService.findById(method.defaultWalletId, tenantId);
               linkedDestinationInactive = !!wallet && !wallet.isActive;
               defaultDestinationCurrency = wallet.currency ?? null;
             } catch {
@@ -401,8 +401,8 @@ export class CashPaymentsController {
 
   @Get('bank-accounts/:id')
   @ApiOperation({ summary: 'Get bank account by ID' })
-  async getBankAccount(@Param('id') id: string) {
-    return this.bankAccountService.findById(id);
+  async getBankAccount(@Param('id') id: string, @CurrentUser() user: any) {
+    return this.bankAccountService.findById(id, user.effectiveTenantId);
   }
 
   @Post('bank-accounts/:id/movements')
@@ -429,15 +429,21 @@ export class CashPaymentsController {
 
   @Patch('bank-accounts/:id')
   @ApiOperation({ summary: 'Update bank account' })
-  async updateBankAccount(@Param('id') id: string, @Body() dto: UpdateBankAccountDto) {
+  async updateBankAccount(
+    @Param('id') id: string,
+    @Body() dto: UpdateBankAccountDto,
+    @CurrentUser() user: any,
+  ) {
     const { deactivateLinkedPaymentMethods, ...data } = dto;
-    return this.bankAccountService.update(id, data, { deactivateLinkedPaymentMethods });
+    return this.bankAccountService.update(id, user.effectiveTenantId, data, {
+      deactivateLinkedPaymentMethods,
+    });
   }
 
   @Delete('bank-accounts/:id')
   @ApiOperation({ summary: 'Deactivate bank account' })
-  async deleteBankAccount(@Param('id') id: string) {
-    return this.bankAccountService.delete(id);
+  async deleteBankAccount(@Param('id') id: string, @CurrentUser() user: any) {
+    return this.bankAccountService.delete(id, user.effectiveTenantId);
   }
 
   @Get('wallets')
@@ -450,8 +456,8 @@ export class CashPaymentsController {
 
   @Get('wallets/:id')
   @ApiOperation({ summary: 'Get wallet by ID' })
-  async getWallet(@Param('id') id: string) {
-    return this.walletService.findById(id);
+  async getWallet(@Param('id') id: string, @CurrentUser() user: any) {
+    return this.walletService.findById(id, user.effectiveTenantId);
   }
 
   @Post('wallets/:id/movements')
@@ -484,15 +490,21 @@ export class CashPaymentsController {
 
   @Patch('wallets/:id')
   @ApiOperation({ summary: 'Update wallet' })
-  async updateWallet(@Param('id') id: string, @Body() dto: UpdateWalletDto) {
+  async updateWallet(
+    @Param('id') id: string,
+    @Body() dto: UpdateWalletDto,
+    @CurrentUser() user: any,
+  ) {
     const { deactivateLinkedPaymentMethods, ...data } = dto;
-    return this.walletService.update(id, data, { deactivateLinkedPaymentMethods });
+    return this.walletService.update(id, user.effectiveTenantId, data, {
+      deactivateLinkedPaymentMethods,
+    });
   }
 
   @Delete('wallets/:id')
   @ApiOperation({ summary: 'Deactivate wallet' })
-  async deleteWallet(@Param('id') id: string) {
-    return this.walletService.delete(id);
+  async deleteWallet(@Param('id') id: string, @CurrentUser() user: any) {
+    return this.walletService.delete(id, user.effectiveTenantId);
   }
 
   private async normalizePaymentMethodConfig(
@@ -532,10 +544,10 @@ export class CashPaymentsController {
       throw new BadRequestException('La billetera por defecto solo aplica a destino Billetera');
     }
     if (dto.defaultAccountId) {
-      await this.bankAccountService.findById(dto.defaultAccountId);
+      await this.bankAccountService.findById(dto.defaultAccountId, tenantId);
     }
     if (dto.defaultWalletId) {
-      await this.walletService.findById(dto.defaultWalletId);
+      await this.walletService.findById(dto.defaultWalletId, tenantId);
     }
     const applyTransactionTax = dto.applyTransactionTax ?? false;
     const transactionTaxId = dto.transactionTaxId ?? null;

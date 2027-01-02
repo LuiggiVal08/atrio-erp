@@ -38,8 +38,8 @@ export class BankAccountService {
     return this.repo.findAllBankAccounts(tenantId, options);
   }
 
-  async findById(id: string) {
-    const account = await this.repo.findBankAccountById(id);
+  async findById(id: string, tenantId: string) {
+    const account = await this.repo.findBankAccountById(id, tenantId);
     if (!account) throw new NotFoundException('Bank account not found');
     return account;
   }
@@ -130,7 +130,7 @@ export class BankAccountService {
     from?: string,
     to?: string,
   ) {
-    const account = await this.repo.findBankAccountById(id);
+    const account = await this.repo.findBankAccountById(id, tenantId);
     if (!account || account.tenantId !== tenantId) {
       throw new NotFoundException('Bank account not found');
     }
@@ -194,6 +194,7 @@ export class BankAccountService {
 
   async update(
     id: string,
+    tenantId: string,
     data: {
       name?: string;
       accountNumber?: string;
@@ -204,23 +205,23 @@ export class BankAccountService {
     },
     options?: { deactivateLinkedPaymentMethods?: boolean },
   ) {
-    const account = await this.repo.findBankAccountById(id);
+    const account = await this.repo.findBankAccountById(id, tenantId);
     if (!account) throw new NotFoundException('Bank account not found');
     if (data.isActive === false && account.isActive) {
-      const linked = await this.repo.findActivePaymentMethodsByDefaultAccount(id, account.tenantId);
+      const linked = await this.repo.findActivePaymentMethodsByDefaultAccount(id, tenantId);
       if (linked.length > 0 && options?.deactivateLinkedPaymentMethods) {
         await this.repo.deactivatePaymentMethods(
           linked.map((m) => m.id),
-          account.tenantId,
+          tenantId,
         );
       }
     }
-    return this.repo.updateBankAccount(id, data);
+    return this.repo.updateBankAccount(id, tenantId, data);
   }
 
-  async delete(id: string) {
-    const account = await this.repo.findBankAccountById(id);
+  async delete(id: string, tenantId: string) {
+    const account = await this.repo.findBankAccountById(id, tenantId);
     if (!account) throw new NotFoundException('Bank account not found');
-    await this.repo.deleteBankAccount(id);
+    await this.repo.deleteBankAccount(id, tenantId);
   }
 }

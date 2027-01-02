@@ -262,13 +262,13 @@ describe('BankAccountService', () => {
         id: 'ba-1',
         name: 'Updated Account',
       });
-      const result = await service.update('ba-1', { name: 'Updated Account' });
+      const result = await service.update('ba-1', 't1', { name: 'Updated Account' });
       expect(result).toHaveProperty('name', 'Updated Account');
     });
 
     it('should throw when not found', async () => {
       (mockRepo.findBankAccountById as jest.Mock).mockResolvedValue(null);
-      await expect(service.update('missing', { name: 'X' })).rejects.toThrow(
+      await expect(service.update('missing', 't1', { name: 'X' })).rejects.toThrow(
         'Bank account not found',
       );
     });
@@ -278,13 +278,13 @@ describe('BankAccountService', () => {
     it('should soft-delete a bank account', async () => {
       (mockRepo.findBankAccountById as jest.Mock).mockResolvedValue({ id: 'ba-1' });
       (mockRepo.deleteBankAccount as jest.Mock).mockResolvedValue(undefined);
-      await service.delete('ba-1');
-      expect(mockRepo.deleteBankAccount).toHaveBeenCalledWith('ba-1');
+      await service.delete('ba-1', 't1');
+      expect(mockRepo.deleteBankAccount).toHaveBeenCalledWith('ba-1', 't1');
     });
 
     it('should throw when not found', async () => {
       (mockRepo.findBankAccountById as jest.Mock).mockResolvedValue(null);
-      await expect(service.delete('missing')).rejects.toThrow('Bank account not found');
+      await expect(service.delete('missing', 't1')).rejects.toThrow('Bank account not found');
     });
   });
 });

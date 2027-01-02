@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, NotFoundException } from '@nestjs/common';
 
 import { normalizeCurrency } from '@/common/utils/currency';
 import { PrismaService } from '@/infrastructure/database/prisma.service';
@@ -122,8 +122,14 @@ export class PrismaCashPaymentsRepository implements CashPaymentsRepository {
     );
   }
 
-  async softDeleteRegister(id: string): Promise<void> {
-    await this.prisma.cashRegister.update({ where: { id }, data: { isActive: false } });
+  async softDeleteRegister(id: string, tenantId: string): Promise<void> {
+    const result = await this.prisma.cashRegister.updateMany({
+      where: { id, tenantId },
+      data: { isActive: false },
+    });
+    if (result.count === 0) {
+      throw new NotFoundException('Cash register not found');
+    }
   }
 
   private destinationFor(type: string, explicit?: string) {
@@ -389,8 +395,9 @@ export class PrismaCashPaymentsRepository implements CashPaymentsRepository {
     );
   }
 
-  async findBankAccountById(id: string): Promise<BankAccount | null> {
-    const r = await this.prisma.bankAccount.findUnique({ where: { id } });
+  async findBankAccountById(id: string, tenantId?: string): Promise<BankAccount | null> {
+    const where = tenantId ? { id, tenantId } : { id };
+    const r = await this.prisma.bankAccount.findUnique({ where });
     if (!r) return null;
     return new BankAccount(
       r.id,
@@ -409,6 +416,7 @@ export class PrismaCashPaymentsRepository implements CashPaymentsRepository {
 
   async updateBankAccount(
     id: string,
+    tenantId: string,
     data: Partial<{
       name: string;
       accountNumber: string;
@@ -420,7 +428,7 @@ export class PrismaCashPaymentsRepository implements CashPaymentsRepository {
     }>,
   ): Promise<BankAccount> {
     const r = await this.prisma.bankAccount.update({
-      where: { id },
+      where: { id, tenantId },
       data: { ...data, ...(data.currency ? { currency: normalizeCurrency(data.currency) } : {}) },
     });
     return new BankAccount(
@@ -438,7 +446,7 @@ export class PrismaCashPaymentsRepository implements CashPaymentsRepository {
     );
   }
 
-  async deleteBankAccount(id: string): Promise<void> {
-    await this.prisma.bankAccount.update({ where: { id }, data: { isActive: false } });
+  async deleteBankAccount(id: string, tenantId: string): Promise<void> {
+    await this.prisma.bankAccount.update({ where: { id, tenantId }, data: { isActive: false } });
   }
 }

@@ -30,8 +30,8 @@ export class WalletService {
     });
   }
 
-  async findById(id: string) {
-    const wallet = await this.prisma.wallet.findUnique({ where: { id } });
+  async findById(id: string, tenantId: string) {
+    const wallet = await this.prisma.wallet.findUnique({ where: { id, tenantId } });
     if (!wallet) throw new NotFoundException('Wallet not found');
     return wallet;
   }
@@ -212,6 +212,7 @@ export class WalletService {
 
   async update(
     id: string,
+    tenantId: string,
     data: {
       name?: string;
       provider?: WalletProvider;
@@ -221,18 +222,18 @@ export class WalletService {
     },
     options?: { deactivateLinkedPaymentMethods?: boolean },
   ) {
-    const wallet = await this.findById(id);
+    const wallet = await this.findById(id, tenantId);
     if (data.isActive === false && wallet.isActive) {
-      const linked = await this.repo.findActivePaymentMethodsByDefaultWallet(id, wallet.tenantId);
+      const linked = await this.repo.findActivePaymentMethodsByDefaultWallet(id, tenantId);
       if (linked.length > 0 && options?.deactivateLinkedPaymentMethods) {
         await this.repo.deactivatePaymentMethods(
           linked.map((m) => m.id),
-          wallet.tenantId,
+          tenantId,
         );
       }
     }
     return this.prisma.wallet.update({
-      where: { id },
+      where: { id, tenantId },
       data: {
         ...data,
         ...(data.provider ? { provider: data.provider } : {}),
@@ -242,8 +243,8 @@ export class WalletService {
     });
   }
 
-  async delete(id: string) {
-    await this.findById(id);
-    await this.prisma.wallet.update({ where: { id }, data: { isActive: false } });
+  async delete(id: string, tenantId: string) {
+    await this.findById(id, tenantId);
+    await this.prisma.wallet.update({ where: { id, tenantId }, data: { isActive: false } });
   }
 }
