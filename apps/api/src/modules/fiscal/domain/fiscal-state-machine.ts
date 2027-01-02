@@ -4,6 +4,9 @@ export enum FiscalStatus {
   SUBMITTED = 'SUBMITTED',
   AUTHORIZED = 'AUTHORIZED',
   FAILED = 'FAILED',
+  REJECTED = 'REJECTED',
+  VOIDED = 'VOIDED',
+  NOT_REQUIRED = 'NOT_REQUIRED',
 }
 
 export interface FiscalTransition {
@@ -13,11 +16,18 @@ export interface FiscalTransition {
 
 export const FISCAL_TRANSITIONS: FiscalTransition[] = [
   { from: FiscalStatus.DRAFT, to: FiscalStatus.SIGNING },
+  { from: FiscalStatus.DRAFT, to: FiscalStatus.NOT_REQUIRED },
+  { from: FiscalStatus.DRAFT, to: FiscalStatus.FAILED },
   { from: FiscalStatus.SIGNING, to: FiscalStatus.SUBMITTED },
   { from: FiscalStatus.SIGNING, to: FiscalStatus.FAILED },
   { from: FiscalStatus.SUBMITTED, to: FiscalStatus.AUTHORIZED },
+  { from: FiscalStatus.SUBMITTED, to: FiscalStatus.REJECTED },
   { from: FiscalStatus.SUBMITTED, to: FiscalStatus.FAILED },
+  { from: FiscalStatus.AUTHORIZED, to: FiscalStatus.VOIDED },
+  { from: FiscalStatus.REJECTED, to: FiscalStatus.DRAFT },
+  { from: FiscalStatus.FAILED, to: FiscalStatus.DRAFT },
   { from: FiscalStatus.FAILED, to: FiscalStatus.SIGNING },
+  { from: FiscalStatus.FAILED, to: FiscalStatus.SUBMITTED },
 ];
 
 export class FiscalStateMachine {
