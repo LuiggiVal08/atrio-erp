@@ -163,7 +163,7 @@ describe('CycleCountService', () => {
   });
 
   describe('stock adjustment and expectedQuantity', () => {
-    it('should pass expectedQuantity = systemQuantity to adjustStockInTransaction', async () => {
+    it('should pass expectedQuantity = systemQuantity to adjustStockInTransaction for positive variance', async () => {
       await service.postCycleCountWithLines('tenant-1', null, 'PHYSICAL_COUNT', [
         { productId: 'prod-1', systemQuantity: 10, countedQuantity: 15 },
       ]);
@@ -173,8 +173,42 @@ describe('CycleCountService', () => {
           expectedQuantity: 10,
           quantity: 5,
           type: 'in',
+          movementReason: 'CYCLE_COUNT_IN',
+          operationId: expect.stringMatching(/^cycle-count:cc-1:line-/),
         }),
       );
+    });
+
+    it('should handle negative variance correctly (type out, CYCLE_COUNT_OUT)', async () => {
+      await service.postCycleCountWithLines('tenant-1', null, 'PHYSICAL_COUNT', [
+        { productId: 'prod-1', systemQuantity: 10, countedQuantity: 7 },
+      ]);
+      expect(mockRepo.adjustStockInTransaction).toHaveBeenCalledWith(
+        expect.any(Object),
+        expect.objectContaining({
+          expectedQuantity: 10,
+          quantity: 3,
+          type: 'out',
+          movementReason: 'CYCLE_COUNT_OUT',
+          operationId: expect.stringMatching(/^cycle-count:cc-1:line-/),
+        }),
+      );
+    });
+
+    it('should skip adjustStockInTransaction for zero variance', async () => {
+      await service.postCycleCountWithLines('tenant-1', null, 'PHYSICAL_COUNT', [
+        { productId: 'prod-1', systemQuantity: 10, countedQuantity: 10 },
+      ]);
+      expect(mockRepo.adjustStockInTransaction).not.toHaveBeenCalled();
+    });
+
+    it('should throw BadRequestException on duplicate product lines', async () => {
+      await expect(
+        service.postCycleCountWithLines('tenant-1', null, 'PHYSICAL_COUNT', [
+          { productId: 'prod-1', systemQuantity: 10, countedQuantity: 10 },
+          { productId: 'prod-1', systemQuantity: 5, countedQuantity: 5 },
+        ]),
+      ).rejects.toThrow(BadRequestException);
     });
   });
 

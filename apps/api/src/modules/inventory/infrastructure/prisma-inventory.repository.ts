@@ -1516,12 +1516,51 @@ export class PrismaInventoryRepository implements InventoryRepository {
     delta: number,
     balanceAfter: number,
   ): Promise<string | null> {
-    const tracked = !!(data.lotNumber || data.serialNumber || data.expirationDate);
     const where = {
       tenantId: data.tenantId,
       productId: data.productId,
       warehouseId: data.warehouseId,
     };
+
+    if (data.lotId) {
+      const lot = await tx.stockLot.findFirst({
+        where: { id: data.lotId, ...where },
+      });
+      if (!lot) {
+        throw new BadRequestException(
+          'Specified lot does not exist or does not belong to tenant/warehouse/product',
+        );
+      }
+      if (delta < 0) {
+        if (Number(lot.quantity) < -delta) {
+          throw new BadRequestException('Insufficient stock in specified lot');
+        }
+        await tx.stockLot.update({
+          where: { id: lot.id },
+          data: {
+            quantity: { increment: delta },
+            ...(data.serialNumber !== undefined ? { serialNumber: data.serialNumber } : {}),
+            ...(data.expirationDate !== undefined
+              ? { expirationDate: new Date(data.expirationDate) }
+              : {}),
+          },
+        });
+      } else {
+        await tx.stockLot.update({
+          where: { id: lot.id },
+          data: {
+            quantity: { increment: delta },
+            ...(data.serialNumber !== undefined ? { serialNumber: data.serialNumber } : {}),
+            ...(data.expirationDate !== undefined
+              ? { expirationDate: new Date(data.expirationDate) }
+              : {}),
+          },
+        });
+      }
+      return lot.id;
+    }
+
+    const tracked = !!(data.lotNumber || data.serialNumber || data.expirationDate);
     if (!tracked) {
       if (delta < 0) {
         const lots = await tx.stockLot.findMany({

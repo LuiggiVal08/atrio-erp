@@ -101,7 +101,17 @@ export class CycleCountService {
       }
     }
 
-    // Resolve Warehouse UNA vez ANTES de $transaction
+    // Validate duplicate product lines (same productId and lotId or productId without lotId)
+    const seenProductLots = new Set<string>();
+    for (const line of lines) {
+      const key = `${line.productId}:${line.lotId ?? ''}`;
+      if (seenProductLots.has(key)) {
+        throw new BadRequestException(
+          'Duplicate product lines for the same product and lot are not supported; consolidate the count',
+        );
+      }
+      seenProductLots.add(key);
+    }
     let resolvedWarehouseId: string;
     if (warehouseId) {
       const found = await this.prisma.warehouse.findFirst({
@@ -232,6 +242,7 @@ export class CycleCountService {
             operationId: operationIdLine,
             referenceType: 'CYCLE_COUNT',
             referenceId: cycleCount.id,
+            lotId: line.lotId ?? undefined,
             ...lotDetails,
           });
         }

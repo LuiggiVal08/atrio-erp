@@ -45,6 +45,7 @@ export interface StockAdjustmentInput {
   reason?: string;
   movementReason?: string;
   userId?: string;
+  lotId?: string;
   lotNumber?: string;
   serialNumber?: string;
   expirationDate?: string;
