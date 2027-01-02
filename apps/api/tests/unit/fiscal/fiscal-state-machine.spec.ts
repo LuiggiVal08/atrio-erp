@@ -57,12 +57,8 @@ describe('FiscalStateMachine', () => {
       FiscalStatus.REJECTED,
       FiscalStatus.FAILED,
     ]);
-    expect(machine.getValidTransitions(FiscalStatus.AUTHORIZED)).toEqual([
-      FiscalStatus.VOIDED,
-    ]);
-    expect(machine.getValidTransitions(FiscalStatus.REJECTED)).toEqual([
-      FiscalStatus.DRAFT,
-    ]);
+    expect(machine.getValidTransitions(FiscalStatus.AUTHORIZED)).toEqual([FiscalStatus.VOIDED]);
+    expect(machine.getValidTransitions(FiscalStatus.REJECTED)).toEqual([FiscalStatus.DRAFT]);
     expect(machine.getValidTransitions(FiscalStatus.FAILED)).toEqual([
       FiscalStatus.DRAFT,
       FiscalStatus.SIGNING,
