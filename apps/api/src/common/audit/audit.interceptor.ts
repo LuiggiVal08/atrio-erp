@@ -68,6 +68,8 @@ const ENTITY_MODELS: Record<string, string> = {
   users: 'user',
   roles: 'role',
   'cash-registers': 'cashRegister',
+  registers: 'cashRegister',
+  'bank-accounts': 'bankAccount',
   'payment-methods': 'paymentMethod',
   'sales-orders': 'salesOrder',
   documents: 'document',
