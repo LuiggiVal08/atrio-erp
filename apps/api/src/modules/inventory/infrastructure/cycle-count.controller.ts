@@ -18,6 +18,7 @@ import { ModuleEnabledGuard } from '@/common/guards/module-enabled.guard';
 import { RequireModule } from '@/common/guards/require-module.decorator';
 
 import { CycleCountService } from '../application/cycle-count.service';
+import { CreateCycleCountDto } from './dto/cycle-count.dto';
 
 @ApiTags('Inventory')
 @Controller('tenants')
@@ -36,19 +37,7 @@ export class CycleCountController {
   @ApiOperation({ summary: 'Create a cycle count for a tenant' })
   async postCycleCount(
     @Param('tenantId') tenantId: string,
-    @Body() body: {
-      warehouseId?: string;
-      reason: string;
-      notes?: string;
-      operationId?: string;
-      lines: Array<{
-        productId: string;
-        lotId?: string | null;
-        systemQuantity: number;
-        countedQuantity: number;
-        lineReason?: string | null;
-      }>;
-    },
+    @Body() body: CreateCycleCountDto,
     @CurrentUser() user: any,
     @Headers('idempotency-key') idempotencyHeader?: string,
   ) {

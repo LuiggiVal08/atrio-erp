@@ -5,6 +5,7 @@ import {
   ConflictException,
   Optional,
 } from '@nestjs/common';
+import { CycleCountReason } from '@prisma/client';
 
 import { OperationIdempotencyService } from '@/common/idempotency/operation-idempotency.service';
 import { PrismaService } from '@/infrastructure/database/prisma.service';
@@ -14,12 +15,12 @@ import { InventoryRepository } from '../domain/inventory.repository.interface';
 @Injectable()
 export class CycleCountService {
   private readonly cycleCountReasons = [
-    'PHYSICAL_COUNT',
-    'SHRINKAGE',
-    'FOUND_OVERAGE',
-    'DAMAGE',
-    'EXPIRED',
-    'AUDIT_CORRECTION',
+    CycleCountReason.PHYSICAL_COUNT,
+    CycleCountReason.SHRINKAGE,
+    CycleCountReason.FOUND_OVERAGE,
+    CycleCountReason.DAMAGE,
+    CycleCountReason.EXPIRED,
+    CycleCountReason.AUDIT_CORRECTION,
   ] as const;
 
   constructor(
@@ -31,13 +32,13 @@ export class CycleCountService {
   async postCycleCountWithLines(
     tenantId: string,
     warehouseId: string | null,
-    reason: string,
+    reason: CycleCountReason | string,
     lines: Array<{
       productId: string;
       lotId?: string | null;
       systemQuantity: number;
       countedQuantity: number;
-      lineReason?: string | null;
+      lineReason?: CycleCountReason | string | null;
     }>,
     countedById?: string | null,
     notes?: string,
@@ -64,91 +65,123 @@ export class CycleCountService {
       }
     }
 
-    try {
-      // Validate reason is non-empty and in CycleCountReason
-      if (!reason || reason.trim() === '') {
-        throw new BadRequestException('Reason is required');
+    // Validate reason
+    if (!reason || (typeof reason === 'string' && reason.trim() === '')) {
+      throw new BadRequestException('Reason is required');
+    }
+    if (!Object.values(CycleCountReason).includes(reason as CycleCountReason)) {
+      throw new BadRequestException(
+        `Invalid reason. Must be one of: ${Object.values(CycleCountReason).join(', ')}`,
+      );
+    }
+    const typedReason = reason as CycleCountReason;
+
+    // Validate each line's lineReason if provided
+    for (const line of lines) {
+      if (line.lineReason !== undefined && line.lineReason !== null && line.lineReason !== '') {
+        if (!Object.values(CycleCountReason).includes(line.lineReason as CycleCountReason)) {
+          throw new BadRequestException(
+            `Invalid lineReason. Must be one of: ${Object.values(CycleCountReason).join(', ')}`,
+          );
+        }
       }
-      if (!this.cycleCountReasons.includes(reason as any)) {
+    }
+
+    // Validate each line has finite non-negative systemQuantity/countedQuantity
+    for (const line of lines) {
+      if (!Number.isFinite(line.systemQuantity) || line.systemQuantity < 0) {
         throw new BadRequestException(
-          `Invalid reason. Must be one of: ${this.cycleCountReasons.join(', ')}`,
+          `Line for product ${line.productId}: systemQuantity must be finite and non-negative`,
         );
       }
-
-      // Validate each line's lineReason if provided
-      for (const line of lines) {
-        if (line.lineReason !== undefined && line.lineReason !== null && line.lineReason !== '') {
-          if (!this.cycleCountReasons.includes(line.lineReason as any)) {
-            throw new BadRequestException(
-              `Invalid lineReason. Must be one of: ${this.cycleCountReasons.join(', ')}`,
-            );
-          }
-        }
+      if (!Number.isFinite(line.countedQuantity) || line.countedQuantity < 0) {
+        throw new BadRequestException(
+          `Line for product ${line.productId}: countedQuantity must be finite and non-negative`,
+        );
       }
+    }
 
-      // Validate each line has finite non-negative systemQuantity/countedQuantity
-      for (const line of lines) {
-        if (!Number.isFinite(line.systemQuantity) || line.systemQuantity < 0) {
-          throw new BadRequestException(
-            `Line for product ${line.productId}: systemQuantity must be finite and non-negative`,
-          );
-        }
-        if (!Number.isFinite(line.countedQuantity) || line.countedQuantity < 0) {
-          throw new BadRequestException(
-            `Line for product ${line.productId}: countedQuantity must be finite and non-negative`,
-          );
-        }
+    // Resolve Warehouse UNA vez ANTES de $transaction
+    let resolvedWarehouseId: string;
+    if (warehouseId) {
+      const found = await this.prisma.warehouse.findFirst({
+        where: { id: warehouseId, tenantId, isActive: true },
+      });
+      if (!found) {
+        throw new BadRequestException('Active warehouse is required for cycle count');
       }
-
-      // Resolve Warehouse UNA vez ANTES de $transaction
-      let resolvedWarehouseId: string;
-      if (warehouseId) {
-        const found = await this.prisma.warehouse.findFirst({
-          where: { id: warehouseId, tenantId, isActive: true },
-        });
-        if (!found) {
-          throw new BadRequestException('Active warehouse is required for cycle count');
-        }
-        resolvedWarehouseId = found.id;
-      } else {
-        const activeWh = await this.prisma.warehouse.findFirst({
-          where: { tenantId, isActive: true },
-          orderBy: { createdAt: 'asc' },
-        });
-        if (!activeWh) {
-          throw new BadRequestException('Active warehouse is required for cycle count');
-        }
-        resolvedWarehouseId = activeWh.id;
+      resolvedWarehouseId = found.id;
+    } else {
+      const activeWh = await this.prisma.warehouse.findFirst({
+        where: { tenantId, isActive: true },
+        orderBy: { createdAt: 'asc' },
+      });
+      if (!activeWh) {
+        throw new BadRequestException('Active warehouse is required for cycle count');
       }
+      resolvedWarehouseId = activeWh.id;
+    }
 
+    // Validate products tenant-scoped before transaction
+    const productIds = [...new Set(lines.map((l) => l.productId))];
+    const foundProducts = await this.prisma.product.findMany({
+      where: { tenantId, id: { in: productIds } },
+      select: { id: true },
+    });
+    if (foundProducts.length !== productIds.length) {
+      throw new BadRequestException('One or more products not found for tenant');
+    }
+
+    let txCommitted = false;
+    try {
       const result = await this.prisma.$transaction(async (tx) => {
         // 1. Create CycleCount header with status POSTED
         const cycleCount = await tx.cycleCount.create({
           data: {
             tenantId,
             warehouseId: resolvedWarehouseId,
-            status: 'POSTED' as const,
-            reason: reason as (typeof this.cycleCountReasons)[number],
+            status: 'POSTED',
+            reason: typedReason,
             notes,
             countedById: countedById ?? undefined,
             countedAt: new Date(),
+            postedAt: new Date(),
           },
         });
 
         // 2. Create CycleCountLine entries and compute variances
         const lineRecords = await Promise.all(
-          lines.map((line) => {
-            const validLineReason = (line.lineReason ??
-              reason) as (typeof this.cycleCountReasons)[number];
+          lines.map(async (line) => {
+            const validLineReason = (line.lineReason ?? typedReason) as CycleCountReason;
+            let resolvedLotId: string | null = null;
+            const variance = Number(line.countedQuantity) - Number(line.systemQuantity);
+
+            if (variance !== 0 && line.lotId) {
+              const lot = await tx.stockLot.findFirst({
+                where: {
+                  id: line.lotId,
+                  tenantId,
+                  warehouseId: resolvedWarehouseId,
+                  productId: line.productId,
+                },
+              });
+              if (!lot) {
+                throw new BadRequestException('Lot not found for tenant/warehouse/product');
+              }
+              resolvedLotId = lot.id;
+            } else if (line.lotId) {
+              resolvedLotId = line.lotId;
+            }
+
             return tx.cycleCountLine.create({
               data: {
                 tenantId,
                 cycleCountId: cycleCount.id,
                 productId: line.productId,
-                lotId: line.lotId,
+                lotId: resolvedLotId,
                 systemQuantity: line.systemQuantity,
                 countedQuantity: line.countedQuantity,
-                variance: line.countedQuantity - line.systemQuantity,
+                variance,
                 lineReason: validLineReason,
               },
             });
@@ -159,7 +192,6 @@ export class CycleCountService {
         for (const line of lineRecords) {
           const variance = Number(line.countedQuantity) - Number(line.systemQuantity);
           if (variance === 0) {
-            // Skip zero variance
             continue;
           }
 
@@ -168,17 +200,39 @@ export class CycleCountService {
           const type = variance > 0 ? 'in' : 'out';
           const operationIdLine = `cycle-count:${cycleCount.id}:${line.id}`;
 
+          let lotDetails: { lotNumber?: string; serialNumber?: string; expirationDate?: string } =
+            {};
+          if (line.lotId) {
+            const lot = await tx.stockLot.findFirst({
+              where: {
+                id: line.lotId,
+                tenantId,
+                warehouseId: resolvedWarehouseId,
+                productId: line.productId,
+              },
+            });
+            if (lot) {
+              lotDetails = {
+                lotNumber: lot.lotNumber ?? undefined,
+                serialNumber: lot.serialNumber ?? undefined,
+                expirationDate: lot.expirationDate ? lot.expirationDate.toISOString() : undefined,
+              };
+            }
+          }
+
           await this.repo.adjustStockInTransaction(tx, {
             tenantId,
             productId: line.productId,
             warehouseId: resolvedWarehouseId,
             type,
             quantity: absQuantity,
-            reason: line.lineReason ?? reason,
+            expectedQuantity: Number(line.systemQuantity),
+            reason: line.lineReason ?? typedReason,
             movementReason,
             operationId: operationIdLine,
             referenceType: 'CYCLE_COUNT',
             referenceId: cycleCount.id,
+            ...lotDetails,
           });
         }
 
@@ -190,12 +244,13 @@ export class CycleCountService {
         };
       });
 
+      txCommitted = true;
       if (claim) {
         await this.idempotency!.complete(claim, JSON.stringify(result));
       }
       return result;
     } catch (error) {
-      if (claim) {
+      if (claim && !txCommitted) {
         await this.idempotency!.release(claim);
       }
       throw error;

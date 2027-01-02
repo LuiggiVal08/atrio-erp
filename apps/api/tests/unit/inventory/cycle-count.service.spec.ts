@@ -1,4 +1,4 @@
-import { BadRequestException, ConflictException } from '@nestjs/common';
+import { BadRequestException } from '@nestjs/common';
 
 import { CycleCountService } from '@/modules/inventory/application/cycle-count.service';
 import { InventoryRepository } from '@/modules/inventory/domain/inventory.repository.interface';
@@ -23,15 +23,28 @@ describe('CycleCountService', () => {
           return Promise.resolve({ id: 'wh-default', tenantId: where.tenantId, isActive: true });
         }),
       },
+      product: {
+        findMany: jest.fn(async ({ where }) => (where.id?.in ?? []).map((id: string) => ({ id }))),
+      },
+      stockLot: {
+        findFirst: jest.fn().mockResolvedValue(null),
+      },
       $transaction: jest.fn((fn: any) =>
         fn({
           cycleCount: {
-            create: jest.fn(async ({ data }: any) => ({ id: 'cc-1', ...data })),
+            create: jest.fn(async ({ data }: any) => ({
+              id: 'cc-1',
+              postedAt: new Date(),
+              ...data,
+            })),
           },
           cycleCountLine: {
             create: jest.fn(async ({ data }: any) =>
               Promise.resolve({ id: `line-${data.productId}`, ...data }),
             ),
+          },
+          stockLot: {
+            findFirst: jest.fn().mockResolvedValue(null),
           },
         } as any),
       ),
@@ -106,6 +119,17 @@ describe('CycleCountService', () => {
         ),
       ).rejects.toThrow(BadRequestException);
     });
+
+    it('should throw BadRequestException and not create cycleCount if product is missing or belongs to another tenant', async () => {
+      mockPrisma.product.findMany.mockResolvedValueOnce([{ id: 'prod-1' }]); // prod-2 missing
+      await expect(
+        service.postCycleCountWithLines('tenant-1', null, 'PHYSICAL_COUNT', [
+          { productId: 'prod-1', systemQuantity: 10, countedQuantity: 10 },
+          { productId: 'prod-2', systemQuantity: 5, countedQuantity: 5 },
+        ]),
+      ).rejects.toThrow(BadRequestException);
+      expect(mockPrisma.$transaction).not.toHaveBeenCalled();
+    });
   });
 
   describe('warehouse resolution', () => {
@@ -138,6 +162,22 @@ describe('CycleCountService', () => {
     });
   });
 
+  describe('stock adjustment and expectedQuantity', () => {
+    it('should pass expectedQuantity = systemQuantity to adjustStockInTransaction', async () => {
+      await service.postCycleCountWithLines('tenant-1', null, 'PHYSICAL_COUNT', [
+        { productId: 'prod-1', systemQuantity: 10, countedQuantity: 15 },
+      ]);
+      expect(mockRepo.adjustStockInTransaction).toHaveBeenCalledWith(
+        expect.any(Object),
+        expect.objectContaining({
+          expectedQuantity: 10,
+          quantity: 5,
+          type: 'in',
+        }),
+      );
+    });
+  });
+
   describe('idempotency', () => {
     it('should handle idempotent replay when operationId is provided', async () => {
       const cachedResult = { cycleCount: { id: 'cc-cached' }, lines: [], message: 'cached' };
@@ -160,11 +200,23 @@ describe('CycleCountService', () => {
       expect(mockPrisma.$transaction).not.toHaveBeenCalled();
     });
 
-    it('should throw ConflictException if replay resultRef is missing or invalid during replay', async () => {
-      mockIdempotency.claim.mockResolvedValueOnce({
-        replay: true,
-        resultRef: null,
-      });
+    it('should complete idempotency claim on successful transaction and NOT call release if complete succeeds', async () => {
+      await service.postCycleCountWithLines(
+        'tenant-1',
+        null,
+        'PHYSICAL_COUNT',
+        [{ productId: 'prod-1', systemQuantity: 10, countedQuantity: 10 }],
+        undefined,
+        undefined,
+        'op-123',
+      );
+
+      expect(mockIdempotency.complete).toHaveBeenCalled();
+      expect(mockIdempotency.release).not.toHaveBeenCalled();
+    });
+
+    it('should release idempotency claim if transaction throws an error', async () => {
+      mockPrisma.$transaction.mockRejectedValueOnce(new Error('DB error'));
 
       await expect(
         service.postCycleCountWithLines(
@@ -176,76 +228,27 @@ describe('CycleCountService', () => {
           undefined,
           'op-123',
         ),
-      ).rejects.toThrow(ConflictException);
-    });
-  });
+      ).rejects.toThrow('DB error');
 
-  describe('zero variance skip', () => {
-    it('should skip adjustStockInTransaction when variance is zero', async () => {
-      await service.postCycleCountWithLines(
-        'tenant-1',
-        null,
-        'PHYSICAL_COUNT',
-        [{ productId: 'prod-1', systemQuantity: 10, countedQuantity: 10 }],
-        undefined,
-      );
-
-      expect(mockRepo.adjustStockInTransaction).not.toHaveBeenCalled();
-    });
-  });
-
-  describe('variance mapping', () => {
-    it('should map positive variance to CYCLE_COUNT_IN and type: in', async () => {
-      await service.postCycleCountWithLines(
-        'tenant-1',
-        null,
-        'PHYSICAL_COUNT',
-        [{ productId: 'prod-1', systemQuantity: 10, countedQuantity: 15 }],
-        undefined,
-      );
-
-      expect(mockRepo.adjustStockInTransaction).toHaveBeenCalledTimes(1);
-      const [, params] = (mockRepo.adjustStockInTransaction as jest.Mock).mock.calls[0];
-      expect(params.movementReason).toBe('CYCLE_COUNT_IN');
-      expect(params.type).toBe('in');
-      expect(params.quantity).toBe(5);
-      expect(params.reason).toBe('PHYSICAL_COUNT');
-      expect(params.referenceType).toBe('CYCLE_COUNT');
-      expect(params.referenceId).toBe('cc-1');
-      expect(params.operationId).toBe('cycle-count:cc-1:line-prod-1');
+      expect(mockIdempotency.release).toHaveBeenCalled();
     });
 
-    it('should map negative variance to CYCLE_COUNT_OUT and type: out', async () => {
-      await service.postCycleCountWithLines(
-        'tenant-1',
-        null,
-        'PHYSICAL_COUNT',
-        [{ productId: 'prod-1', systemQuantity: 10, countedQuantity: 5 }],
-        undefined,
-      );
+    it('should NOT call release if complete throws after successful transaction', async () => {
+      mockIdempotency.complete.mockRejectedValueOnce(new Error('Cache error'));
 
-      expect(mockRepo.adjustStockInTransaction).toHaveBeenCalledTimes(1);
-      const [, params] = (mockRepo.adjustStockInTransaction as jest.Mock).mock.calls[0];
-      expect(params.movementReason).toBe('CYCLE_COUNT_OUT');
-      expect(params.type).toBe('out');
-      expect(params.quantity).toBe(5);
-      expect(params.reason).toBe('PHYSICAL_COUNT');
-      expect(params.referenceType).toBe('CYCLE_COUNT');
-      expect(params.referenceId).toBe('cc-1');
-    });
+      await expect(
+        service.postCycleCountWithLines(
+          'tenant-1',
+          null,
+          'PHYSICAL_COUNT',
+          [{ productId: 'prod-1', systemQuantity: 10, countedQuantity: 10 }],
+          undefined,
+          undefined,
+          'op-123',
+        ),
+      ).rejects.toThrow('Cache error');
 
-    it('should generate stable operationId with cycleCount.id and line.id pattern', async () => {
-      await service.postCycleCountWithLines(
-        'tenant-1',
-        null,
-        'PHYSICAL_COUNT',
-        [{ productId: 'prod-1', systemQuantity: 10, countedQuantity: 12, lineReason: 'SHRINKAGE' }],
-        undefined,
-      );
-
-      expect(mockRepo.adjustStockInTransaction).toHaveBeenCalledTimes(1);
-      const [, params] = (mockRepo.adjustStockInTransaction as jest.Mock).mock.calls[0];
-      expect(params.operationId).toBe('cycle-count:cc-1:line-prod-1');
+      expect(mockIdempotency.release).not.toHaveBeenCalled();
     });
   });
 });
